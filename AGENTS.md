@@ -28,8 +28,10 @@ npm test                    # node:test suites
 npm start                   # starts the bot (reads .env)
 ```
 
-- `.env` is **gitignored**. Never commit it, print its values, or copy it into
-  docs/tests. Only `.env.example` belongs in the repo.
+- `.env` is **intentionally tracked** in this repository because the owner
+  deploys directly from it. It contains live keys: keep the repository private,
+  never copy its values into docs/tests/logs, and rotate the keys if the repo is
+  ever shared or made public.
 - `session/`, `sub/`, `tmp/`, `backups/`, `node_modules/`, `database*.json`
   and `*.log` are ignored as well.
 - The bot pairs with WhatsApp by scanning a QR / pairing code on first run.
