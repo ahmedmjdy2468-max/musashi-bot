@@ -48,3 +48,9 @@ npm start
 ```
 
 > راجع ملف [.env.example](./.env.example) لضبط رقم البوت ورقم المالك ومفاتيح `GEMINI_API_KEY` / `GROQ_API_KEY`.
+
+## 🤖 التطوير بالذكاء الاصطناعي
+
+هذا المستودع مهيّأ ليعمل مع أي مساعد برمجي (Claude Code · Codex · Cursor · Gemini CLI · Copilot…).
+اقرأ [AGENTS.md](./AGENTS.md) أولاً: يشرح البنية، طريقة إضافة الأوامر، الاختبارات، وقواعد الأمان.
+لا ترفع ملف `.env` أو `session/` أو `database.json` إلى Git أبداً.
