@@ -7,6 +7,7 @@ sub/
 tmp/
 temp/
 backups/
+data/
 database.json
 database/*.json
 system/database.json
