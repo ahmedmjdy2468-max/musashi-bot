@@ -1,0 +1,145 @@
+import { IDENTITY, createAdReplyContext, getThemeImage } from "../../core/theme.js";
+import { card, progressBar, rankTitle } from "../../core/style.js";
+import { renderProfileCard } from "../../core/design/cards.js";
+import { assertFeatureOrReply } from "../../core/features.js";
+import { getGroupNickname } from "../../core/groupNicknames.js";
+import { getSamuraiProfile } from "../../core/samurai.js";
+import { getWarningCount } from "../../core/warningSystem.js";
+
+function formatRegistrationDate(ts) {
+    if (!ts) return "اليوم";
+    try {
+        return new Date(ts).toLocaleDateString("ar-EG", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+        });
+    } catch {
+        return new Date(ts).toISOString().slice(0, 10);
+    }
+}
+
+async function handler(m, { conn, bot }) {
+    const gate = assertFeatureOrReply("profile", m);
+    if (gate !== true) return m.reply(gate);
+
+    const target = m.mentionedJid?.[0] || m.quoted?.sender || m.sender;
+    const user = global.db?.users?.[target] || {};
+    const sam = getSamuraiProfile(target);
+
+    const xp = sam.xp;
+    const level = sam.level;
+    const nameLevel = sam.rankName || rankTitle(level);
+    const nextLevelXp = sam.nextXp || 100;
+    const cookies = sam.cookies;
+    const isGroupChat = Boolean(m.isGroup || String(m.chat || "").endsWith("@g.us"));
+    const groupWarnings = isGroupChat ? getWarningCount(m.chat, target) : 0;
+    const warnings = Math.max(Number(user.warnings || 0), groupWarnings);
+    const banned = user.banned || false;
+    const premium = user.premium || false;
+    const registeredName = user.name || sam.displayName || "غير مسجل";
+    const age = user.age || "غير مسجل";
+    const groupNickname = isGroupChat ? getGroupNickname(m.chat, target)?.nickname || "" : "";
+    const displayNickname = groupNickname || (user.name ? user.name : "");
+    const registeredDate = formatRegistrationDate(sam.registeredAt || user.registeredAt);
+
+    const pushName =
+        target === m.sender
+            ? (m.pushName || user.name || target.split("@")[0])
+            : (user.name || user.samurai?.displayName || target.split("@")[0]);
+    const phoneNumber = target.split("@")[0];
+
+    const xpProgress = nextLevelXp > 0 ? Math.min(100, Math.floor((xp / nextLevelXp) * 100)) : 100;
+    const status = banned ? "🚫 محظور" : premium ? "👑 نخبة الساموراي" : "🟢 محارب نشط";
+
+    let profilePic;
+    try {
+        profilePic = await conn.profilePictureUrl?.(target, "image");
+    } catch {
+        profilePic = null;
+    }
+
+    const msg = card({
+        title: `بطاقة المحارب — ${pushName}`,
+        icon: "🪪",
+        accent: "🟡",
+        lines: [
+            `📱 الرقم: ${phoneNumber}`,
+            `🏷️ الاسم: *${pushName}*`,
+            groupNickname ? `🎭 لقب المجموعة: *${groupNickname}*` : null,
+            `📝 الاسم المسجل: *${registeredName}*`,
+            `📅 العمر: ${age}`,
+            `⛩️ الرتبة: *${nameLevel}*`,
+            `📊 المستوى: *${level}*`,
+            `⭐ XP: ${xp} / ${nextLevelXp}`,
+            `📈 ${progressBar(xpProgress)}`,
+            `🏯 العشيرة: *${sam.clanName}*`,
+            `🎴 الشخصية المفضلة: *${sam.favoriteCharacter}*`,
+            `⚔️ انتصارات المبارزات: *${sam.wins}* (خسائر: ${sam.losses})`,
+            `🏅 الإنجازات المفتوحة: *${sam.achievementsCount}*`,
+            `🍪 الكوكيز: *${cookies}*`,
+            `📆 تاريخ التسجيل: ${registeredDate}`,
+            `⚠️ التحذيرات: ${warnings}`,
+            `🛡️ الحالة: ${status}`,
+        ].filter(Boolean),
+    });
+
+    const img = getThemeImage(bot);
+    try {
+        const png = await renderProfileCard({
+            name: pushName,
+            rank: nameLevel,
+            level,
+            xp,
+            nextXp: nextLevelXp,
+            cookies,
+            warnings,
+            nickname: displayNickname,
+            status,
+            avatar: profilePic || img,
+            clanName: sam.clanName,
+            favoriteCharacter: sam.favoriteCharacter,
+            wins: sam.wins,
+            achievementsCount: sam.achievementsCount,
+            registeredDate,
+        });
+        if (png) {
+            await conn.sendMessage(
+                m.chat,
+                {
+                    image: png,
+                    caption: msg,
+                    mentions: [target],
+                    contextInfo: createAdReplyContext(target, { bot, img }),
+                },
+                { quoted: m }
+            );
+            return;
+        }
+        if (profilePic) {
+            await conn.sendMessage(
+                m.chat,
+                {
+                    image: { url: profilePic },
+                    caption: msg,
+                    mentions: [target],
+                    contextInfo: createAdReplyContext(target, { bot, img }),
+                },
+                { quoted: m }
+            );
+            return;
+        }
+    } catch {}
+    await conn.sendMessage(
+        m.chat,
+        { text: msg, mentions: [target], contextInfo: createAdReplyContext(target, { bot, img }) },
+        { quoted: m }
+    );
+}
+
+handler.usage = ["بروفايل", "بطاقتي"];
+handler.category = "bank";
+handler.command = ["بروفايل", "بطاقتي"];
+handler.desc = "عرض بطاقة المحارب الاحترافية الشاملة (العشيرة، الشخصية المفضلة، الانتصارات، الإنجازات، وتاريخ التسجيل)";
+
+export default handler;

@@ -1,0 +1,20 @@
+{
+  "rules": [
+    {
+      "id": "baileys_old_prefix",
+      "reason": "معرّف الرسالة يبدأ بـ BAE",
+      "prefix": "BAE"
+    },
+    {
+      "id": "baileys_3eb0_length_40",
+      "reason": "معرّف الرسالة يبدأ بـ 3EB0 وطوله 40",
+      "prefix": "3EB0",
+      "length": 40
+    },
+    {
+      "id": "hyphen_in_id",
+      "reason": "معرّف الرسالة يحتوي على شرطة",
+      "contains": "-"
+    }
+  ]
+}

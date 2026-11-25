@@ -1,0 +1,191 @@
+import { SubBots } from '#meowsab';
+import { bindInstanceOwnerOnReady, normalizeJid } from "./core/config.js";
+import { group, handleReceptionJoinRequest } from "./core/control.js";
+import { attachBotDiscoveryRecorder } from "./core/botDiscovery.js";
+import { startAntiBotVerificationSweeper, stopAntiBotVerificationSweeper } from "./core/antiBot.js";
+import { startTrustedAdminSweeper, stopTrustedAdminSweeper } from "./core/trustedAdmins.js";
+import { handleReceptionMessage } from "./core/reception.js";
+import { getScopedGroupsMap } from "./core/botScope.js";
+import { IDENTITY } from "./core/theme.js";
+
+function buildSubContext(uid, sock, botEntry, clientConfig) {
+  const rawPhone = botEntry?.phone || botEntry?.phoneNumber || normalizeJid(sock?.user?.id)?.phone || "";
+  const phoneDigits = String(rawPhone).replace(/\D/g, "");
+  const subId = String(phoneDigits || uid);
+  const ownerJid = phoneDigits ? `${phoneDigits}@s.whatsapp.net` : (sock?.user?.id || "");
+  if (botEntry && typeof botEntry === "object") {
+    botEntry.subId = subId;
+    if (ownerJid) botEntry.ownerJid = ownerJid;
+  }
+  return {
+    isSubBot: true,
+    id: uid,
+    subId,
+    ownerJid,
+    ownerName: sock?.user?.name || "مالك النسخة الفرعية",
+    sock,
+    config: {
+      ...(clientConfig || {}),
+      owners: ownerJid ? [{ jid: ownerJid, name: sock?.user?.name || "مالك النسخة الفرعية" }] : [],
+    },
+  };
+}
+
+function wireSubBotSocketEvents(subCtx) {
+  const sock = subCtx?.sock;
+  if (!sock?.ev || typeof sock.ev.on !== "function") return false;
+
+  attachBotDiscoveryRecorder(sock, () => ({
+    groups: getScopedGroupsMap(subCtx),
+    flushSync: () => global.db?.flushSync?.(),
+  }));
+
+  if (!sock.ev.__musashiSubWired) {
+    sock.ev.on("group-participants.update", (ev) => {
+      if (!ev?.id) return;
+      void group(subCtx, { ...ev, chat: ev.id }, ev.action).catch((err) => {
+        console.error(`[SubBot ${subCtx.subId}] group event error:`, err?.message || err);
+      });
+    });
+
+    sock.ev.on("group.join-request", (req) => {
+      void handleReceptionJoinRequest(subCtx, req).catch((err) => {
+        console.error(`[SubBot ${subCtx.subId}] join-request error:`, err?.message || err);
+      });
+    });
+
+    sock.ev.__musashiSubWired = true;
+  }
+
+  try { startAntiBotVerificationSweeper(sock, subCtx); } catch {}
+  try { startTrustedAdminSweeper(sock, subCtx); } catch {}
+  return true;
+}
+
+async function sub(client) {
+
+  global.subBots = new SubBots(client.commandSystem);
+  const subContexts = new Map();
+  
+  SubBots.pariCode("ABCD1234"); // Pairing
+ 
+  const { config } = client;
+
+  await global.subBots.setConfig({
+    commandsPath: config.commandsPath || './plugins',
+    owners: config.owners,
+    prefix: config.prefix,
+    info: config.info,
+    printQR: false
+  });
+
+  global.subBots.on('error', (uid, error) => {
+    console.error(`❌ [SubBot ${uid}] Error:`, error?.message || error);
+  });
+
+  const loadedCount = await global.subBots.load();
+  console.log(`✅ [MUSASHI] Loaded ${loadedCount} saved sub-bots`);
+
+  global.subBots.on('ready', async (uid, sock) => {
+    console.log(`✅ [SubBot ${uid}] Connected!`);
+    try {
+      const botEntry = global.subBots.get(uid);
+      const subCtx = buildSubContext(uid, sock, botEntry, config);
+      subContexts.set(uid, subCtx);
+
+      bindInstanceOwnerOnReady({
+        sock,
+        bot: subCtx,
+        isSubBot: true,
+        subId: subCtx.subId,
+        installerJid: subCtx.ownerJid || sock?.user?.id,
+        installerName: sock?.user?.name || null,
+      });
+
+      // ربط كامل أنظمة الحماية والاستقبال ومضاد البوتات والمشرفين المعتمدين داخل مساحة هذا البوت الفرعي المعزولة فقط
+      wireSubBotSocketEvents(subCtx);
+      console.log(`🛡️ [SubBot ${subCtx.subId}] Isolated protection, reception & multi-management wired.`);
+    } catch (e) {
+      console.error(`⚠️ [SubBot ${uid}] Owner bind / isolation wire warning:`, e?.message || e);
+    }
+  });
+
+  global.subBots.on('pair', (uid, code) => {
+    console.log(`🔐 [SubBot ${uid}] Pairing code generated`);
+  });
+
+  global.subBots.on('message', async (uid, msg) => {
+    if (msg?.key?.id?.includes("3EB0")) return;
+
+    const body = getMessageText(msg);
+    const bot = global.subBots.get(uid);
+    const sock = bot?.sock;
+
+    if (!sock || !body) return;
+
+    try {
+      if (body === "تست") {
+        await sock.sendMessage(msg.key.remoteJid, {
+          react: { text: "🔱", key: msg.key }
+        });
+      }
+
+      // معالجة ردود الاستقبال (اختيار اللقب والداعي) داخل مساحة البوت الفرعي المعزولة
+      const remoteJid = msg?.key?.remoteJid || "";
+      if (remoteJid.endsWith("@g.us") && !msg?.key?.fromMe && !/^[.!/]/.test(body.trim())) {
+        const subCtx = subContexts.get(uid) || buildSubContext(uid, sock, bot, config);
+        subContexts.set(uid, subCtx);
+        const sender = msg.key.participant || msg.key.participantAlt || "";
+        if (sender) {
+          const replyText = await handleReceptionMessage({
+            isGroup: true,
+            chat: remoteJid,
+            sender,
+            key: msg.key,
+            body,
+            sock,
+            bot: subCtx,
+            client: async () => sock,
+          });
+          if (typeof replyText === "string" && replyText.trim()) {
+            await sock.sendMessage(remoteJid, { text: replyText }, { quoted: msg });
+          }
+        }
+      }
+    } catch (error) {
+      console.error(`❌ [SubBot ${uid}] Send error:`, error?.message || error);
+    }
+  });
+
+  global.subBots.on('close', (uid) => {
+    const subCtx = subContexts.get(uid);
+    if (subCtx) {
+      try { stopAntiBotVerificationSweeper(subCtx); } catch {}
+      try { stopTrustedAdminSweeper(subCtx); } catch {}
+    }
+    console.log(`🔌 [SubBot ${uid}] Disconnected`);
+  });
+
+  global.subBots.on('badSession', (uid) => {
+    const subCtx = subContexts.get(uid);
+    if (subCtx) {
+      try { stopAntiBotVerificationSweeper(subCtx); } catch {}
+      try { stopTrustedAdminSweeper(subCtx); } catch {}
+      subContexts.delete(uid);
+    }
+    console.log(`⚠️ [SubBot ${uid}] Bad session, removed`);
+  });
+
+  return global.subBots;
+}
+
+function getMessageText(msg) {
+  if (!msg.message) return null;
+  if (msg.message.conversation) return msg.message.conversation;
+  if (msg.message.extendedTextMessage?.text) return msg.message.extendedTextMessage.text;
+  if (msg.message.imageMessage?.caption) return msg.message.imageMessage.caption;
+  if (msg.message.videoMessage?.caption) return msg.message.videoMessage.caption;
+  return msg.body || null;
+}
+
+export default sub;

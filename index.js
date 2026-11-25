@@ -1,0 +1,341 @@
+/**
+ * 🔱 MUSASHI BOT — نقطة التشغيل الرئيسية (مرتبة على نمط Al-Jin)
+ * الهيكل: core/ · lib/ · modules/ · state/ · assets/ · fonts/ · docs/ · test/
+ */
+import "./core/loadEnv.js";
+import { Client } from "#meowsab";
+import { group, access, handleReceptionJoinRequest } from "./core/control.js";
+import { getBotSettings, bindInstanceOwnerOnReady } from "./core/config.js";
+import { IDENTITY, DEVELOPER, OFFICIAL_CHANNEL } from "./core/theme.js";
+import UltraDB from "./core/UltraDB.js";
+import sub from "./sub.js";
+import { handleReceptionMessage } from "./core/reception.js";
+import { cleanupOldTempFiles, getCacheStats } from "./lib/downloadManager.js";
+import { registerArabicAliases } from "./core/arabicAliases.js";
+import { installSendGuard } from "./core/sendGuard.js";
+import { attachBotDiscoveryRecorder } from "./core/botDiscovery.js";
+import { BOT_CONFIG } from "./config.js";
+import { trackError, recordCommandError } from "./core/analytics.js";
+import { restorePendingReminders } from "./modules/tools/daily_utilities.js";
+import { restoreScheduledMessages } from "./core/groupTools.js";
+import { startOptionalDashboard } from "./core/webDashboard.js";
+import { startAntiBotVerificationSweeper } from "./core/antiBot.js";
+import { startTrustedAdminSweeper } from "./core/trustedAdmins.js";
+
+// ميزات Al-Jin و ChisatoBOT السلبية (الشبح · الكشف التلقائي · مراقبة الحالات · مضاد المكالمات)
+import { handleGhostMessage } from "./modules/stealth/ghost.js";
+import { handlePeekMessage } from "./modules/stealth/peek.js";
+import { handleLurkStatus } from "./modules/stealth/lurk.js";
+import { handleIncomingCall } from "./modules/owner/anti_call.js";
+import {
+  renderStartupScreen,
+  createSpinner,
+  logInfo,
+  logSuccess,
+  logWarn,
+  logError,
+} from "./core/design/console.js";
+
+/* =========== Database ========== */
+if (!global.db) {
+  global.db = new UltraDB();
+}
+
+let settings;
+try {
+  settings = getBotSettings();
+} catch (error) {
+  console.error("╔══════════════════════════════════════════════════╗");
+  console.error("║  [MUSASHI] خطأ في الإعدادات — البوت لم يبدأ       ║");
+  console.error("╚══════════════════════════════════════════════════╝");
+  console.error("السبب:", error?.message || error);
+  console.error("الحل: تأكد من وجود ملف .env بجانب index.js ويحتوي:");
+  console.error("  BOT_PHONE_NUMBER=968xxxxxxxx");
+  console.error("  OWNER_PHONE_NUMBER=968xxxxxxxx");
+  process.exit(1);
+}
+
+if (global.db.settings?.ownerJid && global.db.settings?.ownerLocked) {
+  settings.ownerJid = global.db.settings.ownerJid;
+  settings.ownerPhoneNumber = global.db.settings.ownerPhone || settings.ownerJid.split("@")[0];
+  settings.ownerName = global.db.settings.ownerName || settings.ownerName;
+  if (global.db.settings.ownerLid) settings.ownerLid = global.db.settings.ownerLid;
+} else {
+  global.db.settings.ownerJid = settings.ownerJid;
+  global.db.settings.ownerPhone = settings.ownerPhoneNumber;
+  if (settings.ownerLid) global.db.settings.ownerLid = settings.ownerLid;
+  global.db.settings.ownerName = settings.ownerName;
+  global.db.settings.ownerLocked = true;
+}
+
+const extraOwners = Array.isArray(global.db.settings?.owners) ? global.db.settings.owners : [];
+
+/* =========== Performance Monitoring ========== */
+const startTime = Date.now();
+let messageCount = 0;
+let errorCount = 0;
+let connectionState = "🟡 جاري الاتصال";
+const commandTimes = new Map();
+
+function recordCommandTime(command, duration) {
+  const times = commandTimes.get(command) || [];
+  times.push(duration);
+  if (times.length > 100) times.shift();
+  commandTimes.set(command, times);
+}
+
+function getAvgCommandTime(command) {
+  const times = commandTimes.get(command);
+  if (!times || !times.length) return 0;
+  return times.reduce((a, b) => a + b, 0) / times.length;
+}
+
+function getMemoryUsage() {
+  const used = process.memoryUsage();
+  return {
+    rss: Math.round(used.rss / 1024 / 1024),
+    heapTotal: Math.round(used.heapTotal / 1024 / 1024),
+    heapUsed: Math.round(used.heapUsed / 1024 / 1024),
+    external: Math.round(used.external / 1024 / 1024),
+  };
+}
+
+function getUptime() {
+  return Date.now() - startTime;
+}
+
+/* =========== Periodic Cleanup ========== */
+setInterval(() => {
+  try {
+    const cleaned = cleanupOldTempFiles(30);
+    if (cleaned > 0) console.log(`[MUSASHI] Cleaned up ${cleaned} old temp files`);
+  } catch {}
+}, 30 * 60 * 1000).unref?.();
+
+/* =========== Client ========== */
+const client = new Client({
+  phoneNumber: settings.botPhoneNumber,
+  prefix: BOT_CONFIG.prefixes,
+  fromMe: false,
+  owners: [
+    {
+      name: settings.ownerName,
+      jid: settings.ownerJid,
+      ...(settings.ownerLid ? { lid: settings.ownerLid } : {}),
+    },
+    ...extraOwners,
+  ],
+  settings: { noWelcome: false },
+  commandsPath: BOT_CONFIG.modulesPath,
+});
+
+const originalOnGroupEvent = client.onGroupEvent.bind(client);
+client.onGroupEvent = (handler) =>
+  originalOnGroupEvent(async (ctx, event, eventType) => {
+    try {
+      messageCount++;
+      return await handler(ctx, event, eventType);
+    } catch (e) {
+      errorCount++;
+      recordCommandError({ command: `group:${eventType}`, file: "core/control.js", error: e });
+      console.error(`[MUSASHI] Group event error (${eventType}):`, e?.message || e);
+    }
+  });
+
+const originalOnCommandAccess = client.onCommandAccess.bind(client);
+client.onCommandAccess = (handler) =>
+  originalOnCommandAccess(async (msg, checkType, time) => {
+    try {
+      return await handler(msg, checkType, time);
+    } catch (e) {
+      errorCount++;
+      recordCommandError({ command: `access:${checkType}`, file: "core/control.js", error: e });
+      console.error(`[MUSASHI] Access check error (${checkType}):`, e?.message || e);
+    }
+  });
+
+const originalOnMessage = client.onMessage.bind(client);
+client.onMessage = (handler) =>
+  originalOnMessage(async (message) => {
+    try {
+      return await handler(message);
+    } catch (e) {
+      errorCount++;
+      recordCommandError({ command: "message", file: "core/reception.js", error: e });
+      console.error(`[MUSASHI] Message handler error:`, e?.message || e);
+    }
+  });
+
+client.onGroupEvent(group);
+client.onCommandAccess(access);
+client.onMessage(handleReceptionMessage);
+
+/* =========== Config ========== */
+const { config } = client;
+config.info = {
+  nameBot: IDENTITY.botName,
+  officialBotName: IDENTITY.officialBotName,
+  shortName: IDENTITY.shortName,
+  developer: DEVELOPER,
+  developerName: DEVELOPER.name,
+  developerDisplayName: DEVELOPER.displayName,
+  developerPhone: DEVELOPER.phone,
+  developerJid: DEVELOPER.jid,
+  developerLid: DEVELOPER.lid,
+  signature: IDENTITY.signature,
+  nameChannel: settings.channelName || OFFICIAL_CHANNEL.name,
+  idChannel: settings.channelJid || OFFICIAL_CHANNEL.jid,
+  urls: {
+    repo: process.env.BOT_REPOSITORY_URL?.trim() || "",
+    api: "https://emam-api.web.id",
+    channel: settings.channelInviteUrl || OFFICIAL_CHANNEL.inviteUrl,
+    developer: DEVELOPER.whatsappUrl,
+    owner: settings.ownerWhatsAppUrl,
+  },
+  copyright: {
+    pack: IDENTITY.officialBotName,
+    author: `${DEVELOPER.name} (${DEVELOPER.formattedPhone})`,
+  },
+  images: IDENTITY.images,
+};
+
+/* =========== Start & Socket Hooks ========== */
+const bindWhatsAppEvents = () => {
+  const sock = client?.sock;
+  if (!sock?.ev) return false;
+
+  bindInstanceOwnerOnReady({ sock, bot: client, isSubBot: false });
+  installSendGuard(client);
+  attachBotDiscoveryRecorder(sock, () => global.db);
+  try { restorePendingReminders(sock); } catch {}
+  try { restoreScheduledMessages(sock); } catch {}
+  try { startAntiBotVerificationSweeper(sock, client); } catch {}
+  try { startTrustedAdminSweeper(sock, client); } catch {}
+
+  if (!sock.ev.__musashiJoinRequestHandler) {
+    const joinRequestHandler = (request) => {
+      void handleReceptionJoinRequest(client, request);
+    };
+    sock.ev.on("group.join-request", joinRequestHandler);
+    sock.ev.__musashiJoinRequestHandler = joinRequestHandler;
+  }
+
+  // ربط ميزات Al-Jin (Ghost / Peek / Lurk) بأحداث الرسائل الواردة
+  if (!sock.ev.__musashiStealthHandler) {
+    const stealthHandler = async ({ messages }) => {
+      if (!Array.isArray(messages)) return;
+      for (const msg of messages) {
+        if (!msg?.key) continue;
+        if (msg.key.remoteJid === "status@broadcast") {
+          void handleLurkStatus(sock, msg, client);
+        } else {
+          void handleGhostMessage(sock, msg, client);
+          void handlePeekMessage(sock, msg, client);
+        }
+      }
+    };
+    sock.ev.on("messages.upsert", stealthHandler);
+    sock.ev.__musashiStealthHandler = stealthHandler;
+  }
+
+  // ربط مضاد المكالمات (ChisatoBOT)
+  if (!sock.ev.__musashiAntiCallHandler) {
+    const antiCallHandler = (events) => {
+      void handleIncomingCall(sock, events, client);
+    };
+    sock.ev.on("call", antiCallHandler);
+    sock.ev.__musashiAntiCallHandler = antiCallHandler;
+  }
+
+  // متابعة حالة اتصال واتساب للوحة إحصائيات المالك
+  if (!sock.ev.__musashiConnStateHandler) {
+    const connStateHandler = ({ connection }) => {
+      if (connection === "open") connectionState = "🟢 متصل بواتساب";
+      else if (connection === "connecting") connectionState = "🟡 جاري الاتصال";
+      else if (connection === "close") connectionState = "🔴 منقطع (جاري إعادة المحاولة)";
+    };
+    sock.ev.on("connection.update", connStateHandler);
+    sock.ev.__musashiConnStateHandler = connStateHandler;
+  }
+
+  return true;
+};
+
+const originalStart = client.start.bind(client);
+client.start = async (...args) => {
+  const result = await originalStart(...args);
+  bindWhatsAppEvents();
+  return result;
+};
+
+const bootSpinner = await createSpinner("جاري تهيئة نواة MUSASHI BOT وتحميل الوحدات...");
+const startPromise = client.start();
+Promise.resolve(startPromise)
+  .then(async () => {
+    if (client.commandSystem) sub(client);
+    try {
+      registerArabicAliases(client);
+    } catch (error) {
+      logError("ALIASES", error);
+    }
+    try {
+      startOptionalDashboard({ bot: client, conn: client.sock });
+    } catch (error) {
+      logError("DASHBOARD", error);
+    }
+    const loadedModules = typeof client.getAllCommands === "function" ? client.getAllCommands().length : 0;
+    const usersCount = Object.keys(global.db?.users || {}).length;
+    const groupsCount = Object.keys(global.db?.groups || {}).length;
+    bootSpinner.succeed("تم تحميل النواة وجميع الوحدات بنجاح!");
+    await renderStartupScreen({
+      botName: IDENTITY.botName,
+      version: "5.0.0",
+      connectionStatus: "متصل وجاهز لاستقبال الأوامر 🟢",
+      dbStatus: "UltraDB جاهزة ✅",
+      usersCount,
+      groupsCount,
+      modulesCount: loadedModules,
+      ownerPhone: settings.ownerPhoneNumber,
+      botPhone: settings.botPhoneNumber,
+    });
+  })
+  .catch((error) => {
+    bootSpinner.fail("فشل بدء تشغيل البوت");
+    logError("STARTUP", error);
+  });
+
+/* =========== Error Handling ========== */
+process.on("uncaughtException", (e) => {
+  errorCount++;
+  trackError();
+  if (e?.message?.includes("rate-overlimit")) return;
+  logError("UNCAUGHT", e);
+});
+
+process.on("unhandledRejection", (err) => {
+  errorCount++;
+  trackError();
+  logError("REJECTION", err);
+});
+
+for (const sig of ["SIGTERM", "SIGINT"]) {
+  process.on(sig, () => {
+    logWarn("SHUTDOWN", "جاري حفظ قاعدة البيانات وإغلاق البوت بأمان...");
+    try {
+      global.db?.flushSync?.();
+    } catch {}
+    logSuccess("SHUTDOWN", "تم الإغلاق بأمان.");
+    process.exit(0);
+  });
+}
+
+global.musashiMetrics = {
+  getUptime,
+  getMemoryUsage,
+  getMessageCount: () => messageCount,
+  getErrorCount: () => errorCount,
+  getConnectionState: () => connectionState,
+  getAvgCommandTime,
+  getCacheStats,
+  recordCommandTime,
+};

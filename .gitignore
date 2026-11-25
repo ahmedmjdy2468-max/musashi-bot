@@ -1,0 +1,12 @@
+.env
+.env.*.local
+node_modules/
+session/
+sub/
+tmp/
+temp/
+backups/
+database.json
+database/*.json
+system/database.json
+*.log
