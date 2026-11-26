@@ -4,6 +4,8 @@
  * الجميع يلعب من الدردشة مباشرة: اضرب / اطعن / شفاء — والفائز يأخذ XP ونقاط.
  */
 import { IDENTITY } from "../../core/theme.js";
+import { ctaUrlButton, sendInteractiveCard } from "./../../lib/interactive.js";
+import { gameLink, getWebLeaderboard } from "./../../lib/gamesWeb.js";
 import {
   startSession,
   getSession,
@@ -99,21 +101,65 @@ function duelStrike(session, chatId, conn, attackerJid, dmg, label) {
   return true;
 }
 
+async function sendDoomGameCard(m, conn) {
+  const link = gameLink("doom", m.chat, m.sender, m.pushName);
+  const body = [
+    "🔥 *DOOM MAZE 3D* 🔥",
+    "🧟 متاهة ثلاثية الأبعاد كاملة تفتح داخل واتساب نفسه!",
+    "",
+    "🎮 تحرّك بالأسهم على الشاشة (أو WASD)",
+    "🔫 3 أسلحة: مسمار • رشاش • صاروخ",
+    "💀 اقتل كل الوحوش لتنتقل للفل التالي",
+    "🧡 صحة 100 • ذخيرة + تعبئة • نقاط و XP ولفلات",
+    "🏆 نتيجتك تُسجّل تلقائيًا في لوحة نقاط هذه المحادثة",
+    "",
+    "✍️ معركة نصية: `.دوم بوت` • تحدي صديق: `.دوم @منشن` • النقاط: `.دوم نقاط`",
+    `🎮 *افتح للعب:* ${link}`,
+  ].join("\n");
+  try {
+    await sendInteractiveCard(
+      conn,
+      m.chat,
+      {
+        title: "🔥 DOOM MAZE 3D",
+        body,
+        footer: "MUSASHI BOT • BY AHMED MAGDI",
+        buttons: [ctaUrlButton("🎮 افتح للعب", link)],
+      },
+      m
+    );
+  } catch {
+    await m.reply(`${body}\n\n🎮 *افتح للعب:* ${link}`);
+  }
+}
+
 const handler = async (m, { conn, args = [] }) => {
+  const sub = normalizeText(args[0] || "");
+  if (sub === "نقاط" || sub === "النقاط") {
+    const board = getWebLeaderboard("doom", m.chat);
+    return m.reply(board || "🏆 لا توجد نتائج مسجّلة بعد — العب الآن عبر `.دوم`!");
+  }
+
   const existing = getSession(m.chat);
   if (existing && existing.type === "doom") {
-    if (normalizeText(args[0] || "") === "الغاء" || normalizeText(args[0] || "") === "حذف") {
+    if (sub === "الغاء" || sub === "حذف") {
       disposeSession(m.chat);
       return m.reply("🗑️ تم إلغاء معركة دوم.");
     }
     return m.reply("⚔️ توجد معركة جارية بالفعل — تابع الأوامر: *اضرب* • *اطعن* • *شفاء*");
   }
 
-  const mention = Array.isArray(m.mentionedJid) ? m.mentionedJid[0] : null;
+  const mention = Array.isArray(m.mentionedJid) && m.mentionedJid[0] !== m.sender ? m.mentionedJid[0] : null;
+  if (!mention && sub !== "بوت") {
+    await m.react("🔥");
+    return sendDoomGameCard(m, conn);
+  }
+
+  const vsBot = !mention;
   const session = startSession(m.chat, {
     type: "doom",
-    mode: mention ? "duel" : "bot",
-    players: mention && mention !== m.sender ? [m.sender, mention] : [m.sender, BOT_KEY],
+    mode: vsBot ? "bot" : "duel",
+    players: vsBot ? [m.sender, BOT_KEY] : [m.sender, mention],
     hp: new Map(),
     turn: m.sender,
   });
@@ -213,5 +259,5 @@ handler.before = async (m, { conn }) => {
 handler.usage = ["دوم"];
 handler.category = "games";
 handler.command = ["دوم"];
-handler.desc = "معركة دوم ضد البوت أو ضد صديق بالمنشن — اضرب، اطعن، اشفِ، وأسرع من يُسقط خصمه يفوز";
+handler.desc = "لعبة دوم ثلاثية الأبعاد (DOOM MAZE 3D) تفتح داخل واتساب بزر «افتح للعب» — أو معركة نصية ضد البوت (.دوم بوت) وتحدي صديق (.دوم @منشن) ولوحة نقاط (.دوم نقاط)";
 export default handler;

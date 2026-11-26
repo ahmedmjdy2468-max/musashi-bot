@@ -1,5 +1,6 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { webPlayLine } from "../../lib/gamesWeb.js";
 
 export const XO_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
 
@@ -87,7 +88,7 @@ async function handler(m, { command, text = "", conn, bot }) {
   };
 
   return conn.sendMessage(chatId, {
-    text: `🎮 تم إنشاء لعبة XO!\n\n👤 @${creator.split("@")[0]} ينتظر خصماً.\n📥 اكتب *.اكس* أو *.اكس انضمام* للانضمام (تُلغى تلقائياً بعد دقيقتين).`,
+    text: `🎮 تم إنشاء لعبة XO!\n\n👤 @${creator.split("@")[0]} ينتظر خصماً.\n📥 اكتب *.اكس* أو *.اكس انضمام* للانضمام (تُلغى تلقائياً بعد دقيقتين).\n🧩 للعب فردي ضد البوت داخل واتساب:${webPlayLine("xo", chatId, creator, m.pushName)}`,
     mentions: [creator],
   });
 }

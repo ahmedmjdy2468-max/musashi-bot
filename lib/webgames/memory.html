@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>الذاكرة — MUSASHI BOT</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  body { min-height:100vh; background:radial-gradient(circle at 70% 0%,#241b3a,#0c0a14); color:#fff; font-family:'Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:14px; }
+  h1 { font-size:24px; color:#c084fc; text-shadow:0 0 14px rgba(192,132,252,.4); }
+  #hud { display:flex; gap:16px; font-size:15px; color:#ddd; font-weight:700; }
+  #grid { display:grid; grid-template-columns:repeat(4,min(19vw,84px)); gap:8px; }
+  .card { aspect-ratio:1; background:linear-gradient(135deg,#312e81,#1e1b4b); border:1px solid rgba(192,132,252,.4); border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:min(9vw,40px); cursor:pointer; transition:transform .2s, background .2s; }
+  .card.open { background:rgba(255,255,255,.14); transform:rotateY(180deg) scale(1.04); }
+  .card.matched { background:rgba(74,222,128,.22); border-color:#4ade80; opacity:.75; }
+  button.go { background:linear-gradient(90deg,#9333ea,#c084fc); border:none; color:#fff; font-size:17px; font-weight:800; padding:12px 36px; border-radius:999px; }
+  #result { font-size:19px; color:#4ade80; min-height:26px; font-weight:800; }
+  .credit { position:fixed; bottom:8px; left:0; right:0; text-align:center; font-size:11px; color:rgba(255,255,255,.4); }
+</style>
+</head>
+<body>
+<h1>🧠 لعبة الذاكرة 🧠</h1>
+<div id="hud"><div>🎯 المحاولات: <span id="moves">0</span></div><div>⏱️ الوقت: <span id="time">0</span>ث</div></div>
+<div id="grid"></div>
+<div id="result"></div>
+<button class="go" id="reset">🔄 لعبة جديدة</button>
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<script>
+(() => {
+  const qs = new URLSearchParams(location.search);
+  const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
+  const EMOJIS = ["🐉","⚔️","🏆","🔥","🌸","👁️","🗡️","🎴"];
+  const grid = document.getElementById("grid"), movesEl = document.getElementById("moves"), timeEl = document.getElementById("time"), result = document.getElementById("result");
+  let deck, open, matched, moves, startTs, timer, done;
+
+  function shuffle(a) { for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+
+  function newGame() {
+    deck = shuffle([...EMOJIS, ...EMOJIS]); open = []; matched = new Set(); moves = 0; done = false;
+    startTs = Date.now(); result.textContent = "";
+    clearInterval(timer);
+    timer = setInterval(() => timeEl.textContent = Math.floor((Date.now()-startTs)/1000), 500);
+    render();
+  }
+  function render() {
+    grid.innerHTML = "";
+    deck.forEach((em, i) => {
+      const d = document.createElement("div");
+      d.className = "card" + (open.includes(i) || matched.has(i) ? " open" : "") + (matched.has(i) ? " matched" : "");
+      d.textContent = open.includes(i) || matched.has(i) ? em : "❔";
+      d.onclick = () => flip(i);
+      grid.appendChild(d);
+    });
+    movesEl.textContent = moves;
+  }
+  function flip(i) {
+    if (done || open.includes(i) || matched.has(i) || open.length >= 2) return;
+    open.push(i); render();
+    if (open.length === 2) {
+      moves++;
+      const [a, b] = open;
+      if (deck[a] === deck[b]) {
+        matched.add(a); matched.add(b); open = []; render();
+        if (matched.size === deck.length) finish();
+      } else setTimeout(() => { open = []; render(); }, 650);
+      movesEl.textContent = moves;
+    }
+  }
+  function finish() {
+    done = true; clearInterval(timer);
+    const secs = Math.floor((Date.now()-startTs)/1000);
+    const score = Math.max(50, 1000 - moves*25 - secs*5);
+    result.textContent = `🏆 أكملت اللعبة! نقاطك: ${score}`;
+    fetch("/api/score", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ game:"memory", chat:CHAT, player:PLAYER, name:NAME, score }) }).catch(() => {});
+  }
+  document.getElementById("reset").onclick = newGame;
+  newGame();
+})();
+</script>
+</body>
+</html>

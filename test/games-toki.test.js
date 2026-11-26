@@ -196,8 +196,8 @@ test("G4) ألعاب السرعة: مزمار بالكلمة الصحيحة ود
 test("G5) دوم: ضرب يقلل دم البوت ويدور الدور + الغاء", async () => {
   setupDb();
   const conn = makeConn();
-  const m = makeM({ command: "دوم" });
-  await doom(m, { conn });
+  const m = makeM({ command: "دوم", args: ["بوت"] });
+  await doom(m, { conn, args: ["بوت"] });
   const session = getSession(CHAT);
   assert.ok(session && session.type === "doom", "لم تبدأ معركة دوم");
   assert.equal(session.mode, "bot");

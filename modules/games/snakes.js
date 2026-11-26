@@ -1,5 +1,6 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { webPlayLine } from "../../lib/gamesWeb.js";
 
 export const LADDERS = { 4: 14, 9: 31, 20: 38, 28: 84, 40: 59, 51: 67, 63: 81, 71: 91 };
 export const SNAKES = { 17: 7, 54: 34, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 99: 78 };
@@ -141,7 +142,7 @@ const handler = async (m, { conn, text = "" }) => {
       waitingTimer,
     };
     return conn.sendMessage(chatId, {
-      text: `🐍🪜 *تم فتح غرفة لعبة السلم والثعبان!*\n\n👤 المنشئ: @${m.sender.split("@")[0]}\n📥 اكتب *.سلم* أو *.سلم انضمام* للانضمام (حتى 4 لاعبين)\n▶️ اكتب *.سلم ابدا* لبدء المباراة (تُلغى تلقائياً بعد دقيقتين)!`,
+      text: `🐍🪜 *تم فتح غرفة لعبة السلم والثعبان!*\n\n👤 المنشئ: @${m.sender.split("@")[0]}\n📥 اكتب *.سلم* أو *.سلم انضمام* للانضمام (حتى 4 لاعبين)\n▶️ اكتب *.سلم ابدا* لبدء المباراة (تُلغى تلقائياً بعد دقيقتين)!\n🐍 نسخة ويب سريعة:${webPlayLine("snake", chatId, m.sender, m.pushName)}`,
       mentions: [m.sender],
     });
   }

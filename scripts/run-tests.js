@@ -26,6 +26,7 @@ const tasks = [
       "test/shazam.test.js",
       "test/admin-expansion.test.js",
       "test/games-toki.test.js",
+      "test/games-web.test.js",
     ],
   ],
 ];
