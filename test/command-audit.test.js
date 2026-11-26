@@ -37,6 +37,7 @@ import res2Handler from "../modules/admin/res2.js";
 import errorsHandler from "../modules/owner/errors.js";
 import cleanHandler from "../modules/owner/clean.js";
 import assistantHandler from "../modules/ai/assistant.js";
+import diagnoseHandler from "../modules/system/diagnose.js";
 import helpHandler from "../modules/system/help.js";
 import groupToolsHandler from "../modules/group/group_tools.js";
 import wordChainHandler from "../modules/games/word_chain.js";
@@ -245,6 +246,49 @@ test("A2) Fixed broken commands work cleanly at runtime (.مخفي, .ذاكرة,
     // 5) .افتحها بدون رد يعيد رسالة إرشادية واضحة دون خطأ
     await viewOnceHandler(mk(), { conn, text: "", command: "افتحها" });
     assert.match(replies.at(-1), /ردّ على رسالة العرض لمرة واحدة/u);
+  } finally {
+    rmTempDB(dir);
+  }
+});
+
+test("A2b) Diagnostics protect operational details and expose only a safe recent-error count", async () => {
+  const { dir } = makeTempDB();
+  try {
+    const chat = "diagnostics@g.us";
+    const primary = "primary@g.us";
+    global.db.settings.receptionMainGroupJid = primary;
+    global.db.groups[chat] = {
+      receptionEnabled: true,
+      receptionPending: { one: { userJid: "968111@s.whatsapp.net" } },
+      receptionRegistrations: { "968222@s.whatsapp.net": { nickname: "اختبار" } },
+    };
+    recordCommandError({ command: "اختبار", file: "test.js", error: "Bearer secret_token_12345 failed" });
+
+    const replies = [];
+    const conn = { user: { id: "bot@s.whatsapp.net" } };
+    const mk = (extra = {}) => ({
+      chat,
+      isGroup: true,
+      isOwner: false,
+      isAdmin: false,
+      async reply(text) { replies.push(String(text)); },
+      ...extra,
+    });
+
+    await diagnoseHandler(mk(), { command: "تشخيص", conn });
+    assert.match(replies.at(-1), /مالك البوت فقط/u);
+    assert.doesNotMatch(replies.at(-1), /primary@g\.us|secret_token_12345/u);
+
+    await diagnoseHandler(mk(), { command: "تشخيص_الاستقبال", conn });
+    assert.match(replies.at(-1), /لمشرفي المجموعة فقط/u);
+
+    await diagnoseHandler(mk({ isAdmin: true }), { command: "تشخيص_الاستقبال", conn });
+    assert.match(replies.at(-1), /المجموعة الأساسية: لا/u);
+    assert.doesNotMatch(replies.at(-1), /primary@g\.us/u);
+
+    await diagnoseHandler(mk({ isOwner: true }), { command: "تشخيص", conn });
+    assert.match(replies.at(-1), /الأخطاء المسجّلة مؤخرًا: 1/u);
+    assert.doesNotMatch(replies.at(-1), /secret_token_12345|Bearer/u);
   } finally {
     rmTempDB(dir);
   }
