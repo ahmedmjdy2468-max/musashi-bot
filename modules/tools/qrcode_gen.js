@@ -58,7 +58,7 @@ const handler = async (m, { conn, bot, args = [], text = "" }) => {
   }
 };
 
-handler.command = ["باركود", "رمز_سريع", "رمز"];
+handler.command = ["باركود", "رمز_سريع", "رمز", "كيو_ار"];
 handler.category = "tools";
 handler.usage = ["باركود"];
 handler.desc = "توليد رمز QR من أي نص أو رابط مع إمكانية الرد على رسالة نصية";

@@ -22,6 +22,7 @@ const tasks = [
       "test/dev-commands.test.js",
       "test/sound-sticker.test.js",
       "test/sub-owner.test.js",
+      "test/tools-expansion.test.js",
     ],
   ],
 ];
