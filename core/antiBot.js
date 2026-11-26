@@ -120,6 +120,24 @@ export function isConfirmedBlockedBot(chatId, participantOrJid, extraAliases = [
   return ids.filter(Boolean).some((id) => blocked.some((b) => sameId(id, b)));
 }
 
+/**
+ * ذاكرة عابرة للمجموعات: هل طُرِد هذا الحساب سابقاً كتلقائي مؤكد في مجموعة أخرى
+ * داخل نفس النسخة (نفس النطاق)؟ يُستخدم لكشف البوت المتكرر فوراً عند أول ظهور.
+ */
+export function isKnownBotInAnyGroup(chatId, participantOrJid, extraAliases = [], scope = null) {
+  const obj = typeof participantOrJid === "string" ? { id: participantOrJid } : (participantOrJid || {});
+  const ids = [...participantJids(obj), ...extraAliases.map(canonicalJid)].filter(Boolean);
+  if (!ids.length) return false;
+  const groupsMap = getScopedGroupsMap(scope) || {};
+  for (const gid of Object.keys(groupsMap)) {
+    if (chatId && String(gid) === String(chatId)) continue;
+    const blocked = Array.isArray(groupsMap[gid]?.blockedBotJids) ? groupsMap[gid].blockedBotJids : [];
+    if (!blocked.length) continue;
+    if (blocked.some((b) => ids.some((id) => sameId(id, b)))) return true;
+  }
+  return false;
+}
+
 export function addAntiBotWhitelist(chatId, targetJid, scope = null) {
   const jid = canonicalJid(targetJid);
   if (!chatId || !jid) return { ok: false, error: "تعذّر تحديد الحساب المطلوب استثناؤه." };
@@ -201,6 +219,12 @@ export function inspectAccountIndicators(chatId, participantOrJid, {
   if (isConfirmedBlockedBot(chatId, obj, extraAliases, scope)) {
     confirmed = true;
     indicators.push("الحساب مدرج مسبقاً في قائمة الحسابات الآلية المحظورة لهذه المجموعة");
+  }
+
+  // 1.5) ذاكرة عابرة للمجموعات: مطرود مؤكد من مجموعة أخرى بنفس النسخة → كشف فوري
+  if (!confirmed && isKnownBotInAnyGroup(chatId, obj, extraAliases, scope)) {
+    confirmed = true;
+    indicators.push("الحساب مطرود مسبقاً كتلقائي مؤكد من مجموعة أخرى بنفس النسخة");
   }
 
   // 2) فحص معرّف الرسالة ضد قواعد bot-patterns.json (سواء الرسالة الحالية أو أول رسالة مسجّلة)

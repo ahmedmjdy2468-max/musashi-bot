@@ -17,6 +17,32 @@
       "reason": "معرّف الرسالة يحمل وسم إطار بوت (مثل GOJO- أو TOKI-)",
       "regex": "^(?!(?:3EB0|BAE))[A-Z]{2,12}[-_][0-9A-Z]{4,}$",
       "strict": true
+    },
+    {
+      "id": "baileys_3eb0_short",
+      "reason": "معرّف رسالة قصير يبدأ بـ 3EB0 بطول 12 (بصمة بوت مؤكدة)",
+      "prefix": "3EB0",
+      "length": 12,
+      "strict": true
+    },
+    {
+      "id": "baileys_3eb0_default_22",
+      "reason": "معرّف رسالة يبدأ بـ 3EB0 بطول 22 (مولّد Baileys الافتراضي)",
+      "prefix": "3EB0",
+      "length": 22,
+      "strict": false
+    },
+    {
+      "id": "uuid_message_id",
+      "reason": "معرّف رسالة بصيغة UUID — لا تصدره تطبيقات واتساب الرسمية",
+      "regex": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "strict": true
+    },
+    {
+      "id": "lowercase_hex_32",
+      "reason": "معرّف رسالة سداسي عشري صغير بطول 32 (بصمة إطار برمجي)",
+      "regex": "^[0-9a-f]{32}$",
+      "strict": false
     }
   ]
 }
