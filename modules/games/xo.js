@@ -145,6 +145,7 @@ handler.before = async (m, { conn }) => {
 handler.usage = ["اكس"];
 handler.category = "games";
 handler.command = ["اكس"];
+handler.aliases = ["xo"];
 handler.usePrefix = true;
 export default handler;
 
