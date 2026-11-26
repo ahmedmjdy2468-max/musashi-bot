@@ -19,7 +19,7 @@ export const CATEGORIES = [
   { id: 6,  key: "documents", icon: "📊", name: "المستندات والعروض",     aliases: ["documents", "docs", "ppt", "pdf"] },
   { id: 7,  key: "tools",     icon: "🛠️", name: "الأدوات والخدمات",      aliases: ["tools", "tool", "utility"] },
   { id: 8,  key: "sticker",   icon: "🎨", name: "الملصقات والشعارات",    aliases: ["sticker", "stickers", "logos"] },
-  { id: 9,  key: "voices",    icon: "🎙️", name: "الصوتيات والمؤثرات",    aliases: ["voices", "voice", "audio"] },
+  { id: 9,  key: "voices",    icon: "🎙️", name: "تغيير الاصوات",    aliases: ["voices", "voice", "audio"] },
   { id: 10, key: "islamic",   icon: "🕌", name: "الإسلاميات",            aliases: ["islamic", "quran", "hadith"] },
   { id: 11, key: "admin",     icon: "🛡️", name: "إدارة وحماية المجموعة", aliases: ["admin", "admins", "settings", "protection"] },
   { id: 12, key: "group",     icon: "👥", name: "المجموعات والألقاب",    aliases: ["group", "groups", "nicknames", "guild"] },
