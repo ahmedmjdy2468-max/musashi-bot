@@ -1,4 +1,9 @@
-const ff = async (m, { conn, text, command }) => {
+import { isInstanceOwner } from "../../core/config.js";
+
+const ff = async (m, { conn, bot, text, command }) => {
+    const allowed = Boolean(m?.isOwner || isInstanceOwner(m?.sender, { bot, conn }));
+    if (!allowed) return m.reply("👑 هذا الأمر خاص بصاحب البوت فقط.");
+
     let target = m.mentionedJid?.[0] || m.quoted?.sender;
 
     if (!target && text?.includes("@")) {
@@ -48,11 +53,9 @@ const ff = async (m, { conn, text, command }) => {
     );
 };
 
-ff.usage = ["حظر", "فك_حظر"];
+ff.usage = ["حظر", "بلوك <@عضو/رقم>", "فك_حظر"];
 ff.category = "owner";
-ff.command = ["حظر", "فك_حظر", "الغاء_الحظر"];
-ff.owner = true;
-ff.noSub = true;
+ff.command = ["حظر", "بلوك", "فك_حظر", "الغاء_الحظر"];
 ff.desc = "حظر مستخدم من استخدام أوامر البوت أو فك الحظر عنه";
 
 export default ff;

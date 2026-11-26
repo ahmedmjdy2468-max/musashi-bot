@@ -441,9 +441,12 @@ test("installation confirmation is sent to the original PN/LID chat", async () =
   const conn = makeConn();
   const m = makeMessage({ isGroup: false, chat: "123456789@lid", sender: "123456789@lid", pushName: "مستخدم" });
   await sendInstallConfirmation(conn, "123456789", m, "https://example.com/image.jpg", "123456789@s.whatsapp.net");
-  assert.equal(conn.sent.length, 1);
+  assert.equal(conn.sent.length, 2);
   assert.equal(conn.sent[0].chat, m.chat);
   assert.match(conn.sent[0].payload.text, /تم تفعيل وتنصيب نسختك بنجاح/u);
+  assert.equal(conn.sent[1].chat, m.chat);
+  assert.match(conn.sent[1].payload.text, /اوامــر صــاحـب الـبـوت الــفـرعـي/u);
+  assert.match(conn.sent[1].payload.text, /مجدي/u);
 });
 
 test("group installation confirmation goes privately to the installer before reacting", async () => {
@@ -464,7 +467,9 @@ test("group installation confirmation goes privately to the installer before rea
   await sendInstallConfirmation(conn, "123456789", m, "https://example.com/image.jpg", "123456789@s.whatsapp.net");
 
   assert.equal(conn.sent[0].chat, m.sender);
-  assert.deepEqual(events, [`send:${m.sender}`, "react:✅"]);
+  assert.equal(conn.sent[1].chat, m.sender);
+  assert.match(conn.sent[1].payload.text, /اوامــر صــاحـب الـبـوت الــفـرعـي/u);
+  assert.deepEqual(events, [`send:${m.sender}`, `send:${m.sender}`, "react:✅"]);
 });
 
 test("UltraDB db.getGroup and db.setGroup persist group metadata atomically", () => {
