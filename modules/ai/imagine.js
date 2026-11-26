@@ -140,7 +140,6 @@ const handler = async (m, { conn, command, text }) => {
 handler.usage = ["تخيل", "رسم", "توليد"];
 handler.category = "ai";
 handler.command = ["تخيل", "رسم", "ارسم", "رسمة", "توليد", "صورة_ذكاء", "ارسم_لي"];
-handler.aliases = ["aiimg"];
 
 
 handler.desc = "توليد صورة من وصف نصي";
