@@ -1,5 +1,6 @@
 import { isInstanceOwner, resolveInstanceOwner } from "../../core/config.js";
 import { isFeatureEnabled } from "../../core/features.js";
+import { getScopedGroup } from "../../core/botScope.js";
 
 export default async function before(m, { conn, bot }) {
     const g = global.db?.groups?.[m.chat];
@@ -27,6 +28,12 @@ export default async function before(m, { conn, bot }) {
 
     if (u?.banned && !hasOwnerRight && !isFriend) return true;
 
+    const isInstanceBlocked = instance.isSubBot
+      && Array.isArray(subCfg.blockedJids)
+      && Boolean(senderPhone)
+      && subCfg.blockedJids.some((b) => String(b).split("@")[0].split(":")[0].replace(/\D/g, "") === senderPhone);
+    if (isInstanceBlocked && !hasOwnerRight && !isFriend) return true;
+
     if (instance.isSubBot) {
         const subMode = subCfg.mode;
         if (subMode === "private" && !hasOwnerRight && !isFriend) return true;
@@ -34,7 +41,8 @@ export default async function before(m, { conn, bot }) {
         if ((global.db?.ownerOnly || settings.mode === "private") && !hasOwnerRight) return true;
     }
 
-    if (m.isGroup && subCfg.subBotOff && !hasOwnerRight && !isFriend) return true;
+    const scopedGroup = m.isGroup ? getScopedGroup(m.chat, bot, { create: false }) : null;
+    if (m.isGroup && (subCfg.subBotOff || scopedGroup?.subBotOff) && !hasOwnerRight && !isFriend) return true;
 
     if (!m.isGroup && subCfg.blockPrivate && !hasOwnerRight && !isFriend) return true;
 

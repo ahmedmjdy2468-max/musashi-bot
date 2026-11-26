@@ -92,19 +92,20 @@ test("خاص / عام switch the sub-bot mode", async () => {
   assert.equal(global.db.subConfigs["966500000009"].mode, "public");
 });
 
-test(".بلوك / .فك_حظر (ban.js) work for the sub-bot owner and block list from sub_owner", async () => {
+test(".بلوك / .فك_حظر block per-instance only and never leak into global users", async () => {
   setupSubInstance();
   const target = "966500000077@s.whatsapp.net";
   const sentTexts = [];
   const sendConn = { sendMessage: async (chat, payload) => { sentTexts.push(payload.text); return { key: { id: "ban-msg" } }; } };
   const ban = makeM({ sender: OWNER_SENDER, mentionedJid: [target] });
   await banHandler(ban, { conn: sendConn, bot: SUB_BOT, text: "", command: "بلوك" });
-  assert.equal(global.db.users[target].banned, true);
+  assert.deepEqual(global.db.subConfigs["966500000009"].blockedJids, [target]);
+  assert.equal(global.db.users[target]?.banned, undefined);
   assert.match(sentTexts[0], /تم حظر/);
 
   const strangerBan = makeM({ mentionedJid: [target] });
   await banHandler(strangerBan, { conn: sendConn, bot: SUB_BOT, text: "", command: "بلوك" });
-  assert.equal(global.db.users[target].banned, true);
+  assert.deepEqual(global.db.subConfigs["966500000009"].blockedJids, [target]);
 
   const list = makeM({ sender: OWNER_SENDER });
   await handler(list, { conn: {}, bot: SUB_BOT, args: [], text: "", command: "المحظورين" });
@@ -113,7 +114,43 @@ test(".بلوك / .فك_حظر (ban.js) work for the sub-bot owner and block lis
 
   const unban = makeM({ sender: OWNER_SENDER, mentionedJid: [target] });
   await banHandler(unban, { conn: sendConn, bot: SUB_BOT, text: "", command: "فك_حظر" });
-  assert.equal(global.db.users[target].banned, false);
+  assert.deepEqual(global.db.subConfigs["966500000009"].blockedJids, []);
+  assert.equal(global.db.users[target]?.banned, undefined);
+});
+
+test("instance blocks are isolated between sub-bots and from the main bot", async () => {
+  setupSubInstance();
+  global.db.subConfigs["966500000010"] = { ownerJid: OWNER_SENDER, admins: [], mode: "public" };
+  const target = "966500000077@s.whatsapp.net";
+  const sendConn = { sendMessage: async () => ({ key: { id: "x" } }) };
+
+  await banHandler(makeM({ sender: OWNER_SENDER, mentionedJid: [target] }), { conn: sendConn, bot: SUB_BOT, text: "", command: "بلوك" });
+  assert.deepEqual(global.db.subConfigs["966500000009"].blockedJids, [target]);
+  assert.equal(global.db.subConfigs["966500000010"].blockedJids, undefined);
+  assert.equal(global.db.users[target]?.banned, undefined);
+
+  const opts1 = { conn: {}, bot: SUB_BOT };
+  const opts2 = { conn: {}, bot: { isSubBot: true, id: "966500000010", subId: "966500000010" } };
+  assert.equal(await beforeHook({ chat: "120363@g.us", sender: target, isGroup: true }, opts1), true);
+  assert.equal(await beforeHook({ chat: "120363@g.us", sender: target, isGroup: true }, opts2), false);
+
+  global.db.users[target] = { banned: true };
+  assert.equal(await beforeHook({ chat: "120363@g.us", sender: target, isGroup: true }, opts2), true);
+  delete global.db.users[target];
+});
+
+test("main-bot ban still uses the global users list (DB compatibility)", async () => {
+  makeDb();
+  const target = "966500000077@s.whatsapp.net";
+  const sendConn = { sendMessage: async () => ({ key: { id: "x" } }) };
+  const ownerM = makeM({ sender: "966500000001@s.whatsapp.net", isOwner: true, mentionedJid: [target] });
+  await banHandler(ownerM, { conn: sendConn, bot: MAIN_BOT, text: "", command: "بلوك" });
+  assert.equal(global.db.users[target].banned, true);
+  assert.equal(global.db.subConfigs["966500000009"]?.blockedJids, undefined);
+
+  const list = makeM({ sender: "966500000001@s.whatsapp.net", isOwner: true });
+  await handler(list, { conn: {}, bot: MAIN_BOT, args: [], text: "", command: "المحظورين" });
+  assert.match(list.replies[0], /966500000077/);
 });
 
 test("صديق / ازاله_صديق / اصدقاء manage the friends whitelist", async () => {
@@ -132,16 +169,47 @@ test("صديق / ازاله_صديق / اصدقاء manage the friends whitelist
   assert.equal(global.db.subConfigs["966500000009"].friends.length, 0);
 });
 
-test("اطفاء / اصحي toggle the bot inside a group", async () => {
+test("اطفاء / اصحي toggle the bot per-group inside the instance scope", async () => {
   setupSubInstance();
   const chat = "120363@g.us";
   const off = makeM({ sender: OWNER_SENDER, isGroup: true, chat });
   await handler(off, { conn: {}, bot: SUB_BOT, args: [], text: "", command: "اطفاء" });
-  assert.equal(global.db.groups[chat].subBotOff, true);
+  assert.equal(global.db.subBotSpaces["966500000009"].groups[chat].subBotOff, true);
+  assert.equal(global.db.groups[chat]?.subBotOff, undefined);
+
+  const opts = { conn: {}, bot: SUB_BOT };
+  assert.equal(await beforeHook({ chat, sender: "966500000099@s.whatsapp.net", isGroup: true }, opts), true);
+  assert.equal(await beforeHook({ chat, sender: OWNER_SENDER, isGroup: true }, opts), false);
 
   const on = makeM({ sender: OWNER_SENDER, isGroup: true, chat });
   await handler(on, { conn: {}, bot: SUB_BOT, args: [], text: "", command: "اصحي" });
-  assert.equal(global.db.groups[chat].subBotOff, false);
+  assert.equal(global.db.subBotSpaces["966500000009"].groups[chat].subBotOff, false);
+  assert.equal(await beforeHook({ chat, sender: "966500000099@s.whatsapp.net", isGroup: true }, opts), false);
+});
+
+test("group off state does not leak between instances or into the main bot", async () => {
+  setupSubInstance();
+  global.db.subConfigs["966500000010"] = { ownerJid: OWNER_SENDER, admins: [], mode: "public" };
+  const chat = "120363@g.us";
+  await handler(makeM({ sender: OWNER_SENDER, isGroup: true, chat }), { conn: {}, bot: SUB_BOT, args: [], text: "", command: "اطفاء" });
+
+  const opts2 = { conn: {}, bot: { isSubBot: true, id: "966500000010", subId: "966500000010" } };
+  assert.equal(await beforeHook({ chat, sender: "966500000099@s.whatsapp.net", isGroup: true }, opts2), false);
+
+  const optsMain = { conn: {}, bot: MAIN_BOT };
+  assert.equal(await beforeHook({ chat, sender: "966500000099@s.whatsapp.net", isGroup: true }, optsMain), false);
+});
+
+test("اطفاء / اصحي on the main bot write to db.groups and are enforced", async () => {
+  makeDb();
+  const chat = "120363@g.us";
+  const ownerM = makeM({ sender: "966500000001@s.whatsapp.net", isOwner: true, isGroup: true, chat });
+  await handler(ownerM, { conn: {}, bot: MAIN_BOT, args: [], text: "", command: "اطفاء" });
+  assert.equal(global.db.groups[chat].subBotOff, true);
+
+  const optsMain = { conn: {}, bot: MAIN_BOT };
+  assert.equal(await beforeHook({ chat, sender: "966500000099@s.whatsapp.net", isGroup: true }, optsMain), true);
+  assert.equal(await beforeHook({ chat, sender: "966500000001@s.whatsapp.net", isGroup: true, isOwner: true }, optsMain), false);
 });
 
 test("منع_خاص / فك_خاص toggle private lock", async () => {

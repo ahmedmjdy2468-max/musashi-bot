@@ -5,6 +5,7 @@
  */
 import { isInstanceOwner, resolveInstanceOwner } from "../../core/config.js";
 import { setFeatureEnabled } from "../../core/features.js";
+import { getScopedGroup } from "../../core/botScope.js";
 import { IDENTITY } from "../../core/theme.js";
 import { creditLine } from "../../core/menuStyle.js";
 
@@ -109,9 +110,11 @@ const handler = async (m, { conn, bot, args = [], text = "", command }) => {
     }
 
     case "المحظورين": {
-      const banned = Object.entries(global.db?.users || {})
-        .filter(([, u]) => u?.banned)
-        .map(([jid]) => jid);
+      const banned = instance.isSubBot
+        ? (Array.isArray(subCfg.blockedJids) ? subCfg.blockedJids : []).slice()
+        : Object.entries(global.db?.users || {})
+            .filter(([, u]) => u?.banned)
+            .map(([jid]) => jid);
       if (!banned.length) return m.reply("✅ لا يوجد أي محظور حاليًا.");
       const lines = banned.slice(0, 50).map((jid, i) => `*${i + 1}.* @${phoneOf(jid)}`);
       return m.reply(
@@ -165,7 +168,7 @@ const handler = async (m, { conn, bot, args = [], text = "", command }) => {
     case "اطفاء":
     case "اصحي": {
       if (!m.isGroup) return m.reply("👥 هذا الأمر يعمل داخل المجموعات فقط.");
-      const group = global.db.groups[m.chat] ||= {};
+      const group = getScopedGroup(m.chat, bot, { create: true }) || {};
       group.subBotOff = command === "اطفاء";
       global.db?.touch?.();
       return m.reply(
