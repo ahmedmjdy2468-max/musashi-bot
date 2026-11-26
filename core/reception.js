@@ -621,10 +621,17 @@ export async function handleReceptionMessage(message) {
             let awarded = false;
 
             // Credit only the actual WhatsApp group-add author, not a typed name.
-            if (inviterJid && inviterJid !== senderJid) {
+            // Award at most ONCE per invited member, even if the registration is
+            // wiped by leaving and the member registers again later.
+            const awardedInvites = { ...(settings.receptionAwardedInvites || {}) };
+            if (inviterJid && inviterJid !== senderJid && awardedInvites[senderJid] !== inviterJid && !awardedInvites[senderJid]) {
                 points[inviterJid] = Number(points[inviterJid] || 0) + 1;
                 awarded = true;
                 saveObject(settings, "receptionPoints", points);
+            }
+            if (inviterJid && inviterJid !== senderJid && !awardedInvites[senderJid]) {
+                awardedInvites[senderJid] = inviterJid;
+                saveObject(settings, "receptionAwardedInvites", awardedInvites);
             }
 
             registrations[senderJid] = {

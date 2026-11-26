@@ -35,9 +35,11 @@ test("guidance outputs carry AHMED MAGDI credit", async () => {
     },
     async react() {},
   };
+  const OWNER = "966500000099@s.whatsapp.net";
+  global.db = { users: {}, groups: {}, settings: { ownerJid: OWNER }, securityLogs: [], touch() {}, flushSync() {} };
 
-  await shellHandler({ ...fake, chat: "x@s.whatsapp.net" }, { conn: {}, text: "" });
-  await evalHandler({ ...fake, chat: "x@s.whatsapp.net" }, { conn: {}, text: "" });
+  await shellHandler({ ...fake, chat: "x@s.whatsapp.net", sender: OWNER }, { conn: {}, text: "", bot: { isSubBot: false } });
+  await evalHandler({ ...fake, chat: "x@s.whatsapp.net", sender: OWNER }, { conn: {}, text: "", bot: { isSubBot: false } });
 
   for (const r of replies) {
     assert.match(r, /BY \| AHMED MAGDI/u);

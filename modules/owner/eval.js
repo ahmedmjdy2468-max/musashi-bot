@@ -1,7 +1,15 @@
 import util from "util";
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
+import { isDeveloper, isPrimaryBotOwner } from "../../core/config.js";
+import { recordSecurityEvent } from "../../core/securityLog.js";
 
-const handler = async (m, { text = "" }) => {
+const handler = async (m, { text = "", bot }) => {
+  const allowed = isDeveloper(m.sender) || isPrimaryBotOwner(m.sender, { bot });
+  if (!allowed) {
+    recordSecurityEvent({ chatId: m.chat, sender: m.sender, type: "system_command_denied", reason: "eval", action: "block" });
+    return m.reply("⛔ أوامر النظام متاحة للمالك الأساسي فقط.");
+  }
+
   const code = String(text || "").trim();
 
   if (!code) {
@@ -15,7 +23,9 @@ const handler = async (m, { text = "" }) => {
     );
   }
 
-  await m.react?.("⏳");
+    recordSecurityEvent({ chatId: m.chat, sender: m.sender, type: "system_command_exec", reason: code.slice(0, 200), action: "exec" });
+
+await m.react?.("⏳");
   try {
     const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
     let result;
@@ -42,6 +52,7 @@ const handler = async (m, { text = "" }) => {
 
 handler.command = ["تقييم", "ايفال", "جافا_سكربت"];
 handler.category = "owner";
+handler.noSub = true;
 handler.usage = ["تقييم <كود>"];
 handler.desc = "تقييم وتنفيذ كود جافاسكربت مباشرة (للمطور فقط)";
 handler.owner = true;

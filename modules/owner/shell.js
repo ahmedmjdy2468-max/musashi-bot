@@ -1,10 +1,18 @@
 import { exec } from "child_process";
 import { promisify } from "util";
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
+import { isDeveloper, isPrimaryBotOwner } from "../../core/config.js";
+import { recordSecurityEvent } from "../../core/securityLog.js";
 
 const execAsync = promisify(exec);
 
-const handler = async (m, { text = "" }) => {
+const handler = async (m, { text = "", bot }) => {
+  const allowed = isDeveloper(m.sender) || isPrimaryBotOwner(m.sender, { bot });
+  if (!allowed) {
+    recordSecurityEvent({ chatId: m.chat, sender: m.sender, type: "system_command_denied", reason: "shell", action: "block" });
+    return m.reply("⛔ أوامر النظام متاحة للمالك الأساسي فقط.");
+  }
+
   const cmd = String(text || "").trim();
 
   if (!cmd) {
@@ -18,7 +26,9 @@ const handler = async (m, { text = "" }) => {
     );
   }
 
-  await m.react?.("⏳");
+    recordSecurityEvent({ chatId: m.chat, sender: m.sender, type: "system_command_exec", reason: cmd.slice(0, 200), action: "exec" });
+
+await m.react?.("⏳");
   try {
     const { stdout, stderr } = await execAsync(cmd, {
       timeout: 30000,
@@ -51,6 +61,7 @@ const handler = async (m, { text = "" }) => {
 
 handler.command = ["شرنق", "ترمينال", "تنفيذ_امر"];
 handler.category = "owner";
+handler.noSub = true;
 handler.usage = ["شرنق <أمر>"];
 handler.desc = "تنفيذ أوامر الترمينال على خادم البوت (للمطور فقط)";
 handler.owner = true;

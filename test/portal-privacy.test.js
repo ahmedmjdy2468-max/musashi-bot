@@ -161,14 +161,12 @@ test("P5) .دوري ابدأ يعمل بعد تطبيع الهمزة (ابدا/�
 test("P6) الوصيف يستلم جائزته 90 XP و45 كوكيز بعد حسم النهائي", async () => {
   setupDb();
   const conn = makeConn();
-  const champ = Math.random() < 0.5 ? SENDER : OTHER;
-  const runnerUp = champ === SENDER ? OTHER : SENDER;
-  ensureUserRecord(champ, "بطل");
-  ensureUserRecord(runnerUp, "وصيف");
+  ensureUserRecord(SENDER, "لاعب أول");
+  ensureUserRecord(OTHER, "لاعب ثانٍ");
 
-  await duelsV2(makeM({ command: "دوري", sender: champ }), { conn, bot: null, command: "دوري", text: "" });
-  await duelsV2(makeM({ command: "دوري", sender: runnerUp }), { conn, bot: null, command: "دوري", text: "انضم" });
-  await duelsV2(makeM({ command: "دوري", sender: champ }), { conn, bot: null, command: "دوري", text: "ابدا" });
+  await duelsV2(makeM({ command: "دوري", sender: SENDER }), { conn, bot: null, command: "دوري", text: "" });
+  await duelsV2(makeM({ command: "دوري", sender: OTHER }), { conn, bot: null, command: "دوري", text: "انضم" });
+  await duelsV2(makeM({ command: "دوري", sender: SENDER }), { conn, bot: null, command: "دوري", text: "ابدا" });
 
   await new Promise((r) => setTimeout(r, 5200));
 
@@ -177,6 +175,10 @@ test("P6) الوصيف يستلم جائزته 90 XP و45 كوكيز بعد حس
   assert.ok(resultMsg, "رسالة النتائج وصلت");
   assert.match(resultMsg, /الوصيف: @/, "الوصيف مذكور في النتائج (وليس —)");
 
+  const champNumber = resultMsg.match(/بطل البطولة:\s*\*?\s*@?(\d{5,})/u)?.[1];
+  assert.ok(champNumber, "اسم البطل ظاهر في النتائج");
+  const champ = `${champNumber}@s.whatsapp.net`;
+  const runnerUp = champ === SENDER ? OTHER : SENDER;
   assert.equal(global.db.users[runnerUp].xp, 90, "الوصيف أخذ 90 XP");
   assert.equal(global.db.users[runnerUp].cookies, 45, "الوصيف أخذ 45 كوكيز");
   assert.equal(global.db.users[champ].xp, 250, "البطل أخذ 250 XP");
