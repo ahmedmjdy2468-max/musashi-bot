@@ -11,7 +11,7 @@ import { renderMenuBannerCard } from "../../core/design/cards.js";
 import { sendSectionMenu } from "../../lib/interactive.js";
 
 export const CATEGORIES = [
-  { id: 1,  key: "info",      icon: "⚡", name: "النظام والمعلومات",     aliases: ["info", "system", "general"] },
+  { id: 1,  key: "info",      icon: "ℹ️", name: "معلومات البوت",     aliases: ["info", "system", "general"] },
   { id: 2,  key: "stealth",   icon: "👻", name: "الشبح والمراقبة",       aliases: ["stealth", "ghost", "peek", "lurk"] },
   { id: 3,  key: "downloads", icon: "📥", name: "التحميلات والوسائط",    aliases: ["downloads", "download", "media"] },
   { id: 4,  key: "movies",    icon: "🎬", name: "الأفلام والترجمة",      aliases: ["movies", "movie", "subtitle"] },
