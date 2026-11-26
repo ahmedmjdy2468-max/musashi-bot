@@ -223,14 +223,16 @@ const bindWhatsAppEvents = () => {
 
   // ربط ميزات Al-Jin (Ghost / Peek / Lurk) بأحداث الرسائل الواردة
   if (!sock.ev.__musashiStealthHandler) {
-    const stealthHandler = async ({ messages }) => {
+    const stealthHandler = async ({ messages, type } = {}) => {
       if (!Array.isArray(messages)) return;
+      // رسائل المزامنة القديمة (append) لا تُعالَج حتى لا يُعيد الشبح الإبلاغ عن حذف/تعديل قديم
+      const isReplay = type === "append";
       for (const msg of messages) {
         if (!msg?.key) continue;
         if (msg.key.remoteJid === "status@broadcast") {
           void handleLurkStatus(sock, msg, client);
         } else {
-          void handleGhostMessage(sock, msg, client);
+          void handleGhostMessage(sock, msg, client, { replay: isReplay });
           void handlePeekMessage(sock, msg, client);
         }
       }

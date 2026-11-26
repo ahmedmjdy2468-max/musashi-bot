@@ -302,7 +302,8 @@ export async function welcomeRegisteredMembersInGroup(ctx, event) {
     if (!groupSettings) return new Set();
     const legacyMainMembers = (!isSub && event.chat === global.db?.settings?.receptionMainGroupJid)
         ? (global.db?.settings?.receptionMembers || {}) : {};
-    const members = { ...legacyMainMembers, ...getLinkedReceptionMembers(event.chat, scope), ...(groupSettings.receptionMembers || {}) };
+    const linkedPrimaryJid = getReceptionPrimaryGroupJid(event.chat, scope) || event.chat;
+    const members = { ...legacyMainMembers, ...getLinkedReceptionMembers(linkedPrimaryJid, scope), ...(groupSettings.receptionMembers || {}) };
     const participants = Array.isArray(event?.participants) ? event.participants : [];
     const pendingWelcome = [];
     const registeredJids = new Set();
@@ -383,11 +384,13 @@ export async function cancelPendingRegistration(chat, userJid, scope = null) {
  */
 export async function editNickname(chat, targetJid, newNickname, scope = null) {
     const settings = getGroupSettings(chat, scope);
-    if (!settings) return { ok: false, error: " grup غير موجود" };
+    if (!settings) return { ok: false, error: "⚠️ لا توجد بيانات لهذه المجموعة" };
 
     const registrations = { ...(settings.receptionRegistrations || {}) };
     const record = registrations[targetJid] || findRecordByAliases(registrations, targetJid, chat);
-    if (!record) return { ok: false, error: "العضو غير مسجل في هذا الجروب" };
+    const manualNicknames = { ...(settings.nicknames || {}) };
+    const manualEntry = Object.prototype.hasOwnProperty.call(manualNicknames, targetJid) ? manualNicknames[targetJid] : null;
+    if (!record && !manualEntry) return { ok: false, error: "العضو غير مسجل في هذا الجروب" };
     const registrationKey = Object.entries(registrations).find(([jid, value]) => jid === targetJid || value === record)?.[0] || targetJid;
     const primaryGroupJid = getReceptionPrimaryGroupJid(chat, scope);
     const primarySettings = primaryGroupJid ? (getGroupSettings(primaryGroupJid, scope) || {}) : {};
@@ -425,10 +428,12 @@ export async function editNickname(chat, targetJid, newNickname, scope = null) {
     );
     if (duplicate) return { ok: false, error: "اللقب مستخدم بالفعل من عضو آخر في هذا الجروب" };
 
-    const oldNickname = record.nickname;
-    record.nickname = newNickname;
-    record.nicknameData = nicknameCheck.data || null;
-    registrations[registrationKey] = record;
+    const oldNickname = record?.nickname || (typeof manualEntry === "string" ? manualEntry : manualEntry?.nickname) || newNickname;
+    if (record) {
+        record.nickname = newNickname;
+        record.nicknameData = nicknameCheck.data || null;
+        registrations[registrationKey] = record;
+    }
 
     const members = { ...(settings.receptionMembers || {}) };
     const memberRecord = members[targetJid] || findRecordByAliases(members, targetJid, chat);
@@ -445,9 +450,33 @@ export async function editNickname(chat, targetJid, newNickname, scope = null) {
         saveObject(settings, "nicknames", nicknames);
     }
 
-    if (linkedEntry && (linkedRecord?.sourceReceptionGroups || [linkedRecord?.sourceReceptionGroupJid]).includes(chat)) {
+    if (linkedEntry) {
         linkedMembers[linkedEntry[0]] = { ...linkedRecord, nickname: newNickname };
         saveObject(primarySettings, "linkedReceptionMembers", linkedMembers);
+    }
+
+    if (!record) {
+        const current = manualEntry;
+        manualNicknames[targetJid] = typeof current === "string" ? newNickname : { ...current, nickname: newNickname };
+        saveObject(settings, "nicknames", manualNicknames);
+        if (!memberKey) {
+            const updatedMembers = { ...(settings.receptionMembers || {}) };
+            updatedMembers[targetJid] = {
+                userJid: targetJid,
+                nickname: newNickname,
+                registeredAt: Date.now(),
+                welcomedAt: null,
+            };
+            saveObject(settings, "receptionMembers", updatedMembers);
+        }
+        try {
+            grantReceptionCharacter(targetJid, {
+                nickname: newNickname,
+                animeTitle: nicknameCheck.data?.mediaTitle || nicknameCheck.data?.animeTitle || "",
+                fullName: nicknameCheck.data?.nameFull || newNickname,
+            });
+        } catch {}
+        return { ok: true, oldNickname, newNickname, targetJid };
     }
 
     saveObject(settings, "receptionRegistrations", registrations);
