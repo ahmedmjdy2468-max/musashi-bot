@@ -1,5 +1,5 @@
 import { getJson, sendMediaCollection } from "../../lib/downloaders.js";
-import { IDENTITY } from "../../core/theme.js";
+import { SPARK_DIVIDER, infoBox, circled, plainCreditLine } from "../../core/menuStyle.js";
 
 const UA = { "User-Agent": "MusashiBot/5.0" };
 const MAX_PAGES = 10;
@@ -43,6 +43,24 @@ async function findChapter(mangaId, chapterNumber) {
   return chapters.find((c) => String(c?.attributes?.chapter) === String(chapterNumber)) || null;
 }
 
+async function listChapters(mangaId, limit = 10) {
+  const data = await getJson(
+    `https://api.mangadex.org/manga/${mangaId}/feed?limit=${limit * 2}&order[chapter]=desc&translatedLanguage[]=en&translatedLanguage[]=ar`,
+    { timeout: 20000, headers: UA }
+  );
+  const chapters = Array.isArray(data?.data) ? data.data : [];
+  const seen = new Set();
+  const out = [];
+  for (const c of chapters) {
+    const num = c?.attributes?.chapter;
+    if (!num || seen.has(String(num))) continue;
+    seen.add(String(num));
+    out.push({ number: String(num), pages: c.attributes.pages || 0 });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 async function chapterPages(chapterId) {
   const home = await getJson(`https://api.mangadex.org/at-home/server/${chapterId}`, {
     timeout: 20000,
@@ -73,11 +91,13 @@ const handler = async (m, { conn, command, args = [], text = "" }) => {
 
   if (!query) {
     return m.reply(
-      `📖 *خدمة المانجا*\n\n` +
-        `> *.مانجا <اسم المانجا>* — بحث وعرض أحدث فصل\n` +
-        `> *.فصول <اسم المانجا> <رقم الفصل>* — تحميل صفحات الفصل\n` +
-        `> مثال: *${command === "فصول" ? ".فصول one piece 1" : ".مانجا one piece"}*\n\n` +
-        `> *${IDENTITY.signature}*`
+      `${SPARK_DIVIDER}\n` +
+        ` | 📖 : خدمة المانجا\n` +
+        ` | ⌨️ : .مانجا <اسم المانجا> — بحث وعرض أحدث فصل\n` +
+        ` | 📃 : .فصول <اسم المانجا> — قائمة الفصول\n` +
+        ` | ⬇️ : .فصول <الاسم> <رقم الفصل> — تحميل الفصل\n` +
+        `${SPARK_DIVIDER}\n` +
+        `> *${plainCreditLine()}*`
     );
   }
 
@@ -100,6 +120,26 @@ const handler = async (m, { conn, command, args = [], text = "" }) => {
       }
 
       const manga = results[0];
+      if (!chapterNumber) {
+        const chapters = await listChapters(results[0].id, 10);
+        if (!chapters.length) {
+          await m.react?.("❌");
+          return m.reply(`❌ لا توجد فصول متاحة لـ *${results[0].title}*.`);
+        }
+        const list = chapters.map((c, i) => `${circled(i + 1)} الفصل ${c.number} متاح\n➥`);
+        await m.react?.("✅");
+        return m.reply(
+          `${SPARK_DIVIDER}\n` +
+            ` | 🎮 : ${results[0].title}\n` +
+            ` | 📚 : قائمة الفصل\n` +
+            `${SPARK_DIVIDER}\n` +
+            list.join("\n") +
+            `\n${SPARK_DIVIDER}\n` +
+            `> ⬇️ للتحميل: *.فصول ${mangaQuery} <رقم الفصل>*\n` +
+            `> *${plainCreditLine()}*`
+        );
+      }
+
       const chapter = await findChapter(manga.id, chapterNumber);
       if (!chapter) {
         await m.react?.("❌");
@@ -108,9 +148,12 @@ const handler = async (m, { conn, command, args = [], text = "" }) => {
 
       const { urls, total } = await chapterPages(chapter.id);
       const caption =
-        `📖 *${manga.title}* — الفصل ${chapterNumber}\n` +
-        `📄 الصفحات المرسلة: ${urls.length}${total > urls.length ? ` من ${total}` : ""}\n` +
-        `> *${IDENTITY.signature}*`;
+        `${infoBox([
+          `🎮 : ${manga.title}`,
+          `النوع : مانجا 📚`,
+          `${chapterNumber} : الفصل`,
+          `${urls.length}${total > urls.length ? ` من ${total}` : ""} : الصفحات`,
+        ])}\n${plainCreditLine()}`;
 
       await sendMediaCollection(conn, m, urls, { caption, kinds: urls.map(() => "image") });
       await m.react?.("✅");
@@ -123,24 +166,22 @@ const handler = async (m, { conn, command, args = [], text = "" }) => {
       return m.reply(`❌ لم أجد مانجا بهذا الاسم: *${query}*`);
     }
 
-    const lines = [];
+const rows = [];
     for (let i = 0; i < results.length; i++) {
       const r = results[i];
       const latest = await latestChapter(r.id);
-      lines.push(
-        `┃ *${i + 1}.* ${r.title}${r.altTitle ? `\n┃    🇸🇦 ${r.altTitle}` : ""}\n` +
-          `┃    📊 ${statusLabel(r.status)}${r.year ? ` · ${r.year}` : ""}${latest ? ` · ${latest}` : ""}`
+      rows.push(
+        `| ${i + 1} | 🎮 : ${r.title}${r.altTitle ? `\n  |   | 🇸🇦 : ${r.altTitle}` : ""}`,
+        `|   | 📊 : ${statusLabel(r.status)}${r.year ? ` · ${r.year}` : ""}${latest ? ` · ${latest}` : ""}`
       );
     }
 
     const summary = [
-      `╭─┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈╮`,
-      `   📖 *نتائج بحث المانجا*`,
-      `╰─┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈╯`,
-      ...lines,
-      `╰─┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈╯`,
+      SPARK_DIVIDER,
+      ...rows.map((r) => `  ${r}`),
+      SPARK_DIVIDER,
       `> 💡 لتحميل فصل: *.فصول ${query} <رقم الفصل>*`,
-      `> *${IDENTITY.signature}*`,
+      `> *${plainCreditLine()}*`,
     ].join("\n");
 
     if (results[0].cover && typeof conn?.sendMessage === "function") {
@@ -155,7 +196,7 @@ const handler = async (m, { conn, command, args = [], text = "" }) => {
     await m.react?.("✅");
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر جلب المانجا: ${err?.message || "حاول لاحقاً"}\n> *${IDENTITY.signature}*`);
+    return m.reply(`❌ تعذّر جلب المانجا: ${err?.message || "حاول لاحقاً"}\n> *${plainCreditLine()}*`);
   }
 };
 

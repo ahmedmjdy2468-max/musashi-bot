@@ -276,7 +276,7 @@ export const BOT = Object.freeze({
 });
 
 export const CURRENT_INSTANCE_OWNER = Object.freeze({
-    name: "Art",
+    name: "مجدي",
     phone: "96892800531",
     jid: "96892800531@s.whatsapp.net",
     lid: "278430365020405@lid",
@@ -298,7 +298,7 @@ const _developerLid = String(process.env.DEVELOPER_LID || "").trim();
 
 export const DEVELOPER = Object.freeze({
     name: _developerName,
-    displayName: "𝑴𝒖𝒔𝒂𝒔𝒉𝒊",
+    displayName: "𝐌𝐀𝐆𝐃𝐘",
     phone: _developerPhone,
     formattedPhone: `+${_developerPhone}`,
     whatsappUrl: `https://wa.me/${_developerPhone}`,

@@ -1,4 +1,4 @@
-import { IDENTITY } from "../../core/theme.js";
+import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
 
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
@@ -33,10 +33,12 @@ const handler = async (m, { command, text = "" }) => {
 
   if (!query) {
     return m.reply(
-      `📱 *بحث وتحميل التطبيقات*\n\n` +
-        `> *.${command} <اسم التطبيق>*\n` +
-        `> مثال: *.${command} whatsapp*\n\n` +
-        `> *${IDENTITY.signature}*`
+      `${SPARK_DIVIDER}\n` +
+        ` | 📱 : بحث وتحميل التطبيقات\n` +
+        ` | ⌨️ : .تطبيق <اسم التطبيق>\n` +
+        ` | ✏️ : مثال: .تطبيق whatsapp\n` +
+        `${SPARK_DIVIDER}\n` +
+        `> *${plainCreditLine()}*`
     );
   }
 
@@ -49,25 +51,23 @@ const handler = async (m, { command, text = "" }) => {
       return m.reply(`❌ لم أجد تطبيقاً بهذا الاسم: *${query}* — جرّب اسماً بالإنجليزية.`);
     }
 
-    const lines = results.map(
-      (r, i) => `┃ *${i + 1}.* ${r.name}\n┃    📦 ${r.pkg}\n┃    🔗 ${r.pageUrl}`
+    const rows = results.map(
+      (r, i) => `  | ${i + 1} | 📱 : ${r.name}\n  |   | 📦 : ${r.pkg}\n  |   | 🔗 : ${r.pageUrl}`
     );
 
     await m.react?.("✅");
     return m.reply(
       [
-        `╭─┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈╮`,
-        `   📱 *نتائج البحث عن تطبيقات*`,
-        `╰─┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈╯`,
-        ...lines,
-        `╰─┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈╯`,
-        `> 💡 رابط صفحة التحميل المباشر مرفق مع كل تطبيق`,
-        `> *${IDENTITY.signature}*`,
+        `✅ نتائج البحث عن *${query}* :`,
+        SPARK_DIVIDER,
+        ...rows,
+        SPARK_DIVIDER,
+        `> *${plainCreditLine()}*`,
       ].join("\n")
     );
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر البحث عن التطبيق: ${err?.message || "حاول لاحقاً"}\n> *${IDENTITY.signature}*`);
+    return m.reply(`❌ تعذّر البحث عن التطبيق: ${err?.message || "حاول لاحقاً"}\n> *${plainCreditLine()}*`);
   }
 };
 

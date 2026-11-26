@@ -16,6 +16,7 @@ const tasks = [
       "test/command-audit.test.js",
       "test/control-and-systems.test.js",
       "test/qrcode.test.js",
+      "test/menu-style.test.js",
       "test/downloads-expansion.test.js",
     ],
   ],

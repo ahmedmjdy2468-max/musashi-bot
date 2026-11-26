@@ -4,6 +4,7 @@
  * - كل أمر يظهر منفرداً وتحته شرح واضح وشفاف (اقتباس واتساب `> ...`) يشرح بالتفصيل ماذا يفعل الأمر وكيف يُستخدم.
  */
 import { IDENTITY, OFFICIAL_CHANNEL, getThemeImage, createAdReplyContext } from "../../core/theme.js";
+import { MENU_BORDER, circled, commandLine, footerBar, menuCreditFooter, creditLine } from "../../core/menuStyle.js";
 import { resolveInstanceOwner, isInstanceOwner, isDeveloper } from "../../core/config.js";
 import { getCommandDoc } from "../../core/commandDocs.js";
 import { renderMenuBannerCard } from "../../core/design/cards.js";
@@ -116,8 +117,9 @@ function collectCommandsByCategory(bot, { isOwnerUser = false, isAdminUser = fal
   return grouped;
 }
 
-export function formatCommandBlock(item, prefix = ".") {
+export function formatCommandBlock(item, prefix = ".", index = 0) {
   const tag = item.ownerOnly ? " 👑" : item.adminOnly ? " 🛡️" : "";
+  if (index > 0) return `${commandLine(index, item.usage, prefix)}${tag}`;
   return `🔹 *${prefix}${item.usage}*${tag}\n> ${item.desc}`;
 }
 
@@ -141,46 +143,54 @@ function formatMainMenu(grouped, { prefix, ownerName, isOwnerUser, totalCmds }) 
   const categoriesCount = [...grouped.values()].filter((items) => items.length > 0).length;
 
   const lines = [
-    `╭─┈─┈─⟞ 🔱 ${IDENTITY.botName} ⟝─┈─┈─╮`,
-    `┃ 👑 المالك: *${ownerName}*`,
-    `┃ ⚔️ *${totalCmds}* أمر · *${categoriesCount}* أقسام`,
-    `┃ 🔎 ابحث مباشرةً: *${prefix}بحث_امر <كلمة>*`,
-    `╰─┈─┈─⟞ 📂 الأقسام ⟝─┈─┈─╯`,
+    MENU_BORDER,
+    `┃⌯🎐︙ 〘 ${IDENTITY.botName} 〙`,
+    MENU_BORDER,
+    `> 👑 المالك: *${ownerName}*`,
+    `> ⚔️ *${totalCmds}* أمر · *${categoriesCount}* أقسام`,
+    `> 🔎 ابحث مباشرةً: *${prefix}بحث_امر <كلمة>*`,
+    ``,
+    MENU_BORDER,
+    `┃⌯📂︙ 〘 الأقسام 〙`,
+    MENU_BORDER,
     ``,
   ];
 
+  let row = 0;
   for (const menuGroup of MENU_GROUPS) {
     const categories = menuGroup.keys
       .map((key) => CATEGORIES.find((cat) => cat.key === key))
       .filter((cat) => cat && (cat.key !== "owner" || isOwnerUser))
       .filter((cat) => (grouped.get(cat.key) || []).length > 0);
     if (!categories.length) continue;
-    lines.push(`*${menuGroup.title}*`);
     for (const cat of categories) {
       const count = grouped.get(cat.key).length;
-      lines.push(`${cat.id}. ${cat.icon} *${cat.name}* (${count})`);
+      row += 1;
+      lines.push(`> *${circled(row)} ➥/${prefix}${cat.id}* ${cat.icon} *${cat.name}* (${count})`);
     }
   }
 
   lines.push(
     ``,
-    `╭─┈─┈─⟞ 💡 طريقة التصفح ⟝─┈─┈─╮`,
-    `┃ • اختر قسماً من القائمة التفاعلية أو اكتب *${prefix}اوامر <رقم القسم>*`,
-    `┃ • ابحث باسم الأمر أو وظيفته عبر *${prefix}بحث_امر <كلمة>*`,
-    `┃ • اعرض القائمة الكاملة عبر *${prefix}اوامر الكل*`,
-    `┃ • اكتب *${prefix}مساعدة <اسم الأمر>* لشرح الاستخدام والمثال`,
-    `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    `> *${IDENTITY.signature}*`
+    MENU_BORDER,
+    `┃⌯💡︙ 〘 طريقة التصفح 〙`,
+    MENU_BORDER,
+    `> • اختر قسماً من القائمة التفاعلية أو اكتب *${prefix}اوامر <رقم القسم>*`,
+    `> • ابحث باسم الأمر أو وظيفته عبر *${prefix}بحث_امر <كلمة>*`,
+    `> • اعرض القائمة الكاملة عبر *${prefix}اوامر الكل*`,
+    `> • اكتب *${prefix}مساعدة <اسم الأمر>* لشرح الاستخدام والمثال`,
+    ``,
+    `> *${creditLine()}*`
   );
   return lines.join("\n");
 }
 
 export function formatCategoryChunks(cat, items, prefix = ".") {
-  const header = `╭─┈─┈─⟞ ${cat.icon} ${cat.name} (${items.length} أمر) ⟝─┈─┈─╮`;
-  const blocks = items.map((item) => formatCommandBlock(item, prefix));
+  const header = [MENU_BORDER, `┃⌯${cat.icon}︙ 〘 قـسـم ${cat.name} 〙`, MENU_BORDER].join("\n");
+  const blocks = items.map((item, i) => formatCommandBlock(item, prefix, i + 1));
   const footer = [
-    `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
     `> 💡 لشرح ومثال أي أمر: *${prefix}مساعدة <الأمر>* · للعودة للأقسام: *${prefix}اوامر*`,
+    ...footerBar("موساشي بوت").split("\n"),
   ].join("\n");
   return chunkBlocks(header, blocks, footer);
 }
@@ -193,7 +203,7 @@ function formatAllChunks(grouped, { prefix, isOwnerUser }) {
     if (!items.length) continue;
     const header = `${cat.icon} *${cat.name} (${items.length})*`;
     const blocks = items.map((item) => formatCommandBlock(item, prefix));
-    allChunks.push(...chunkBlocks(header, blocks, `> *${IDENTITY.signature}*`, 3500));
+    allChunks.push(...chunkBlocks(header, blocks, menuCreditFooter(), 3500));
   }
   return allChunks;
 }
