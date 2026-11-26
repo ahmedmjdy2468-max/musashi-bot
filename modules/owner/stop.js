@@ -25,7 +25,7 @@ const test = async (m, ctx) => {
 
 test.usage = ["ايقاف"];
 test.category = "owner";
-test.command = ["ايقاف"];
+test.command = ["ايقاف", "ايقاف_تنصيب"];
 test.owner = true;
 test.noSub = true;
 export default test;

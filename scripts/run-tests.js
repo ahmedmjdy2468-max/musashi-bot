@@ -19,6 +19,7 @@ const tasks = [
       "test/menu-style.test.js",
       "test/sticker-expansion.test.js",
       "test/downloads-expansion.test.js",
+      "test/dev-commands.test.js",
     ],
   ],
 ];

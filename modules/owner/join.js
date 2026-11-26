@@ -44,7 +44,7 @@ const handler = async (m, { conn, text = "", bot }) => {
 
 handler.usage = ["انضم"];
 handler.category = "owner";
-handler.command = ["انضم", "ادخل"];
+handler.command = ["انضم", "ادخل", "انضمو"];
 handler.noSub = true;
 handler.desc = "انضمام البوت لمجموعة عبر رابط دعوة (أو إرسال طلب للمالك)";
 export default handler;
