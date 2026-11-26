@@ -1,1 +1,87 @@
-aW1wb3J0IHRlc3QgZnJvbSAibm9kZTp0ZXN0IjsKaW1wb3J0IGFzc2VydCBmcm9tICJub2RlOmFzc2VydC9zdHJpY3QiOwppbXBvcnQgeyBlbmNvZGVNb3JzZSwgZGVjb2RlTW9yc2UsIGNvbXB1dGVCbWkgfSBmcm9tICIuLi9tb2R1bGVzL3Rvb2xzL29mZmxpbmVfdG9vbHMuanMiOwppbXBvcnQgeyBwYXJzZVNpemVUb01CLCBnZXRNYXhEb3dubG9hZE1CLCBzZXRNYXhEb3dubG9hZE1CIH0gZnJvbSAiLi4vY29yZS9saW1pdHMuanMiOwppbXBvcnQgeyBleHRyYWN0Vmlld09uY2UgfSBmcm9tICIuLi9tb2R1bGVzL3N0ZWFsdGgvcGVlay5qcyI7CmltcG9ydCB7IENBVEVHT1JJRVMsIE1FTlVfR1JPVVBTLCBidWlsZE1lbnVTZWN0aW9ucywgZm9ybWF0Q29tbWFuZEJsb2NrIH0gZnJvbSAiLi4vbW9kdWxlcy9zeXN0ZW0vbWVudS5qcyI7CmltcG9ydCB7IGdldENvbW1hbmREb2MgfSBmcm9tICIuLi9jb3JlL2NvbW1hbmREb2NzLmpzIjsKaW1wb3J0IHsgZ2V0QW50aUNhbGxNb2RlLCBzZXRBbnRpQ2FsbE1vZGUgfSBmcm9tICIuLi9tb2R1bGVzL293bmVyL2FudGlfY2FsbC5qcyI7CmltcG9ydCB7IGZvcm1hdEFma0R1cmF0aW9uIH0gZnJvbSAiLi4vbW9kdWxlcy9ncm91cC9hZmsuanMiOwppbXBvcnQgeyBnZXRBbm9uUGFydG5lciB9IGZyb20gIi4uL21vZHVsZXMvZ2FtZXMvYW5vbmNoYXQuanMiOwoKdGVzdCgib2ZmbGluZV90b29sczogTW9yc2UgZW5jb2RlICYgZGVjb2RlIHJvdW5kdHJpcCIsICgpID0+IHsKICBjb25zdCBlbmNvZGVkID0gZW5jb2RlTW9yc2UoIlNPUyIpOwogIGFzc2VydC5lcXVhbChlbmNvZGVkLCAiLi4uIC0tLSAuLi4iKTsKICBhc3NlcnQuZXF1YWwoZGVjb2RlTW9yc2UoZW5jb2RlZCksICJTT1MiKTsKfSk7Cgp0ZXN0KCJvZmZsaW5lX3Rvb2xzOiBCTUkgY2FsY3VsYXRpb24iLCAoKSA9PiB7CiAgY29uc3QgcmVzID0gY29tcHV0ZUJtaSg3MCwgMTc1KTsKICBhc3NlcnQuZXF1YWwocmVzLmJtaSwgMjIuOSk7CiAgYXNzZXJ0Lm1hdGNoKHJlcy5zdGF0dXMsIC/Yt9io2YrYudmKLyk7Cn0pOwoKdGVzdCgiY29yZS9saW1pdHM6IHBhcnNlU2l6ZVRvTUIgJiBzZXR0ZXIiLCAoKSA9PiB7CiAgYXNzZXJ0LmVxdWFsKHBhcnNlU2l6ZVRvTUIoIjUwMG1iIiksIDUwMCk7CiAgYXNzZXJ0LmVxdWFsKHBhcnNlU2l6ZVRvTUIoIjFnYiIpLCAxMDI0KTsKICBjb25zdCBvcmlnID0gZ2V0TWF4RG93bmxvYWRNQigpOwogIGFzc2VydC5lcXVhbChzZXRNYXhEb3dubG9hZE1CKDYwMCksIDYwMCk7CiAgc2V0TWF4RG93bmxvYWRNQihvcmlnKTsKfSk7Cgp0ZXN0KCJzdGVhbHRoL3BlZWs6IGV4dHJhY3RWaWV3T25jZSB1bndyYXBzIHZpZXdPbmNlTWVzc2FnZVYyIiwgKCkgPT4gewogIGNvbnN0IGZha2VNc2cgPSB7CiAgICBtZXNzYWdlOiB7CiAgICAgIHZpZXdPbmNlTWVzc2FnZVYyOiB7CiAgICAgICAgbWVzc2FnZTogewogICAgICAgICAgaW1hZ2VNZXNzYWdlOiB7IG1pbWV0eXBlOiAiaW1hZ2UvanBlZyIsIGNhcHRpb246ICJzZWNyZXQiIH0sCiAgICAgICAgfSwKICAgICAgfSwKICAgIH0sCiAgfTsKICBjb25zdCB2byA9IGV4dHJhY3RWaWV3T25jZShmYWtlTXNnKTsKICBhc3NlcnQuZXF1YWwodm8udHlwZSwgImltYWdlIik7CiAgYXNzZXJ0LmVxdWFsKHZvLm5vZGUuY2FwdGlvbiwgInNlY3JldCIpOwp9KTsKCnRlc3QoIm1lbnU6IEFsLUppbiBzdHlsZSBjYXRlZ29yaWVzIGFyZSBwcmVzZW50IGFuZCB1bmlxdWUiLCAoKSA9PiB7CiAgY29uc3Qga2V5cyA9IENBVEVHT1JJRVMubWFwKChjKSA9PiBjLmtleSk7CiAgYXNzZXJ0LmVxdWFsKG5ldyBTZXQoa2V5cykuc2l6ZSwga2V5cy5sZW5ndGgpOwogIGFzc2VydC5vayhrZXlzLmluY2x1ZGVzKCJzdGVhbHRoIikpOwogIGFzc2VydC5vayhrZXlzLmluY2x1ZGVzKCJtb3ZpZXMiKSk7CiAgYXNzZXJ0Lm9rKGtleXMuaW5jbHVkZXMoImRvY3VtZW50cyIpKTsKICBhc3NlcnQub2soa2V5cy5pbmNsdWRlcygiaXNsYW1pYyIpKTsKfSk7Cgp0ZXN0KCJtZW51OiBjYXRlZ29yaWVzIGFyZSBncm91cGVkIG9uY2UgYW5kIHF1aWNrIHNlYXJjaCBsaW5rcyBhcmUgYXZhaWxhYmxlIiwgKCkgPT4gewogIGNvbnN0IGdyb3VwZWRLZXlzID0gTUVOVV9HUk9VUFMuZmxhdE1hcCgoZ3JvdXApID0+IGdyb3VwLmtleXMpOwogIGFzc2VydC5lcXVhbChuZXcgU2V0KGdyb3VwZWRLZXlzKS5zaXplLCBncm91cGVkS2V5cy5sZW5ndGgpOwogIGFzc2VydC5kZWVwRXF1YWwoWy4uLmdyb3VwZWRLZXlzXS5zb3J0KCksIENBVEVHT1JJRVMubWFwKChjYXRlZ29yeSkgPT4gY2F0ZWdvcnkua2V5KS5zb3J0KCkpOwoKICBjb25zdCBjb3VudHMgPSBuZXcgTWFwKENBVEVHT1JJRVMubWFwKChjYXRlZ29yeSkgPT4gW2NhdGVnb3J5LmtleSwgW3t9LCB7fV1dKSk7CiAgY29uc3Qgc2VjdGlvbnMgPSBidWlsZE1lbnVTZWN0aW9ucyhDQVRFR09SSUVTLCBjb3VudHMsICIvIik7CiAgYXNzZXJ0LmRlZXBFcXVhbChzZWN0aW9uc1swXS5yb3dzLm1hcCgocm93KSA9PiByb3cuaWQpLCBbIi/YqNit2Ktf2KfZhdixIiwgIi/Yp9mI2KfZhdixINin2YTZg9mEIl0pOwogIGFzc2VydC5vayhzZWN0aW9ucy5ldmVyeSgoc2VjdGlvbikgPT4gc2VjdGlvbi5yb3dzLmxlbmd0aCA8PSAxMCkpOwoKICBjb25zdCBjYXRlZ29yeVJvd3MgPSBzZWN0aW9ucy5zbGljZSgxKS5mbGF0TWFwKChzZWN0aW9uKSA9PiBzZWN0aW9uLnJvd3MpOwogIGFzc2VydC5lcXVhbChjYXRlZ29yeVJvd3MubGVuZ3RoLCBDQVRFR09SSUVTLmxlbmd0aCk7CiAgYXNzZXJ0Lm9rKGNhdGVnb3J5Um93cy5ldmVyeSgocm93KSA9PiByb3cuZGVzY3JpcHRpb24uaW5jbHVkZXMoIjIg2KPZhdixIikpKTsKfSk7Cgp0ZXN0KCJDaGlzYXRvQk9UIGZlYXR1cmVzOiBhbnRpX2NhbGwgc3RhdGUsIEFGSyBkdXJhdGlvbiwgYW5vbmNoYXQiLCAoKSA9PiB7CiAgY29uc3Qgb3JpZyA9IGdldEFudGlDYWxsTW9kZSgpOwogIGFzc2VydC5lcXVhbChzZXRBbnRpQ2FsbE1vZGUoImJsb2NrIiksICJibG9jayIpOwogIGFzc2VydC5lcXVhbChnZXRBbnRpQ2FsbE1vZGUoKSwgImJsb2NrIik7CiAgc2V0QW50aUNhbGxNb2RlKG9yaWcpOwoKICBjb25zdCBkdXIgPSBmb3JtYXRBZmtEdXJhdGlvbihEYXRlLm5vdygpIC0gMTI1XzAwMCk7CiAgYXNzZXJ0Lm1hdGNoKGR1ciwgL9iv2YLZitmC2KkvKTsKICBhc3NlcnQuZXF1YWwoZ2V0QW5vblBhcnRuZXIoIm5vbmV4aXN0ZW50QHMud2hhdHNhcHAubmV0IiksIG51bGwpOwp9KTsKCnRlc3QoIm1lbnUgJiBjb21tYW5kRG9jczogZXZlcnkgY29tbWFuZCByZW5kZXJzIHdpdGggdHJhbnNwYXJlbnQgcXVvdGUgZXhwbGFuYXRpb24iLCAoKSA9PiB7CiAgY29uc3QgZG9jID0gZ2V0Q29tbWFuZERvYygi2LTYqNitIik7CiAgYXNzZXJ0Lm9rKGRvYy5sZW5ndGggPiA0MCk7CiAgY29uc3QgYmxvY2sgPSBmb3JtYXRDb21tYW5kQmxvY2soeyBjbWQ6ICLYtNio2K0iLCB1c2FnZTogIti02KjYrSBb2KrYtNi62YrZhHzYp9mK2YLYp9mBXSIsIGRlc2M6IGRvYywgb3duZXJPbmx5OiB0cnVlIH0pOwogIGFzc2VydC5tYXRjaChibG9jaywgL/CflLkgXCpcLti02KjYrSBcW9iq2LTYutmK2YRcfNin2YrZgtin2YFcXVwqIPCfkZFcbj4gLyk7Cn0pOwo=
+import test from "node:test";
+import assert from "node:assert/strict";
+import { encodeMorse, decodeMorse, computeBmi } from "../modules/tools/offline_tools.js";
+import { parseSizeToMB, getMaxDownloadMB, setMaxDownloadMB } from "../core/limits.js";
+import { extractViewOnce } from "../modules/stealth/peek.js";
+import { CATEGORIES, MENU_GROUPS, buildMenuSections, formatCommandBlock } from "../modules/system/menu.js";
+import { getCommandDoc } from "../core/commandDocs.js";
+import { getAntiCallMode, setAntiCallMode } from "../modules/owner/anti_call.js";
+import { formatAfkDuration } from "../modules/group/afk.js";
+import { getAnonPartner } from "../modules/games/anonchat.js";
+
+test("offline_tools: Morse encode & decode roundtrip", () => {
+  const encoded = encodeMorse("SOS");
+  assert.equal(encoded, "... --- ...");
+  assert.equal(decodeMorse(encoded), "SOS");
+});
+
+test("offline_tools: BMI calculation", () => {
+  const res = computeBmi(70, 175);
+  assert.equal(res.bmi, 22.9);
+  assert.match(res.status, /طبيعي/);
+});
+
+test("core/limits: parseSizeToMB & setter", () => {
+  assert.equal(parseSizeToMB("500mb"), 500);
+  assert.equal(parseSizeToMB("1gb"), 1024);
+  const orig = getMaxDownloadMB();
+  assert.equal(setMaxDownloadMB(600), 600);
+  setMaxDownloadMB(orig);
+});
+
+test("stealth/peek: extractViewOnce unwraps viewOnceMessageV2", () => {
+  const fakeMsg = {
+    message: {
+      viewOnceMessageV2: {
+        message: {
+          imageMessage: { mimetype: "image/jpeg", caption: "secret" },
+        },
+      },
+    },
+  };
+  const vo = extractViewOnce(fakeMsg);
+  assert.equal(vo.type, "image");
+  assert.equal(vo.node.caption, "secret");
+});
+
+test("menu: Al-Jin style categories are present and unique", () => {
+  const keys = CATEGORIES.map((c) => c.key);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(keys.includes("stealth"));
+  assert.ok(keys.includes("movies"));
+  assert.ok(keys.includes("documents"));
+  assert.ok(keys.includes("islamic"));
+});
+
+test("menu: categories are grouped once and quick search links are available", () => {
+  const groupedKeys = MENU_GROUPS.flatMap((group) => group.keys);
+  assert.equal(new Set(groupedKeys).size, groupedKeys.length);
+  assert.deepEqual([...groupedKeys].sort(), CATEGORIES.map((category) => category.key).sort());
+
+  const counts = new Map(CATEGORIES.map((category) => [category.key, [{}, {}]]));
+  const sections = buildMenuSections(CATEGORIES, counts, "/");
+  assert.deepEqual(sections[0].rows.map((row) => row.id), ["/بحث_امر", "/اوامر الكل"]);
+  assert.ok(sections.every((section) => section.rows.length <= 10));
+
+  const categoryRows = sections.slice(1).flatMap((section) => section.rows);
+  assert.equal(categoryRows.length, CATEGORIES.length);
+  assert.ok(categoryRows.every((row) => row.description.includes("2 أمر")));
+});
+
+test("ChisatoBOT features: anti_call state, AFK duration, anonchat", () => {
+  const orig = getAntiCallMode();
+  assert.equal(setAntiCallMode("block"), "block");
+  assert.equal(getAntiCallMode(), "block");
+  setAntiCallMode(orig);
+
+  const dur = formatAfkDuration(Date.now() - 125_000);
+  assert.match(dur, /دقيقة/);
+  assert.equal(getAnonPartner("nonexistent@s.whatsapp.net"), null);
+});
+
+test("menu & commandDocs: every command renders with transparent quote explanation", () => {
+  const doc = getCommandDoc("شبح");
+  assert.ok(doc.length > 40);
+  const block = formatCommandBlock({ cmd: "شبح", usage: "شبح [تشغيل|ايقاف]", desc: doc, ownerOnly: true });
+  assert.match(block, /🔹 \*\.شبح \[تشغيل\|ايقاف\]\* 👑\n> /);
+});

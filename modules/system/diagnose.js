@@ -1,1 +1,79 @@
-aW1wb3J0IHsgZ2V0UmVjZW50RXJyb3JzIH0gZnJvbSAiLi4vLi4vY29yZS9hbmFseXRpY3MuanMiOwoKY29uc3QgaGFuZGxlciA9IGFzeW5jIChtLCB7IGNvbW1hbmQsIGNvbm4gfSkgPT4gewogIGNvbnN0IGlzT3duZXIgPSBtLmlzT3duZXI7CiAgY29uc3QgaXNBZG1pbiA9IG0uaXNBZG1pbiB8fCBpc093bmVyOwoKICBpZiAoY29tbWFuZCA9PT0gItiq2LTYrtmK2LUiKSB7CiAgICBpZiAoIWlzT3duZXIpIHJldHVybiBtLnJlcGx5KCLZh9iw2Kcg2KfZhNiq2LTYrtmK2LUg2YXYqtin2K0g2YTZhdin2YTZgyDYp9mE2KjZiNiqINmB2YLYty4iKTsKICAgIGNvbnN0IHNvY2sgPSBjb25uIHx8ICh0eXBlb2YgbS5jbGllbnQgPT09ICJmdW5jdGlvbiIgPyBhd2FpdCBtLmNsaWVudCgpIDogbnVsbCk7CiAgICBjb25zdCBjb25uZWN0ZWQgPSBCb29sZWFuKHNvY2s/LnVzZXIpOwogICAgY29uc3QgZGJPayA9IEJvb2xlYW4oZ2xvYmFsLmRiKTsKICAgIGNvbnN0IGdyb3VwcyA9IE9iamVjdC5rZXlzKGdsb2JhbC5kYj8uZ3JvdXBzIHx8IHt9KS5sZW5ndGg7CiAgICBjb25zdCBtYWluID0gZ2xvYmFsLmRiPy5zZXR0aW5ncz8ucmVjZXB0aW9uTWFpbkdyb3VwSmlkIHx8ICLYutmK2LEg2YXYudmK2ZHZhiI7CiAgICBjb25zdCByZWNlbnRFcnJvckNvdW50ID0gZGJPayA/IGdldFJlY2VudEVycm9ycygpLmxlbmd0aCA6IDA7CiAgICBjb25zdCByZWNlcHRpb25Hcm91cHMgPSBPYmplY3QuZW50cmllcyhnbG9iYWwuZGI/Lmdyb3VwcyB8fCB7fSkKICAgICAgLmZpbHRlcigoWywgZ10pID0+IGc/LnJlY2VwdGlvbkVuYWJsZWQpCiAgICAgIC5tYXAoKFtpZF0pID0+IGlkKTsKICAgIHJldHVybiBtLnJlcGx5KAogICAgICBg8J+puiAq2KrYtNiu2YrYtSBNVVNBU0hJKlxuXG5gICsKICAgICAgYOKAoiDYp9mE2KfYqti12KfZhDogJHtjb25uZWN0ZWQgPyAi8J+foiDZhdiq2LXZhCIgOiAi8J+UtCDYutmK2LEg2YXYqti12YQifVxuYCArCiAgICAgIGDigKIg2YLYp9i52K/YqSDYp9mE2KjZitin2YbYp9iqOiAke2RiT2sgPyAi8J+foiDYrNin2YfYstipIiA6ICLwn5S0INi62YrYsSDZhdit2YXZkdmE2KkifVxuYCArCiAgICAgIGDigKIg2LnYr9ivINin2YTYrNix2YjYqNin2Kog2KfZhNmF2K3ZgdmI2LjYqTogJHtncm91cHN9XG5gICsKICAgICAgYOKAoiDYp9mE2KzYsdmI2Kgg2KfZhNij2LPYp9iz2Yo6ICR7bWFpbn1cbmAgKwogICAgICBg4oCiINis2LHZiNio2KfYqiDYp9mE2KfYs9iq2YLYqNin2YQg2KfZhNmF2YHYudmR2YTYqTogJHtyZWNlcHRpb25Hcm91cHMubGVuZ3RoIHx8IDB9XG5gICsKICAgICAgYOKAoiDYp9mE2KPYrti32KfYoSDYp9mE2YXYs9is2ZHZhNipINmF2KTYrtix2YvYpzogJHtyZWNlbnRFcnJvckNvdW50fVxuYCArCiAgICAgIGDigKIgTm9kZTogJHtwcm9jZXNzLnZlcnNpb259XG5gICsKICAgICAgYOKAoiDYp9mE2LDYp9mD2LHYqTogJHtNYXRoLnJvdW5kKHByb2Nlc3MubWVtb3J5VXNhZ2UoKS5yc3MgLyAxMDI0IC8gMTAyNCl9IE1CYAogICAgKTsKICB9CgogIGlmIChjb21tYW5kID09PSAi2KrYtNiu2YrYtV/Yp9mE2KfYs9iq2YLYqNin2YQiKSB7CiAgICBpZiAoIWlzQWRtaW4pIHJldHVybiBtLnJlcGx5KCLZh9iw2Kcg2KfZhNiq2LTYrtmK2LUg2YTZhdi02LHZgdmKINin2YTZhdis2YXZiNi52Kkg2YHZgti3LiIpOwogICAgaWYgKCFtLmlzR3JvdXApIHJldHVybiBtLnJlcGx5KCLYp9iz2KrYrtiv2YUg2KfZhNij2YXYsSDYr9in2K7ZhCDYrNix2YjYqCDYp9mE2KfYs9iq2YLYqNin2YQuIik7CiAgICBjb25zdCBzZXR0aW5ncyA9IGdsb2JhbC5kYj8uZ3JvdXBzPy5bbS5jaGF0XSB8fCB7fTsKICAgIGNvbnN0IHBlbmRpbmcgPSBPYmplY3QudmFsdWVzKHNldHRpbmdzLnJlY2VwdGlvblBlbmRpbmcgfHwge30pOwogICAgY29uc3QgdW5pcXVlUGVuZGluZyA9IG5ldyBTZXQocGVuZGluZy5tYXAoKHIpID0+IHI/LnVzZXJKaWQpLmZpbHRlcihCb29sZWFuKSk7CiAgICBjb25zdCByZWdpc3RlcmVkID0gT2JqZWN0LmtleXMoc2V0dGluZ3MucmVjZXB0aW9uUmVnaXN0cmF0aW9ucyB8fCB7fSkubGVuZ3RoOwogICAgcmV0dXJuIG0ucmVwbHkoCiAgICAgIGDwn5OLICrYqti02K7Ziti1INin2YTYp9iz2KrZgtio2KfZhCpcblxuYCArCiAgICAgIGDigKIg2KfZhNit2KfZhNipOiAke3NldHRpbmdzLnJlY2VwdGlvbkVuYWJsZWQgPyAi8J+foiDZiti52YXZhCIgOiAi8J+UtCDZhdiq2YjZgtmBIn1cbmAgKwogICAgICBg4oCiINi32YTYqNin2Kog2YLZitivINin2YTYqtiz2KzZitmEOiAke3VuaXF1ZVBlbmRpbmcuc2l6ZX1cbmAgKwogICAgICBg4oCiINin2YTZhdiz2KzZkdmE2YjZhiDZh9mG2Kc6ICR7cmVnaXN0ZXJlZH1cbmAgKwogICAgICBg4oCiINin2YTZhdis2YXZiNi52Kkg2KfZhNij2LPYp9iz2YrYqTogJHtnbG9iYWwuZGI/LnNldHRpbmdzPy5yZWNlcHRpb25NYWluR3JvdXBKaWQgPT09IG0uY2hhdCA/ICLZhti52YUiIDogItmE2KcifWAKICAgICk7CiAgfQoKICBpZiAoY29tbWFuZCA9PT0gItiq2LTYrtmK2LVf2KfZhNi32YTYqNin2KoiKSB7CiAgICBpZiAoIWlzQWRtaW4pIHJldHVybiBtLnJlcGx5KCLZh9iw2Kcg2KfZhNij2YXYsSDZhNmE2YXYtNix2YHZitmGINmB2YLYty4iKTsKICAgIGNvbnN0IHNldHRpbmdzID0gZ2xvYmFsLmRiPy5ncm91cHM/LlttLmNoYXRdIHx8IHt9OwogICAgY29uc3QgcGVuZGluZyA9IFsuLi5uZXcgTWFwKAogICAgICBPYmplY3QudmFsdWVzKHNldHRpbmdzLnJlY2VwdGlvblBlbmRpbmcgfHwge30pCiAgICAgICAgLmZpbHRlcigocikgPT4gcj8udXNlckppZCkKICAgICAgICAubWFwKChyKSA9PiBbci51c2VySmlkLCByXSkKICAgICkudmFsdWVzKCldOwogICAgaWYgKCFwZW5kaW5nLmxlbmd0aCkgcmV0dXJuIG0ucmVwbHkoItmE2Kcg2KrZiNis2K8g2LfZhNio2KfYqiDYqtiz2KzZitmEINmF2LnZhNmR2YLYqS4iKTsKICAgIGNvbnN0IGxpbmVzID0gcGVuZGluZy5tYXAoKHIsIGkpID0+CiAgICAgIGAke2kgKyAxfS4gQCR7U3RyaW5nKHIudXNlckppZCkuc3BsaXQoIkAiKVswXX0g4oCUINiu2LfZiNipOiAke3Iuc3RlcCB8fCAiPyJ9IOKAlCDZhNmC2Kg6ICR7ci5uaWNrbmFtZSB8fCAi4oCUIn1gCiAgICApOwogICAgcmV0dXJuIGNvbm4uc2VuZE1lc3NhZ2UobS5jaGF0LCB7CiAgICAgIHRleHQ6IGDij7MgKti32YTYqNin2Kog2KfZhNiq2LPYrNmK2YQg2KfZhNmF2LnZhNmR2YLYqSogKCR7cGVuZGluZy5sZW5ndGh9KVxuXG4ke2xpbmVzLmpvaW4oIlxuIil9YCwKICAgICAgbWVudGlvbnM6IHBlbmRpbmcubWFwKChyKSA9PiByLnVzZXJKaWQpLAogICAgfSk7CiAgfQoKICBpZiAoY29tbWFuZCA9PT0gItil2LnYp9iv2Klf2YXYrdin2YjZhNipX9in2YTYt9mE2KjYp9iqIikgewogICAgaWYgKCFpc093bmVyICYmICFpc0FkbWluKSByZXR1cm4gbS5yZXBseSgi2YfYsNinINin2YTYo9mF2LEg2YTZhNmF2LTYsdmB2YrZhiDZgdmC2LcuIik7CiAgICByZXR1cm4gbS5yZXBseSgKICAgICAgIuKZu++4jyDYt9mE2KjYp9iqINin2YTYp9mG2LbZhdin2YUg2KrZj9i52KfZhNmO2Kwg2KrZhNmC2KfYptmK2KfZiyDYudmG2K8g2YjYtdmI2YQg2K3Yr9irIGdyb3VwLmpvaW4tcmVxdWVzdC5cbiIgKwogICAgICAi2KrYo9mD2K8g2KPZhiDYp9mE2KfYs9iq2YLYqNin2YQg2YXZgdi52ZHZhCDZiNij2YYg2KfZhNio2YjYqiDZhdi02LHZgSDZgdmKINin2YTYrNix2YjYqC5cbiIgKwogICAgICAi2KXYsNinINmB2LTZhCDZgtio2YjZhCDYs9in2KjZgtiMINin2LfZhNioINmF2YYg2KfZhNi52LbZiCDYpdi52KfYr9ipINi32YTYqCDYp9mE2KfZhti22YXYp9mFINmF2YYg2KfZhNix2KfYqNi3LiIKICAgICk7CiAgfQp9OwoKaGFuZGxlci5jb21tYW5kID0gWyLYqti02K7Ziti1IiwgItiq2LTYrtmK2LVf2KfZhNin2LPYqtmC2KjYp9mEIiwgItiq2LTYrtmK2LVf2KfZhNi32YTYqNin2KoiLCAi2KXYudin2K/YqV/Zhdit2KfZiNmE2Klf2KfZhNi32YTYqNin2KoiXTsKaGFuZGxlci5jYXRlZ29yeSA9ICJpbmZvIjsKaGFuZGxlci51c2FnZSA9IFsi2KrYtNiu2YrYtSIsICLYqti02K7Ziti1X9in2YTYp9iz2KrZgtio2KfZhCIsICLYqti02K7Ziti1X9in2YTYt9mE2KjYp9iqIiwgItil2LnYp9iv2Klf2YXYrdin2YjZhNipX9in2YTYt9mE2KjYp9iqIl07CgpleHBvcnQgZGVmYXVsdCBoYW5kbGVyOwo=
+import { getRecentErrors } from "../../core/analytics.js";
+
+const handler = async (m, { command, conn }) => {
+  const isOwner = m.isOwner;
+  const isAdmin = m.isAdmin || isOwner;
+
+  if (command === "تشخيص") {
+    if (!isOwner) return m.reply("هذا التشخيص متاح لمالك البوت فقط.");
+    const sock = conn || (typeof m.client === "function" ? await m.client() : null);
+    const connected = Boolean(sock?.user);
+    const dbOk = Boolean(global.db);
+    const groups = Object.keys(global.db?.groups || {}).length;
+    const main = global.db?.settings?.receptionMainGroupJid || "غير معيّن";
+    const recentErrorCount = dbOk ? getRecentErrors().length : 0;
+    const receptionGroups = Object.entries(global.db?.groups || {})
+      .filter(([, g]) => g?.receptionEnabled)
+      .map(([id]) => id);
+    return m.reply(
+      `🩺 *تشخيص MUSASHI*\n\n` +
+      `• الاتصال: ${connected ? "🟢 متصل" : "🔴 غير متصل"}\n` +
+      `• قاعدة البيانات: ${dbOk ? "🟢 جاهزة" : "🔴 غير محمّلة"}\n` +
+      `• عدد الجروبات المحفوظة: ${groups}\n` +
+      `• الجروب الأساسي: ${main}\n` +
+      `• جروبات الاستقبال المفعّلة: ${receptionGroups.length || 0}\n` +
+      `• الأخطاء المسجّلة مؤخرًا: ${recentErrorCount}\n` +
+      `• Node: ${process.version}\n` +
+      `• الذاكرة: ${Math.round(process.memoryUsage().rss / 1024 / 1024)} MB`
+    );
+  }
+
+  if (command === "تشخيص_الاستقبال") {
+    if (!isAdmin) return m.reply("هذا التشخيص لمشرفي المجموعة فقط.");
+    if (!m.isGroup) return m.reply("استخدم الأمر داخل جروب الاستقبال.");
+    const settings = global.db?.groups?.[m.chat] || {};
+    const pending = Object.values(settings.receptionPending || {});
+    const uniquePending = new Set(pending.map((r) => r?.userJid).filter(Boolean));
+    const registered = Object.keys(settings.receptionRegistrations || {}).length;
+    return m.reply(
+      `📋 *تشخيص الاستقبال*\n\n` +
+      `• الحالة: ${settings.receptionEnabled ? "🟢 يعمل" : "🔴 متوقف"}\n` +
+      `• طلبات قيد التسجيل: ${uniquePending.size}\n` +
+      `• المسجّلون هنا: ${registered}\n` +
+      `• المجموعة الأساسية: ${global.db?.settings?.receptionMainGroupJid === m.chat ? "نعم" : "لا"}`
+    );
+  }
+
+  if (command === "تشخيص_الطلبات") {
+    if (!isAdmin) return m.reply("هذا الأمر للمشرفين فقط.");
+    const settings = global.db?.groups?.[m.chat] || {};
+    const pending = [...new Map(
+      Object.values(settings.receptionPending || {})
+        .filter((r) => r?.userJid)
+        .map((r) => [r.userJid, r])
+    ).values()];
+    if (!pending.length) return m.reply("لا توجد طلبات تسجيل معلّقة.");
+    const lines = pending.map((r, i) =>
+      `${i + 1}. @${String(r.userJid).split("@")[0]} — خطوة: ${r.step || "?"} — لقب: ${r.nickname || "—"}`
+    );
+    return conn.sendMessage(m.chat, {
+      text: `⏳ *طلبات التسجيل المعلّقة* (${pending.length})\n\n${lines.join("\n")}`,
+      mentions: pending.map((r) => r.userJid),
+    });
+  }
+
+  if (command === "إعادة_محاولة_الطلبات") {
+    if (!isOwner && !isAdmin) return m.reply("هذا الأمر للمشرفين فقط.");
+    return m.reply(
+      "♻️ طلبات الانضمام تُعالَج تلقائياً عند وصول حدث group.join-request.\n" +
+      "تأكد أن الاستقبال مفعّل وأن البوت مشرف في الجروب.\n" +
+      "إذا فشل قبول سابق، اطلب من العضو إعادة طلب الانضمام من الرابط."
+    );
+  }
+};
+
+handler.command = ["تشخيص", "تشخيص_الاستقبال", "تشخيص_الطلبات", "إعادة_محاولة_الطلبات"];
+handler.category = "info";
+handler.usage = ["تشخيص", "تشخيص_الاستقبال", "تشخيص_الطلبات", "إعادة_محاولة_الطلبات"];
+
+export default handler;
