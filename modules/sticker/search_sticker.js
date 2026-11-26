@@ -50,6 +50,11 @@ const handler = async (m, { conn, text = "" }) => {
 
     await conn.sendMessage(m.chat, { sticker }, { quoted: m });
     await m.react?.("✅");
+    return m.reply(
+      `📌 ملصق متحرك من البحث\n` +
+        `🔎 استيك ${query}\n` +
+        `> *${plainCreditLine()}*`
+    );
   } catch (err) {
     await m.react?.("❌");
     return m.reply(`❌ تعذّر جلب الملصق المتحرك: ${err?.message || "حاول لاحقاً"}\n> *${plainCreditLine()}*`);
