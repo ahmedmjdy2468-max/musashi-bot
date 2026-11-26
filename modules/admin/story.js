@@ -1,11 +1,18 @@
 /**
  * 🔱 MUSASHI BOT · modules/admin/story.js
  * .استوري — ينشر الوسائط المقتبسة (صورة/فيديو) أو نصاً على حالة الواتساب الخاصة بالبوت.
+ * يعمل في المجموعات (للمشرفين) وفي الخاص (لصاحب البوت)، والحالة تظهر لمن نشرها.
  */
 import { IDENTITY } from "../../core/theme.js";
 import { MENU_BORDER, plainCreditLine } from "../../core/menuStyle.js";
+import { isInstanceOwner, isDeveloper } from "../../core/config.js";
 
-const handler = async (m, { conn, text = "" }) => {
+const handler = async (m, { conn, bot, text = "" }) => {
+    const hasOwnerRight = Boolean(m.isOwner) || isInstanceOwner(m.sender, { bot }) || isDeveloper(m.sender);
+    const allowed = m.isGroup ? (m.isAdmin || hasOwnerRight) : hasOwnerRight;
+    if (!allowed) {
+        return m.reply("⛔ هذا الأمر للمشرفين في المجموعات ولصاحب البوت في الخاص.");
+    }
     const q = m.quoted || m;
     const mime = q.mimetype || "";
     const caption = String(text || "").trim() || String(q.caption || "").trim();
@@ -46,6 +53,5 @@ const handler = async (m, { conn, text = "" }) => {
 handler.command = ["استوري"];
 handler.usage = ["استوري <نص>", "استوري (رد على صورة/فيديو)"];
 handler.category = "admin";
-handler.admin = true;
-handler.desc = "نشر نص أو وسائط مقتبسة على حالة الواتساب الخاصة بالبوت";
+handler.desc = "نشر نص أو وسائط مقتبسة على حالة الواتساب — يعمل في المجموعات للمشرفين وفي الخاص لصاحب البوت";
 export default handler;

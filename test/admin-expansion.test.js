@@ -310,3 +310,29 @@ test("A14) blocked-bot list (from instant kick) keeps kicking re-joins", async (
   const inspection = inspectAccountIndicators(GRP, MEMBER, { scope: BOT_OBJ });
   assert.equal(inspection.confidence, "confirmed");
 });
+
+test("A15) .استوري يعمل في الخاص لصاحب البوت ويُرفض عن غير المصرّح لهم", async () => {
+  setupDB();
+  const conn = makeConn();
+  const story = (await import("../modules/admin/story.js")).default;
+
+  const mOwner = makeMsg({ isGroup: false, isOwner: true, chat: OWNER, sender: OWNER });
+  await story(mOwner, { conn, bot: BOT_OBJ, text: "حالة خاصة" });
+  assert.equal(conn.sent[0].chat, "status@broadcast");
+  assert.ok(String(conn.sent[0].payload.text).includes("حالة خاصة"));
+  assert.ok(mOwner.replies[0].includes("تم نشر"));
+
+  const mInstanceOwner = makeMsg({ isGroup: false, isOwner: false, chat: OWNER, sender: OWNER });
+  await story(mInstanceOwner, { conn, bot: BOT_OBJ, text: "" });
+  assert.ok(mInstanceOwner.replies[0].includes("استوري"));
+
+  const mStranger = makeMsg({ isGroup: false, isOwner: false, chat: MEMBER, sender: MEMBER });
+  await story(mStranger, { conn, bot: BOT_OBJ, text: "حالة غير مصرّح بها" });
+  assert.equal(conn.sent.length, 1);
+  assert.ok(mStranger.replies[0].includes("⛔"));
+
+  const mMember = makeMsg({ sender: MEMBER, isAdmin: false });
+  await story(mMember, { conn, bot: BOT_OBJ, text: "حالة عضو" });
+  assert.equal(conn.sent.length, 1);
+  assert.ok(mMember.replies[0].includes("⛔"));
+});
