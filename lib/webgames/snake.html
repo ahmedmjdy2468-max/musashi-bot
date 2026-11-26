@@ -6,7 +6,7 @@
 <title>الثعبان — MUSASHI BOT</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; touch-action:none; }
-  body { min-height:100vh; background:#0a0f0a; color:#fff; font-family:'Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+  body { min-height:100vh; background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226); color:#fff; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
   #hud { display:flex; gap:18px; font-weight:800; font-size:17px; color:#a3e635; }
   #cv { background:#111a11; border:2px solid rgba(163,230,53,.4); border-radius:14px; max-width:92vw; max-height:60vh; }
   #dpad { display:grid; grid-template-columns:repeat(3,60px); grid-template-rows:repeat(3,60px); gap:6px; }
@@ -35,6 +35,7 @@
 <script>
 (() => {
   const qs = new URLSearchParams(location.search);
+  const TOKEN = qs.get("t") || "";
   const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
   const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
   const overlay = document.getElementById("overlay");
@@ -87,7 +88,7 @@
       <button class="go" onclick="location.reload()">🔄 العب مرة أخرى</button>
       <p style="font-size:11px;opacity:.6">© AHMED MAGDI — MUSASHI BOT</p>`;
     fetch("/api/score", { method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ game:"snake", chat:CHAT, player:PLAYER, name:NAME, score }) }).catch(() => {});
+      body: JSON.stringify({ game:"snake", chat:CHAT, player:PLAYER, name:NAME, score, token:TOKEN }) }).catch(() => {});
   }
 
   function tick() {

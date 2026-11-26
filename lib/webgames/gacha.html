@@ -6,7 +6,7 @@
 <title>بوابة الغاتشا — MUSASHI BOT</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
-  body { min-height:100vh; background:radial-gradient(circle at 70% -10%,#2a1b4a,#0b0a14); color:#fff; font-family:'Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; gap:12px; padding:14px 10px 30px; }
+  body { min-height:100vh; background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226); color:#fff; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; gap:12px; padding:14px 10px 30px; }
   h1 { font-size:22px; color:#c084fc; text-shadow:0 0 16px rgba(192,132,252,.5); text-align:center; }
   #banner { width:100%; max-width:520px; background:linear-gradient(135deg,rgba(147,51,234,.25),rgba(30,27,75,.7)); border:1px solid rgba(192,132,252,.45); border-radius:16px; padding:12px 14px; text-align:center; }
   #banner .btitle { font-size:17px; font-weight:800; color:#e9d5ff; }
@@ -71,6 +71,7 @@
 <script>
 (() => {
   const qs = new URLSearchParams(location.search);
+  const TOKEN = qs.get("t") || "";
   const PLAYER = qs.get("u") || "";
   const RARITY_CLASS = { "عادية":"", "نادرة":"r-نادرة", "ملحمية":"r-ملحمية", "أسطورية":"r-أسطورية", "سرية":"r-سرية" };
   const state = { tier: "مميز", tiers: [], busy: false };
@@ -78,7 +79,7 @@
 
   async function loadState() {
     try {
-      const r = await fetch(`/api/gacha/state?u=${encodeURIComponent(PLAYER)}`);
+      const r = await fetch(`/api/gacha/state?token=${encodeURIComponent(TOKEN)}`);
       const data = await r.json();
       if (!data.ok) return;
       $("bTitle").textContent = data.banner.title;
@@ -145,7 +146,7 @@
       const r = await fetch(`/api/gacha/pull`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ u: PLAYER, tier: state.tier, count }),
+        body: JSON.stringify({ token: TOKEN, tier: state.tier, count }),
       });
       const data = await r.json();
       if (!data.ok) { $("status").textContent = `❌ ${data.error || "تعذّر السحب"}`; return; }

@@ -6,7 +6,7 @@
 <title>الذاكرة — MUSASHI BOT</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
-  body { min-height:100vh; background:radial-gradient(circle at 70% 0%,#241b3a,#0c0a14); color:#fff; font-family:'Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:14px; }
+  body { min-height:100vh; background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226); color:#fff; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:14px; }
   h1 { font-size:24px; color:#c084fc; text-shadow:0 0 14px rgba(192,132,252,.4); }
   #hud { display:flex; gap:16px; font-size:15px; color:#ddd; font-weight:700; }
   #grid { display:grid; grid-template-columns:repeat(4,min(19vw,84px)); gap:8px; }
@@ -28,6 +28,7 @@
 <script>
 (() => {
   const qs = new URLSearchParams(location.search);
+  const TOKEN = qs.get("t") || "";
   const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
   const EMOJIS = ["🐉","⚔️","🏆","🔥","🌸","👁️","🗡️","🎴"];
   const grid = document.getElementById("grid"), movesEl = document.getElementById("moves"), timeEl = document.getElementById("time"), result = document.getElementById("result");
@@ -72,7 +73,7 @@
     const score = Math.max(50, 1000 - moves*25 - secs*5);
     result.textContent = `🏆 أكملت اللعبة! نقاطك: ${score}`;
     fetch("/api/score", { method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ game:"memory", chat:CHAT, player:PLAYER, name:NAME, score }) }).catch(() => {});
+      body: JSON.stringify({ game:"memory", chat:CHAT, player:PLAYER, name:NAME, score, token:TOKEN }) }).catch(() => {});
   }
   document.getElementById("reset").onclick = newGame;
   newGame();

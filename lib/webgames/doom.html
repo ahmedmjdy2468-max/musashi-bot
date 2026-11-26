@@ -6,7 +6,7 @@
 <title>DOOM MAZE 3D — MUSASHI BOT</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
-  html,body { width:100%; height:100%; background:#000; overflow:hidden; font-family:'Segoe UI',Tahoma,sans-serif; color:#fff; }
+  html,body { width:100%; height:100%; background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226); overflow:hidden; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:#fff; }
   #game { position:fixed; inset:0; width:100%; height:100%; display:block; background:#111; }
   .hud { position:fixed; top:env(safe-area-inset-top,6px); right:8px; left:8px; display:flex; justify-content:space-between; gap:6px; z-index:5; pointer-events:none; font-weight:700; }
   .chip { background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.25); border-radius:10px; padding:5px 9px; font-size:13px; line-height:1.35; text-align:center; backdrop-filter:blur(3px); }
@@ -68,6 +68,7 @@
 <script>
 (() => {
   const qs = new URLSearchParams(location.search);
+  const TOKEN = qs.get("t") || "";
   const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
 
   const cv = document.getElementById("game"), ctx = cv.getContext("2d");
@@ -230,7 +231,7 @@
       <button class="go" onclick="location.reload()">🔄 العب مرة أخرى</button>
       <p style="font-size:11px;opacity:.6">© AHMED MAGDI — MUSASHI BOT</p>`;
     fetch("/api/score", { method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ game:"doom", chat:CHAT, player:PLAYER, name:NAME, score }) }).catch(() => {});
+      body: JSON.stringify({ game:"doom", chat:CHAT, player:PLAYER, name:NAME, score, token:TOKEN }) }).catch(() => {});
   }
 
   function damagePlayer(d) {

@@ -6,7 +6,7 @@
 <title>اكس او — MUSASHI BOT</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
-  body { min-height:100vh; background:radial-gradient(circle at 30% 0%,#1a1a2e,#0a0a12); color:#fff; font-family:'Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:16px; }
+  body { min-height:100vh; background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226); color:#fff; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:16px; }
   h1 { font-size:26px; color:#ffd166; text-shadow:0 0 14px rgba(255,209,102,.4); }
   #st { font-size:17px; min-height:24px; color:#9fd8ff; }
   #board { display:grid; grid-template-columns:repeat(3,min(24vw,92px)); gap:8px; }
@@ -28,6 +28,7 @@
 <script>
 (() => {
   const qs = new URLSearchParams(location.search);
+  const TOKEN = qs.get("t") || "";
   const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
   const board = document.getElementById("board"), st = document.getElementById("st"), tally = document.getElementById("tally");
   let cells, turn, done, wins = 0, losses = 0;
@@ -88,7 +89,7 @@
   }
   function submit(score) {
     fetch("/api/score", { method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ game:"xo", chat:CHAT, player:PLAYER, name:NAME, score }) }).catch(() => {});
+      body: JSON.stringify({ game:"xo", chat:CHAT, player:PLAYER, name:NAME, score, token:TOKEN }) }).catch(() => {});
   }
   document.getElementById("reset").onclick = newGame;
   newGame();
