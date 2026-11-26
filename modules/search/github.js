@@ -47,7 +47,7 @@ const handler = async (m, { text = "", conn }) => {
   }
 };
 
-handler.command = ["جيت_هاب", "حساب_جيت_هاب"];
+handler.command = ["جيت_هاب", "جيتهاب", "حساب_جيت_هاب"];
 handler.category = "search";
 handler.usage = ["جيت_هاب <اسم_المستخدم>"];
 handler.desc = "عرض معلومات وصورة أي حساب على GitHub";

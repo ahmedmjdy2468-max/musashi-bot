@@ -293,7 +293,7 @@ export const CURRENT_INSTANCE_OWNER = Object.freeze({
 const _developerPhone =
     String(process.env.DEVELOPER_PHONE || CURRENT_INSTANCE_OWNER.phone).replace(/\D/g, "") ||
     CURRENT_INSTANCE_OWNER.phone;
-const _developerName = String(process.env.DEVELOPER_NAME || "Ahmed Magdy").trim() || "Ahmed Magdy";
+const _developerName = String(process.env.DEVELOPER_NAME || "مجدي").trim() || "مجدي";
 const _developerLid = String(process.env.DEVELOPER_LID || "").trim();
 
 export const DEVELOPER = Object.freeze({
@@ -327,8 +327,8 @@ export const IDENTITY = Object.freeze({
     channelName: OFFICIAL_CHANNEL.name,
     channelInviteUrl: OFFICIAL_CHANNEL.inviteUrl,
     channelJid: OFFICIAL_CHANNEL.jid,
-    signature: "موساشي • Ahmed Magdy",
-    creditsFooter: `🔱 MUSASHI BOT 🔱\nالمطور: Ahmed Magdy\nالقناة الرسمية: ${OFFICIAL_CHANNEL.inviteUrl}`,
+    signature: "موساشي • مجدي",
+    creditsFooter: `🔱 MUSASHI BOT 🔱\nالمطور: مجدي\nالقناة الرسمية: ${OFFICIAL_CHANNEL.inviteUrl}`,
     themeStyle: "Samurai • Anime • Tech • Purple & Gold",
     colors: {
         primary: "#7B2CBF",   // Royal Samurai Purple

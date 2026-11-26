@@ -67,7 +67,7 @@ const handler = async (m, { conn, bot }) => {
   return m.reply(caption);
 };
 
-handler.command = ["بنج", "بوم"];
+handler.command = ["بنج", "بوم", "تست"];
 handler.category = "info";
 handler.usage = ["بنج", "بوم"];
 handler.desc = "قياس سرعة استجابة البوت بالملي ثانية مع عرض فيديو موساشي";

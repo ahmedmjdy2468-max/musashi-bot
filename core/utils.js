@@ -97,7 +97,7 @@ async function AiChat(options = {}) {
     options.provider || global.db?.settings?.aiProvider || process.env.AI_PROVIDER || "pollinations";
   const text = String(options.text || "").trim();
   const systemPrompt =
-    options.system || `أنت MUSASHI BOT، مساعد ذكي باللغة العربية، طورك موساشي (Ahmed Magdy).`;
+    options.system || `أنت MUSASHI BOT، مساعد ذكي باللغة العربية، طورك موساشي (مجدي).`;
 
   if (provider === "openai" && process.env.OPENAI_API_KEY) {
     const res = await fetch("https://api.openai.com/v1/chat/completions", {

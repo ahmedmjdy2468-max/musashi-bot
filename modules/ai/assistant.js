@@ -354,7 +354,7 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
 
             const res = await askAiWithFallback(
                 fullPrompt,
-                "أنت MUSASHI BOT، مساعد ذكي باللغة العربية، طورك موساشي (Ahmed Magdy). تتحدث بلغة محترمة ومهذبة، وتقدم إجابات دقيقة ومفيدة. إذا لم تعرف الإجابة، قل ذلك بوضوح."
+                "أنت MUSASHI BOT، مساعد ذكي باللغة العربية، طورك موساشي (مجدي). تتحدث بلغة محترمة ومهذبة، وتقدم إجابات دقيقة ومفيدة. إذا لم تعرف الإجابة، قل ذلك بوضوح."
             );
             addToMemory(senderId, "assistant", res);
             await m.react?.("✅");
