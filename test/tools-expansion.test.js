@@ -268,3 +268,55 @@ test("T13) حقوق AHMED MAGDI في كل القوائم الجديدة", () => 
     assert.ok(docs.includes(word), `شرح مفقود في commandDocs: ${word}`);
   }
 });
+
+test("T14) .ip alias + .ايبي — شكل Toki مع العلم والخريطة وحقوق AHMED MAGDI", async () => {
+  const utilities = (await import("../modules/tools/utilities.js")).default;
+  assert.ok(Array.isArray(utilities.aliases) && utilities.aliases.includes("ip"), "alias ip مسجّل");
+
+  const sample = {
+    status: "success",
+    query: "8.8.8.8",
+    country: "United States",
+    countryCode: "US",
+    regionName: "California",
+    city: "San Jose",
+    zip: "95025",
+    timezone: "America/Los_Angeles",
+    isp: "Google LLC",
+    org: "Google LLC",
+    as: "AS15169 Google LLC",
+    lat: 37.3393939,
+    lon: -121.8949553,
+  };
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({ json: async () => sample });
+
+  try {
+    const m = makeM({ command: "ip", text: "8.8.8.8" });
+    await utilities(m, { conn: makeConn(), command: "ip", text: "8.8.8.8", args: ["8.8.8.8"] });
+    const out = m.replies.join("\n");
+    assert.ok(out.includes("معلومات IP"), "العنوان الرئيسي");
+    assert.ok(out.includes("8.8.8.8"), "عنوان IP");
+    assert.ok(out.includes("(IPv4)"), "وسم IPv4");
+    assert.ok(out.includes("United States"), "الدولة");
+    assert.ok(out.includes("🇺🇸"), "علم الدولة");
+    assert.ok(out.includes("San Jose"), "المدينة");
+    assert.ok(out.includes("95025"), "الرمز البريدي");
+    assert.ok(out.includes("AS15169"), "ASN");
+    assert.ok(out.includes("https://maps.google.com/?q=37.3393939,-121.8949553"), "رابط الخريطة");
+    assert.ok(out.includes("AHMED MAGDI"), "حقوق AHMED MAGDI");
+
+    const mEmpty = makeM({ command: "ip", text: "" });
+    await utilities(mEmpty, { conn: makeConn(), command: "ip", text: "", args: [] });
+    const usageOut = mEmpty.replies.join("\n");
+    assert.ok(usageOut.includes("اكتب IP أو دومين"), "رسالة الاستخدام");
+    assert.ok(usageOut.includes(".ip 8.8.8.8"), "مثال الاستخدام");
+
+    const mFail = makeM({ command: "ip", text: "1.2.3.4" });
+    global.fetch = async () => ({ json: async () => ({ status: "fail", message: "invalid query" }) });
+    await utilities(mFail, { conn: makeConn(), command: "ip", text: "1.2.3.4", args: ["1.2.3.4"] });
+    assert.ok(mFail.replies.join("\n").includes("تعذّر تنفيذ الأمر"), "رسالة الخطأ");
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

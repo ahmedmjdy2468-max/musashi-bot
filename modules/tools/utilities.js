@@ -1,5 +1,6 @@
 import { uploadToCatbox } from "../../core/utils.js";
 import { IDENTITY, formatBox } from "../../core/theme.js";
+import { plainCreditLine } from "../../core/menuStyle.js";
 import { downloadWithCache, cleanupFile } from "../../lib/downloadManager.js";
 
 /**
@@ -135,14 +136,26 @@ async function handleUpload(m, { command }) {
 
 /* ───────────────────────── معلومات IP ───────────────────────── */
 
+function flagEmoji(countryCode) {
+  if (!countryCode || !/^[A-Za-z]{2}$/.test(countryCode)) return "";
+  return String.fromCodePoint(
+    ...[...countryCode.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)
+  );
+}
+
 async function handleIp(m, { text }) {
-  const query = String(text || "").trim();
-  const target = query || "";
+  const target = String(text || "").trim();
+
+  if (!target) {
+    return m.reply(
+      formatBox("معلومات IP 🌐", ["✍️ اكتب IP أو دومين", "📌 الاستخدام: `.ip 8.8.8.8`"], "🌐", plainCreditLine())
+    );
+  }
 
   try {
     await m.react?.("🌐");
     const res = await fetch(
-      `http://ip-api.com/json/${encodeURIComponent(target)}?fields=status,message,country,regionName,city,isp,org,as,query,timezone,lat,lon`,
+      `http://ip-api.com/json/${encodeURIComponent(target)}?fields=status,message,country,countryCode,regionName,city,zip,isp,org,as,query,timezone,lat,lon`,
       { signal: AbortSignal.timeout(15000) }
     );
     const data = await res.json();
@@ -151,16 +164,27 @@ async function handleIp(m, { text }) {
       throw new Error(`❌ ${data.message || "تعذّر جلب المعلومات"}`);
     }
 
+    const flag = flagEmoji(data.countryCode);
+    const mapLink = `https://maps.google.com/?q=${data.lat ?? ""},${data.lon ?? ""}`;
+
     await m.reply(
-      formatBox("معلومات الشبكة", [
-        `🌐 *الهدف:* ${target || "عنوانك الحالي"}`,
-        `📍 *IP:* ${data.query}`,
-        `🗺️ *الدولة:* ${data.country || "-"}`,
-        `🏙️ *المدينة:* ${data.city || "-"} / ${data.regionName || "-"}`,
-        `📡 *المزوّد:* ${data.isp || "-"}`,
-        `🕒 *المنطقة الزمنية:* ${data.timezone || "-"}`,
-        `📌 *الإحداثيات:* ${data.lat ?? "-"}, ${data.lon ?? "-"}`,
-      ])
+      formatBox(
+        "معلومات IP 🌐",
+        [
+          `↩️ ${data.query || target}`,
+          `🔢 العنوان: (IPv4)`,
+          `🌍 الدوله: ${data.country || "-"} ${flag}`.trim(),
+          `🏙️ المدينه: ${data.city || "-"}${data.regionName ? `, ${data.regionName}` : ""}`,
+          `📮 الرمز البريدي: ${data.zip || "-"}`,
+          `🕐 منطقه زمنيه: ${data.timezone || "-"}`,
+          `🏢 المزود: ${data.isp || "-"}`,
+          `🏛️ المنظمه: ${data.org || "-"}`,
+          `📡 ASN: ${data.as || "-"}`,
+          `🗺️ الخريطه: ${mapLink}`,
+        ],
+        "🌐",
+        plainCreditLine()
+      )
     );
     await m.react?.("✅");
   } catch (err) {
@@ -224,5 +248,6 @@ const handler = async (m, ctx) => {
 handler.usage = ["تحميل", "رفع_ملف", "ايبي", "أدوات"];
 handler.category = "tools";
 handler.command = ["تحميل", "رفع_ملف", "ايبي", "ايب", "أدوات", "ادوات"];
+handler.aliases = ["ip"];
 
 export default handler;
