@@ -140,7 +140,7 @@ async function startTournament(conn, chatId, session) {
       const pb = combatPower(b.jid, b.name);
       next.push(resolveMatch(pa, pb) ? a : b);
     }
-    session.finalists = [...next];
+    session.finalists = contenders.length === 2 ? [...contenders] : [...next];
     round += 1;
     setTimeout(() => runRound(next), 4000).unref?.();
   };
@@ -173,7 +173,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       return m.reply(tournamentStatus(session));
     }
 
-    if (sub === "ابدأ") {
+    if (sub === normalizeArabic("ابدأ")) {
       if (!session || session.phase !== "signup") return m.reply("🏆 لا توجد بطولة قيد التسجيل الآن.");
       if (session.hostJid !== m.sender) return m.reply("👑 بدء البطولة لمضيفها فقط.");
       await startTournament(conn, m.chat, session);

@@ -153,10 +153,12 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
     const cookies = Number(global.db?.users?.[m.sender]?.cookies || 0);
     const webUrl = gameLink("gacha", m.chat, m.sender, pushName);
     const body = portalBody({ banner, pity, cookies, webUrl });
+    const isGroup = String(m.chat || "").endsWith("@g.us");
+    const targetJid = isGroup ? m.sender : m.chat;
     try {
       await sendInteractiveCard(
         conn,
-        m.chat,
+        targetJid,
         {
           title: "🎴 بوابة الغاتشا",
           body,
@@ -167,12 +169,14 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
             ctaUrlButton("🎴 افتح الغاتشا المتحركة", webUrl),
           ],
         },
-        m
+        isGroup ? null : m
       );
-      return;
     } catch {
-      return m.reply(body);
+      if (!isGroup) return m.reply(body);
+      await conn.sendMessage(m.sender, { text: body }).catch(() => {});
     }
+    if (isGroup) return m.reply("📨 أرسلت لك رابط الغاتشا في الخاص — افتحه من هناك 🎴");
+    return;
   }
 
   // 1) .سحب_مجاني — السحبة اليومية المجانية

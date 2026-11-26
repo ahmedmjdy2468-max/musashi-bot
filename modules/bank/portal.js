@@ -26,14 +26,17 @@ const handler = async (m, { conn, bot }) => {
     "",
     `> 💼 وظائف · 💳 قروض · 🛒 متجر · 🧾 أوامر`,
     `> ⏳ الرابط يعمل 30 دقيقة ثم يطلب تجديداً`,
+    `> 🔗 ${url}`,
     MENU_BORDER,
     `> *${creditLine()}*`,
   ].join("\n");
 
+  const isGroup = String(m.chat || "").endsWith("@g.us");
+  const targetJid = isGroup ? m.sender : m.chat;
   try {
     await sendInteractiveCard(
       conn,
-      m.chat,
+      targetJid,
       {
         title: "🏦 بنك MUSASHI",
         body,
@@ -44,11 +47,13 @@ const handler = async (m, { conn, bot }) => {
           quickReplyButton("🛒 المتجر", ".المتجر"),
         ],
       },
-      m
+      isGroup ? null : m
     );
   } catch {
-    return m.reply(`${body}\n\n🔗 ${url}`);
+    if (!isGroup) return m.reply(`${body}\n\n🔗 ${url}`);
+    await conn.sendMessage(m.sender, { text: `${body}\n\n🔗 ${url}` }).catch(() => {});
   }
+  if (isGroup) return m.reply("📨 أرسلت لك رابط بنكك في الخاص — افتحه من هناك 🏦");
 };
 
 handler.command = ["بنك"];
