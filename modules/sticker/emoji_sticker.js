@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { createSticker } from "../../core/utils.js";
 import { IDENTITY, getThemeImage, createAdReplyContext } from "../../core/theme.js";
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
@@ -54,9 +55,11 @@ const handler = async (m, { conn, text = "" }) => {
       return m.reply(`❌ لم أجد هذا الإيموجي: *${emoji}* — جرّب إيموجي شائعاً.`);
     }
 
-    const sticker = await createSticker(svg, {
+    const png = await sharp(svg).resize(512, 512, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+    const sticker = await createSticker(png, {
       pack: IDENTITY.botName,
       author: IDENTITY.developerName,
+      mime: "image/png",
     });
 
     await conn.sendMessage(

@@ -2,12 +2,15 @@ import { createSticker } from "../../core/utils.js";
 import { IDENTITY } from "../../core/theme.js";
 
 const test = async (m, { conn, bot }) => {
-  if (!m.quoted) return m.reply([
-    "╭─┈─┈─⟞ 🎨 ملصق ⟝─┈─┈─╮",
-    "┃ ردّ على *صورة* أو *فيديو* قصير",
-    "┃ لتحويله إلى ملصق واتساب.",
-    "╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯",
-  ].join("\n"));
+  if (!m.quoted) return m.reply(
+    `:: رد على صورة أو فيديو :: 💡\n` +
+      `:: قصير (حتى 10 ثواني) :: ✏️\n` +
+      `ملصق\n\n` +
+      `┌────────────────────┐\n` +
+      `│ 🔱 MUSASHI BOT     │\n` +
+      `│ BY ${IDENTITY.developerName}            │\n` +
+      `└────────────────────┘`
+  );
 
   try {
     const copyright = bot?.config?.info?.copyright || {};
