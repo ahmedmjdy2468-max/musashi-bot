@@ -183,7 +183,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
       });
       if (!sendRes.ok) return m.reply(sendRes.noticeText || sendRes.error);
       if (targetMember && typeof conn?.sendMessage === "function") {
-        await conn.sendMessage(targetMember, { text: sendRes.text }).catch(() => {});
+        await conn.sendMessage(targetMember, { text: sendRes.privateText || sendRes.text }).catch(() => {});
       }
       return;
     }

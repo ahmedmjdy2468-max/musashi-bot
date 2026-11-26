@@ -778,9 +778,10 @@ test("14) Rules & Invite Links system: numbered CRUD, invite link attachment, se
     const sentGroupCard = conn.sent.find((s) => s.chat === GRP_PRI);
     const sentDmCard = conn.sent.find((s) => s.chat === MEMBER);
     assert.ok(sentGroupCard && sentGroupCard.payload.mentions.includes(MEMBER));
-    assert.match(sentGroupCard.payload.text, /1️⃣/u);
+    assert.doesNotMatch(sentGroupCard.payload.text, /1️⃣/u);
     assert.match(sentGroupCard.payload.text, new RegExp(goodLink.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     assert.ok(sentDmCard && /1️⃣/u.test(sentDmCard.payload.text));
+    assert.match(sentDmCard.payload.text, new RegExp(goodLink.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 
     // 5) استقلالية القوانين بين المجموعات: GRP_CHR لا تحمل قوانين GRP_PRI
     assert.equal(getGroupRules(GRP_CHR).items.length, 0);
@@ -951,10 +952,8 @@ test("16) Rules + Invite Links Full System: 3-group strict isolation, invite tem
     conn.sent.length = 0;
     await welcomeRulesHandler(makeMsg({ chat: GRP_REC, sender: MEMBER, key: { id: "msg-pri-1" } }), { conn, bot, command: "رابط_الرئيسية", text: "" });
     const priCard = conn.sent.at(-1)?.payload?.text || "";
-    assert.match(priCard, /╭━━━ 🔱 MUSASHI BOT 🔱 ━━━╮/u);
-    assert.match(priCard, /1️⃣ قانون الرئيسية 1: احترام جميع الأعضاء/u);
-    assert.match(priCard, /2️⃣ قانون الرئيسية 2: يمنع السب والشتم والإهانة/u);
     assert.match(priCard, new RegExp(LINK_PRI.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.doesNotMatch(priCard, /قانون الرئيسية/u);
     assert.doesNotMatch(priCard, /قانون الشخصيات/u);
     assert.doesNotMatch(priCard, /قانون الاستقبال/u);
 
@@ -962,8 +961,8 @@ test("16) Rules + Invite Links Full System: 3-group strict isolation, invite tem
     conn.sent.length = 0;
     await linkHandler(makeMsg({ isAdmin: true, chat: GRP_PRI, sender: ADMIN_A, key: { id: "msg-chr-1" } }), { conn, bot, text: "الشخصيات", args: ["الشخصيات"] });
     const chrCard = conn.sent.at(-1)?.payload?.text || "";
-    assert.match(chrCard, /قانون الشخصيات أ/u);
     assert.match(chrCard, new RegExp(LINK_CHR.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.doesNotMatch(chrCard, /قانون الشخصيات/u);
     assert.doesNotMatch(chrCard, /قانون الرئيسية/u);
     assert.doesNotMatch(chrCard, /قانون الاستقبال/u);
 
@@ -971,8 +970,8 @@ test("16) Rules + Invite Links Full System: 3-group strict isolation, invite tem
     conn.sent.length = 0;
     await welcomeRulesHandler(makeMsg({ chat: GRP_PRI, sender: MEMBER, key: { id: "msg-rec-1" } }), { conn, bot, command: "رابط_الاستقبال", text: "" });
     const recCard = conn.sent.at(-1)?.payload?.text || "";
-    assert.match(recCard, /قانون الاستقبال/u);
     assert.match(recCard, new RegExp(LINK_REC.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.doesNotMatch(recCard, /قانون الاستقبال/u);
     assert.doesNotMatch(recCard, /قانون الرئيسية/u);
     assert.doesNotMatch(recCard, /قانون الشخصيات/u);
 
@@ -990,20 +989,19 @@ test("16) Rules + Invite Links Full System: 3-group strict isolation, invite tem
     conn.sent.length = 0;
     await welcomeRulesHandler(makeMsg({ chat: GRP_CHR, sender: MEMBER, key: { id: "msg-chr-custom" } }), { conn, bot, command: "رابط_الدعوة", text: "" });
     const customCard = conn.sent.at(-1)?.payload?.text || "";
-    assert.match(customCard, /⚔️ مرحباً بك في ساحة الشخصيات!/u);
-    assert.match(customCard, /اقرأ شروط عالم الشخصيات بعناية:/u);
-    assert.match(customCard, /1️⃣ قانون الشخصيات ج: يمنع التبادل الوهمي/u);
-    assert.match(customCard, /⚠️ مخالفة شروط المبارزات تعني الحظر\./u);
+    assert.doesNotMatch(customCard, /⚔️ مرحباً بك في ساحة الشخصيات!/u);
+    assert.doesNotMatch(customCard, /1️⃣ قانون الشخصيات/u);
+    assert.match(customCard, new RegExp(LINK_CHR.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 
     // 4) مجموعة بدون قوانين مسجّلة وميزة إرفاق القوانين مفعّلة -> لا يرسل الرابط وحده ولا يخترع قوانين وهمية، بل ينبّه المالك!
     conn.sent.length = 0;
     const emptyReq = makeMsg({ isAdmin: true, chat: GRP_EMPTY, sender: ADMIN_A, key: { id: "msg-empty-1" } });
     await receptionHandler(emptyReq, { conn, bot, command: "رابط_المجموعة", text: "" });
     // يجب ألا يُرسل الرابط منفرداً في المجموعة
-    assert.equal(conn.sent.some((s) => s.chat === GRP_EMPTY && (s.payload?.text || "").includes(LINK_EMPTY)), false, "Must NOT send bare link when rules_with_invite is ON and no rules exist");
+    assert.ok(conn.sent.some((s) => s.chat === GRP_EMPTY && (s.payload?.text || "").includes(LINK_EMPTY)), "Group recipients get the link-only card");
     // ويجب أن يتلقى المالك تنبيهاً
     assert.ok(conn.sent.some((s) => s.chat === OWNER && /لا توجد قوانين مسجّلة/u.test(s.payload?.text || "")));
-    assert.match(emptyReq.replies.at(-1), /لا توجد قوانين مسجّلة/u);
+    assert.doesNotMatch(conn.sent.find((s) => s.chat === GRP_EMPTY)?.payload?.text || "", /قانون/u);
 
     // كذلك في تدفق إتمام الاستقبال إذا كانت المجموعة المستهدفة بدون أي قوانين -> لا يرسل رابطاً منفرداً وينبّه المالك!
     clearRulesRuntimeState();
@@ -1139,7 +1137,7 @@ test("17) Management Group isolation, full promoter identity in triple alert (Ow
     await welcomeRulesHandler(makeMsg({ isOwner: true, isAdmin: true, chat: GRP_MGT, sender: OWNER }), { conn, bot, command: "رابط_القوانين", text: LINK_MGT });
     conn.sent.length = 0;
     await welcomeRulesHandler(makeMsg({ isOwner: true, isAdmin: true, chat: GRP_PRI, sender: OWNER, key: { id: "mgt-link-1" } }), { conn, bot, command: "رابط_الادارة", text: "" });
-    assert.match(conn.sent.at(-1).payload.text, /قانون الإدارة/u);
+    assert.doesNotMatch(conn.sent.at(-1).payload.text, /قانون الإدارة/u);
     assert.match(conn.sent.at(-1).payload.text, new RegExp(LINK_MGT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 
     // 2) ترقية غير معتمدة -> سحب الإشراف + تسجيل كامل بيانات المرقّي + تنبيه ثلاثي (المالك + المطور + مجموعة الإدارة)
@@ -1355,8 +1353,8 @@ test("18) Multi-Management Groups (add/list/alert-filter/numbered-invite/remove)
     conn.sent.length = 0;
     await welcomeRulesHandler(makeMsg({ isOwner: true, isAdmin: true, chat: GRP_PRI, sender: OWNER, key: { id: "mgt-link-2" } }), { conn, bot: mainBot, command: "رابط_الادارة", text: "2" });
     const mgt2Card = conn.sent.at(-1)?.payload?.text || "";
-    assert.match(mgt2Card, /قانون الإدارة الثانية/u);
     assert.match(mgt2Card, new RegExp(LINK_MGT_2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.doesNotMatch(mgt2Card, /قانون الإدارة الثانية/u);
     assert.doesNotMatch(mgt2Card, /قانون الإدارة الأولى/u);
 
     // حذف مجموعة الإدارة الأولى -> تصبح الثانية هي الأساسية دون حذف قوانين الأولى

@@ -86,7 +86,7 @@ const handler = async (m, { conn, bot, args = [], text = "", command }) => {
 
     if (command === "النقابات" || command === "نقابات") {
         const rows = [
-            commandLine(1, "استماره"),
+            commandLine(1, "انضمام"),
             commandLine(2, "الالقاب"),
             commandLine(3, "تغيير_لقب"),
             commandLine(4, "حذف_لقب"),
@@ -102,7 +102,7 @@ const handler = async (m, { conn, bot, args = [], text = "", command }) => {
         });
     }
 
-    if (command === "استماره" || command === "طلب_لقب" || command === "تسجيل_لقب") {
+    if (command === "انضمام" || command === "استماره" || command === "استمارة" || command === "طلب_لقب" || command === "تسجيل_لقب") {
         const nickname = String(text || "").trim().replace(/^@[0-9]+\s*/u, "");
         if (!nickname) {
             const mine = requests[m.sender];
@@ -280,7 +280,7 @@ const handler = async (m, { conn, bot, args = [], text = "", command }) => {
         const current = existingNicknameOf(group, m.sender);
         if (!current) {
             return conn.sendMessage(m.chat, {
-                text: `${clanHeader("🔄", "تـغـيـيـر لـقـب")}\n> ❌ ليس لديك لقب مسجل هنا.\n> أرسل استمارة أولًا: *.استماره <اللقب>*\n\n${clanFooter()}`,
+                text: `${clanHeader("🔄", "تـغـيـيـر لـقـب")}\n> ❌ ليس لديك لقب مسجل هنا.\n> أرسل استمارة جديدة بالأمر *.انضمام <اللقب>*\n\n${clanFooter()}`,
             });
         }
         const check = await verifyCharacterName(nickname);
@@ -354,8 +354,8 @@ const handler = async (m, { conn, bot, args = [], text = "", command }) => {
     return m.reply("💡 استخدم *.النقابات* لعرض أوامر قسم النقابات.");
 };
 
-handler.command = ["النقابات", "نقابات", "استماره", "استمارة", "طلب_لقب", "تسجيل_لقب", "طلبات_لقب", "طلبات_النقابه", "قبول_لقب", "رفض_لقب", "تغيير_لقب", "تغيير_اللقب", "مين_لقب", "من_لقب"];
-handler.usage = ["النقابات", "استماره <لقب أنمي>", "طلب_لقب [حالة طلبي]", "طلبات_لقب", "قبول_لقب @عضو", "رفض_لقب @عضو [سبب]", "تغيير_لقب <لقب جديد>", "مين_لقب <لقب>"];
+handler.command = ["النقابات", "نقابات", "انضمام", "استماره", "استمارة", "طلب_لقب", "تسجيل_لقب", "طلبات_لقب", "طلبات_النقابه", "قبول_لقب", "رفض_لقب", "تغيير_لقب", "تغيير_اللقب", "مين_لقب", "من_لقب"];
+handler.usage = ["النقابات", "انضمام <لقب أنمي>", "طلب_لقب [حالة طلبي]", "طلبات_لقب", "قبول_لقب @عضو", "رفض_لقب @عضو [سبب]", "تغيير_لقب <لقب جديد>", "مين_لقب <لقب>"];
 handler.category = "nicknames";
 handler.group = true;
 handler.desc = "قسم النقابات: استمارات طلب الألقاب ودورة قبولها أو رفضها مع تغيير اللقب والبحث عن صاحب اللقب.";

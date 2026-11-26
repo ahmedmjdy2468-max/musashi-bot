@@ -21,6 +21,7 @@ import { isAuthorizedForAdminCommand } from "./trustedAdmins.js";
 import { resolveInstanceOwner } from "./config.js";
 import { normalizeArabic } from "./normalizeArabic.js";
 import { getScopedGroup, resolveBotScope, getScopeKey } from "./botScope.js";
+import { getTemplateText } from "./messageTemplates.js";
 import { IDENTITY, DEVELOPER } from "./theme.js";
 
 const MAX_RULES_COUNT = 40;
@@ -821,6 +822,66 @@ export async function sendGroupInviteWithRules({
         resolvedGroupName = meta?.subject || "";
       } catch {}
     }
+  }
+
+  // داخل الجروبات: يُرسل الرابط وحده بدون قوانين حسب طلب صاحب البوت.
+  if (String(recipientChat || "").endsWith("@g.us")) {
+    if (typeof conn?.sendMessage !== "function") {
+      return { ok: false, error: "وسيلة الإرسال غير متاحة حالياً." };
+    }
+    const groupInviteText = getTemplateText(bot, "group_invite", {
+      group: resolvedGroupName || "المجموعة",
+      link: effectiveLink,
+    });
+    let privateRulesText = "";
+    try {
+      const builtPrivate = buildInviteWithRulesMessage(target, {
+        inviteLink: effectiveLink,
+        groupName: resolvedGroupName,
+        nickname,
+        welcomeText,
+        fallbackRulesText,
+        overrideRulesText,
+        scope: bot,
+      });
+      if (builtPrivate?.ok && builtPrivate.rulesAttached) privateRulesText = builtPrivate.text;
+    } catch {}
+    const groupMentions = mentions?.length ? [...new Set(mentions.filter(Boolean))] : [];
+    try {
+      const attachEnabled = isFeatureEnabled("rules_with_invite", { chatId: target, isGroup: true, bot });
+      const rulesData = getGroupRules(target, bot);
+      const hasOverride = typeof overrideRulesText === "string" && overrideRulesText.trim();
+      const hasFallback = typeof fallbackRulesText === "string" && fallbackRulesText.trim();
+      if (attachEnabled && !rulesData?.items?.length && !hasOverride && !hasFallback) {
+        await notifyOwnerMissingRules(conn, bot, target, {
+          groupName: resolvedGroupName,
+          requestedBy,
+          now,
+        });
+      }
+    } catch {}
+    inviteDedupCache.set(cacheKey, now + INVITE_DEDUP_TTL_MS);
+    try {
+      await conn.sendMessage(
+        recipientChat,
+        {
+          text: groupInviteText,
+          ...(groupMentions.length ? { mentions: groupMentions } : {}),
+        },
+        quoted ? { quoted } : {}
+      );
+    } catch (err) {
+      inviteDedupCache.delete(cacheKey);
+      throw err;
+    }
+    return {
+      ok: true,
+      deduplicated: false,
+      rulesAttached: false,
+      inviteLink: effectiveLink,
+      text: groupInviteText,
+      privateText: privateRulesText,
+    };
   }
 
   const built = buildInviteWithRulesMessage(target, {

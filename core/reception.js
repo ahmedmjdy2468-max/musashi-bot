@@ -11,7 +11,8 @@ import { isAnimeCharacterName, formatSuggestions } from "../lib/animeNames.js";
 import { isFeatureEnabled } from "./features.js";
 import { getReceptionPrimaryGroupJid, getLinkedReceptionMembers } from "./groupNicknames.js";
 import { grantReceptionCharacter } from "./gacha.js";
-import { sendGroupInviteWithRules, getGroupInviteLink } from "./rules.js";
+import { sendGroupInviteWithRules, getGroupInviteLink, getGroupRules } from "./rules.js";
+import { isTemplateCustomized, getTemplateText } from "./messageTemplates.js";
 import { getScopedGroup, getScopeKey, resolveBotScope } from "./botScope.js";
 
 const UNKNOWN_ANSWERS = new Set(["لا أعلم", "لا اعلم", "لا أعرف", "لا اعرف", "لا أعرفه", "لا اعرفه", "unknown"]);
@@ -193,10 +194,14 @@ export async function beginReceptionForAddedMembers(ctx, event) {
 
 بعدها سنسألك عن الشخص الذي أضافك.`;
     let sent = 0;
+    const useCustomPrompt = isTemplateCustomized(scope, "reception_prompt");
     for (const { userJid, record } of prompts) {
         try {
+            const promptText = useCustomPrompt
+                ? getTemplateText(scope, "reception_prompt", { user: userJid.split("@")[0] })
+                : `@${userJid.split("@")[0]}\n${prompt}`;
             await ctx.sock.sendMessage(event.chat, {
-                text: `@${userJid.split("@")[0]}\n${prompt}`,
+                text: promptText,
                 mentions: [userJid],
             });
             sent += 1;
@@ -322,14 +327,25 @@ export async function welcomeRegisteredMembersInGroup(ctx, event) {
 
     if (!pendingWelcome.length) return registeredJids;
 
+        let groupName = "";
+    try {
+        if (typeof ctx.sock?.groupMetadata === "function") {
+            const meta = await ctx.sock.groupMetadata(event.chat);
+            groupName = meta?.subject || "";
+        }
+    } catch {}
     const lines = pendingWelcome.map(({ jid, record }) =>
-        `🌸 أهلاً وسهلاً @${jid.split("@")[0]} في هذه المجموعة!\n🎭 اللقب: *${record.nickname}*\nنتمنى لك وقتاً ممتعاً معنا ⚔️💜`
+        getTemplateText(scope, "welcome_registered_group", {
+            user: jid.split("@")[0],
+            nickname: record.nickname || "",
+            group: groupName,
+        })
     );
-    const mentions = pendingWelcome.map(({ jid }) => jid);
+const mentions = pendingWelcome.map(({ jid }) => jid);
 
     try {
         await ctx.sock.sendMessage(event.chat, {
-            text: `⛩️ *عاد عضو مسجّل إلى المجموعة!*\n\n${lines.join("\n\n")}`,
+            text: lines.join("\n\n"),
             mentions,
         });
         for (const { jid, record } of pendingWelcome) {
@@ -715,7 +731,25 @@ export async function handleReceptionMessage(message) {
                         ? receptionGroupSettings.receptionRules
                         : (targetSettings.receptionRules || "");
 
-                    if (inviteLink) {
+                    let rulesTextForVars = fallbackRulesText || "";
+                    try {
+                        const rulesData = getGroupRules(linkOwnerGroupJid, scope);
+                        if (rulesData?.items?.length) {
+                            rulesTextForVars = rulesData.items.map((r) => `${r.number}. ${r.text}`).join("\n");
+                        }
+                    } catch {}
+
+                    if (isTemplateCustomized(message.bot || null, "private_acceptance")) {
+                        await sock.sendMessage(senderJid, {
+                            text: getTemplateText(message.bot || null, "private_acceptance", {
+                                nickname: primaryRecord?.nickname || state.nickname,
+                                link: inviteLink || "لم يُعَيَّن رابط دعوة لهذه المجموعة بعد؛ تواصل مع مشرفيها.",
+                                rules: rulesTextForVars || "لم يضع المشرفون قوانين لهذه المجموعة بعد.",
+                                welcome: welcomeText,
+                            }),
+                        });
+                        privateMessageSent = true;
+                    } else if (inviteLink) {
                         const inviteRes = await sendGroupInviteWithRules({
                             conn: sock,
                             bot: message.bot || null,
@@ -739,7 +773,7 @@ export async function handleReceptionMessage(message) {
                             text: buildPrivateAcceptanceMessage({
                                 nickname: primaryRecord?.nickname || state.nickname,
                                 inviteLink: "لم يُعَيّن رابط دعوة لهذه المجموعة بعد؛ تواصل مع مشرفيها.",
-                                rules: fallbackRulesText || targetSettings.rules || "لم يضع المشرفون قوانين لهذه المجموعة بعد.",
+                                rules: rulesTextForVars || "لم يضع المشرفون قوانين لهذه المجموعة بعد.",
                                 welcomeText,
                             }),
                         });
