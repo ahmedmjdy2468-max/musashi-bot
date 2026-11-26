@@ -317,6 +317,12 @@ export async function transferCookies(fromJid, toJid, rawAmount, { now = Date.no
     sender.cookies = balance - amount;
     receiver.cookies = (Number(receiver.cookies) || 0) + net;
     sender.samurai.transferredToday = usedToday + amount;
+    try {
+      global.db.bank ??= { accounts: {}, stats: { transfers: 0, transferred: 0 } };
+      global.db.bank.stats ??= { transfers: 0, transferred: 0 };
+      global.db.bank.stats.transfers = Number(global.db.bank.stats.transfers || 0) + 1;
+      global.db.bank.stats.transferred = Number(global.db.bank.stats.transferred || 0) + amount;
+    } catch {}
     global.db?.touch?.();
 
     return {
