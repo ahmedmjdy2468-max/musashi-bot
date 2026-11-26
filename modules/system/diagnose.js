@@ -1,13 +1,17 @@
+import { getRecentErrors } from "../../core/analytics.js";
+
 const handler = async (m, { command, conn }) => {
   const isOwner = m.isOwner;
   const isAdmin = m.isAdmin || isOwner;
 
   if (command === "تشخيص") {
+    if (!isOwner) return m.reply("هذا التشخيص متاح لمالك البوت فقط.");
     const sock = conn || (typeof m.client === "function" ? await m.client() : null);
     const connected = Boolean(sock?.user);
     const dbOk = Boolean(global.db);
     const groups = Object.keys(global.db?.groups || {}).length;
     const main = global.db?.settings?.receptionMainGroupJid || "غير معيّن";
+    const recentErrorCount = dbOk ? getRecentErrors().length : 0;
     const receptionGroups = Object.entries(global.db?.groups || {})
       .filter(([, g]) => g?.receptionEnabled)
       .map(([id]) => id);
@@ -18,12 +22,14 @@ const handler = async (m, { command, conn }) => {
       `• عدد الجروبات المحفوظة: ${groups}\n` +
       `• الجروب الأساسي: ${main}\n` +
       `• جروبات الاستقبال المفعّلة: ${receptionGroups.length || 0}\n` +
+      `• الأخطاء المسجّلة مؤخرًا: ${recentErrorCount}\n` +
       `• Node: ${process.version}\n` +
       `• الذاكرة: ${Math.round(process.memoryUsage().rss / 1024 / 1024)} MB`
     );
   }
 
   if (command === "تشخيص_الاستقبال") {
+    if (!isAdmin) return m.reply("هذا التشخيص لمشرفي المجموعة فقط.");
     if (!m.isGroup) return m.reply("استخدم الأمر داخل جروب الاستقبال.");
     const settings = global.db?.groups?.[m.chat] || {};
     const pending = Object.values(settings.receptionPending || {});
@@ -34,7 +40,7 @@ const handler = async (m, { command, conn }) => {
       `• الحالة: ${settings.receptionEnabled ? "🟢 يعمل" : "🔴 متوقف"}\n` +
       `• طلبات قيد التسجيل: ${uniquePending.size}\n` +
       `• المسجّلون هنا: ${registered}\n` +
-      `• الجروب الأساسي: ${global.db?.settings?.receptionMainGroupJid || "غير معيّن"}`
+      `• المجموعة الأساسية: ${global.db?.settings?.receptionMainGroupJid === m.chat ? "نعم" : "لا"}`
     );
   }
 
