@@ -1,0 +1,323 @@
+/**
+ * 🔴 MUSASHI BOT · test/bank-web.test.js
+ * اختبارات بنك MUSASHI (صفحة الويب داخل واتساب):
+ * - رفض كل طلب بدون توكن أو بتوكن منتهي/معدّل أو لا يخصّ الحساب (HMAC).
+ * - إيداع/سحب حقيقيان على UltraDB مع حدود المبالغ.
+ * - شراء وبيع بالأسعار اليومية الفعلية (بيع = 60% من سعر اليوم).
+ * - القروض: قرض نشط واحد فقط + فائدة 10% + سداد.
+ * - حد معدل الطلبات (429) وقسم المالك المرفوض من السيرفر لغير المالك.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+
+process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
+
+import {
+  signWebToken,
+  verifyWebToken,
+  handleBankWebRequest,
+  ensureBankAccount,
+  dailyPrice,
+  sellPrice,
+  DEPOSIT_MAX,
+  LOAN_MIN,
+  LOAN_MAX,
+  clearBankWebState,
+} from "../lib/bankWeb.js";
+import { resetWebScoresRuntime } from "../lib/gamesWeb.js";
+import { SHOP_ITEMS } from "../core/shop.js";
+
+const CHAT = "120363000000000002@g.us";
+const PLAYER = "966500000003@s.whatsapp.net";
+const OWNER = "966500000004@s.whatsapp.net";
+const OTHER = "966500000005@s.whatsapp.net";
+
+function setupDb() {
+  global.db = {
+    users: {},
+    groups: {},
+    settings: {},
+    bank: { accounts: {}, stats: { transfers: 0, transferred: 0 }, loans: {} },
+    touch: () => {},
+    flushSync: () => {},
+  };
+}
+
+function startTestServer() {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url || "/", "http://localhost");
+    handleBankWebRequest(req, res, url).catch(() => {
+      res.writeHead(500, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: false, error: "خطأ داخلي" }));
+    });
+  });
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => resolve(server));
+  });
+}
+
+function request(port, path, { method = "GET", body } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        host: "127.0.0.1",
+        port,
+        path,
+        method,
+        headers: { Connection: "close", ...(body ? { "Content-Type": "application/json" } : {}) },
+      },
+      (res) => {
+        let data = "";
+        res.on("data", (c) => (data += c));
+        res.on("end", () => resolve({ status: res.statusCode, body: data }));
+      }
+    );
+    req.on("error", reject);
+    if (body) req.write(body);
+    req.end();
+  });
+}
+
+function act(port, action, extra = {}, { token = signWebToken({ u: PLAYER, c: CHAT }) } = {}) {
+  return request(port, "/api/bank/action", {
+    method: "POST",
+    body: JSON.stringify({ token, action, ...extra }),
+  });
+}
+
+test.afterEach(() => {
+  clearBankWebState();
+  resetWebScoresRuntime();
+  global.db = undefined;
+});
+
+test("B1) كل طلب بلا توكن أو بتوكن منتهي/معدّل/لغيره يُرفض 401", async () => {
+  setupDb();
+  const server = await startTestServer();
+  try {
+    const port = server.address().port;
+    const noToken = await request(port, "/api/bank/state");
+    assert.equal(noToken.status, 401);
+
+    const expired = signWebToken({ u: PLAYER, c: CHAT, ttlMs: -1000 });
+    const expiredRes = await request(port, `/api/bank/state?token=${encodeURIComponent(expired)}`);
+    assert.equal(expiredRes.status, 401);
+    assert.match(expiredRes.body, /انتهت/);
+
+    const good = signWebToken({ u: PLAYER, c: CHAT });
+    const tampered = good.replace(/.$/, (ch) => (ch === "A" ? "B" : "A"));
+    assert.equal((await request(port, `/api/bank/state?token=${encodeURIComponent(tampered)}`)).status, 401);
+
+    const garbage = await request(port, "/api/bank/state?token=not.a-token");
+    assert.equal(garbage.status, 401);
+
+    const wrongUser = verifyWebToken(signWebToken({ u: OTHER, c: CHAT }), { u: PLAYER });
+    assert.equal(wrongUser.ok, false);
+    const wrongChat = verifyWebToken(signWebToken({ u: PLAYER, c: OTHER }), { c: CHAT });
+    assert.equal(wrongChat.ok, false);
+
+    const posted = await request(port, "/api/bank/action", {
+      method: "POST",
+      body: JSON.stringify({ action: "deposit", amount: 100 }),
+    });
+    assert.equal(posted.status, 401, "POST بدون توكن يُرفض أيضاً");
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test("B2) الحالة تعرض أرصدة حقيقية من UltraDB وقسم المالك مخفي لغيره", async () => {
+  setupDb();
+  global.db.users[PLAYER] = { name: "أحمد مجدي", cookies: 2500 };
+  const server = await startTestServer();
+  try {
+    const port = server.address().port;
+    const res = await request(port, `/api/bank/state?token=${encodeURIComponent(signWebToken({ u: PLAYER, c: CHAT }))}`);
+    assert.equal(res.status, 200);
+    const state = JSON.parse(res.body);
+    assert.equal(state.ok, true);
+    assert.equal(state.client.wallet, 2500);
+    assert.equal(state.client.bank, 0);
+    assert.equal(state.client.total, 2500);
+    assert.match(state.client.accountNumber, /^MUS-/);
+    assert.equal(state.client.accountNumber.length, 8);
+    assert.equal(state.isOwner, false);
+    assert.equal(state.ownerStats, null);
+    assert.ok(state.commands.length > 0);
+    assert.ok(state.shop.some((s) => s.id === "theft_shield"));
+    assert.equal(ensureBankAccount(PLAYER).balance, 0);
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test("B3) إيداع وسحب حقيقيان مع حدود المبالغ", async () => {
+  setupDb();
+  global.db.users[PLAYER] = { name: "أحمد", cookies: 1000 };
+  const server = await startTestServer();
+  try {
+    const port = server.address().port;
+    const dep = await act(port, "deposit", { amount: 400 });
+    assert.equal(dep.status, 200);
+    let out = JSON.parse(dep.body);
+    assert.equal(out.wallet, 600);
+    assert.equal(out.bank, 400);
+
+    const wd = await act(port, "withdraw", { amount: 250 });
+    assert.equal(wd.status, 200);
+    out = JSON.parse(wd.body);
+    assert.equal(out.wallet, 850);
+    assert.equal(out.bank, 150);
+
+    const tooMuch = await act(port, "deposit", { amount: 900 });
+    assert.equal(tooMuch.status, 400, "سحب أكثر من المحفظة يُرفض");
+
+    global.db.users[PLAYER].cookies = 60000;
+    const over = await act(port, "deposit", { amount: 99999 });
+    assert.equal(over.status, 200);
+    out = JSON.parse(over.body);
+    assert.equal(out.bank, 150 + DEPOSIT_MAX, "المبلغ الأكبر من الحد يُقص إلى DEPOSIT_MAX");
+    assert.equal(global.db.users[PLAYER].cookies, 60000 - DEPOSIT_MAX);
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test("B4) الشراء بالسعر الأساسي والبيع بـ60% من سعر اليوم", async () => {
+  setupDb();
+  const item = SHOP_ITEMS.find((i) => i.id === "theft_shield");
+  global.db.users[PLAYER] = { name: "أحمد", cookies: 5000, inventory: {} };
+  const server = await startTestServer();
+  try {
+    const port = server.address().port;
+    const buy = await act(port, "buy", { itemId: "theft_shield" });
+    assert.equal(buy.status, 200);
+    assert.equal(global.db.users[PLAYER].inventory.theft_shield, 1);
+    assert.equal(global.db.users[PLAYER].cookies, 5000 - item.price);
+
+    const sell = await act(port, "sell", { itemId: "theft_shield" });
+    assert.equal(sell.status, 200);
+    assert.equal(global.db.users[PLAYER].inventory.theft_shield, 0);
+    assert.equal(global.db.users[PLAYER].cookies, 5000 - item.price + sellPrice(item));
+
+    const sellEmpty = await act(port, "sell", { itemId: "theft_shield" });
+    assert.equal(sellEmpty.status, 400, "بيع ما لا تملكه يُرفض");
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test("B5) القروض: قرض نشط واحد + فائدة 10% + سداد كلي وجزئي", async () => {
+  setupDb();
+  global.db.users[PLAYER] = { name: "أحمد", cookies: 200 };
+  const server = await startTestServer();
+  try {
+    const port = server.address().port;
+    const small = await act(port, "loan_take", { amount: 50 });
+    assert.equal(small.status, 400, "أقل من LOAN_MIN يُرفض");
+    assert.equal(JSON.parse(small.body).error.includes(String(LOAN_MIN)), true);
+
+    const take = await act(port, "loan_take", { amount: 1000 });
+    assert.equal(take.status, 200);
+    assert.equal(global.db.users[PLAYER].cookies, 1200);
+    const loan = global.db.bank.loans[PLAYER][0];
+    assert.equal(loan.total, 1100);
+    assert.equal(loan.paid, 0);
+
+    const second = await act(port, "loan_take", { amount: 1000 });
+    assert.equal(second.status, 400, "قرض نشط واحد فقط");
+    assert.ok(JSON.parse(second.body).error.includes("قرض"));
+
+    const big = await act(port, "loan_take", { amount: LOAN_MAX * 100 });
+    assert.equal(big.status, 400);
+
+    const partial = await act(port, "loan_pay", { amount: 100 });
+    assert.equal(partial.status, 200);
+    assert.equal(global.db.bank.loans[PLAYER][0].paid, 100);
+    assert.equal(global.db.users[PLAYER].cookies, 1100);
+
+    const full = await act(port, "loan_pay", {});
+    assert.equal(full.status, 200);
+    assert.equal(global.db.users[PLAYER].cookies, 100);
+    assert.equal(global.db.bank.accounts[PLAYER].loanId, null);
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test("B6) حد معدل الطلبات: العملية 21 تُرد بـ429", async () => {
+  setupDb();
+  global.db.users[PLAYER] = { name: "أحمد", cookies: 0 };
+  const server = await startTestServer();
+  try {
+    const port = server.address().port;
+    let last;
+    for (let i = 0; i < 21; i++) last = await act(port, "resign", {});
+    assert.equal(last.status, 429);
+    assert.match(last.body, /معدل|كبير|انتظر/);
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test("B7) قسم المالك: 403 لغير المالك و200 للمالك ببيانات حقيقية", async () => {
+  setupDb();
+  global.db.users[PLAYER] = { name: "أحمد", cookies: 700 };
+  global.db.users[OWNER] = { name: "المالك", cookies: 300 };
+  const server = await startTestServer();
+  try {
+    const port = server.address().port;
+    const denied = await act(port, "owner_stats");
+    assert.equal(denied.status, 403);
+
+    global.db.settings.ownerJid = OWNER;
+    const allowed = await act(port, "owner_stats", {}, { token: signWebToken({ u: OWNER, c: CHAT }) });
+    assert.equal(allowed.status, 200);
+    const stats = JSON.parse(allowed.body).stats;
+    assert.equal(stats.accounts >= 0, true);
+    assert.equal(stats.walletTotal, 1000);
+
+    const state = await request(port, `/api/bank/state?token=${encodeURIComponent(signWebToken({ u: OWNER, c: CHAT }))}`);
+    const ownerState = JSON.parse(state.body);
+    assert.equal(ownerState.isOwner, true);
+    assert.ok(ownerState.ownerSection.length > 0);
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test("B8) جوائز الألعاب: كوكيز حقيقية بسقف يومي 300", async () => {
+  setupDb();
+  const { recordWebScore, GAME_REWARD_DAILY_CAP, GAME_REWARD_MAX_PER_SCORE } = await import("../lib/gamesWeb.js");
+  global.db.users[PLAYER] = { name: "أحمد", cookies: 0 };
+  const first = await recordWebScore({ game: "xo", chat: CHAT, player: PLAYER, name: "أحمد", score: 4000 });
+  assert.equal(first.isNewBest, true);
+  assert.ok(first.reward > 0 && first.reward <= GAME_REWARD_MAX_PER_SCORE);
+  assert.equal(global.db.users[PLAYER].cookies, first.reward);
+  assert.equal(global.db.users[PLAYER].webGames.rewardToday, first.reward);
+
+  global.db.users[PLAYER].webGames.rewardToday = GAME_REWARD_DAILY_CAP;
+  const capped = await recordWebScore({ game: "xo", chat: CHAT, player: PLAYER, name: "أحمد", score: 5000 });
+  assert.equal(capped.reward, 0, "تجاوز السقف اليومي لا يمنح شيئاً");
+  assert.equal(global.db.users[PLAYER].cookies, first.reward);
+});
+
+test("B9) أسعار اليوم ثابتة للجميع والبيع دائماً 60% منها", () => {
+  setupDb();
+  const now = Date.now();
+  for (const item of SHOP_ITEMS) {
+    const p1 = dailyPrice(item, now);
+    const p2 = dailyPrice(item, now);
+    assert.equal(p1, p2);
+    assert.equal(sellPrice(item, now), Math.max(25, Math.round(p1 * 0.6)));
+    assert.ok(p1 >= 50);
+  }
+});

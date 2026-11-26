@@ -12,13 +12,17 @@ import http from "node:http";
 import {
   startGamesWebServer,
   recordWebScore,
+  resetWebScoresRuntime,
   getWebScores,
   getWebLeaderboard,
   gameLink,
   webPlayLine,
   WEB_GAMES,
 } from "../lib/gamesWeb.js";
+import { signWebToken, clearBankWebState } from "../lib/bankWeb.js";
 import doom from "../modules/games/doom.js";
+
+process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 
 const CHAT = "120363000000000002@g.us";
 const PLAYER = "966500000003@s.whatsapp.net";
@@ -103,7 +107,8 @@ test.afterEach(() => {
     server.close();
   }
   delete global.__gamesWebServer;
-  delete global.webGameScores;
+  resetWebScoresRuntime();
+  clearBankWebState();
   global.db = undefined;
   delete process.env.GAMES_URL;
 });
@@ -135,14 +140,22 @@ test("W2) تسجيل النقاط عبر /api/score وقراءتها من لوح
   const server = await startTestServer();
   const port = server.address().port;
 
-  const posted = await request(port, "/api/score", {
+  const noToken = await request(port, "/api/score", {
     method: "POST",
     body: JSON.stringify({ game: "doom", chat: CHAT, player: PLAYER, name: "أحمد", score: 850 }),
+  });
+  assert.equal(noToken.status, 401, "تسجيل النقاط بدون توكن يجب أن يُرفض");
+
+  const posted = await request(port, "/api/score", {
+    method: "POST",
+    body: JSON.stringify({ game: "doom", name: "أحمد", score: 850, token: signWebToken({ u: PLAYER, c: CHAT }) }),
   });
   assert.equal(posted.status, 200);
   const result = JSON.parse(posted.body);
   assert.equal(result.ok, true);
   assert.equal(result.rank, 1);
+  assert.ok(result.reward >= 5, "النقاط القياسية الجديدة تمنح كوكيز");
+  assert.equal(global.db.users[PLAYER].cookies, result.reward);
 
   const listed = await request(port, `/api/scores?game=doom&chat=${encodeURIComponent(CHAT)}`);
   assert.equal(listed.status, 200);
@@ -157,22 +170,33 @@ test("W2) تسجيل النقاط عبر /api/score وقراءتها من لوح
 
   const bad = await request(port, "/api/score", {
     method: "POST",
-    body: JSON.stringify({ game: "خبيث", chat: CHAT, player: PLAYER, score: 5 }),
+    body: JSON.stringify({ game: "خبيث", score: 5, token: signWebToken({ u: PLAYER, c: CHAT }) }),
   });
   assert.equal(bad.status, 400);
+
+  const tampered = await request(port, "/api/score", {
+    method: "POST",
+    body: JSON.stringify({
+      game: "doom",
+      score: 9999,
+      token: signWebToken({ u: PLAYER, c: CHAT }).replace(/.$/, (ch) => (ch === "A" ? "B" : "A")),
+    }),
+  });
+  assert.equal(tampered.status, 401, "توكن معدّل يجب أن يُرفض");
 });
 
-test("W3) أفضل نتيجة تُحفَظ في UltraDB والنتائج غير الصالحة تُرفض", () => {
+test("W3) أفضل نتيجة تُحفَظ في UltraDB والنتائج غير الصالحة تُرفض", async () => {
   setupDb();
-  const first = recordWebScore({ game: "sonic", chat: CHAT, player: PLAYER, name: "أحمد", score: 120 });
+  const first = await recordWebScore({ game: "sonic", chat: CHAT, player: PLAYER, name: "أحمد", score: 120 });
   assert.equal(first.ok, true);
   assert.equal(first.isNewBest, true);
-  const worse = recordWebScore({ game: "sonic", chat: CHAT, player: PLAYER, name: "أحمد", score: 30 });
+  const worse = await recordWebScore({ game: "sonic", chat: CHAT, player: PLAYER, name: "أحمد", score: 30 });
   assert.equal(worse.isNewBest, false);
   assert.equal(global.db.users[PLAYER].webGames.sonic, 120);
+  assert.ok(Array.isArray(global.db.webGameBoards[`sonic|${CHAT}`]), "اللوحة تُحفظ في UltraDB");
 
-  assert.equal(recordWebScore({ game: "sonic", chat: CHAT, player: PLAYER, score: -5 }).ok, false);
-  assert.equal(recordWebScore({ game: "لا_يوجد", chat: CHAT, player: PLAYER, score: 5 }).ok, false);
+  assert.equal((await recordWebScore({ game: "sonic", chat: CHAT, player: PLAYER, score: -5 })).ok, false);
+  assert.equal((await recordWebScore({ game: "لا_يوجد", chat: CHAT, player: PLAYER, score: 5 })).ok, false);
   assert.equal(getWebScores("sonic", CHAT)[0].score, 120);
 });
 
@@ -187,7 +211,7 @@ test("W4) دوم الفردية ترسل بطاقة زر «افتح للعب» +
   assert.match(String(payload.text), /\/games\/doom/);
   assert.match(String(payload.text), /افتح للعب|نسخة/);
 
-  recordWebScore({ game: "doom", chat: CHAT, player: PLAYER, name: "أحمد", score: 500 });
+  await recordWebScore({ game: "doom", chat: CHAT, player: PLAYER, name: "أحمد", score: 500 });
   const m2 = makeM({ command: "دوم", args: ["نقاط"] });
   await doom(m2, { conn, args: ["نقاط"] });
   assert.ok(String(m2.replies[0]).includes("500"), "لوحة النقاط لا تعرض النتيجة");

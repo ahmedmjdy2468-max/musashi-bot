@@ -25,6 +25,9 @@ import {
   startGamesWebServer,
   WEB_GAMES,
 } from "../lib/gamesWeb.js";
+import { signWebToken } from "../lib/bankWeb.js";
+
+process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 
 const CHAT = "120363000000000021@g.us";
 const SENDER = "966500000021@s.whatsapp.net";
@@ -282,7 +285,7 @@ test("A9 · غاتشا الويب: التسجيل في WEB_GAMES + صفحة + AP
     assert.match(page.body, /بوابة الغاتشا/);
     assert.match(page.body, /AHMED MAGDI/);
 
-    const state = await request(server.address().port, `/api/gacha/state?u=${SENDER}`);
+    const state = await request(server.address().port, `/api/gacha/state?token=${encodeURIComponent(signWebToken({ u: SENDER, c: CHAT }))}`);
     assert.equal(state.status, 200);
     const stateBody = JSON.parse(state.body);
     assert.equal(stateBody.ok, true);
@@ -292,7 +295,7 @@ test("A9 · غاتشا الويب: التسجيل في WEB_GAMES + صفحة + AP
 
     const pull = await request(server.address().port, "/api/gacha/pull", {
       method: "POST",
-      body: { u: SENDER, tier: "برونزي", count: 1 },
+      body: { token: signWebToken({ u: SENDER, c: CHAT }), tier: "برونزي", count: 1 },
     });
     assert.equal(pull.status, 200);
     const pullBody = JSON.parse(pull.body);
@@ -300,8 +303,8 @@ test("A9 · غاتشا الويب: التسجيل في WEB_GAMES + صفحة + AP
     assert.equal(pullBody.count, 1);
     assert.ok(pullBody.pulls[0].name);
 
-    const bad = await request(server.address().port, "/api/gacha/state?u=not-a-jid!");
-    assert.equal(bad.status, 400);
+    const bad = await request(server.address().port, "/api/gacha/state?token=not-a-token");
+    assert.equal(bad.status, 401, "حالة الغاتشا بدون توكن صالح يُرفض");
   } finally {
     server.closeAllConnections?.();
     server.close();

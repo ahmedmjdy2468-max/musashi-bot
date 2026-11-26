@@ -34,6 +34,7 @@ const tasks = [
       "test/arcade-expansion.test.js",
       "test/clans-hardening.test.js",
       "test/message-templates.test.js",
+      "test/bank-web.test.js",
     ],
   ],
 ];
