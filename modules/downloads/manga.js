@@ -171,7 +171,7 @@ const rows = [];
       const r = results[i];
       const latest = await latestChapter(r.id);
       rows.push(
-        `| ${i + 1} | 🎮 : ${r.title}${r.altTitle ? `\n  |   | 🇸🇦 : ${r.altTitle}` : ""}`,
+        `| ${i + 1} | 🎮 : ${r.title}${r.altTitle ? `\n  |   | 📖 : ${r.altTitle}` : ""}`,
         `|   | 📊 : ${statusLabel(r.status)}${r.year ? ` · ${r.year}` : ""}${latest ? ` · ${latest}` : ""}`
       );
     }
