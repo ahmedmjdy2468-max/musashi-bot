@@ -36,7 +36,7 @@ test("guidance outputs carry AHMED MAGDI credit", async () => {
     async react() {},
   };
   const OWNER = "966500000099@s.whatsapp.net";
-  global.db = { users: {}, groups: {}, settings: { ownerJid: OWNER }, securityLogs: [], touch() {}, flushSync() {} };
+  global.db = { users: {}, groups: {}, settings: { ownerJid: OWNER, systemCommandsEnabled: true }, securityLogs: [], touch() {}, flushSync() {} };
 
   await shellHandler({ ...fake, chat: "x@s.whatsapp.net", sender: OWNER }, { conn: {}, text: "", bot: { isSubBot: false } });
   await evalHandler({ ...fake, chat: "x@s.whatsapp.net", sender: OWNER }, { conn: {}, text: "", bot: { isSubBot: false } });

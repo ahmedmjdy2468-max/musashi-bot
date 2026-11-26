@@ -8,6 +8,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import shellHandler from "../modules/owner/shell.js";
+import systemToggle from "../modules/owner/systemToggle.js";
 import evalHandler from "../modules/owner/eval.js";
 import { recordSecurityEvent, getSecurityEvents } from "../core/securityLog.js";
 import {
@@ -35,7 +36,7 @@ function setupDb() {
         receptionWelcomeText: "أهلاً بك",
       },
     },
-    settings: { ownerJid: OWNER },
+    settings: { ownerJid: OWNER, systemCommandsEnabled: true },
     subConfigs: { sub1: { ownerLid: SUB_OWNER } },
     touch: () => {},
     flushSync: () => {},
@@ -153,6 +154,33 @@ test("R3) المغادرة تحذف اللقب والتسجيل وتُبقي ن�
   assert.equal(settings.receptionMembers[MEMBER], undefined);
   assert.equal(settings.nicknames[MEMBER], undefined);
   assert.equal(settings.receptionPoints[INVITER], 1, "نقاط الداعي محفوظة");
+});
+
+test("S5) تنفيذ أوامر النظام معطّل افتراضياً حتى للمالك الأساسي حتى يفعّله", async () => {
+  setupDb();
+  global.db.settings.systemCommandsEnabled = undefined;
+  const conn = makeConn();
+  const m = makeM({ sender: OWNER });
+  await shellHandler(m, { conn, bot: null, command: "شيرنق", text: "echo test" });
+  assert.ok(m.replies.some((t) => /معطّل افتراضياً/.test(t)), "الرفض بسبب التعطيل الافتراضي");
+  assert.ok(!conn.sent.some((s) => String(s.payload?.text || "").includes("musashi-v6-ok")), "لم يُنفَّذ أي أمر");
+
+  await systemToggle(makeM({ sender: OWNER }), { conn, bot: null, command: "تشغيل_تنفيذ" });
+  assert.equal(global.db.settings.systemCommandsEnabled, true, "التفعيل نجح");
+
+  const m2 = makeM({ sender: OWNER });
+  await shellHandler(m2, { conn, bot: { isSubBot: false }, command: "شيرنق", text: "echo musashi-v6-ok" });
+  assert.ok(m2.replies.some((t) => t.includes("musashi-v6-ok")), "بعد التفعيل يعمل");
+});
+
+test("S6) أمر التفعيل/الإيقاف محجوز للمالك الأساسي", async () => {
+  setupDb();
+  global.db.settings.systemCommandsEnabled = false;
+  const conn = makeConn();
+  const m = makeM({ sender: SUB_OWNER });
+  await systemToggle(m, { conn, bot: { isSubBot: true, subId: "sub1", id: "sub1" }, command: "تشغيل_تنفيذ" });
+  assert.ok(m.replies.some((t) => /للمالك الأساسي فقط/.test(t)), "صاحب البوت الفرعي مرفوض");
+  assert.notEqual(global.db.settings.systemCommandsEnabled, true, "لم يُفعّل");
 });
 
 test("S4) سجل الأمن محدود الحجم ولا يتضخم", () => {

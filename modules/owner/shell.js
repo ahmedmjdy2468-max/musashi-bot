@@ -13,6 +13,11 @@ const handler = async (m, { text = "", bot }) => {
     return m.reply("⛔ أوامر النظام متاحة للمالك الأساسي فقط.");
   }
 
+  if (global.db?.settings?.systemCommandsEnabled !== true) {
+    recordSecurityEvent({ chatId: m.chat, sender: m.sender, type: "system_command_disabled", reason: "shell", action: "block" });
+    return m.reply("⛔ تنفيذ أوامر النظام معطّل افتراضياً. المالك الأساسي يمكنه تفعيله بأمر: *.تشغيل_تنفيذ*");
+  }
+
   const cmd = String(text || "").trim();
 
   if (!cmd) {
