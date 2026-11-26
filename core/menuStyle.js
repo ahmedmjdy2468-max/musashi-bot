@@ -1,6 +1,6 @@
 /**
  * MUSASHI menu style kit — framed section bars, circled command lines and credits.
- * Every footer resolves to the instance developer (DEVELOPER_NAME, default: مجدي).
+ * Every footer resolves to the instance developer (DEVELOPER_NAME, default: AHMED MAGDI).
  */
 import { DEVELOPER, IDENTITY } from "./theme.js";
 

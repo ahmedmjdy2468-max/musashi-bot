@@ -62,14 +62,14 @@ test("sub-owner commands are registered Arabic-only with valid category", () => 
   assert.ok(banHandler.command.includes("فك_حظر"));
 });
 
-test("buildSubOwnerMenuText renders the ❄️ menu with 15 commands and مجدي credits", () => {
+test("buildSubOwnerMenuText renders the ❄️ menu with 15 commands and AHMED MAGDI credits", () => {
   const text = buildSubOwnerMenuText();
   assert.ok(text.includes(SUB_OWNER_BORDER));
   assert.ok(text.includes("اوامــر صــاحـب الـبـوت الــفـرعـي"));
   for (const cmd of ["خاص", "عام", "بلوك", "فك_حظر", "اطفاء", "اصحي", "صديق", "ازاله_صديق", "اصدقاء", "المحظورين", "منع_خاص", "فك_خاص", "تشغيل_ادمن", "تعطيل_ادمن", "حالة"]) {
     assert.ok(text.includes(`┇.${cmd}`), `menu missing ${cmd}`);
   }
-  assert.ok(text.includes("𝐁𝐘┇مجدي"));
+  assert.ok(text.includes("𝐁𝐘┇AHMED MAGDI"));
   assert.ok(!/Toki|ᏖᎾᏦᎥ|GOJO/i.test(text));
 });
 

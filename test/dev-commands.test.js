@@ -27,7 +27,7 @@ test("developer commands: registration, owner guard and aliases", () => {
   }
 });
 
-test("guidance outputs carry مجدي credit", async () => {
+test("guidance outputs carry AHMED MAGDI credit", async () => {
   const replies = [];
   const fake = {
     async reply(t) {
@@ -40,7 +40,7 @@ test("guidance outputs carry مجدي credit", async () => {
   await evalHandler({ ...fake, chat: "x@s.whatsapp.net" }, { conn: {}, text: "" });
 
   for (const r of replies) {
-    assert.match(r, /BY \| مجدي/u);
+    assert.match(r, /BY \| AHMED MAGDI/u);
     assert.match(r, /✧❖/u);
   }
 });

@@ -446,7 +446,7 @@ test("installation confirmation is sent to the original PN/LID chat", async () =
   assert.match(conn.sent[0].payload.text, /تم تفعيل وتنصيب نسختك بنجاح/u);
   assert.equal(conn.sent[1].chat, m.chat);
   assert.match(conn.sent[1].payload.text, /اوامــر صــاحـب الـبـوت الــفـرعـي/u);
-  assert.match(conn.sent[1].payload.text, /مجدي/u);
+  assert.match(conn.sent[1].payload.text, /AHMED MAGDI/u);
 });
 
 test("group installation confirmation goes privately to the installer before reacting", async () => {

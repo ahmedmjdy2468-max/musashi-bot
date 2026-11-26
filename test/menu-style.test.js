@@ -28,12 +28,12 @@ test("menuStyle: circled numbering covers 1..50 then falls back", () => {
   assert.equal(circled(51), "(51)");
 });
 
-test("menuStyle: credits always resolve to the instance developer (مجدي)", () => {
+test("menuStyle: credits always resolve to the instance developer (AHMED MAGDI)", () => {
   assert.ok(DEVELOPER.name.length > 0);
   assert.match(creditLine(), new RegExp(`┇${DEVELOPER.name}`));
   assert.match(plainCreditLine(), new RegExp(`BY \\| ${DEVELOPER.name}`));
   assert.match(menuCreditFooter(), new RegExp(DEVELOPER.name));
-  assert.equal(DEVELOPER.name, "مجدي");
+  assert.equal(DEVELOPER.name, "AHMED MAGDI");
 });
 
 test("menuStyle: section bars and boxes match the requested layout", () => {

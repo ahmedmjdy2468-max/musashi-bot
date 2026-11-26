@@ -15,14 +15,14 @@ test("صوتي: registration, sound sticker alias and category", () => {
   assert.equal(voiceHandler.category, "voices");
 });
 
-test("صوتي: guidance without quoted media carries مجدي credit", async () => {
+test("صوتي: guidance without quoted media carries AHMED MAGDI credit", async () => {
   const replies = [];
   await voiceHandler(
     { chat: "x@g.us", sender: "1@s.whatsapp.net", quoted: null, async reply(t) { replies.push(String(t)); }, async react() {} },
     { conn: {}, bot: {} }
   );
   assert.match(replies[0], /ملصق صوت/u);
-  assert.match(replies[0], /BY \| مجدي/u);
+  assert.match(replies[0], /BY \| AHMED MAGDI/u);
 });
 
 test("صوتي: replying to a sticker asks for audio and stores pending state", async () => {
@@ -38,7 +38,7 @@ test("صوتي: replying to a sticker asks for audio and stores pending state", 
     { conn: {}, bot: {} }
   );
   assert.match(replies[0], /صوت أو فيديو/u);
-  assert.match(replies[0], /BY \| مجدي/u);
+  assert.match(replies[0], /BY \| AHMED MAGDI/u);
 });
 
 test("sound sticker: isAnimatedWebp detects ANIM chunk", () => {
