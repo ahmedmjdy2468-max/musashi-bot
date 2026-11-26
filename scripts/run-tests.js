@@ -38,6 +38,7 @@ const tasks = [
       "test/portal-privacy.test.js",
       "test/v6-hardening.test.js",
   "test/antibot-v6.test.js",
+  "test/story-v6.test.js",
     ],
   ],
 ];
