@@ -28,6 +28,7 @@ const tasks = [
       "test/games-toki.test.js",
       "test/games-web.test.js",
       "test/ai-expansion.test.js",
+      "test/subs-extra.test.js",
     ],
   ],
 ];
