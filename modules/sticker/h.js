@@ -27,7 +27,7 @@ const test = async (m, { conn, bot, args }) => {
 };
 
 test.usage = ["حقوق نص | نص"];
-test.command = ["حقوق", "سرقة_ملصق"];
+test.command = ["حقوق", "سرقة_ملصق", "استيك", "استيكرلي"];
 test.category = "sticker";
 
 test.desc = "تغيير حقوق حزمة الملصق";
