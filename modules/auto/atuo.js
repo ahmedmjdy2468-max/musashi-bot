@@ -40,6 +40,8 @@ export default async function before(m, { conn, bot }) {
 
     if (m.isGroup && isFeatureEnabled("admin_only", { chatId: m.chat, isGroup: true }) && !hasOwnerRight && !isFriend && !m.isAdmin) return true;
 
+    if (m.isGroup && isFeatureEnabled("silent_mode", { chatId: m.chat, isGroup: true }) && !hasOwnerRight && !isFriend && !m.isAdmin) return true;
+
     if (global.db?.dev && !hasOwnerRight && !m.isGroup) return true;
 
     return false;

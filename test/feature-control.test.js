@@ -324,13 +324,18 @@ test("bot discovery rules come from bot-patterns.json and enforce the configured
   const loaded = loadBotPatterns();
   assert.equal(loaded.error, null);
   assert.deepEqual(matchBotPatterns("BAE-message", loaded.rules), [
-    "معرّف الرسالة يبدأ بـ BAE",
-    "معرّف الرسالة يحتوي على شرطة",
+    "معرّف الرسالة يبدأ بـ BAE (توقيع مكتبة Baileys)",
   ]);
   assert.deepEqual(matchBotPatterns("3EB0" + "a".repeat(36), loaded.rules), [
-    "معرّف الرسالة يبدأ بـ 3EB0 وطوله 40",
+    "معرّف رسالة طويل يبدأ بـ 3EB0 (مولّد أطر البوتات)",
   ]);
-  assert.deepEqual(matchBotPatterns("3EB0" + "a".repeat(35), loaded.rules), []);
+  assert.deepEqual(matchBotPatterns("GOJO-ABC123XYZ", loaded.rules), [
+    "معرّف الرسالة يحمل وسم إطار بوت (مثل GOJO- أو TOKI-)",
+  ]);
+  assert.deepEqual(matchBotPatterns("3EB0" + "a".repeat(35), loaded.rules), [
+    "معرّف رسالة طويل يبدأ بـ 3EB0 (مولّد أطر البوتات)",
+  ]);
+  assert.deepEqual(matchBotPatterns("B7A0C2D4-E5F6-4789-A0B1-C2D3E4F5A6B7", loaded.rules), []);
 });
 
 test("bot discovery whitelist is group-scoped and exempts the member from bot removal", async () => {

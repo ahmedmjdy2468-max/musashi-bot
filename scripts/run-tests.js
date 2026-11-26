@@ -24,6 +24,7 @@ const tasks = [
       "test/sub-owner.test.js",
       "test/tools-expansion.test.js",
       "test/shazam.test.js",
+      "test/admin-expansion.test.js",
     ],
   ],
 ];

@@ -1,20 +1,22 @@
 {
   "rules": [
     {
-      "id": "baileys_old_prefix",
-      "reason": "معرّف الرسالة يبدأ بـ BAE",
+      "id": "baileys_bae_prefix",
+      "reason": "معرّف الرسالة يبدأ بـ BAE (توقيع مكتبة Baileys)",
       "prefix": "BAE"
     },
     {
-      "id": "baileys_3eb0_length_40",
-      "reason": "معرّف الرسالة يبدأ بـ 3EB0 وطوله 40",
+      "id": "baileys_3eb0_long",
+      "reason": "معرّف رسالة طويل يبدأ بـ 3EB0 (مولّد أطر البوتات)",
       "prefix": "3EB0",
-      "length": 40
+      "minLength": 30,
+      "strict": true
     },
     {
-      "id": "hyphen_in_id",
-      "reason": "معرّف الرسالة يحتوي على شرطة",
-      "contains": "-"
+      "id": "framework_tagged_id",
+      "reason": "معرّف الرسالة يحمل وسم إطار بوت (مثل GOJO- أو TOKI-)",
+      "regex": "^(?!(?:3EB0|BAE))[A-Z]{2,12}[-_][0-9A-Z]{4,}$",
+      "strict": true
     }
   ]
 }

@@ -39,8 +39,8 @@ const handler = async (m, { conn, text = "", bot }) => {
   }
 };
 
-handler.command = ["اقبل_ريكوستات", "اقبل_الطلبات"];
-handler.usage = ["اقبل_ريكوستات", "اقبل_الطلبات"];
+handler.command = ["اقبل_ريكوستات", "اقبل_الطلبات", "قبول"];
+handler.usage = ["قبول", "اقبل_الطلبات"];
 handler.category = "admin";
 handler.group = true;
 handler.admin = true;
