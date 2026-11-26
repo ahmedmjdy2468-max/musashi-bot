@@ -31,6 +31,7 @@ const tasks = [
       "test/subs-extra.test.js",
       "test/bot-info.test.js",
       "test/voice-change.test.js",
+      "test/arcade-expansion.test.js",
     ],
   ],
 ];

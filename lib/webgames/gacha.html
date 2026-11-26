@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>بوابة الغاتشا — MUSASHI BOT</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  body { min-height:100vh; background:radial-gradient(circle at 70% -10%,#2a1b4a,#0b0a14); color:#fff; font-family:'Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; gap:12px; padding:14px 10px 30px; }
+  h1 { font-size:22px; color:#c084fc; text-shadow:0 0 16px rgba(192,132,252,.5); text-align:center; }
+  #banner { width:100%; max-width:520px; background:linear-gradient(135deg,rgba(147,51,234,.25),rgba(30,27,75,.7)); border:1px solid rgba(192,132,252,.45); border-radius:16px; padding:12px 14px; text-align:center; }
+  #banner .btitle { font-size:17px; font-weight:800; color:#e9d5ff; }
+  #banner .bchar { font-size:15px; margin-top:4px; color:#fcd34d; font-weight:800; }
+  #banner .bepics { font-size:12.5px; color:#c4b5fd; margin-top:4px; }
+  #hud { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; font-size:13.5px; color:#ddd; font-weight:700; }
+  #hud .chip { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); border-radius:999px; padding:5px 12px; }
+  #gates { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+  .gate { background:linear-gradient(135deg,#4c1d95,#312e81); border:1px solid rgba(192,132,252,.5); color:#fff; border-radius:12px; padding:8px 12px; font-size:13px; font-weight:800; cursor:pointer; transition:transform .15s, box-shadow .15s; }
+  .gate.sel { background:linear-gradient(135deg,#9333ea,#c026d3); box-shadow:0 0 14px rgba(192,38,211,.55); transform:scale(1.05); }
+  #actions { display:flex; gap:12px; }
+  button.pull { border:none; color:#fff; font-size:16px; font-weight:900; padding:13px 30px; border-radius:999px; cursor:pointer; }
+  #pull1 { background:linear-gradient(90deg,#7c3aed,#a855f7); }
+  #pull10 { background:linear-gradient(90deg,#b45309,#f59e0b); }
+  button.pull:disabled { opacity:.45; cursor:wait; }
+  #stage { position:relative; width:100%; max-width:560px; min-height:190px; border-radius:18px; overflow:hidden; background:linear-gradient(160deg,#171226,#0e0b18); border:1px solid rgba(192,132,252,.3); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+  #stage.beam::before { content:""; position:absolute; inset:0; background:radial-gradient(circle at 50% 55%,rgba(255,255,255,.35),transparent 55%); animation:flash .5s ease-out; }
+  @keyframes flash { from { opacity:1; transform:scale(.4);} to { opacity:0; transform:scale(1.6);} }
+  #wish { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:12px; width:100%; }
+  .wishCard { position:relative; width:96px; border-radius:12px; padding:9px 6px; text-align:center; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.16); animation:pop .35s ease-out backwards; }
+  @keyframes pop { from { transform:translateY(18px) scale(.6); opacity:0; } to { transform:none; opacity:1; } }
+  .wishCard .stars { font-size:11px; letter-spacing:-1px; }
+  .wishCard .cname { font-size:12px; font-weight:800; margin-top:2px; }
+  .wishCard .canime { font-size:10px; color:#bbb; margin-top:2px; }
+  .wishCard .tag { display:inline-block; font-size:9.5px; margin-top:4px; border-radius:999px; padding:1.5px 7px; background:rgba(255,255,255,.12); }
+  .wishCard.r-نادرة { border-color:#60a5fa; box-shadow:0 0 10px rgba(96,165,250,.35); }
+  .wishCard.r-ملحمية { border-color:#c084fc; box-shadow:0 0 14px rgba(192,132,252,.55); }
+  .wishCard.r-أسطورية { border-color:#fbbf24; box-shadow:0 0 22px rgba(251,191,36,.8); background:rgba(251,191,36,.1); }
+  .wishCard.r-سرية { border-color:#f87171; box-shadow:0 0 26px rgba(248,113,113,.85); background:rgba(248,113,113,.12); }
+  .wishCard.glow { animation:pop .35s ease-out backwards, glowPulse 1.2s ease-in-out 3; }
+  @keyframes glowPulse { 0%,100% { filter:brightness(1);} 50% { filter:brightness(1.8);} }
+  #status { font-size:14px; font-weight:800; color:#4ade80; min-height:20px; text-align:center; }
+  #collection { width:100%; max-width:560px; display:none; flex-wrap:wrap; gap:6px; justify-content:center; }
+  #collection .mini { font-size:10.5px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); border-radius:9px; padding:4px 8px; }
+  .credit { font-size:11px; color:rgba(255,255,255,.4); text-align:center; }
+</style>
+</head>
+<body>
+<h1>🎴 بوابة الغاتشا المتحركة 🎴</h1>
+<div id="banner">
+  <div class="btitle" id="bTitle">...جاري التحميل</div>
+  <div class="bchar" id="bChar"></div>
+  <div class="bepics" id="bEpics"></div>
+</div>
+<div id="hud">
+  <div class="chip">🍪 <span id="cookies">0</span></div>
+  <div class="chip">✨ <span id="dust">0</span></div>
+  <div class="chip">🎮 الرحمة <span id="pity">0/30</span></div>
+  <div class="chip">⚖️ <span id="fifty">50/50</span></div>
+  <div class="chip">🃏 المجموعة <span id="collCount">0</span></div>
+</div>
+<div id="gates"></div>
+<div id="actions">
+  <button class="pull" id="pull1">🎴 سحب ×1</button>
+  <button class="pull" id="pull10">✨ سحب ×10</button>
+  <button class="pull" id="toggleColl" style="background:linear-gradient(90deg,#334155,#475569);">📚 مجموعتي</button>
+</div>
+<div id="status"></div>
+<div id="stage"><div id="wish"></div></div>
+<div id="collection"></div>
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<script>
+(() => {
+  const qs = new URLSearchParams(location.search);
+  const PLAYER = qs.get("u") || "";
+  const RARITY_CLASS = { "عادية":"", "نادرة":"r-نادرة", "ملحمية":"r-ملحمية", "أسطورية":"r-أسطورية", "سرية":"r-سرية" };
+  const state = { tier: "مميز", tiers: [], busy: false };
+  const $ = (id) => document.getElementById(id);
+
+  async function loadState() {
+    try {
+      const r = await fetch(`/api/gacha/state?u=${encodeURIComponent(PLAYER)}`);
+      const data = await r.json();
+      if (!data.ok) return;
+      $("bTitle").textContent = data.banner.title;
+      $("bChar").textContent = `👑 المميزة: ${data.banner.featuredChar.name} (${data.banner.featuredChar.anime})`;
+      $("bEpics").textContent = "🎯 معزّزات: " + data.banner.featuredEpics.map((c) => c.name).join(" · ");
+      $("cookies").textContent = data.user.cookies;
+      $("dust").textContent = data.pity.starDust;
+      $("pity").textContent = `${data.pity.legendPity}/${data.pity.legendHardPity}`;
+      $("fifty").textContent = data.pity.guaranteedFeatured ? "مضمون ✅" : "50/50 🎲";
+      $("collCount").textContent = data.collection.length;
+      state.tiers = data.tiers;
+      renderGates();
+      renderCollection(data.collection);
+    } catch {}
+  }
+
+  function renderGates() {
+    const box = $("gates");
+    box.innerHTML = "";
+    state.tiers.forEach((t) => {
+      const b = document.createElement("div");
+      b.className = "gate" + (t.key === state.tier ? " sel" : "");
+      b.textContent = `${t.key} — ${t.cost}`;
+      b.title = `${t.label} · ×10: ${t.multiCost}`;
+      b.onclick = () => { state.tier = t.key; renderGates(); };
+      box.appendChild(b);
+    });
+  }
+
+  function renderCollection(chars) {
+    const box = $("collection");
+    box.innerHTML = "";
+    if (!chars.length) { box.innerHTML = `<div class="mini">مجموعتك فارغة — ابدأ السحب!</div>`; return; }
+    chars.forEach((c) => {
+      const d = document.createElement("div");
+      d.className = "mini";
+      d.textContent = `${c.name} · ${c.rarity} · ⚡${c.power}`;
+      box.appendChild(d);
+    });
+  }
+
+  function renderPulls(pulls, bestIndex) {
+    const wish = $("wish");
+    const stage = $("stage");
+    stage.classList.remove("beam"); void stage.offsetWidth; stage.classList.add("beam");
+    wish.innerHTML = "";
+    pulls.forEach((p, i) => {
+      const d = document.createElement("div");
+      d.className = "wishCard " + (RARITY_CLASS[p.rarity] || "") + (i === bestIndex ? " glow" : "");
+      d.style.animationDelay = `${Math.min(i * 0.09, 1.1)}s`;
+      const tag = p.isNew ? "🆕 جديد" : p.isDuplicate ? `♻️ ${p.constellationLevel || "C+"}` : "";
+      const pityMark = p.hitHardPity ? " 🔥" : p.hitSoftPity ? " ✨" : "";
+      d.innerHTML = `<div class="stars">${p.stars || ""}${pityMark}</div><div class="cname">${p.name}</div><div class="canime">${p.anime}</div>${tag ? `<div class="tag">${tag}</div>` : ""}`;
+      wish.appendChild(d);
+    });
+  }
+
+  async function doPull(count) {
+    if (state.busy) return;
+    state.busy = true;
+    $("pull1").disabled = $("pull10").disabled = true;
+    $("status").textContent = count === 10 ? "✨ جاري الاستدعاء العشري..." : "🎴 جاري الاستدعاء...";
+    try {
+      const r = await fetch(`/api/gacha/pull`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ u: PLAYER, tier: state.tier, count }),
+      });
+      const data = await r.json();
+      if (!data.ok) { $("status").textContent = `❌ ${data.error || "تعذّر السحب"}`; return; }
+      renderPulls(data.pulls, data.bestIndex);
+      const best = data.pulls[data.bestIndex];
+      $("status").textContent = `✨ ${best ? best.name : ""} · 🍪 المتبقي ${data.remainingCookies} · ✨ +${data.dustGained} · 🎮 الرحمة ${data.pityCounter}`;
+      loadState();
+    } catch {
+      $("status").textContent = "❌ تعذّر الاتصال بالبوت";
+    } finally {
+      state.busy = false;
+      $("pull1").disabled = $("pull10").disabled = false;
+    }
+  }
+
+  $("pull1").onclick = () => doPull(1);
+  $("pull10").onclick = () => doPull(10);
+  $("toggleColl").onclick = () => {
+    const c = $("collection");
+    c.style.display = c.style.display === "flex" ? "none" : "flex";
+  };
+
+  loadState();
+})();
+</script>
+</body>
+</html>

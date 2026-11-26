@@ -532,7 +532,8 @@ export async function competeClanWar(jid, { now = Date.now() } = {}) {
     const level = Number(user.level || 0);
     const wins = Number(user.samurai.wins || 0);
     const tacticalBonus = Math.floor(Math.random() * 15) + 10; // 10..24
-    const pointsGained = 20 + Math.min(30, level * 2) + Math.min(20, wins) + tacticalBonus;
+    const clanLevelBuff = Math.min(30, Math.max(0, (Number(clan.level || 1) - 1)) * 3);
+    let pointsGained = 20 + Math.min(30, level * 2) + Math.min(20, wins) + tacticalBonus + clanLevelBuff;
     const rewardXp = 45 + Math.min(35, level * 2);
     const rewardCookies = 60 + Math.min(60, Math.floor(pointsGained / 2));
 
@@ -548,6 +549,16 @@ export async function competeClanWar(jid, { now = Date.now() } = {}) {
       now,
     });
     unlockAchievement(jid, "clan_warrior");
+    clan.warHistory ??= [];
+    clan.warHistory.push({
+      at: now,
+      by: jid,
+      byName: String(user.name || user.samurai?.displayName || "").slice(0, 32) || jid.split("@")[0],
+      pointsGained,
+      totalPoints: Number(clan.points),
+      icon: "⚔️",
+    });
+    if (clan.warHistory.length > 50) clan.warHistory = clan.warHistory.slice(-50);
     global.db?.touch?.();
 
     return {

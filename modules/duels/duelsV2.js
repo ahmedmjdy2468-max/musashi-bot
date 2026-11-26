@@ -1,0 +1,374 @@
+/**
+ * ⚔️ MUSASHI BOT · modules/duels/duelsV2.js
+ * تطوير ساحة المبارزات (نمط Toki بحقوق AHMED MAGDI):
+ * - .دوري                → بطولة المجموعة: فتح/انضم/ابدأ/الغاء (أقواس إقصاء فردي)
+ * - .رهان @عضو <مبلغ>     → مبارزة رهان بالكوكيز (قبول/الغاء) — الفائز يأخذ الوعاء
+ * - .انتقام               → إعادة مباراة فورية ضد آخر خصم
+ * مخازن جلسات منفصلة تماماً عن نواة المبارزات — لا تداخل مع أي نظام آخر.
+ */
+import { IDENTITY } from "../../core/theme.js";
+import { checkGroupScopeForFeature } from "../../core/groupRoles.js";
+import { normalizeArabic } from "../../core/normalizeArabic.js";
+import { MENU_BORDER, circled, creditLine } from "../../core/menuStyle.js";
+import {
+  buildCombatProfile,
+  createDuelChallenge,
+  getDuelHistory,
+} from "../../core/duels.js";
+import { grantReward, unlockAchievement } from "../../core/samurai.js";
+
+const TOURNAMENT_SIGNUP_MS = 90 * 1000;
+const TOURNAMENT_MAX_PLAYERS = 8;
+const STAKE_MIN = 100;
+const STAKE_TIMEOUT_MS = 90 * 1000;
+
+function sessionsStore(key) {
+  global[key] ??= new Map();
+  return global[key];
+}
+
+function box(title, rows, mentions = []) {
+  return {
+    text: [
+      MENU_BORDER,
+      `┃⌯⚔️︙ 〘 ${title} 〙`,
+      MENU_BORDER,
+      ...rows,
+      MENU_BORDER,
+      `> *${IDENTITY.signature}*`,
+      `> ${creditLine()}`,
+    ].join("\n"),
+    mentions,
+  };
+}
+
+function usageBox(title, rows) {
+  return box(title, rows).text;
+}
+
+function combatPower(jid, name) {
+  const p = buildCombatProfile(jid, name);
+  return {
+    profile: p,
+    power: p.maxHp + p.atk * 3 + p.def * 2 + p.spd,
+  };
+}
+
+function resolveMatch(powerA, powerB) {
+  const rollA = powerA.power * (0.75 + Math.random() * 0.5);
+  const rollB = powerB.power * (0.75 + Math.random() * 0.5);
+  return rollA >= rollB;
+}
+
+function nameOf(jid) {
+  return `@${String(jid || "").split("@")[0]}`;
+}
+
+// ─── البطولة ───
+function tournamentStatus(session) {
+  const names = session.players.map((p) => `@${p.jid.split("@")[0]}`);
+  return usageBox("بـطـولـة الـسـاحـة", [
+    `> 🏆 *البطولة مفتوحة للتسجيل!*`,
+    `> 👑 المضيف: @${session.hostJid.split("@")[0]}`,
+    `> 🥋 المشاركون (${session.players.length}/${TOURNAMENT_MAX_PLAYERS}): ${names.join(" · ")}`,
+    `> ⏳ تبدأ تلقائياً بعد 90 ثانية أو عند: *.دوري ابدأ*`,
+    "",
+    `> ✍️ للانضمام: *.دوري انضم*`,
+    `> 🛑 للإلغاء (المضيف): *.دوري الغاء*`,
+  ], session.players.map((p) => p.jid));
+}
+
+async function startTournament(conn, chatId, session) {
+  if (!session || session.phase !== "signup") return;
+  if (session.players.length < 2) {
+    sessionsStore("__mstTournaments").delete(chatId);
+    await conn.sendMessage(chatId, box("بـطـولـة مُلغاة", [
+      `> ❌ لم ينضم عدد كافٍ من المشاركين (يلزم شخصان على الأقل).`,
+      `> 💡 أعِد المحاولة: *.دوري*`,
+    ])).catch(() => {});
+    return;
+  }
+  session.phase = "running";
+  const players = [...session.players];
+  let round = 1;
+  await conn.sendMessage(chatId, box("انـطـلـاق الـبـطـولـة", [
+    `> 🏆 عدد المشاركين: *${players.length}*`,
+    `> ⚔️ تُحسم المباريات بقوة البناء القتالي + عامل الحظ!`,
+    `> 📊 القوة: ${players.map((p) => `${nameOf(p.jid)} (${combatPower(p.jid, p.name).power})`).join(" · ")}`,
+  ], players.map((p) => p.jid))).catch(() => {});
+
+  const runRound = async (contenders) => {
+    if (contenders.length === 1) {
+      const champ = contenders[0];
+      session.phase = "done";
+      sessionsStore("__mstTournaments").delete(chatId);
+      const grant = grantReward(champ.jid, {
+        xp: 250,
+        cookies: 150,
+        source: "tournament",
+        eventId: `tournament:${champ.jid}:${Date.now()}`,
+      });
+      unlockAchievement(champ.jid, "tournament_champion");
+      const runnerUp = (session.finalists || []).find((f) => f.jid !== champ.jid);
+      if (runnerUp) {
+        grantReward(runnerUp.jid, {
+          xp: 90,
+          cookies: 45,
+          source: "tournament",
+          eventId: `tournament:${runnerUp.jid}:${Date.now()}`,
+        });
+      }
+      await conn.sendMessage(chatId, box("نـتـيـجـة الـبـطـولـة", [
+        `> 🏆 *بطل البطولة:* ${nameOf(champ.jid)} 🎉`,
+        `> 🥈 الوصيف: ${runnerUp ? nameOf(runnerUp.jid) : "—"}`,
+        `> 🎁 *جائزة البطل:* +${grant.xpAdded} XP · +${grant.cookiesAdded} 🍪${grant.leveledUp ? " · 🆙 رفعة مستوى!" : ""}`,
+        `> 💡 بطولة جديدة: *.دوري*`,
+      ], [champ.jid, runnerUp?.jid].filter(Boolean))).catch(() => {});
+      return;
+    }
+    const next = [];
+    const pairs = [];
+    for (let i = 0; i < contenders.length - 1; i += 2) pairs.push([contenders[i], contenders[i + 1]]);
+    if (contenders.length % 2 === 1) next.push(contenders[contenders.length - 1]);
+    const lines = pairs.map(([a, b], i) => `> *${circled(i + 1)} ➥/${nameOf(a.jid)} ⚔️ ${nameOf(b.jid)}*`);
+    await conn.sendMessage(chatId, box(`الـجـولـة ${round}`, [
+      ...lines,
+      ...(next.length ? [`> 🎫 *${nameOf(next[0].jid)}* يمرّ مباشرة في هذه الجولة`] : []),
+    ], pairs.flat().map((p) => p.jid).concat(next.map((p) => p.jid)))).catch(() => {});
+    for (const [a, b] of pairs) {
+      const pa = combatPower(a.jid, a.name);
+      const pb = combatPower(b.jid, b.name);
+      next.push(resolveMatch(pa, pb) ? a : b);
+    }
+    session.finalists = [...next];
+    round += 1;
+    setTimeout(() => runRound(next), 4000).unref?.();
+  };
+
+  runRound(players);
+}
+
+// ─── الموجّه الرئيسي ───
+const handler = async (m, { conn, bot, command, text = "" }) => {
+  const scopeCheck = checkGroupScopeForFeature("duels", m, bot);
+  if (!scopeCheck.allowed) return m.reply(scopeCheck.message);
+
+  const cmd = normalizeArabic(String(command || ""));
+  const arg = String(text || "").trim();
+  const sub = normalizeArabic(arg.split(/\s+/)[0] || "");
+  const now = Date.now();
+  const pushName = m.pushName || m.sender.split("@")[0];
+
+  // 0) .بطولة
+  if (cmd === normalizeArabic("دوري")) {
+    if (!m.isGroup) return m.reply("🏆 البطولات تعمل داخل المجموعات فقط.");
+    const store = sessionsStore("__mstTournaments");
+    const session = store.get(m.chat);
+
+    if (sub === "انضم" || sub === "دخول") {
+      if (!session || session.phase !== "signup") return m.reply("🏆 لا توجد بطولة مفتوحة للتسجيل — ابدأ واحدة: *.دوري*");
+      if (session.players.some((p) => p.jid === m.sender)) return m.reply("✅ أنت مسجّل في البطولة بالفعل!");
+      if (session.players.length >= TOURNAMENT_MAX_PLAYERS) return m.reply(`🥋 البطولة ممتلئة (${TOURNAMENT_MAX_PLAYERS} مشارك).`);
+      session.players.push({ jid: m.sender, name: pushName });
+      return m.reply(tournamentStatus(session));
+    }
+
+    if (sub === "ابدأ") {
+      if (!session || session.phase !== "signup") return m.reply("🏆 لا توجد بطولة قيد التسجيل الآن.");
+      if (session.hostJid !== m.sender) return m.reply("👑 بدء البطولة لمضيفها فقط.");
+      await startTournament(conn, m.chat, session);
+      return;
+    }
+
+    if (sub === "الغاء" || sub === "الغاء_بطولة") {
+      if (!session) return m.reply("🏆 لا توجد بطولة نشطة.");
+      if (session.hostJid !== m.sender) return m.reply("👑 إلغاء البطولة لمضيفها فقط.");
+      clearTimeout(session.signupTimeout);
+      store.delete(m.chat);
+      return m.reply("🛑 تم إلغاء البطولة.");
+    }
+
+    if (session && session.phase === "signup") return m.reply(tournamentStatus(session));
+    if (session && session.phase === "running") return m.reply("⚔️ بطولة هذه المجموعة جارية حالياً — انتظر النتيجة!");
+
+    const fresh = {
+      chatId: m.chat,
+      hostJid: m.sender,
+      phase: "signup",
+      players: [{ jid: m.sender, name: pushName }],
+      createdAt: now,
+      finalists: [],
+    };
+    fresh.signupTimeout = setTimeout(() => startTournament(conn, m.chat, fresh), TOURNAMENT_SIGNUP_MS).unref?.();
+    store.set(m.chat, fresh);
+    return m.reply(tournamentStatus(fresh));
+  }
+
+  // 1) .رهان
+  if (cmd === normalizeArabic("رهان")) {
+    if (!m.isGroup) return m.reply("🎲 مبارزات الرهان تعمل داخل المجموعات فقط.");
+    const stakeStore = sessionsStore("__mstStakeDuels");
+
+    if (sub === "قبول" || sub === "موافقه") {
+      const pendingForMe = [...stakeStore.values()].find((s) => s.chatId === m.chat && s.targetJid === m.sender);
+      if (!pendingForMe) return m.reply("🎲 لا يوجد رهان بانتظارك في هذه المجموعة.");
+      if (Date.now() - pendingForMe.createdAt > STAKE_TIMEOUT_MS) {
+        stakeStore.delete(`${pendingForMe.chatId}:${pendingForMe.challengerJid}`);
+        return m.reply("⏳ انتهت مهلة الرهان — لم يُقبل في الوقت المحدد.");
+      }
+      stakeStore.delete(`${pendingForMe.chatId}:${pendingForMe.challengerJid}`);
+      const { challengerJid, amount, challengerName } = pendingForMe;
+      const me = ensureDuelUser(m.sender, pushName);
+      const challenger = ensureDuelUser(challengerJid, challengerName);
+      if (!me || !challenger) return m.reply("❌ تعذّر تحديد الحسابات.");
+      if (Number(me.cookies || 0) < amount) return m.reply(`🍪 رصيدك لا يكفي لقبول الرهان! المطلوب: *${amount}* كوكيز.`);
+      if (Number(challenger.cookies || 0) < amount) return m.reply("🍪 رصيد المُتحدّي لم يعد كافياً — أُلغي الرهان.");
+      me.cookies = Number(me.cookies) - amount;
+      challenger.cookies = Number(challenger.cookies) - amount;
+
+      const a = combatPower(challengerJid, challengerName);
+      const b = combatPower(m.sender, pushName);
+      const challengerWins = resolveMatch(a, b);
+      const winnerJid = challengerWins ? challengerJid : m.sender;
+      const loserJid = challengerWins ? m.sender : challengerJid;
+      const pot = amount * 2;
+      const winnerUser = ensureDuelUser(winnerJid);
+      winnerUser.cookies = Number(winnerUser.cookies || 0) + pot;
+      global.db?.touch?.();
+
+      return conn.sendMessage(
+        m.chat,
+        {
+          ...box("نـتـيـجـة رهـان الـمـبـارزة", [
+            `> 💰 *الوعاء:* ${pot} 🍪 (رهان ${amount} من كل طرف)`,
+            `> 🥋 *قوة المتحدي:* ${a.power} · *قوة المدافع:* ${b.power}`,
+            "",
+            `> 🏆 *الفائز:* ${nameOf(winnerJid)} — ربح *${pot} 🍪*! 🎉`,
+            `> 💀 *الخاسر:* ${nameOf(loserJid)} — خسر رهانه`,
+            "",
+            `> 🎲 حظ أوفر — والثأر ممكن: *.انتقام*`,
+          ], [challengerJid, m.sender]),
+          quoted: m,
+        }
+      );
+    }
+
+    if (sub === "الغاء") {
+      if (stakeStore.has(`${m.chat}:${m.sender}`)) {
+        stakeStore.delete(`${m.chat}:${m.sender}`);
+        return m.reply("🛑 تم إلغاء رهانك قبل القبول.");
+      }
+      return m.reply("🎲 لا يوجد رهان منك بانتظار القبول.");
+    }
+
+    const target = m.mentionedJid?.[0] || m.quoted?.sender;
+    const amount = Math.floor(Number((arg.match(/\d+/) || [])[0]));
+    if (!target || !amount) {
+      return m.reply(usageBox("رهـان الـمـبـارزة", [
+        `> ✍️ *الاستخدام:* .رهان @عضو <المبلغ>`,
+        `> ✅ للقبول: يكتب المدعو *.رهان قبول* خلال 90 ثانية`,
+        `> 🛑 للإلغاء: *.رهان الغاء*`,
+        `> 💰 الحد الأدنى: *${STAKE_MIN}* كوكيز — الفائز يأخذ الوعاء كاملاً!`,
+      ]));
+    }
+    if (target === m.sender) return m.reply("🪞 لا يمكنك المراهنة ضد نفسك!");
+    if (amount < STAKE_MIN) return m.reply(`💰 الحد الأدنى للرهان: *${STAKE_MIN}* كوكيز.`);
+    const me0 = ensureDuelUser(m.sender, pushName);
+    if (!me0 || Number(me0.cookies || 0) < amount) {
+      return m.reply(`🍪 رصيدك لا يكفي لهذا الرهان! رصيدك: *${Number(me0?.cookies || 0)}* كوكيز.`);
+    }
+    if ([...stakeStore.values()].some((s) => s.chatId === m.chat && (s.targetJid === target || s.challengerJid === target))) {
+      return m.reply("⏳ في هذه المجموعة رهان معلّق يشمل أحد الطرفين — انتظر حسمه.");
+    }
+    const stake = {
+      chatId: m.chat,
+      challengerJid: m.sender,
+      challengerName: pushName,
+      targetJid: target,
+      amount,
+      createdAt: now,
+    };
+    stakeStore.set(`${m.chat}:${m.sender}`, stake);
+    setTimeout(() => {
+      const cur = stakeStore.get(`${m.chat}:${m.sender}`);
+      if (cur === stake) stakeStore.delete(`${m.chat}:${m.sender}`);
+    }, STAKE_TIMEOUT_MS).unref?.();
+    return conn.sendMessage(
+      m.chat,
+      {
+        ...box("تـحـدي رهـان!", [
+          `> 🎲 ${nameOf(m.sender)} يتحدّى ${nameOf(target)} بمبلغ *${amount} 🍪*!`,
+          `> ⏳ للقبول خلال 90 ثانية اكتب: *.رهان قبول*`,
+          `> 🛑 للإلغاء: *.رهان الغاء*`,
+          `> 💰 الفائز يأخذ الوعاء: *${amount * 2} 🍪*`,
+        ], [m.sender, target]),
+        quoted: m,
+      }
+    );
+  }
+
+  // 2) .انتقام — إعادة فورية ضد آخر خصم
+  if (cmd === normalizeArabic("انتقام")) {
+    const hist = getDuelHistory(15, m.sender);
+    if (!hist.length) return m.reply("📜 ليس لديك مبارزات سابقة بعد — ابدأ واحدة: *.مبارزة @عضو*");
+    const last = hist.find((h) => h.winnerJid === m.sender || h.loserJid === m.sender);
+    if (!last) return m.reply("📜 لم أجد مبارزة سابقة لك في السجل.");
+    const opponent = last.winnerJid === m.sender ? last.loserJid : last.winnerJid;
+    if (!opponent) return m.reply("❌ تعذّر تحديد خصمك الأخير.");
+    const res = createDuelChallenge({
+      chatId: m.chat,
+      challengerJid: m.sender,
+      challengerName: pushName,
+      targetJid: opponent,
+    });
+    if (!res.ok) return m.reply(`❌ ${res.error}`);
+    const d = res.duel;
+    return conn.sendMessage(
+      m.chat,
+      {
+        text: [
+          `🔥 *مباراة الثأر!*`,
+          `╭─┈┈┈┈┈┈⦿ ⚔️ ⦿┈┈┈┈┈╮`,
+          `┃ 🔴 الثأري: @${d.p1.jid.split("@")[0]} (${d.p1.charName})`,
+          `┃ 🔵 الخصم: @${d.p2.jid.split("@")[0]} (${d.p2.charName})`,
+          `┃ ⏳ مهلة الرد: 90 ثانية`,
+          `╰─┈┈┈┈┈┈⦿ ⚔️ ⦿┈┈┈┈┈╯`,
+          `✅ القبول: ${nameOf(d.p2.jid)} يكتب *.قبول_مبارزة*`,
+          `❌ الرفض: *.رفض_مبارزة*`,
+        ].join("\n"),
+        mentions: [d.p1.jid, d.p2.jid],
+      },
+      { quoted: m }
+    );
+  }
+
+  return m.reply(
+    usageBox("سـاحـة الـمـبـارزات الـمـطـورة", [
+      `> *${circled(1)} ➥/بطولة* — بطولة المجموعة (فتح/انضم/ابدأ/الغاء)`,
+      `> *${circled(2)} ➥/رهان @عضو <مبلغ>* — مبارزة رهان بالكوكيز`,
+      `> *${circled(3)} ➥/انتقام* — إعادة فورية ضد آخر خصم`,
+      "",
+      `> 💡 الأوامر الأصلية: .مبارزة · .قبول_مبارزة · .هجوم · .دفاع · .مهارة`,
+    ])
+  );
+};
+
+function ensureDuelUser(jid, fallbackName = "") {
+  if (!global.db) global.db = {};
+  if (!global.db.users || typeof global.db.users !== "object") global.db.users = {};
+  global.db.users[jid] ??= {};
+  const user = global.db.users[jid];
+  user.cookies ??= 0;
+  user.name ??= fallbackName;
+  user.samurai ??= { registered: false, achievements: [], wins: 0, losses: 0 };
+  return user;
+}
+
+handler.command = ["دوري", "رهان", "انتقام"];
+handler.aliases = ["tournament", "bet", "rematch"];
+handler.usage = ["دوري", "رهان @عضو <مبلغ>", "انتقام"];
+handler.category = "duels";
+handler.description = "ساحة المبارزات المطوّرة: بطولات المجموعة بالإقصاء الفردي، مبارزات الرهان بالكوكيز، ومباراة الثأر الفورية.";
+handler.register = true;
+
+export default handler;
