@@ -339,6 +339,20 @@ export const DEFAULT_NAV_VIEWS = [
       { label: "💵 رصيدي", command: "رصيدي", desc: "خزنتك الكاملة" },
     ],
   },
+  {
+    id: "manga",
+    icon: "📖",
+    title: "مكتبة المانجا",
+    intro: "بحث وقراءة وتحميل المانجا والمانهوا من MangaDex.",
+    actions: [
+      { label: "📖 مكتبة المانجا", command: "مانجا", desc: "القائمة الرئيسية" },
+      { label: "🔥 الأكثر شعبية", command: "مانجا شعبية", desc: "الأعمال الأكثر متابعة" },
+      { label: "🆕 الجديدة", command: "مانجا جديدة", desc: "آخر الإصدارات" },
+      { label: "📚 مكتبتي", command: "مكتبتي", desc: "مفضلتك ومتابعاتك" },
+      { label: "📖 متابعة القراءة", command: "متابعة_القراءة", desc: "أكمل من حيث توقفت" },
+      { label: "🌙 الوضع الليلي", command: "وضع_ليلي", desc: "تعتيم صفحات القراءة" },
+    ],
+  },
 ];
 
 for (const view of DEFAULT_NAV_VIEWS) {

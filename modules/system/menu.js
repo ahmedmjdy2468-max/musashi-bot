@@ -33,11 +33,12 @@ export const CATEGORIES = [
   { id: 19, key: "search",    icon: "🌐", name: "البحث",                 aliases: ["search", "web"] },
   { id: 20, key: "sub",       icon: "🟢", name: "البوتات الفرعية",       aliases: ["sub", "subs"] },
   { id: 21, key: "owner",     icon: "👑", name: "أوامر المالك",          aliases: ["owner"] },
+  { id: 22, key: "manga",     icon: "📖", name: "مكتبة المانجا",        aliases: ["manga", "manhwa"] },
 ];
 
 export const MENU_GROUPS = [
   { title: "🛡️ إدارة المجموعة", keys: ["admin", "group", "stealth", "sub"] },
-  { title: "🤖 الذكاء والوسائط", keys: ["ai", "downloads", "movies", "documents", "sticker", "voices"] },
+  { title: "🤖 الذكاء والوسائط", keys: ["ai", "downloads", "movies", "documents", "sticker", "voices", "manga"] },
   { title: "🎮 الألعاب والتطوير", keys: ["games", "samurai", "gacha", "duels", "quests", "bank"] },
   { title: "🧭 الأدوات والمعرفة", keys: ["tools", "search", "islamic"] },
   { title: "⚡ النظام والمالك", keys: ["info", "owner"] },
@@ -226,6 +227,11 @@ export function buildMenuSections(visibleCats, grouped, prefix = ".") {
           title: "🎮 الألعاب",
           description: "ألعاب ومسابقات بجوائز",
           id: navViewId("games"),
+        },
+        {
+          title: "📖 المانجا",
+          description: "بحث وقراءة وتحميل المانجا",
+          id: navViewId("manga"),
         },
         {
           title: "📜 المهام اليومية",
