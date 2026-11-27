@@ -178,7 +178,7 @@ const handler = async (m, { conn, command, text = "" }) => {
       text: [
         `🎮 *بدأت ${GAMES[game].title}!*`,
         `👥 الجميع يقدر يشارك — *${ROUNDS} جولات* وكل جولة *${ROUND_POINTS}* نقاط`,
-        ...(game === "سونيك" ? [webPlayLine("sonic", m.chat, m.sender, m.pushName).replace("\n", "")] : []),
+        ...(game === "سونيك" && webPlayLine("sonic", m.chat, m.sender, m.pushName) ? [webPlayLine("sonic", m.chat, m.sender, m.pushName).replace("\n", "")] : []),
       ].join("\n"),
     })
     .catch(() => {});

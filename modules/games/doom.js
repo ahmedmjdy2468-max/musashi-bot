@@ -4,7 +4,7 @@
  * الجميع يلعب من الدردشة مباشرة: اضرب / اطعن / شفاء — والفائز يأخذ XP ونقاط.
  */
 import { IDENTITY } from "../../core/theme.js";
-import { ctaUrlButton, sendInteractiveCard } from "./../../lib/interactive.js";
+import { openWebviewButton, sendInteractiveCard } from "./../../lib/interactive.js";
 import { gameLink, getWebLeaderboard } from "./../../lib/gamesWeb.js";
 import {
   startSession,
@@ -114,7 +114,6 @@ async function sendDoomGameCard(m, conn) {
     "🏆 نتيجتك تُسجّل تلقائيًا في لوحة نقاط هذه المحادثة",
     "",
     "✍️ معركة نصية: `.دوم بوت` • تحدي صديق: `.دوم @منشن` • النقاط: `.دوم نقاط`",
-    `🎮 *افتح للعب:* ${link}`,
   ].join("\n");
   try {
     await sendInteractiveCard(
@@ -124,12 +123,12 @@ async function sendDoomGameCard(m, conn) {
         title: "🔥 DOOM MAZE 3D",
         body,
         footer: "MUSASHI BOT • BY AHMED MAGDI",
-        buttons: [ctaUrlButton("🎮 افتح للعب", link)],
+        buttons: link ? [openWebviewButton("🎮 افتح للعب", link)] : [],
       },
       m
     );
   } catch {
-    await m.reply(`${body}\n\n🎮 *افتح للعب:* ${link}`);
+    await m.reply(body);
   }
 }
 

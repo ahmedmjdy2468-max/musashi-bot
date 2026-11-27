@@ -88,7 +88,7 @@ async function handler(m, { command, text = "", conn, bot }) {
   };
 
   return conn.sendMessage(chatId, {
-    text: `🎮 تم إنشاء لعبة XO!\n\n👤 @${creator.split("@")[0]} ينتظر خصماً.\n📥 اكتب *.اكس* أو *.اكس انضمام* للانضمام (تُلغى تلقائياً بعد دقيقتين).\n🧩 للعب فردي ضد البوت داخل واتساب:${webPlayLine("xo", chatId, creator, m.pushName)}`,
+    text: `🎮 تم إنشاء لعبة XO!\n\n👤 @${creator.split("@")[0]} ينتظر خصماً.\n📥 اكتب *.اكس* أو *.اكس انضمام* للانضمام (تُلغى تلقائياً بعد دقيقتين).${webPlayLine("xo", chatId, creator, m.pushName)}`,
     mentions: [creator],
   });
 }

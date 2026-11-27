@@ -36,20 +36,48 @@ function setupDb() {
 
 function makeConn() {
   const sent = [];
+  const relayed = [];
   return {
     sent,
+    relayed,
     sendMessage: async (chat, payload, opts) => {
       sent.push({ chat, payload, opts });
       return { key: { id: "msg" } };
     },
+    relayMessage: async (jid, message, opts) => {
+      relayed.push({ jid, message, opts });
+      return { key: { id: "relay" } };
+    },
     user: { id: "966500000000@s.whatsapp.net" },
   };
+}
+
+function nativeButtons(relayed, jid) {
+  const buttons = [];
+  for (const r of relayed) {
+    if (r.jid !== jid) continue;
+    const flow = r.message?.viewOnceMessage?.message?.interactiveMessage?.nativeFlowMessage;
+    for (const b of flow?.buttons || []) buttons.push(b);
+  }
+  return buttons;
+}
+
+function webviewParams(buttons, name) {
+  const btn = buttons.find((b) => b.name === name);
+  return btn ? JSON.parse(btn.buttonParamsJson) : null;
+}
+
+function cardText(message) {
+  const im = message?.viewOnceMessage?.message?.interactiveMessage;
+  return `${im?.header?.title || ""}\n${im?.body?.text || ""}\n${im?.footer?.text || ""}`;
 }
 
 function makeM(overrides = {}) {
   const replies = [];
   return {
     replies,
+    key: { id: "wamid000", fromMe: false, remoteJid: overrides.chat || CHAT },
+    message: { conversation: overrides.text || "" },
     chat: overrides.chat || CHAT,
     sender: overrides.sender || SENDER,
     pushName: overrides.pushName || "أحمد",
@@ -73,6 +101,16 @@ test.afterEach(() => {
   global.db = undefined;
 });
 
+test.beforeEach(() => {
+  process.env.GAMES_URL = "https://bank.example.com";
+  process.env.ENABLE_NATIVE_BUTTONS = "true";
+});
+
+test.afterEach(() => {
+  delete process.env.GAMES_URL;
+  delete process.env.ENABLE_NATIVE_BUTTONS;
+});
+
 test("P1) .بنك في المجموعة: الرابط الموقّع في الخاص فقط + إشعار بالمجموعة", async () => {
   setupDb();
   assert.ok(ensureBankAccount(SENDER), "حساب بنكي صالح");
@@ -81,11 +119,15 @@ test("P1) .بنك في المجموعة: الرابط الموقّع في الخ
 
   await bankPortal(m, { conn, bot: null });
 
-  const privates = conn.sent.filter((s) => s.chat === SENDER);
-  assert.equal(privates.length, 1, "تُرسل بطاقة الرابط للخاص مرة واحدة");
-  const privateText = JSON.stringify(privates[0].payload);
-  assert.match(privateText, /\/bank\?/, "الرابط الموقّع داخل الرسالة الخاصة");
-  assert.match(privateText, /t=/, "التوكن الموقّع موجود");
+  const privates = conn.relayed.filter((s) => s.jid === SENDER);
+  assert.equal(privates.length, 1, "تُرسل بطاقة الرابط للخاص مرة واحدة (Native Flow)");
+  const privateText = JSON.stringify(privates[0].message);
+  assert.ok(!cardText(privates[0].message).includes("/bank?"), "لا رابط في نص الرسالة — الرابط داخل الزر فقط");
+  const params = webviewParams(nativeButtons(conn.relayed, SENDER), "open_webview");
+  assert.ok(params, "زر open_webview حقيقي في الرسالة الخاصة");
+  assert.equal(params.link.in_app_webview, true, "الفتح داخل متصفح واتساب الداخلي");
+  assert.match(params.link.url, /\/bank\?/, "الرابط الموقّع داخل الزر");
+  assert.match(params.link.url, /t=/, "التوكن الموقّع موجود");
   const groupNotice = m.replies[0];
   assert.match(groupNotice, /خاص/);
   for (const s of conn.sent) {
@@ -93,6 +135,7 @@ test("P1) .بنك في المجموعة: الرابط الموقّع في الخ
       assert.doesNotMatch(JSON.stringify(s.payload), /\/bank\?/, "لا رابط توكن في المجموعة");
     }
   }
+  assert.equal(nativeButtons(conn.relayed, CHAT).length, 0, "لا أزرار ويب في المجموعة");
 });
 
 test("P2) .بنك في الخاص: البطاقة تصل للمحادثة نفسها بلا إشعار", async () => {
@@ -103,9 +146,13 @@ test("P2) .بنك في الخاص: البطاقة تصل للمحادثة نفس
 
   await bankPortal(m, { conn, bot: null });
 
-  assert.equal(conn.sent.length, 1);
-  assert.equal(conn.sent[0].chat, PRIVATE);
-  assert.match(JSON.stringify(conn.sent[0].payload), /\/bank\?/);
+  const privates2 = conn.relayed.filter((s) => s.jid === PRIVATE);
+  assert.equal(privates2.length, 1, "البطاقة تصل للمحادثة نفسها (Native Flow)");
+  assert.ok(!cardText(privates2[0].message).includes("/bank?"), "لا رابط في النص");
+  const params2 = webviewParams(nativeButtons(conn.relayed, PRIVATE), "open_webview");
+  assert.ok(params2, "زر open_webview حقيقي في الخاص");
+  assert.match(params2.link.url, /\/bank\?/);
+  assert.ok(params2.link.url.includes("t="), "التوكن الموقّع موجود");
   assert.equal(m.replies.length, 0, "لا إشعار «رابطك خاص» في الخاص");
 });
 
@@ -117,15 +164,20 @@ test("P3) .غاتشا في المجموعة: الرابط في الخاص فقط
 
   await gachaPortal(m, { conn, bot: null, command: "غاتشا" });
 
-  const privates = conn.sent.filter((s) => s.chat === SENDER);
-  assert.equal(privates.length, 1, "بطاقة الغاتشا تُرسل للخاص");
-  assert.match(JSON.stringify(privates[0].payload), /\/games\/gacha\?/, "رابط الغاتشا الموقّع في الخاص");
+  const privates = conn.relayed.filter((s) => s.jid === SENDER);
+  assert.equal(privates.length, 1, "بطاقة الغاتشا تُرسل للخاص (Native Flow)");
+  assert.ok(!cardText(privates[0].message).includes("/games/gacha?"), "لا رابط في النص — الرابط داخل الزر فقط");
+  const params3 = webviewParams(nativeButtons(conn.relayed, SENDER), "open_webview");
+  assert.ok(params3, "زر open_webview حقيقي للغاتشا");
+  assert.equal(params3.link.in_app_webview, true, "الفتح داخل متصفح واتساب الداخلي");
+  assert.match(params3.link.url, /\/games\/gacha\?/, "رابط الغاتشا الموقّع داخل الزر");
   assert.match(m.replies[0], /خاص/);
   for (const s of conn.sent) {
     if (s.chat === CHAT) {
       assert.doesNotMatch(JSON.stringify(s.payload), /\/games\/gacha\?/, "لا رابط توكن في المجموعة");
     }
   }
+  assert.equal(nativeButtons(conn.relayed, CHAT).length, 0, "لا أزرار ويب في المجموعة");
 });
 
 test("P4) .غاتشا في الخاص: البطاقة تصل للمحادثة نفسها بلا إشعار", async () => {
@@ -136,9 +188,13 @@ test("P4) .غاتشا في الخاص: البطاقة تصل للمحادثة ن
 
   await gachaPortal(m, { conn, bot: null, command: "غاتشا" });
 
-  assert.equal(conn.sent.length, 1);
-  assert.equal(conn.sent[0].chat, PRIVATE);
-  assert.match(JSON.stringify(conn.sent[0].payload), /\/games\/gacha\?/);
+  const privates4 = conn.relayed.filter((s) => s.jid === PRIVATE);
+  assert.equal(privates4.length, 1, "البطاقة تصل للمحادثة نفسها (Native Flow)");
+  assert.ok(!cardText(privates4[0].message).includes("/games/gacha?"), "لا رابط في النص");
+  const params4 = webviewParams(nativeButtons(conn.relayed, PRIVATE), "open_webview");
+  assert.ok(params4, "زر open_webview حقيقي في الخاص");
+  assert.match(params4.link.url, /\/games\/gacha\?/);
+  assert.ok(params4.link.url.includes("t="), "التوكن الموقّع موجود");
   assert.equal(m.replies.length, 0);
 });
 

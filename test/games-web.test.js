@@ -3,7 +3,7 @@
  * اختبارات ألعاب الويب التي تُفتح داخل متصفح واتساب الداخلي:
  * - خادم node:http يقدّم الألعاب من lib/webgames/ ويسجل النقاط عبر /api/score
  * - لوحة النقاط لكل محادثة + حفظ أفضل نتيجة في UltraDB
- * - زر «افتح للعب» (cta_url) في بطاقة .دوم + سطر نسخة الويب في الألعاب النصية
+ * - زر «افتح للعب» (open_webview داخل واتساب) في بطاقة .دوم + سطر نسخة الويب في الألعاب النصية
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -200,16 +200,17 @@ test("W3) أفضل نتيجة تُحفَظ في UltraDB والنتائج غير 
   assert.equal(getWebScores("sonic", CHAT)[0].score, 120);
 });
 
-test("W4) دوم الفردية ترسل بطاقة زر «افتح للعب» + .دوم نقاط تعرض اللوحة", async () => {
+test("W4) دوم الفردية ترسل بطاقة بلا روابط ظاهرة + .دوم نقاط تعرض اللوحة", async () => {
   setupDb();
+  process.env.GAMES_URL = "https://games.example.com";
   const conn = makeConn();
   const m = makeM({ command: "دوم" });
   await doom(m, { conn });
   assert.equal(conn.sent.length, 1, "لم تُرسل بطاقة اللعبة");
   const payload = conn.sent[0].payload;
   assert.match(String(payload.text), /DOOM MAZE 3D/);
-  assert.match(String(payload.text), /\/games\/doom/);
-  assert.match(String(payload.text), /افتح للعب|نسخة/);
+  assert.ok(!String(payload.text).includes("https://"), "نص البطاقة بلا أي رابط — الرابط داخل زر open_webview فقط");
+  delete process.env.GAMES_URL;
 
   await recordWebScore({ game: "doom", chat: CHAT, player: PLAYER, name: "أحمد", score: 500 });
   const m2 = makeM({ command: "دوم", args: ["نقاط"] });
@@ -228,4 +229,45 @@ test("W5) روابط الألعاب تحترم GAMES_URL وتظهر كنسخة �
   assert.match(snakeLine, /نسخة ويب فورية/);
   assert.match(snakeLine, /\/games\/snake/);
   assert.equal(webPlayLine("غير_موجودة", CHAT, PLAYER), "");
+});
+
+test("W6) روابط الألعاب HTTPS عام فقط — بلا IP داخلي ولا روابط نصية عند غياب الإعداد", () => {
+  setupDb();
+  delete process.env.GAMES_URL;
+  delete process.env.PUBLIC_WEB_URL;
+  assert.equal(gameLink("doom", CHAT, PLAYER), null, "بدون GAMES_URL لا رابط إطلاقاً");
+  assert.equal(webPlayLine("doom", CHAT, PLAYER), "", "بدون GAMES_URL لا سطر رابط نصي");
+
+  for (const bad of ["http://172.18.0.147:3000", "http://games.example.com", "https://192.168.1.5", "ليس رابطاً"]) {
+    process.env.GAMES_URL = bad;
+    assert.equal(gameLink("doom", CHAT, PLAYER), null, `عنوان مرفوض: ${bad}`);
+  }
+
+  process.env.GAMES_URL = "https://games.example.com";
+  const link = gameLink("doom", CHAT, PLAYER, "أحمد");
+  assert.ok(link.startsWith("https://games.example.com/games/doom"));
+  assert.ok(!/https?:\/\/\d+\.\d+\.\d+\.\d+/.test(link), "لا IP في الرابط");
+  delete process.env.GAMES_URL;
+});
+
+test("W7) زر open_webview يفتح داخل واتساب (in_app_webview) ولا يظهر الرابط في نص البطاقة", async () => {
+  setupDb();
+  process.env.GAMES_URL = "https://games.example.com";
+  const { openWebviewButton } = await import("../lib/interactive.js");
+  const link = gameLink("doom", CHAT, PLAYER, "أحمد");
+  const btn = openWebviewButton("🎮 افتح للعب", link);
+  assert.equal(btn.name, "open_webview");
+  const params = JSON.parse(btn.buttonParamsJson);
+  assert.equal(params.link.in_app_webview, true, "الفتح داخل متصفح واتساب الداخلي");
+  assert.equal(params.link.url, link);
+
+  process.env.ENABLE_NATIVE_BUTTONS = "false";
+  const sent = [];
+  const conn = { sendMessage: async (jid, payload) => { sent.push(payload); return { key: { id: "x" } }; } };
+  const m = makeM({ command: "دوم" });
+  await doom(m, { conn });
+  const texts = sent.filter((p) => p.text).map((p) => p.text).join("\n");
+  assert.ok(!texts.includes("https://"), "fallback النصي لا يحتوي أي رابط");
+  delete process.env.ENABLE_NATIVE_BUTTONS;
+  delete process.env.GAMES_URL;
 });

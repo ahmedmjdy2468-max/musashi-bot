@@ -142,7 +142,7 @@ const handler = async (m, { conn, text = "" }) => {
       waitingTimer,
     };
     return conn.sendMessage(chatId, {
-      text: `🐍🪜 *تم فتح غرفة لعبة السلم والثعبان!*\n\n👤 المنشئ: @${m.sender.split("@")[0]}\n📥 اكتب *.سلم* أو *.سلم انضمام* للانضمام (حتى 4 لاعبين)\n▶️ اكتب *.سلم ابدا* لبدء المباراة (تُلغى تلقائياً بعد دقيقتين)!\n🐍 نسخة ويب سريعة:${webPlayLine("snake", chatId, m.sender, m.pushName)}`,
+      text: `🐍🪜 *تم فتح غرفة لعبة السلم والثعبان!*\n\n👤 المنشئ: @${m.sender.split("@")[0]}\n📥 اكتب *.سلم* أو *.سلم انضمام* للانضمام (حتى 4 لاعبين)\n▶️ اكتب *.سلم ابدا* لبدء المباراة (تُلغى تلقائياً بعد دقيقتين)!${webPlayLine("snake", chatId, m.sender, m.pushName)}`,
       mentions: [m.sender],
     });
   }

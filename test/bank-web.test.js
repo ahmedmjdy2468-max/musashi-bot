@@ -24,6 +24,8 @@ import {
   LOAN_MIN,
   LOAN_MAX,
   clearBankWebState,
+  bankLink,
+  publicWebBase,
 } from "../lib/bankWeb.js";
 import { resetWebScoresRuntime } from "../lib/gamesWeb.js";
 import { SHOP_ITEMS } from "../core/shop.js";
@@ -320,4 +322,25 @@ test("B9) أسعار اليوم ثابتة للجميع والبيع دائما�
     assert.equal(sellPrice(item, now), Math.max(25, Math.round(p1 * 0.6)));
     assert.ok(p1 >= 50);
   }
+});
+
+test("B8) رابط البنك HTTPS عام فقط — بلا IP داخلي وبلا زر عند غياب الإعداد", () => {
+  setupDb();
+  delete process.env.GAMES_URL;
+  delete process.env.PUBLIC_WEB_URL;
+  assert.equal(publicWebBase(), null, "بدون GAMES_URL لا عنوان عام");
+  assert.equal(bankLink(CHAT, PLAYER), null, "بدون GAMES_URL لا رابط بنك");
+
+  for (const bad of ["http://172.18.0.147:3000", "http://bank.example.com", "https://10.0.0.7"]) {
+    process.env.GAMES_URL = bad;
+    assert.equal(bankLink(CHAT, PLAYER), null, `عنوان مرفوض: ${bad}`);
+  }
+
+  process.env.GAMES_URL = "https://bank.example.com";
+  const link = bankLink(CHAT, PLAYER, "أحمد");
+  assert.ok(link.startsWith("https://bank.example.com/bank?"));
+  const parsed = new URL(link);
+  assert.ok(parsed.searchParams.get("t"), "الرابط يحمل توكن HMAC موقّعاً");
+  assert.ok(parsed.searchParams.get("c") === CHAT);
+  delete process.env.GAMES_URL;
 });

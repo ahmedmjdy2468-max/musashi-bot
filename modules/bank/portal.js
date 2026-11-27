@@ -4,7 +4,7 @@
  * الرابط موقّع HMAC باسم صاحب الحساب والمحادثة وتاريخ انتهاء — السيرفر يتحقق منه في كل طلب.
  */
 import { IDENTITY } from "../../core/theme.js";
-import { ctaUrlButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { bankLink, ensureBankAccount } from "../../lib/bankWeb.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
@@ -14,6 +14,9 @@ const handler = async (m, { conn, bot }) => {
   const user = global.db?.users?.[m.sender] || {};
   const wallet = Number(user.cookies || 0);
   const url = bankLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
+  const urlLabel = url
+    ? "> ⏳ الرابط يعمل 30 دقيقة ثم يطلب تجديداً"
+    : "> ⚙️ خدمة ويب البنك غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)";
 
   const body = [
     MENU_BORDER,
@@ -25,8 +28,7 @@ const handler = async (m, { conn, bot }) => {
     `> 👑 *الترتيب:* ${wallet + Number(acc.balance || 0) > 0 ? "من تصنيف الأغنياء" : "افتح الطريق"}`,
     "",
     `> 💼 وظائف · 💳 قروض · 🛒 متجر · 🧾 أوامر`,
-    `> ⏳ الرابط يعمل 30 دقيقة ثم يطلب تجديداً`,
-    `> 🔗 ${url}`,
+    `> ${urlLabel.replace("> ", "")}`,
     MENU_BORDER,
     `> *${creditLine()}*`,
   ].join("\n");
@@ -42,7 +44,7 @@ const handler = async (m, { conn, bot }) => {
         body,
         footer: IDENTITY.signature,
         buttons: [
-          ctaUrlButton("🏦 افتح البنك", url),
+          ...(url ? [openWebviewButton("🏦 افتح البنك", url)] : []),
           quickReplyButton("🍪 رصيدي", ".رصيدي"),
           quickReplyButton("🛒 المتجر", ".المتجر"),
         ],
@@ -50,8 +52,8 @@ const handler = async (m, { conn, bot }) => {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(`${body}\n\n🔗 ${url}`);
-    await conn.sendMessage(m.sender, { text: `${body}\n\n🔗 ${url}` }).catch(() => {});
+    if (!isGroup) return m.reply(body);
+    await conn.sendMessage(m.sender, { text: body }).catch(() => {});
   }
   if (isGroup) return m.reply("📨 أرسلت لك رابط بنكك في الخاص — افتحه من هناك 🏦");
 };

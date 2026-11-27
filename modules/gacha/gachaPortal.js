@@ -10,7 +10,7 @@ import { IDENTITY } from "../../core/theme.js";
 import { checkGroupScopeForFeature } from "../../core/groupRoles.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { MENU_BORDER, circled, creditLine } from "../../core/menuStyle.js";
-import { ctaUrlButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { gameLink } from "../../lib/gamesWeb.js";
 import {
   GACHA_TIERS,
@@ -69,8 +69,7 @@ function portalBody({ banner, pity, cookies, webUrl }) {
     `🍪 *كوكيزك:* ${cookies} · ✨ *غبار النجوم:* ${pity.starDust}`,
     `💡 ${softHint}`,
     "",
-    `🎴 *افتح الغاتشا المتحركة مثل الألعاب (سحب ×1 و×10 بأنيميشن ووميض نادر):*`,
-    webUrl,
+    `🎴 *افتح الغاتشا المتحركة (سحب ×1 و×10 بأنيميشن ووميض نادر):* اضغط الزر بالأسفل${webUrl ? "" : " — الخدمة غير مهيأة حالياً"}`,
     MENU_BORDER,
     `> *${IDENTITY.signature}*`,
     `> ${creditLine()}`,
@@ -166,7 +165,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
           buttons: [
             quickReplyButton("🎁 سحب_مجاني", ".سحب_مجاني"),
             quickReplyButton("📜 البانر", ".بنر"),
-            ctaUrlButton("🎴 افتح الغاتشا المتحركة", webUrl),
+            ...(webUrl ? [openWebviewButton("🎴 افتح الغاتشا المتحركة", webUrl)] : []),
           ],
         },
         isGroup ? null : m

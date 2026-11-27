@@ -4,7 +4,7 @@
  * تفتح داخل متصفح واتساب الداخلي برابط موقّع، والجوائز مربوطة بالكوكيز بسقف يومي.
  */
 import { IDENTITY } from "../../core/theme.js";
-import { ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { WEB_GAMES, getWebScores, gameLink } from "../../lib/gamesWeb.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
@@ -59,13 +59,13 @@ const handler = async (m, { conn, bot, text = "" }) => {
           title: `${meta.icon} ${meta.title}`,
           body,
           footer: IDENTITY.signature,
-          buttons: [ctaUrlButton("🎮 العب الآن", playLine(selected))],
+          buttons: playLine(selected) ? [openWebviewButton("🎮 العب الآن", playLine(selected))] : [],
         },
         m
       );
       return;
     } catch {
-      return m.reply(`${body}\n\n🔗 ${playLine(selected)}`);
+      return m.reply(body);
     }
   }
 
@@ -91,13 +91,12 @@ const handler = async (m, { conn, bot, text = "" }) => {
         title: "🏆 ترتيب ألعاب الويب",
         body,
         footer: IDENTITY.signature,
-        buttons: topGames.map((key) => ctaUrlButton(`🎮 العب ${WEB_GAMES[key].title}`, playLine(key))),
+        buttons: topGames.map((key) => (playLine(key) ? openWebviewButton(`🎮 العب ${WEB_GAMES[key].title}`, playLine(key)) : null)).filter(Boolean),
       },
       m
     );
   } catch {
-    const links = Object.entries(WEB_GAMES).map(([k, g]) => `${g.icon} ${g.title}: ${playLine(k)}`);
-    return m.reply(`${body}\n\n${links.join("\n")}`);
+    return m.reply(body);
   }
 };
 
