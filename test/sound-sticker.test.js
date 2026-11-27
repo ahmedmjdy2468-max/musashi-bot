@@ -14,8 +14,11 @@ import {
   applyStickerExif,
   sendSoundSticker,
   sendSoundStickerWithFallback,
+  sendNativeSoundSticker,
+  hasNativeSoundSticker,
   SoundStickerError,
 } from "../lib/soundSticker.js";
+import { IDENTITY } from "../core/theme.js";
 import { proto } from "@whiskeysockets/baileys";
 
 const FFMPEG = `${process.cwd()}/node_modules/ffmpeg-static/ffmpeg`;
@@ -380,4 +383,130 @@ test("sound sticker: fallback path is not triggered when relay succeeds", { time
   );
   assert.equal(result.mode, "sound_sticker");
   assert.equal(sent.length, 0, "fallback sendMessage called despite success");
+});
+
+test("sound sticker: native conn.Sticker detection (meowsab updated API)", () => {
+  assert.equal(hasNativeSoundSticker({}), false, "empty conn must not claim native support");
+  assert.equal(hasNativeSoundSticker(null), false);
+  assert.equal(hasNativeSoundSticker({ Sticker: "not a function" }), false);
+  assert.equal(hasNativeSoundSticker({ Sticker: async () => {} }), true);
+});
+
+test("sound sticker: sendNativeSoundSticker returns false without native support", async () => {
+  const relayed = [];
+  const conn = {
+    relayMessage: async (jid, payload) => {
+      relayed.push(payload);
+      return { key: { id: "r" } };
+    },
+  };
+  const used = await sendNativeSoundSticker(conn, "chat@g.us", {
+    file: Buffer.from("video"),
+    audio: Buffer.from("video"),
+    pack: "x",
+    author: "y",
+  });
+  assert.equal(used, false, "native path must not be taken without conn.Sticker");
+  assert.equal(relayed.length, 0, "wire patch must not run from native helper");
+});
+
+test("sound sticker: .\u0635\u0648\u062a\u064a on video uses native conn.Sticker when available (no ffmpeg, no relay)", { timeout: 30000 }, async () => {
+  const calls = [];
+  const replies = [];
+  const video = makeTestVideo({ withAudio: true, seconds: 1 });
+  const conn = {
+    Sticker: async (jid, params, mArg) => {
+      calls.push({ jid, params, mArg });
+    },
+    relayMessage: async () => {
+      throw new Error("relay must not be used in native path");
+    },
+    sendMessage: async () => {
+      throw new Error("sendMessage must not be used in native path");
+    },
+  };
+  await voiceHandler(
+    {
+      chat: "native@g.us",
+      sender: "9@s.whatsapp.net",
+      quoted: { mimetype: "video/mp4", async download() { return video; } },
+      async reply(t) { replies.push(String(t)); },
+      async react() {},
+    },
+    { conn, bot: {} }
+  );
+  assert.equal(calls.length, 1, "conn.Sticker not called");
+  assert.equal(calls[0].jid, "native@g.us");
+  assert.ok(Buffer.isBuffer(calls[0].params.file), "file param must be the media buffer");
+  assert.ok(Buffer.isBuffer(calls[0].params.audio), "audio param must be the media buffer");
+  assert.equal(calls[0].params.pack, IDENTITY.botName);
+  assert.equal(calls[0].params.author, IDENTITY.developerName);
+  assert.equal(calls[0].params.full, false);
+  assert.ok(calls[0].mArg, "m must be passed as third arg like the reference");
+  assert.match(replies[0], /\u0645\u0644\u0635\u0642 \u0635\u0648\u062a/u);
+});
+
+test("sound sticker: native conn.Sticker failure falls back to local wire-patch pipeline", { timeout: 120000 }, async () => {
+  const relayed = [];
+  const sent = [];
+  const video = makeTestVideo({ withAudio: true, seconds: 1 });
+  const conn = {
+    Sticker: async () => {
+      throw new Error("meowsab Sticker does not support audio");
+    },
+    waUploadToServer: async () => ({ mediaUrl: "https://mmg.mock.whatsapp.net/x", directPath: "/x" }),
+    relayMessage: async (jid, payload) => {
+      relayed.push(payload);
+      return { key: { id: "r" } };
+    },
+    sendMessage: async (jid, content, opts) => {
+      sent.push({ jid, content });
+      return { key: { id: "s" } };
+    },
+  };
+  await voiceHandler(
+    {
+      chat: "fallback@g.us",
+      sender: "10@s.whatsapp.net",
+      quoted: { mimetype: "video/mp4", async download() { return video; } },
+      async reply() {},
+      async react() {},
+    },
+    { conn, bot: {} }
+  );
+  assert.equal(relayed.length, 1, "wire-patch relay must run after native failure");
+  assert.ok(relayed[0].audioStickerMessage, "relayed payload missing audioStickerMessage");
+  assert.equal(sent.length, 0, "text fallback must not fire when wire patch succeeds");
+});
+
+test("sound sticker: sticker+audio merge flow prefers native conn.Sticker (pending state)", async () => {
+  const calls = [];
+  const stickerBuf = Buffer.from("RIFF\x00\x00\x00\x00WEBPVP8XANIM");
+  const conn = {
+    Sticker: async (jid, params, mArg) => {
+      calls.push({ jid, params, mArg });
+    },
+    relayMessage: async () => {
+      throw new Error("relay must not be used in native merge path");
+    },
+  };
+  const mkM = (quoted) => ({
+    chat: "pm@g.us",
+    sender: "11@s.whatsapp.net",
+    quoted,
+    async reply() {},
+    async react() {},
+  });
+  await voiceHandler(
+    mkM({ mimetype: "image/webp", async download() { return stickerBuf; } }),
+    { conn, bot: {} }
+  );
+  assert.equal(calls.length, 0, "sticker step must only store pending state");
+  await voiceHandler(
+    mkM({ mimetype: "audio/mp4", async download() { return Buffer.from("audiodata"); } }),
+    { conn, bot: {} }
+  );
+  assert.equal(calls.length, 1, "native Sticker not called for merge");
+  assert.equal(calls[0].params.file, stickerBuf, "merge must pass the pending sticker buffer");
+  assert.ok(Buffer.isBuffer(calls[0].params.audio), "merge must pass the audio buffer");
 });

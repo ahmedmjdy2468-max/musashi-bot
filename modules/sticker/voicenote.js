@@ -18,6 +18,8 @@ import {
   animateStickerForSound,
   extractAudioOgg,
   sendSoundStickerWithFallback,
+  sendNativeSoundSticker,
+  hasNativeSoundSticker,
   SoundStickerError,
 } from "../../lib/soundSticker.js";
 
@@ -73,6 +75,21 @@ async function toVoiceNote(m, conn, q) {
 }
 
 async function toSoundSticker(m, { conn, bot }, { stickerWebp, audioSource, audioExt }) {
+  if (hasNativeSoundSticker(conn)) {
+    try {
+      await sendNativeSoundSticker(conn, m.chat, {
+        file: stickerWebp,
+        audio: audioSource,
+        pack: IDENTITY?.botName,
+        author: IDENTITY?.developerName,
+        m,
+      });
+      await m.react?.("\u2705");
+      return m.reply(soundStickerReply({ mode: "native_sound_sticker" }));
+    } catch (nativeErr) {
+      console.error("[MUSASHI][voicenote] native Sticker failed, using local pipeline", nativeErr?.stack || nativeErr);
+    }
+  }
   const audioOgg = await extractAudioOgg(audioSource, audioExt);
   const visual = await animateStickerForSound(stickerWebp);
   if (audioOgg == null) {
@@ -157,6 +174,22 @@ const handler = async (m, ctx = {}) => {
       }
 
       if (quotedIsAudio) return await toVoiceNote(m, conn, q);
+
+      if (hasNativeSoundSticker(conn)) {
+        try {
+          await sendNativeSoundSticker(conn, m.chat, {
+            file: buffer,
+            audio: buffer,
+            pack: IDENTITY?.botName,
+            author: IDENTITY?.developerName,
+            m,
+          });
+          await m.react?.("\u2705");
+          return m.reply(soundStickerReply({ mode: "native_sound_sticker" }));
+        } catch (nativeErr) {
+          console.error("[MUSASHI][voicenote] native Sticker failed, using local pipeline", nativeErr?.stack || nativeErr);
+        }
+      }
 
       const { stickerWebp, audioOgg } = await videoToSoundStickerParts(buffer);
       if (audioOgg == null) {
