@@ -6,8 +6,77 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import voiceHandler from "../modules/sticker/voicenote.js";
-import { isAnimatedWebp, ensureProtoPatch, videoToSoundStickerParts, sendSoundSticker } from "../lib/soundSticker.js";
+import {
+  isAnimatedWebp,
+  ensureProtoPatch,
+  videoToSoundStickerParts,
+  extractAudioOgg,
+  applyStickerExif,
+  sendSoundSticker,
+  sendSoundStickerWithFallback,
+  SoundStickerError,
+} from "../lib/soundSticker.js";
 import { proto } from "@whiskeysockets/baileys";
+
+const FFMPEG = `${process.cwd()}/node_modules/ffmpeg-static/ffmpeg`;
+
+/* ─── محلّل Protobuf مبسّط للتحقق من البنية السلكية يدوياً ─── */
+function readVarint(buf, off) {
+  let result = 0;
+  let shift = 0;
+  let i = off;
+  for (;;) {
+    const b = buf[i++];
+    result += (b & 0x7f) * 2 ** shift;
+    if (!(b & 0x80)) break;
+    shift += 7;
+  }
+  return [result, i];
+}
+
+function wireFields(buf) {
+  const fields = [];
+  let off = 0;
+  while (off < buf.length) {
+    const [tag, next] = readVarint(buf, off);
+    off = next;
+    const field = tag >> 3;
+    const wire = tag & 7;
+    if (wire === 2) {
+      const [len, n2] = readVarint(buf, off);
+      off = n2;
+      fields.push({ field, wire, data: buf.subarray(off, off + Number(len)) });
+      off += Number(len);
+    } else if (wire === 0) {
+      const [v, n2] = readVarint(buf, off);
+      off = n2;
+      fields.push({ field, wire, value: v });
+    } else {
+      throw new Error(`unsupported wire type ${wire}`);
+    }
+  }
+  return fields;
+}
+
+function fieldOf(fields, n) {
+  const f = fields.find((x) => x.field === n);
+  assert.ok(f, `field ${n} missing in wire payload`);
+  return f;
+}
+
+function makeTestVideo({ withAudio = true, seconds = 2 } = {}) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "musashi-video-"));
+  const videoPath = path.join(tmp, "test.mp4");
+  const audioSrc = withAudio ? `-f lavfi -i sine=frequency=440:duration=${seconds} ` : "";
+  execSync(
+    `"${FFMPEG}" -y -hide_banner -loglevel error ` +
+      `-f lavfi -i testsrc=duration=${seconds}:size=320x320:rate=20 ${audioSrc}` +
+      `-c:v libx264 -pix_fmt yuv420p ${withAudio ? "-c:a aac" : ""} "${videoPath}"`
+  );
+  const buffer = fs.readFileSync(videoPath);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  return buffer;
+}
 
 test("صوتي: registration, sound sticker alias and category", () => {
   assert.ok(voiceHandler.command.includes("صوتي"));
@@ -46,39 +115,59 @@ test("sound sticker: isAnimatedWebp detects ANIM chunk", () => {
   assert.equal(isAnimatedWebp(Buffer.from("RIFF\x00\x00\x00\x00WEBPVP8XANIM\x00")), true);
 });
 
-test("sound sticker: proto patch appends audioStickerMessage wire bytes", () => {
+test("sound sticker: proto patch emits correct nesting 134 → 1 → 26 → sticker + 26 audio", () => {
   ensureProtoPatch();
 
-  const audioBytes = Buffer.from([0x01, 0x02, 0x03, 0x04]);
-  const stickerBytes = Buffer.from([0x0a, 0x0b, 0x0c]);
-
-  const origStickerEncode = proto.Message.StickerMessage.encode;
-  const origAudioEncode = proto.Message.AudioMessage.encode;
-  proto.Message.StickerMessage.encode = (msg, writer) => {
-    writer.uint32(10).bytes(stickerBytes);
-    return writer;
-  };
-  proto.Message.AudioMessage.encode = (msg, writer) => {
-    writer.uint32(10).bytes(audioBytes);
-    return writer;
-  };
-
-  try {
-    const bytes = proto.Message.encode({
-      audioStickerMessage: {
-        stickerMessage: { audioMessage: { mimetype: "audio/ogg; codecs=opus" } },
+  const bytes = proto.Message.encode({
+    audioStickerMessage: {
+      message: {
+        stickerMessage: {
+          mimetype: "image/webp",
+          isAnimated: true,
+          audioMessage: { mimetype: "audio/ogg; codecs=opus", seconds: 4 },
+        },
       },
-    }).finish();
+    },
+  }).finish();
 
-    assert.ok(bytes.length > 0);
-    assert.equal(bytes[0], 0xb2);
-    assert.equal(bytes[1], 0x08);
-    assert.ok(Buffer.from(bytes).includes(Buffer.from([0x0a, 0x0b, 0x0c])));
-    assert.ok(Buffer.from(bytes).includes(Buffer.from([0x01, 0x02, 0x03, 0x04])));
-  } finally {
-    proto.Message.StickerMessage.encode = origStickerEncode;
-    proto.Message.AudioMessage.encode = origAudioEncode;
-  }
+  assert.equal(bytes[0], 0xb2, "field 134 low varint byte");
+  assert.equal(bytes[1], 0x08, "field 134 high varint byte");
+
+  const top = wireFields(bytes);
+  const wrapper = fieldOf(top, 134);
+  const fpm = fieldOf(wireFields(wrapper.data), 1);
+  const inner = wireFields(fpm.data);
+  const sticker = fieldOf(inner, 26);
+
+  const smFields = wireFields(sticker.data);
+  const mimetype = fieldOf(smFields, 5);
+  assert.equal(mimetype.data.toString(), "image/webp");
+
+  const audio = fieldOf(smFields, 26);
+  const amFields = wireFields(audio.data);
+  const amMime = fieldOf(amFields, 2);
+  assert.equal(amMime.data.toString(), "audio/ogg; codecs=opus");
+  const amSeconds = fieldOf(amFields, 5);
+  assert.equal(amSeconds.value, 4);
+});
+
+test("sound sticker: sound sticker payload round-trips through decode of inner sticker", () => {
+  ensureProtoPatch();
+  const bytes = proto.Message.encode({
+    audioStickerMessage: {
+      message: {
+        stickerMessage: { mimetype: "image/webp", isAnimated: true, width: 512, height: 512 },
+      },
+    },
+  }).finish();
+  const top = wireFields(bytes);
+  const fpm = fieldOf(wireFields(fieldOf(top, 134).data), 1);
+  const sticker = fieldOf(wireFields(fpm.data), 26);
+  const decoded = proto.Message.StickerMessage.decode(sticker.data);
+  assert.equal(decoded.mimetype, "image/webp");
+  assert.equal(decoded.isAnimated, true);
+  assert.equal(decoded.width, 512);
+  assert.equal(decoded.height, 512);
 });
 
 test("sound sticker: normal messages still encode untouched after patch", () => {
@@ -88,29 +177,6 @@ test("sound sticker: normal messages still encode untouched after patch", () => 
   assert.equal(bytes[0], 0x0a);
   assert.equal(bytes[2], 0x68);
 });
-
-test("sound sticker: live ffmpeg pipeline video → animated webp + ogg opus", { timeout: 60000 }, async () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "musashi-sound-test-"));
-  try {
-    const videoPath = path.join(tmp, "test.mp4");
-    execSync(
-      `"${process.cwd()}/node_modules/ffmpeg-static/ffmpeg" -y -hide_banner -loglevel error ` +
-        `-f lavfi -i testsrc=duration=2:size=320x320:rate=20 ` +
-        `-f lavfi -i sine=frequency=440:duration=2 ` +
-        `-c:v libx264 -pix_fmt yuv420p -c:a aac "${videoPath}"`
-    );
-    const parts = await videoToSoundStickerParts(fs.readFileSync(videoPath));
-    assert.ok(parts.stickerWebp.length > 1000, "webp too small");
-    assert.ok(isAnimatedWebp(parts.stickerWebp), "webp not animated");
-    assert.ok(parts.audioOgg.length > 500, "ogg too small");
-    assert.equal(parts.audioOgg.slice(0, 4).toString(), "OggS");
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
-});
-
-/* ─── P1-5: اختبارات الانحدار الجديدة ─── */
-import { sendSoundStickerWithFallback } from "../lib/soundSticker.js";
 
 test("sound sticker: normal messages decode correctly after patch (round trip)", () => {
   ensureProtoPatch();
@@ -138,7 +204,72 @@ test("sound sticker: ensureProtoPatch is idempotent and encoding stays correct",
   assert.equal(decoded.conversation, "سليم");
 });
 
-test("sound sticker: sendSoundSticker relays audioStickerMessage with real media prepare", { timeout: 30000 }, async () => {
+test("sound sticker: live ffmpeg pipeline video → animated webp + ogg opus", { timeout: 120000 }, async () => {
+  const parts = await videoToSoundStickerParts(makeTestVideo({ withAudio: true, seconds: 2 }));
+  assert.ok(parts.stickerWebp.length > 1000, "webp too small");
+  assert.ok(isAnimatedWebp(parts.stickerWebp), "webp not animated");
+  assert.ok(parts.audioOgg, "audio missing for video with audio");
+  assert.ok(parts.audioOgg.length > 500, "ogg too small");
+  assert.equal(parts.audioOgg.slice(0, 4).toString(), "OggS");
+});
+
+test("sound sticker: video without audio yields silent parts (audioOgg = null)", { timeout: 120000 }, async () => {
+  const parts = await videoToSoundStickerParts(makeTestVideo({ withAudio: false, seconds: 2 }));
+  assert.ok(isAnimatedWebp(parts.stickerWebp), "webp not animated");
+  assert.equal(parts.audioOgg, null, "audio should be null for silent video");
+});
+
+test("sound sticker: extractAudioOgg returns null for silent media", { timeout: 120000 }, async () => {
+  const result = await extractAudioOgg(makeTestVideo({ withAudio: false, seconds: 1 }));
+  assert.equal(result, null);
+});
+
+test("sound sticker: corrupt media throws CORRUPT_VIDEO", { timeout: 120000 }, async () => {
+  await assert.rejects(
+    () => videoToSoundStickerParts(Buffer.from("not a video at all".repeat(50))),
+    (err) => err instanceof SoundStickerError && err.code === "CORRUPT_VIDEO"
+  );
+});
+
+test("sound sticker: audio and visual are trimmed to maxSeconds (duration sync)", { timeout: 180000 }, async () => {
+  const parts = await videoToSoundStickerParts(makeTestVideo({ withAudio: true, seconds: 6 }), { maxSeconds: 2 });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "musashi-dur-"));
+  try {
+    const oggPath = path.join(tmp, "a.ogg");
+    fs.writeFileSync(oggPath, parts.audioOgg);
+    const out = execSync(`"${FFMPEG}" -i "${oggPath}" -f null - 2>&1 || true`, { shell: "/bin/bash" }).toString();
+    const match = out.match(/time=(\d+):(\d+):(\d+)/g);
+    assert.ok(match, "ffmpeg did not report duration");
+    const [, h, m, s] = match[match.length - 1].match(/time=(\d+):(\d+):(\d+)/);
+    const total = Number(h) * 3600 + Number(m) * 60 + Number(s);
+    assert.ok(total <= 3 && total >= 1, `ogg duration ${total}s not trimmed to ~2s`);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("sound sticker: applyStickerExif injects pack/author EXIF chunk", () => {
+  const base = Buffer.concat([
+    Buffer.from("RIFF", "ascii"),
+    Buffer.from([0x00, 0x00, 0x00, 0x00]),
+    Buffer.from("WEBP", "ascii"),
+    Buffer.from("VP8X", "ascii"),
+    Buffer.from([0x0a, 0x00, 0x00, 0x00]),
+    Buffer.alloc(10),
+    Buffer.from("ANIM", "ascii"),
+    Buffer.from([0x01, 0x00, 0x00, 0x00]),
+    Buffer.alloc(1),
+  ]);
+  const stamped = applyStickerExif(base);
+  assert.equal(stamped.toString("ascii", 0, 4), "RIFF");
+  assert.equal(stamped.toString("ascii", 8, 12), "WEBP");
+  assert.ok(stamped.includes(Buffer.from("EXIF", "ascii")), "no EXIF chunk injected");
+  assert.ok(stamped.includes(Buffer.from("sticker-pack-name", "utf8")), "pack name missing in EXIF");
+  assert.ok(stamped.includes(Buffer.from("AHMED MAGDI", "utf8")), "publisher missing in EXIF");
+  assert.ok(stamped.includes(Buffer.from("🔊", "utf8")), "sound emoji missing in EXIF");
+});
+
+test("sound sticker: sendSoundSticker relays nested audioStickerMessage with real media prepare", { timeout: 30000 }, async () => {
   const relayed = [];
   const conn = {
     waUploadToServer: async () => ({ mediaUrl: "https://mmg.mock.whatsapp.net/v/t62.7118-24/mock", directPath: "/v/t62.7118-24/mock" }),
@@ -156,16 +287,36 @@ test("sound sticker: sendSoundSticker relays audioStickerMessage with real media
   assert.equal(relayed[0].jid, "chat@g.us");
   const payload = relayed[0].payload;
   assert.ok(payload.audioStickerMessage, "missing audioStickerMessage");
-  const sm = payload.audioStickerMessage.stickerMessage;
-  assert.ok(sm, "missing stickerMessage");
+  const sm = payload.audioStickerMessage.message?.stickerMessage;
+  assert.ok(sm, "missing nested message.stickerMessage");
   assert.match(String(sm.url || ""), /mmg\.mock\.whatsapp\.net/, "sticker url not uploaded");
+  assert.equal(sm.isAnimated, true, "isAnimated not set");
+  assert.equal(sm.width, 512, "width not set");
+  assert.equal(sm.height, 512, "height not set");
   assert.ok(sm.audioMessage, "missing audioMessage inside stickerMessage");
   assert.equal(sm.audioMessage.mimetype, "audio/ogg; codecs=opus");
   assert.match(String(sm.audioMessage.url || ""), /mmg\.mock\.whatsapp\.net/, "audio url not uploaded");
 
   const wire = proto.Message.encode(payload).finish();
-  assert.equal(wire[0], 0xb2, "field 134 wire-2 marker");
-  assert.equal(wire[1], 0x08);
+  const top = wireFields(wire);
+  const fpm = fieldOf(wireFields(fieldOf(top, 134).data), 1);
+  const smWire = fieldOf(wireFields(fpm.data), 26);
+  assert.ok(fieldOf(wireFields(smWire.data), 26), "audioMessage field 26 missing on wire");
+});
+
+test("sound sticker: sendSoundSticker without audio relays silent sound sticker", { timeout: 30000 }, async () => {
+  const relayed = [];
+  const conn = {
+    waUploadToServer: async () => ({ mediaUrl: "https://mmg.mock.whatsapp.net/x", directPath: "/x" }),
+    relayMessage: async (jid, payload) => {
+      relayed.push(payload);
+      return { key: { id: "r2" } };
+    },
+  };
+  await sendSoundSticker(conn, "chat@g.us", { stickerWebp: Buffer.from("WEBPDATA"), audioOgg: null });
+  const sm = relayed[0].audioStickerMessage.message.stickerMessage;
+  assert.ok(sm.url, "sticker not uploaded");
+  assert.equal(sm.audioMessage, undefined, "no audioMessage expected for silent sticker");
 });
 
 test("sound sticker: fallback sends sticker + ptt voice note when relay fails", { timeout: 30000 }, async () => {
@@ -192,6 +343,24 @@ test("sound sticker: fallback sends sticker + ptt voice note when relay fails", 
   assert.ok(Buffer.isBuffer(sent[0].content.sticker), "fallback sticker not a buffer");
   assert.equal(sent[1].content.ptt, true);
   assert.equal(sent[1].content.mimetype, "audio/ogg; codecs=opus");
+});
+
+test("sound sticker: no audio → silent sticker mode, no ptt message", { timeout: 30000 }, async () => {
+  const sent = [];
+  const conn = {
+    sendMessage: async (jid, content, opts) => {
+      sent.push({ jid, content, opts });
+      return { key: { id: "s" + sent.length } };
+    },
+  };
+  const result = await sendSoundStickerWithFallback(conn, "chat@g.us", {
+    stickerWebp: Buffer.from("WEBPDATA"),
+    audioOgg: null,
+  });
+  assert.equal(result.mode, "silent_sticker");
+  assert.equal(sent.length, 1);
+  assert.ok(sent[0].content.sticker, "sticker not sent");
+  assert.equal(sent[0].content.audio, undefined, "ptt voice note must not be sent without audio");
 });
 
 test("sound sticker: fallback path is not triggered when relay succeeds", { timeout: 30000 }, async () => {

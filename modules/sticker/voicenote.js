@@ -18,6 +18,7 @@ import {
   animateStickerForSound,
   extractAudioOgg,
   sendSoundStickerWithFallback,
+  SoundStickerError,
 } from "../../lib/soundSticker.js";
 
 const execAsync = promisify(exec);
@@ -74,6 +75,15 @@ async function toVoiceNote(m, conn, q) {
 async function toSoundSticker(m, { conn, bot }, { stickerWebp, audioSource, audioExt }) {
   const audioOgg = await extractAudioOgg(audioSource, audioExt);
   const visual = await animateStickerForSound(stickerWebp);
+  if (audioOgg == null) {
+    await sendSoundStickerWithFallback(conn, m.chat, {
+      stickerWebp: visual,
+      audioOgg: null,
+      quoted: m.quoted ? m : null,
+    });
+    await m.react?.("🔇");
+    return m.reply(silentStickerReply());
+  }
   const result = await sendSoundStickerWithFallback(conn, m.chat, {
     stickerWebp: visual,
     audioOgg,
@@ -81,6 +91,13 @@ async function toSoundSticker(m, { conn, bot }, { stickerWebp, audioSource, audi
   });
   await m.react?.("✅");
   return m.reply(soundStickerReply(result));
+}
+
+function silentStickerReply() {
+  return (
+    `🔇 المقطع لا يحتوي على صوت — تم إرسال ملصق متحرك صامت\n` +
+    `> *${plainCreditLine()}*`
+  );
 }
 
 function soundStickerReply(result) {
@@ -142,6 +159,15 @@ const handler = async (m, ctx = {}) => {
       if (quotedIsAudio) return await toVoiceNote(m, conn, q);
 
       const { stickerWebp, audioOgg } = await videoToSoundStickerParts(buffer);
+      if (audioOgg == null) {
+        await sendSoundStickerWithFallback(conn, m.chat, {
+          stickerWebp,
+          audioOgg: null,
+          quoted: m,
+        });
+        await m.react?.("🔇");
+        return m.reply(silentStickerReply());
+      }
       const result = await sendSoundStickerWithFallback(conn, m.chat, {
         stickerWebp,
         audioOgg,
@@ -153,8 +179,13 @@ const handler = async (m, ctx = {}) => {
       await m.react?.("❌");
       const msg = String(err?.message || err);
       const needsFfmpeg = /ffmpeg|enoent|not found/i.test(msg);
+      const friendly = err instanceof SoundStickerError && err.code === "CORRUPT_VIDEO"
+        ? "الملف تالف أو ليس فيديو صالحاً"
+        : needsFfmpeg
+          ? "ffmpeg غير مثبّت على الخادم (apt install ffmpeg)"
+          : msg;
       return m.reply(
-        `❌ تعذّر إنشاء الملصق الصوتي: ${needsFfmpeg ? "ffmpeg غير مثبّت على الخادم (apt install ffmpeg)" : msg}\n` +
+        `❌ تعذّر إنشاء الملصق الصوتي: ${friendly}\n` +
           `> *${plainCreditLine()}*`
       );
     }
