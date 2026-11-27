@@ -289,6 +289,82 @@ export function listCustomBadWords(chatId) {
   return list.map((e) => (typeof e === "string" ? { word: e, level: "شديد" } : { word: String(e?.word || ""), level: normalizeBadWordLevel(e?.level) }));
 }
 
+/* ═══════════════════ 4.ب إعدادات وسجل منع الشتائم (سلّم العقوبات التدريجي) ═══════════════════ */
+
+export const ANTIBAD_DEFAULTS = Object.freeze({ muteMinutes: 30, resetHours: 24, punishAdmins: false });
+export const ANTIBAD_LIMITS = Object.freeze({ muteMinutes: [5, 1440], resetHours: [1, 720], logCap: 50 });
+
+function clampInt(value, [min, max], fallback) {
+  const n = Math.floor(Number(value));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+export function getAntibadConfig(chatId) {
+  const c = global.db?.groups?.[chatId]?.antibadConfig || {};
+  return {
+    muteMinutes: clampInt(c.muteMinutes, ANTIBAD_LIMITS.muteMinutes, ANTIBAD_DEFAULTS.muteMinutes),
+    resetHours: clampInt(c.resetHours, ANTIBAD_LIMITS.resetHours, ANTIBAD_DEFAULTS.resetHours),
+    punishAdmins: Boolean(c.punishAdmins),
+  };
+}
+
+function setAntibadConfigField(chatId, field, value) {
+  const g = ensureGroupBucket(chatId);
+  const cfg = { ...(g.antibadConfig || {}), [field]: value };
+  g.antibadConfig = cfg;
+  global.db?.touch?.();
+  return getAntibadConfig(chatId);
+}
+
+export function setAntibadMuteMinutes(chatId, minutes) {
+  if (!Number.isFinite(Number(minutes))) {
+    return { ok: false, error: `اكتب عدد الدقائق بالأرقام (بين *${ANTIBAD_LIMITS.muteMinutes[0]}* و *${ANTIBAD_LIMITS.muteMinutes[1]}*).` };
+  }
+  const cfg = setAntibadConfigField(chatId, "muteMinutes", clampInt(minutes, ANTIBAD_LIMITS.muteMinutes, ANTIBAD_DEFAULTS.muteMinutes));
+  return { ok: true, muteMinutes: cfg.muteMinutes };
+}
+
+export function setAntibadResetHours(chatId, hours) {
+  if (!Number.isFinite(Number(hours))) {
+    return { ok: false, error: `اكتب عدد الساعات بالأرقام (بين *${ANTIBAD_LIMITS.resetHours[0]}* و *${ANTIBAD_LIMITS.resetHours[1]}*).` };
+  }
+  const cfg = setAntibadConfigField(chatId, "resetHours", clampInt(hours, ANTIBAD_LIMITS.resetHours, ANTIBAD_DEFAULTS.resetHours));
+  return { ok: true, resetHours: cfg.resetHours };
+}
+
+export function toggleAntibadPunishAdmins(chatId, enabled) {
+  const cfg = setAntibadConfigField(chatId, "punishAdmins", Boolean(enabled));
+  return { ok: true, punishAdmins: cfg.punishAdmins };
+}
+
+export function pushBadWordLog(chatId, entry) {
+  const g = ensureGroupBucket(chatId);
+  if (!Array.isArray(g.badWordLog)) g.badWordLog = [];
+  g.badWordLog.push({ at: Date.now(), ...entry });
+  if (g.badWordLog.length > ANTIBAD_LIMITS.logCap) g.badWordLog = g.badWordLog.slice(-ANTIBAD_LIMITS.logCap);
+  global.db?.touch?.();
+}
+
+export function getBadWordLog(chatId) {
+  const log = global.db?.groups?.[chatId]?.badWordLog;
+  return Array.isArray(log) ? [...log] : [];
+}
+
+export function clearAntibadOffenses(chatId, jid = null) {
+  const g = global.db?.groups?.[chatId];
+  if (!g) return { ok: false, cleared: 0 };
+  let cleared = 0;
+  if (jid) {
+    if (g.badWordOffenses?.[jid]) { delete g.badWordOffenses[jid]; cleared = 1; }
+  } else {
+    cleared = Object.keys(g.badWordOffenses || {}).length;
+    if (g.badWordOffenses) delete g.badWordOffenses;
+  }
+  global.db?.touch?.();
+  return { ok: true, cleared };
+}
+
 /* ═══════════════ 5. جدولة رسائل المجموعة (مستمرة بعد إعادة التشغيل) ═══════════════ */
 
 function ensureScheduledStore() {

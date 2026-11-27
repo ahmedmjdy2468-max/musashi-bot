@@ -140,7 +140,7 @@ export function getAllWarnings(chatId, scope = null) {
 /**
  * بعد مخالفة: يزيد التحذير، يسجل الحدث أمنياً، يحذف الرسالة إن أمكن، يرسل التنبيه، ويطبق العقوبة المحددة عند 3/3.
  */
-export async function applyViolation(conn, m, { reasonLabel, violationType = "general", isDuplicate = false, bot = null }) {
+export async function applyViolation(conn, m, { reasonLabel, violationType = "general", isDuplicate = false, bot = null, punishAdmins = false }) {
     const chatId = m?.chat;
     const sender = m?.sender;
     if (!chatId || !sender || isUnscopedSubBot(bot)) return { count: 0, kicked: false, muted: false };
@@ -148,7 +148,7 @@ export async function applyViolation(conn, m, { reasonLabel, violationType = "ge
     // استثناء المشرفين والمالك والمطور والبوت نفسه تلقائياً (حماية شاملة ضد أي إجراء خاطئ)
     if (
         m.isOwner ||
-        m.isAdmin ||
+        (!punishAdmins && m.isAdmin) ||
         isInstanceOwner(sender, { bot, conn }) ||
         isDeveloper(sender) ||
         isBotSelfJid(sender, conn)

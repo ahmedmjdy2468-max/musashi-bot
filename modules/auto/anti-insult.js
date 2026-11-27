@@ -2,7 +2,7 @@
  * MUSASHI Smart Anti-Insult System (v6 — تصنيف ثلاثي المستويات)
  * يكشف الألفاظ المسيئة بالعربية والإنجليزية مع دعم التحايل بالكتابة، بتصنيف متوازن:
  *   • خفيف  — كلمات المزاح والمشاحنات الخفيفة: مسموح دون حذف ولا عقوبة.
- *   • متوسط — إساءة واضحة: تنبيه لطيف أول مرة، وتحذير رسمي عند التكرار خلال نافذة زمنية.
+ *   • متوسط — إساءة واضحة: سلّم تدريجي (تحذير بسيط ← تحذير أخير ← كتم مؤقت ← عقوبة المجموعة) مع تصفير تلقائي للسجل.
  *   • شديد — الشتائم البذيئة/الجنسية/العنصرية/إساءة الأعراض والعائلات: حذف الرسالة والعقوبة حسب إعدادات المجموعة.
  * ذكاء الاكتشاف: توحيد الكتابة والتشكيل وتكرار الحروف، حدود كلمات بدل تطابق أعمى، مراعاة اللهجات،
  * واستثناء السياق التعليمي (شرح/معني/تعريف/قاموس).
@@ -10,7 +10,9 @@
  */
 
 import { isInstanceOwner, isDeveloper } from "../../core/config.js";
-import { applyViolation } from "../../core/warningSystem.js";
+import { applyViolation, addWarning } from "../../core/warningSystem.js";
+import { formatUnifiedReply } from "../../core/theme.js";
+import { getAntibadConfig, pushBadWordLog } from "../../core/groupTools.js";
 import { recordSecurityEvent } from "../../core/securityLog.js";
 import { extractMessageText } from "./anti-link.js";
 import { isFeatureEnabled } from "../../core/features.js";
@@ -30,11 +32,15 @@ const normalizeArabicText = (text) => {
     // استبدالات شائعة للتحايل
     s = s
         .replace(/0/g, "o")
-        .replace(/1/g, "ا")
-        .replace(/3/g, "ع")
-        .replace(/5/g, "خ")
-        .replace(/7/g, "ح")
-        .replace(/8/g, "ق")
+        .replace(/[1\u0661]/g, "ا")
+        .replace(/[2\u0662]/g, "ا")
+        .replace(/[3\u0663]/g, "ع")
+        .replace(/[4\u0664]/g, "ف")
+        .replace(/[5\u0665]/g, "خ")
+        .replace(/[6\u0666]/g, "ط")
+        .replace(/[7\u0667]/g, "ح")
+        .replace(/[8\u0668]/g, "ق")
+        .replace(/[9\u0669]/g, "ص")
         .replace(/@/g, "a")
         .replace(/\$/g, "s");
     // إزالة الرموز مع الإبقاء على الحروف والأرقام والمسافات
@@ -205,20 +211,72 @@ export function listDefaultInsultLevels() {
 
 export const BADWORD_LEVEL_KEYS = BADWORD_LEVELS;
 
-// نافذة تكرار الإساءة المتوسطة: تحذير رسمي عند التكرار خلالها
-const MEDIUM_STRIKE_WINDOW_MS = 15 * 60 * 1000;
-const MEDIUM_STRIKES_TO_WARN = 2;
+/* ═══════════════ سلّم العقوبات التدريجي (متوسط) + إعدادات وسجل المجموعة ═══════════════ */
 
-export function resetMediumStrikes(chatId, jid = null) {
+const QUOTED_RE = /[«][^»]*[»]|[\u201C][^\u201D]*[\u201D]|["][^"\n]*["]|[﴾][^﴿]*[﴿]/gu;
+
+/** يزيل المقاطع المقتبسة لتمييز النقاش/الاقتباس عن الإساءة المباشرة */
+function quoteStrippedText(text) {
+    return String(text || "").replace(QUOTED_RE, " ");
+}
+
+export function getAntibadOffenses(chatId) {
+    const o = global.db?.groups?.[chatId]?.badWordOffenses;
+    return o && typeof o === "object" ? { ...o } : {};
+}
+
+/** تصفير شامل لحالة المجموعة (عدّادات المخالفات + الكتم المؤقت) — للاختبارات والتصفير اليدوي الكامل */
+export function resetAntibadState(chatId, jid = null) {
     const g = global.db?.groups?.[chatId];
-    if (!g?.badWordStrikes) return 0;
+    if (!g) return 0;
+    let n = 0;
     if (jid) {
-        delete g.badWordStrikes[jid];
-        return 1;
+        if (g.badWordOffenses?.[jid]) { delete g.badWordOffenses[jid]; n = 1; }
+        if (g.antibadTempMutes?.[jid]) delete g.antibadTempMutes[jid];
+    } else {
+        n = Object.keys(g.badWordOffenses || {}).length;
+        delete g.badWordOffenses;
+        delete g.antibadTempMutes;
     }
-    const count = Object.keys(g.badWordStrikes).length;
-    delete g.badWordStrikes;
-    return count;
+    delete g.badWordStrikes; // بقايا النسخة القديمة
+    global.db?.touch?.();
+    return n;
+}
+
+function ensureOffensesStore(g) {
+    if (!g.badWordOffenses || typeof g.badWordOffenses !== "object") g.badWordOffenses = {};
+    return g.badWordOffenses;
+}
+
+/** يعالج الكتم المؤقت: ينتهي فيُلغى تلقائيًا، وما زال ساريًا يعيد until */
+function sweepTempMute(g, jid, now) {
+    const map = g.antibadTempMutes;
+    if (!map || typeof map !== "object" || !map[jid]) return null;
+    if (now >= Number(map[jid])) {
+        delete map[jid];
+        if (Array.isArray(g.mute)) g.mute = g.mute.filter((x) => x !== jid);
+        global.db?.touch?.();
+        return null;
+    }
+    return Number(map[jid]);
+}
+
+function musashiNotice(text, mentions = []) {
+    return { text: formatUnifiedReply(text, "منع الشتائم", "🛡️"), mentions };
+}
+
+async function sendNotice(conn, m, text, mentions = []) {
+    try {
+        if (typeof conn?.sendMessage === "function") {
+            await conn.sendMessage(m.chat, { text, mentions }, { quoted: m });
+        } else {
+            await m.reply(text);
+        }
+    } catch {}
+}
+
+function tag(jid) {
+    return `@${String(jid).split("@")[0]}`;
 }
 
 export default async function before(m, { conn, bot } = {}) {
@@ -226,58 +284,117 @@ export default async function before(m, { conn, bot } = {}) {
     if (!m?.isGroup) return false;
     if (m?.isBaileys || m?.fromMe) return false;
 
-    const g = getScopedGroup(m.chat, bot, { create: false }) || {};
     const enabled = isFeatureEnabled("antibad", { chatId: m.chat, isGroup: true, bot });
     if (!enabled) return false;
 
-    const isSub = resolveBotScope(bot).isSubBot;
-    const privileged = Boolean(
-        m.isOwner || m.isAdmin || isInstanceOwner(m.sender, { bot, conn }) || (!isSub && isDeveloper(m.sender))
-    );
-    if (privileged) return false;
+    const now = Date.now();
+    const g = getScopedGroup(m.chat, bot, { create: false }) || {};
+    const cfg = getAntibadConfig(m.chat);
 
-    const text = extractMessageText(m);
-    const customWords = g.customInsultWords || g.badWords || [];
-    const verdict = classifyInsult(text, customWords);
-    if (verdict.level === "none" || verdict.level === "light") return false;
-
-    if (verdict.level === "medium") {
-        // إساءة متوسطة: تنبيه لطيف أول مرة، وتحذير رسمي عند التكرار الواضح خلال النافذة الزمنية
-        const now = Date.now();
-        const store = getScopedGroup(m.chat, bot, { create: true });
-        if (!store.badWordStrikes || typeof store.badWordStrikes !== "object") store.badWordStrikes = {};
-        const strike = store.badWordStrikes[m.sender] || { count: 0, lastAt: 0 };
-        if (now - strike.lastAt > MEDIUM_STRIKE_WINDOW_MS) strike.count = 0;
-        strike.count += 1;
-        strike.lastAt = now;
-        store.badWordStrikes[m.sender] = strike;
-        global.db?.touch?.();
-
-        if (strike.count < MEDIUM_STRIKES_TO_WARN) {
-            recordSecurityEvent({
-                chatId: m.chat,
-                sender: m.sender,
-                type: "antibad",
-                reason: "إساءة خفيفة-متوسطة (تنبيه)",
-                action: "medium_notice",
-                count: strike.count,
-            });
-            try {
-                await m.reply(
-                    `🙂 ياليت نحافظ على جو المشاحنات الخفيفة.\n` +
-                    `⚠️ لاحظت إساءة واضحة — التكرار خلال فترة قصيرة سيصبح تحذيرًا رسميًا في المجموعة.`
-                );
-            } catch {}
-            return false;
-        }
-        delete store.badWordStrikes[m.sender];
-        global.db?.touch?.();
-        await applyViolation(conn, m, { reasonLabel: "إساءة متوسطة متكررة داخل المجموعة", violationType: "antibad", bot });
+    // الكتم المؤقت: رسائل المكتَم تُحذف، وعند انتهاء المدة يُرفع الكتم تلقائيًا
+    const mutedUntil = sweepTempMute(g, m.sender, now);
+    if (mutedUntil) {
+        try { await conn?.sendMessage?.(m.chat, { delete: m.key }); } catch {}
         return true;
     }
 
-    // شديد: حذف + عقوبة حسب إعدادات المجموعة
-    m.__musashiSpamBlocked = true;
-    await applyViolation(conn, m, { reasonLabel: "السب والشتم داخل المجموعة", violationType: "antibad", bot });
+    // الاستثناءات: مالك البوت/المطوّر معفون دائمًا، والمشرفون معفون ما لم يفعّل المالك عقوبة_المشرفين
+    const isSub = resolveBotScope(bot).isSubBot;
+    const isGlobalOwner = Boolean(
+        m.isOwner || isInstanceOwner(m.sender, { bot, conn }) || (!isSub && isDeveloper(m.sender))
+    );
+    if (isGlobalOwner) return false;
+    if (m.isAdmin && !cfg.punishAdmins) return false;
+
+    const rawText = extractMessageText(m);
+    const customWords = g.customInsultWords || g.badWords || [];
+    const verdict = classifyInsult(rawText, customWords);
+    if (verdict.level === "none" || verdict.level === "light") return false;
+
+    // الاقتباسات والنقاش: إذا اختفت الإساءة المتوسطة بإزالة المقاطع المقتبسة → لا عقوبة
+    if (verdict.level === "medium") {
+        const stripped = classifyInsult(quoteStrippedText(rawText), customWords);
+        if (stripped.level === "none" || stripped.level === "light") {
+            pushBadWordLog(m.chat, { jid: m.sender, level: "متوسط", words: verdict.words.join("، "), action: "quote_exempt" });
+            return false;
+        }
+    }
+
+    const store = getScopedGroup(m.chat, bot, { create: true });
+    const wordLabel = verdict.words.length ? `«${verdict.words[0]}»` : "لغة مسيئة";
+
+    // ═══ شديد: حذف فوري + عقوبة مباشرة حسب إعدادات المجموعة ═══
+    if (verdict.level === "severe") {
+        m.__musashiSpamBlocked = true;
+        pushBadWordLog(m.chat, { jid: m.sender, level: "شديد", words: verdict.words.join("، "), action: "group_punish" });
+        const res = await applyViolation(conn, m, { reasonLabel: "السب والشتيم داخل المجموعة", violationType: "antibad", punishAdmins: cfg.punishAdmins, bot });
+        pushBadWordLog(m.chat, { jid: m.sender, level: "شديد", words: "", action: `punished:${res?.action || "warn"}` });
+        return true;
+    }
+
+    // ═══ متوسط: سلّم تدريجي مع تصفير تلقائي بعد resetHours ═══
+    const offenses = ensureOffensesStore(store);
+    const entry = offenses[m.sender] && typeof offenses[m.sender] === "object" ? { ...offenses[m.sender] } : { count: 0, lastAt: 0 };
+    if (now - Number(entry.lastAt) > cfg.resetHours * 3600 * 1000) entry.count = 0;
+    entry.count += 1;
+    entry.lastAt = now;
+    store.badWordOffenses[m.sender] = entry;
+    global.db?.touch?.();
+
+    if (entry.count === 1) {
+        // المخالفة الأولى: تحذير بسيط بلا حذف
+        pushBadWordLog(m.chat, { jid: m.sender, level: "متوسط", words: verdict.words.join("، "), action: "simple_warning" });
+        recordSecurityEvent({ chatId: m.chat, sender: m.sender, type: "antibad", reason: "إساءة متوسطة (تحذير بسيط)", action: "simple_warning", count: 1 });
+        const { text, mentions } = musashiNotice(
+            `🟣 *تحذير بسيط* ${tag(m.sender)}\n` +
+            `🟡 السبب: إساءة واضحة ${wordLabel}\n` +
+            `🟡 العقوبة: لا شيء الآن — التكرار يعني تحذيرًا أخيرًا`,
+            [m.sender]
+        );
+        await sendNotice(conn, m, text, mentions);
+        return false;
+    }
+
+    if (entry.count === 2) {
+        // المخالفة الثانية: تحذير أخير + حذف + تحذير رسمي في السجل الموحد
+        pushBadWordLog(m.chat, { jid: m.sender, level: "متوسط", words: verdict.words.join("، "), action: "final_warning" });
+        recordSecurityEvent({ chatId: m.chat, sender: m.sender, type: "antibad", reason: "إساءة متوسطة متكررة (تحذير أخير)", action: "final_warning", count: 2 });
+        try { await conn?.sendMessage?.(m.chat, { delete: m.key }); } catch {}
+        addWarning(m.chat, m.sender, "تحذير أخير: إساءة متوسطة متكررة", bot);
+        const { text, mentions } = musashiNotice(
+            `🟣 *تحذير أخير* ${tag(m.sender)}\n` +
+            `🟡 السبب: تكرار الإساءة ${wordLabel}\n` +
+            `🟡 العقوبة القادمة: كتم مؤقت (${cfg.muteMinutes} دقيقة)`,
+            [m.sender]
+        );
+        await sendNotice(conn, m, text, mentions);
+        return true;
+    }
+
+    if (entry.count === 3) {
+        // المخالفة الثالثة: كتم مؤقت
+        if (!store.antibadTempMutes || typeof store.antibadTempMutes !== "object") store.antibadTempMutes = {};
+        store.antibadTempMutes[m.sender] = now + cfg.muteMinutes * 60 * 1000;
+        const muteList = Array.isArray(store.mute) ? store.mute : [];
+        if (!muteList.includes(m.sender)) store.mute = [...muteList, m.sender];
+        global.db?.touch?.();
+        pushBadWordLog(m.chat, { jid: m.sender, level: "متوسط", words: verdict.words.join("، "), action: `temp_mute:${cfg.muteMinutes}m` });
+        recordSecurityEvent({ chatId: m.chat, sender: m.sender, type: "antibad", reason: "إساءة متوسطة متكررة (كتم مؤقت)", action: "temp_mute", count: 3 });
+        try { await conn?.sendMessage?.(m.chat, { delete: m.key }); } catch {}
+        const { text, mentions } = musashiNotice(
+            `🟣 *كتم مؤقت* ${tag(m.sender)}\n` +
+            `🟡 السبب: إصرار على الإساءة ${wordLabel}\n` +
+            `🟡 المدة: ${cfg.muteMinutes} دقيقة — ثم يُرفع تلقائيًا`,
+            [m.sender]
+        );
+        await sendNotice(conn, m, text, mentions);
+        return true;
+    }
+
+    // المخالفات الأربع فأكثر: عقوبة مباشرة حسب إعدادات المجموعة عبر النظام الموحد
+    pushBadWordLog(m.chat, { jid: m.sender, level: "متوسط", words: verdict.words.join("، "), action: "group_punish" });
+    try { await conn?.sendMessage?.(m.chat, { delete: m.key }); } catch {}
+    const res = await applyViolation(conn, m, { reasonLabel: "إساءة متوسطة متكررة داخل المجموعة", violationType: "antibad", punishAdmins: cfg.punishAdmins, bot });
+    pushBadWordLog(m.chat, { jid: m.sender, level: "متوسط", words: "", action: `punished:${res?.action || "warn"}` });
     return true;
 }
