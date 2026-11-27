@@ -1,6 +1,20 @@
 import fs from 'fs';
 import path from 'path';
+import { exec } from 'child_process';
+import { promisify } from 'util';
 import { isDeveloper } from '../../core/config.js';
+import { recordSecurityEvent } from '../../core/securityLog.js';
+
+const execAsync = promisify(exec);
+
+async function syntaxOk(filePath) {
+    try {
+        await execAsync(`node --check "${filePath}"`, { timeout: 15000 });
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 import { withPrimaryGuard } from "../../core/primaryGuard.js";
 function resolveSafePluginPath(baseDir, rawTarget) {
@@ -42,6 +56,13 @@ function resolveSafePluginPath(baseDir, rawTarget) {
 
 const handler = async (m, { conn, bot, command }) => {
     if (!isDeveloper(m.sender)) {
+        recordSecurityEvent({
+            chatId: m.chat,
+            sender: m.sender,
+            type: 'system_command_denied',
+            reason: `plugin_${command}`,
+            action: 'block',
+        });
         return m.reply([
       `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
       `┃ هذا الأمر مخصص للمطور الأصلي فقط.`,
@@ -125,8 +146,34 @@ const handler = async (m, { conn, bot, command }) => {
             fs.mkdirSync(dir, { recursive: true });
         }
 
-        fs.writeFileSync(safePath.resolvedTarget, content);
-        return m.reply(`✅ *تم الرفع*\n└─ \`${safePath.relative}\``);
+        const finalTarget = safePath.resolvedTarget;
+        const tmpTarget = `${finalTarget}.tmp.js`;
+        try {
+            fs.writeFileSync(tmpTarget, content);
+            if (!(await syntaxOk(tmpTarget))) {
+                fs.rmSync(tmpTarget, { force: true });
+                recordSecurityEvent({
+                    chatId: m.chat,
+                    sender: m.sender,
+                    type: 'plugin_rejected',
+                    reason: safePath.relative,
+                    action: 'block',
+                });
+                return m.reply('❌ الكود فيه خطأ صياغة — رُفض الحفظ (node --check).');
+            }
+            fs.renameSync(tmpTarget, finalTarget);
+        } catch (err) {
+            fs.rmSync(tmpTarget, { force: true });
+            return m.reply(`❌ فشل حفظ الملف: ${err?.message || err}`);
+        }
+        recordSecurityEvent({
+            chatId: m.chat,
+            sender: m.sender,
+            type: 'plugin_added',
+            reason: safePath.relative,
+            action: 'ok',
+        });
+        return m.reply(`✅ *تم الرفع*\n└─ \`${safePath.relative}\`\n⟳ أعد تشغيل البوت ليُحمَّل الأمر`);
     }
 
     else if (command === 'حذف_ملف') {
@@ -171,6 +218,13 @@ const handler = async (m, { conn, bot, command }) => {
         }
 
         fs.unlinkSync(resolvedFile);
+        recordSecurityEvent({
+            chatId: m.chat,
+            sender: m.sender,
+            type: 'plugin_deleted',
+            reason: relCheck,
+            action: 'ok',
+        });
 
         const clean = (dir) => {
             const resolvedDir = path.resolve(dir);
