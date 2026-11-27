@@ -14,7 +14,12 @@ import {
   clearTransactions,
 } from "../core/transactions.js";
 import { grantReward, registerSamurai } from "../core/samurai.js";
-import { buyShopItem, transferCookies } from "../core/shop.js";
+import {
+  buyShopItem,
+  transferCookies,
+  getItemPrice,
+  SHOP_ITEMS,
+} from "../core/shop.js";
 
 function setupTempDB() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "musashi-tx-test-"));
@@ -108,11 +113,13 @@ test("4) دمج مع الشراء: buyShopItem يسجّل صرفاً بالمب�
 
     const res = await buyShopItem(u1, "1");
     assert.ok(res.ok, `الشراء يجب أن ينجح: ${res.error || ""}`);
+    const expectedPrice = getItemPrice(SHOP_ITEMS.find((i) => i.index === 1));
+    assert.equal(res.price, expectedPrice, "الشراء يسعّر بالسعر الديناميكي لليوم");
     const log = getUserTransactions(u1);
     assert.equal(log.length, 1);
     assert.equal(log[0].type, "shop_buy");
     assert.equal(log[0].dir, "out");
-    assert.equal(log[0].amount, 950);
+    assert.equal(log[0].amount, expectedPrice);
     assert.ok(log[0].note.includes("درع"));
   } finally {
     cleanupTempDir(tmpDir);
