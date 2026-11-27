@@ -20,6 +20,8 @@ import {
   addCustomBadWord,
   removeCustomBadWord,
   listCustomBadWords,
+  setCustomBadWordLevel,
+  BADWORD_LEVELS,
   createScheduledMessage,
   listScheduledMessages,
   deleteScheduledMessage,
@@ -154,9 +156,28 @@ const handler = async (m, { conn, command, text = "" }) => {
   // ── 4) الكلمات الممنوعة المخصصة (متصلة مباشرة بـ anti-insult.js) ──
   if (cmd === normalizeArabic("اضف_كلمة_ممنوعة")) {
     if (!isAdmin) return m.reply("🛡️ إدارة الكلمات الممنوعة متاح لمشرفي المجموعة فقط.");
-    const res = addCustomBadWord(m.chat, arg);
+    const parts = arg.split(/\s+/).filter(Boolean);
+    const last = parts.at(-1);
+    let level = "شديد";
+    let word = arg;
+    if (parts.length >= 2 && BADWORD_LEVELS[last]) {
+      level = last;
+      word = parts.slice(0, -1).join(" ");
+    }
+    const res = addCustomBadWord(m.chat, word, level);
     if (!res.ok) return m.reply(`❌ ${res.error}`);
-    return m.reply(`🛡️ تمت إضافة الكلمة الممنوعة بنجاح (إجمالي القائمة المخصصة: *${res.total}*).`);
+    return m.reply(`🛡️ تمت إضافة الكلمة الممنوعة بنجاح (إجمالي القائمة المخصصة: *${res.total}*).\n> المستوى: *${BADWORD_LEVELS[res.level].label}*`);
+  }
+
+  if (cmd === normalizeArabic("مستوى_كلمة_ممنوعة")) {
+    if (!isAdmin) return m.reply("🛡️ إدارة الكلمات الممنوعة متاح لمشرفي المجموعة فقط.");
+    const parts = arg.split(/\s+/).filter(Boolean);
+    if (parts.length < 2) {
+      return m.reply(`⚠️ الصيغة: *.مستوى_كلمة_ممنوعة <كلمة> <${Object.keys(BADWORD_LEVELS).join("|")}>*`);
+    }
+    const res = setCustomBadWordLevel(m.chat, parts.slice(0, -1).join(" "), parts.at(-1));
+    if (!res.ok) return m.reply(`❌ ${res.error}`);
+    return m.reply(`✅ تم تعيين مستوى الكلمة *${res.word}* إلى: *${BADWORD_LEVELS[res.level].label}*.`);
   }
 
   if (cmd === normalizeArabic("حذف_كلمة_ممنوعة")) {
@@ -170,7 +191,11 @@ const handler = async (m, { conn, command, text = "" }) => {
     if (!isAdmin) return m.reply("🛡️ عرض قائمة الكلمات الممنوعة المخصصة متاح للمشرفين فقط.");
     const list = listCustomBadWords(m.chat);
     if (!list.length) return m.reply("📭 لا توجد كلمات ممنوعة مخصصة في هذه المجموعة بعد. أضف كلمة عبر *.اضف_كلمة_ممنوعة <كلمة>*.");
-    return m.reply(`🛡️ *الكلمات الممنوعة المخصصة (${list.length}):*\n${list.map((w, i) => `${i + 1}. \`${w}\``).join("\n")}`);
+    return m.reply(
+      `🛡️ *الكلمات الممنوعة المخصصة (${list.length}):*\n` +
+      list.map((e, i) => `${i + 1}. \`${e.word}\` — *${e.level}*`).join("\n") +
+      `\n> لتغيير مستوى كلمة: *.مستوى_كلمة_ممنوعة <كلمة> <خفيف|متوسط|شديد>*`
+    );
   }
 
   // ── 5) جدولة رسائل المجموعة ──
@@ -232,7 +257,7 @@ handler.command = [
   "حفظ_ملاحظة", "ملاحظة", "الملاحظات", "حذف_ملاحظة",
   "اضف_رد", "الردود", "حذف_رد",
   "استطلاع", "تصويت_استطلاع", "نتيجة_استطلاع", "اغلاق_استطلاع",
-  "اضف_كلمة_ممنوعة", "حذف_كلمة_ممنوعة", "الكلمات_الممنوعة",
+  "اضف_كلمة_ممنوعة", "حذف_كلمة_ممنوعة", "الكلمات_الممنوعة", "مستوى_كلمة_ممنوعة",
   "جدولة_رسالة", "الرسائل_المجدولة", "حذف_جدولة",
   "منشن_مشرفين",
 ];
@@ -248,9 +273,10 @@ handler.usage = [
   "تصويت_استطلاع <رقم>",
   "نتيجة_استطلاع",
   "اغلاق_استطلاع",
-  "اضف_كلمة_ممنوعة <كلمة>",
+  "اضف_كلمة_ممنوعة <كلمة> [خفيف|متوسط|شديد]",
   "حذف_كلمة_ممنوعة <كلمة>",
   "الكلمات_الممنوعة",
+  "مستوى_كلمة_ممنوعة <كلمة> <خفيف|متوسط|شديد>",
   "جدولة_رسالة <مدة> | <الرسالة>",
   "الرسائل_المجدولة",
   "حذف_جدولة <رقم>",

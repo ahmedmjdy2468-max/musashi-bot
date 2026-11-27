@@ -182,10 +182,10 @@ test("anti-link, anti-insult and anti-spam follow their feature switches", async
   assert.ok(conn.sent.some(item => item.payload?.delete));
 
   conn.sent.length = 0;
-  const insult = makeMessage({ text: "يا غبي" });
-  assert.equal(await antiInsult(insult, { conn }), false);
+  const insult = makeMessage({ text: "كسمك يا وسخ" });
+  assert.equal(await antiInsult(insult, { conn }), false); // قبل التفعيل: كلمة شديدة بلا مفعول
   setFeatureEnabled("antibad", true, { chatId: CHAT, isGroup: true });
-  assert.equal(await antiInsult(insult, { conn }), true);
+  assert.equal(await antiInsult(makeMessage({ text: "كسمك يا وسخ" }), { conn }), true); // شديد → حذف وعقوبة
   assert.ok(conn.sent.some(item => item.payload?.delete));
 
   conn.sent.length = 0;

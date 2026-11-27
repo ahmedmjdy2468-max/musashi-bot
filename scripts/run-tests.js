@@ -43,6 +43,7 @@ const tasks = [
   "test/story-v6.test.js",
   "test/reception-edge-v6.test.js",
   "test/shukumei-rename.test.js",
+  "test/antibad-smart.test.js",
     ],
   ],
 ];
