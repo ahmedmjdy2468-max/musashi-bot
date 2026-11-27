@@ -10,6 +10,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env index.js",
     "start:plain": "node index.js",
+    "deploy": "npm install --omit=dev --no-audit --no-fund && npm start",
+    "prepare": "node scripts/restore-env.js",
     "check": "node scripts/check-syntax.js && node scripts/check-commands.js",
     "test": "node scripts/run-tests.js"
   },
