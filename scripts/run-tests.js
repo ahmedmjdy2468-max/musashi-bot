@@ -22,6 +22,7 @@ const tasks = [
       "test/manga.test.js",
       "test/mangasources.test.js",
       "test/animeinfo.test.js",
+      "test/webbridge.test.js",
       "test/command-audit.test.js",
       "test/control-and-systems.test.js",
     ],

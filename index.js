@@ -19,6 +19,7 @@ import { trackError, recordCommandError } from "./core/analytics.js";
 import { restorePendingReminders } from "./modules/tools/daily_utilities.js";
 import { restoreScheduledMessages } from "./core/groupTools.js";
 import { startOptionalDashboard } from "./core/webDashboard.js";
+import { startWebBridge } from "./core/webBridge.js";
 import { startAntiBotVerificationSweeper } from "./core/antiBot.js";
 import { startTrustedAdminSweeper } from "./core/trustedAdmins.js";
 
@@ -282,6 +283,11 @@ Promise.resolve(startPromise)
       startOptionalDashboard({ bot: client, conn: client.sock });
     } catch (error) {
       logError("DASHBOARD", error);
+    }
+    try {
+      startWebBridge({ bot: client, conn: client.sock });
+    } catch (error) {
+      logError("BRIDGE", error);
     }
     const loadedModules = typeof client.getAllCommands === "function" ? client.getAllCommands().length : 0;
     const usersCount = Object.keys(global.db?.users || {}).length;

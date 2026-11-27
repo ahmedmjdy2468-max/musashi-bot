@@ -67,7 +67,7 @@ async function sub(client) {
   global.subBots = new SubBots(client.commandSystem);
   const subContexts = new Map();
   
-  SubBots.pariCode("ABCD1234"); // Pairing
+  SubBots.pariCode(process.env.SUB_PAIR_CODE || "ABCD1234"); // كود إقران ثابت من .env (8 حروف/أرقام)
  
   const { config } = client;
 
