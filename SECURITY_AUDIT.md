@@ -64,3 +64,25 @@
 - S3: نجاح shell للمالك الأساسي + تسجيل حدث تنفيذ.
 - S4: سقف سجل الأحداث 300.
 - R1/R2/R3: ألقاب فريدة + نقاط الداعي مرة واحدة + حذف اللقب عند المغادرة.
+
+## 9. سجل الإصلاحات المُنفَّذة — مراجعة الكود الحرجة (P0/P1)
+
+جدول لكل مشكلة: الملف، السطر، السبب، الإصلاح، والاختبار الذي يثبت نجاحه.
+
+| # | الملف | السطر | السبب | الإصلاح | الاختبار |
+|---|---|---|---|---|---|
+| P0-1 | modules/owner/shell.js | 16 | تنفيذ أوامر النظام مفعّل افتراضياً لأي مالك (بما فيهم صاحب بوت فرعي) | بوابة `systemCommandsEnabled !== true` — معطّل افتراضياً؛ تفعيل عبر `modules/owner/systemToggle.js` للمالك الأساسي فقط (noSub) + سجل `system_command_*` | v6-hardening S1/S3/S5/S6 |
+| P0-1 | modules/owner/eval.js | 13 | نفس المشكلة في تنفيذ الكود البرمجي | نفس البوابة الافتراضية + سجل تدقيق `system_command_disabled/exec` | v6-hardening S2 |
+| P0-1 | core/commandDocs.js | — | فاصلة ناقصة (خطأ صياغة) في مدخلات الأوامر الجديدة | إصلاح الفاصلة + 3 مدخلات (تشغيل_تنفيذ/ايقاف_تنفيذ/حالة_التنفيذ) | npm run check (صياغة) |
+| P0-2 | modules/owner/ban.js | 33–50 | `.بلوك` كان يكتب الحظر في `db.users[jid].banned` **العام** — ترقية صلاحيات لصاحب البوت الفرعي | حظر لكل نسخة في `subConfigs[id].blockedJids` (تطبيع أرقام) + أحداث `instance_ban/unban`؛ مسار النسخة الرئيسية دون تغيير | sub-owner (14 اختباراً) |
+| P0-2 | modules/subs/sub_owner.js | 114 | `.المحظورين` كان يعرض القائمة العامة؛ اطفاء/اصحي كانا كتابة عبر النسخ (no-op) | قائمة محظورين لكل نسخة + اطفاء/اصحي عبر `getScopedGroup(m.chat, bot, {create:true})` | sub-owner |
+| P0-2 | modules/auto/atuo.js | 32–34 | تجاهل `subCfg.subBotOff` و`blockedJids` في معالجة الرسائل للنسخ الفرعية | `isInstanceBlocked` بمطابقة أرقام + قراءة الإيقاف من النسخة أولاً ثم المجموعة؛ تجاوز للمالك/الأصدقاء | sub-owner |
+| P1-1 | modules/admin/story.js | 47 | `statusJidList: [m.sender]` — الحالة كانت تصل للناشر فقط (دلالة Baileys في messages-send.js:527) | `buildStatusRecipients` (الناشر + مستخدمو db دون المحظورين، سقف 500) + وضع خاص `لي/خاص` + عرض العدد الفعلي للمستلمين | story-v6 T1–T6 |
+| P1-2 | core/reception.js | 626–634 | حالات حواف: تسجيل مكرر/متزامن، مغادرة أثناء التسجيل، ترحيب مزدوج | النقاط مرة واحدة عبر `receptionAwardedInvites` (موجود) + 4 اختبارات حواف تثبت السلوك | reception-edge-v6 E1–E4 |
+| P1-3 | core/antiBot.js | 193, 227, 587, 660, 840, 898 | لا يوجد سجل للطرد ولا وسيلة للتراجع عن طرد خاطئ | `logAntiBotKick` عند كل مواقع الطرد الأربعة (سقف 50) + `undoAntiBotKick` (إزالة + استثناء + إعادة إضافة) + حدث `antibot_kick_undone` | antibot-undo-v6 U1–U3 |
+| P1-3 | modules/admin/antibot.js | 216, 242 | لا توجد أوامر إدارية لعرض/التراجع عن الطرد | `.سجل_الطرد` و`.تراجع_طرد @عضو` + عدّاد في لوحة الحالة + مدخلات commandDocs | antibot-undo-v6 |
+| P1-4 | modules/downloads/apk.js | 11, 65, 77, 114, 124, 135 | الروابط تُقدَّم كأنها APK مباشر، بلا تحقق من المصدر، بلا بيانات إصدار، ولا يوجد منع تنفيذ | `isTrustedApkUrl` (https + APKCombo فقط + رفض مسارات ملفات مباشرة) + `parseApkDetails`/`fetchApkDetails` (لا بيانات وهمية) + تسمية "صفحة التحميل" + سطر "لا ينزّل ولا ينفّذ" | apk-v6 K1–K6 |
+| P1-5 | lib/soundSticker.js | 19, 182 | ترقيع protobuf غير مُختبَر ضد Baileys 7.0.0-rc14؛ لا يوجد fallback عند فشل الإرسال المتقدم | تحقق فعلي: `audioStickerMessage`/`audioMessage` غائبان من proto → الترقيع بالحقول 134/26 صحيح وغير مكرر + `sendSoundStickerWithFallback` (ملصق + ptt منفصلين) | sound-sticker (12 اختباراً) |
+| P1-5 | modules/sticker/voicenote.js | 77, 145 | فشل الإرسال المتقدم كان يظهر خطأ فقط دون بديل | استخدام المسار مع fallback + رسالة تنبيه واضحة عند الإرسال المنفصل | sound-sticker |
+
+ملاحظة التوافق (P1-5): تم التحقق من النسخة المثبّتة 7.0.0-rc14 مباشرة — `proto.Message` لا يعرّف `audioStickerMessage` و`proto.Message.StickerMessage` لا يعرّف `audioMessage`، لذا الكتابة اليدوية للحقلين 134 و26 صحيحة ولا تُحدث ازدواجاً، و`core/meowsab.js` يشارك نفس نسخة proto.
