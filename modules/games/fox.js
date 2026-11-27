@@ -1,4 +1,5 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
 export const FOX_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
@@ -108,6 +109,7 @@ const handler = async (m, { conn, text = "" }) => {
         if (p !== game.fox) {
           const grant = grantReward(p, { xp: 300, cookies: 6, isGameWin: true, source: "game:fox" });
           recordQuestProgress(p, "game", 1);
+          recordGameResult(m.chat, p, "fox");
           winnerLines.push(`• @${p.split("@")[0]}: +${grant.xpAdded} XP · 🍪 +${grant.cookiesAdded}${formatRewardBadges(grant)}`);
         }
       }
@@ -115,6 +117,7 @@ const handler = async (m, { conn, text = "" }) => {
     } else {
       const grant = grantReward(game.fox, { xp: 600, cookies: 12, isGameWin: true, source: "game:fox" });
       recordQuestProgress(game.fox, "game", 1);
+      recordGameResult(m.chat, game.fox, "fox");
       rewardSummary = `🔥 *خدعكم الثعلب الماكر وفاز بالجولة!* (+${grant.xpAdded} XP · 🍪 +${grant.cookiesAdded}${formatRewardBadges(grant)})`;
     }
 

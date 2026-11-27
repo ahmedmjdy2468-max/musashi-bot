@@ -1,4 +1,5 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
 export const LADDERS = { 4: 14, 9: 31, 20: 38, 28: 84, 40: 59, 51: 67, 63: 81, 71: 91 };
@@ -62,6 +63,7 @@ const handler = async (m, { conn, text = "" }) => {
     if (newPos === 100) {
       const grant = grantReward(currentJid, { xp: 700, cookies: 15, isGameWin: true, source: "game:snakes" });
       recordQuestProgress(currentJid, "game", 1);
+      recordGameResult(m.chat, currentJid, "snakes");
       clearTimeout(game.waitingTimer);
       delete global.snakesGames[m.chat];
       return conn.sendMessage(m.chat, {

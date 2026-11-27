@@ -1,4 +1,5 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
 export const XO_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
@@ -122,6 +123,7 @@ handler.before = async (m, { conn }) => {
       winnerJid = winner === "X" ? game.player1 : game.player2;
       const grant = grantReward(winnerJid, { xp: 500, cookies: 10, isGameWin: true, source: "game:xo" });
       recordQuestProgress(winnerJid, "game", 1);
+      recordGameResult(m.chat, winnerJid, "xo");
       text = `${drawBoard(game.board)}\n\n🎉 @${winnerJid.split("@")[0]} فاز!\n\n🏆 +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`;
     } else {
       text = `${drawBoard(game.board)}\n\n🤝 تعادل!`;

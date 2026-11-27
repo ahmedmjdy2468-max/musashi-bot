@@ -43,6 +43,8 @@ class UltraDB {
                     if (!Array.isArray(parsed.securityLogs)) parsed.securityLogs = [];
                     if (!parsed.transactions || typeof parsed.transactions !== 'object') parsed.transactions = {};
                     if (!Array.isArray(parsed.recentTransactions)) parsed.recentTransactions = [];
+                    if (!parsed.gameStats || typeof parsed.gameStats !== 'object') parsed.gameStats = {};
+                    if (!parsed.gameDaily || typeof parsed.gameDaily !== 'object') parsed.gameDaily = {};
                     if (!parsed.analytics) parsed.analytics = {};
                     if (!Array.isArray(parsed.duelHistory)) parsed.duelHistory = [];
                     if (!parsed.bossRaids || typeof parsed.bossRaids !== 'object') {

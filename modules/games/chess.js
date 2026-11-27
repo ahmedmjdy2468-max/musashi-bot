@@ -1,5 +1,6 @@
 import { IDENTITY } from "../../core/theme.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
 export const CHESS_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
@@ -130,6 +131,7 @@ const handler = async (m, { conn, text = "" }) => {
     if (target === "♚" || target === "♔") {
       const grant = grantReward(currentJid, { xp: 1000, cookies: 20, isGameWin: true, source: "game:chess" });
       recordQuestProgress(currentJid, "game", 1);
+      recordGameResult(m.chat, currentJid, "chess");
       clearTimeout(game.waitingTimer);
       delete global.chessGames[m.chat];
       return conn.sendMessage(m.chat, {

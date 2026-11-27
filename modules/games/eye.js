@@ -1,6 +1,7 @@
 import { fetchWithRetry } from "../../lib/apiHelper.js";
 import { getThemeImage } from "../../core/theme.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
 const MAX_ROUNDS = 10;
@@ -55,6 +56,7 @@ const handler = async (m, { conn, bot }) => {
           source: "game:eye",
         });
         recordQuestProgress(id, "game", 1);
+        recordGameResult(chatId, id, "eye");
         prizes.push(`${prize.emoji} @${id.split("@")[0]} - ${score} نقطة (+${grant.xpAdded} XP · 🍪 +${grant.cookiesAdded})${formatRewardBadges(grant)}`);
       }
 

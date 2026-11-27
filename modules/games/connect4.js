@@ -1,5 +1,6 @@
 import { IDENTITY } from "../../core/theme.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
 const ROWS = 6;
@@ -172,6 +173,7 @@ handler.before = async (m, { conn }) => {
       const winJid = winner === "R" ? game.player1 : game.player2;
       const grant = grantReward(winJid, { xp: 600, cookies: 12, isGameWin: true, source: "game:connect4" });
       recordQuestProgress(winJid, "game", 1);
+      recordGameResult(m.chat, winJid, "connect4");
       msg = [
         renderConnect4Board(game.board),
         ``,

@@ -6,6 +6,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
 const STARTER_WORDS = ["ساموراي", "موساشي", "طوكيو", "قمر", "سيف", "تنين", "نجم", "شمس", "بحر", "جبل"];
@@ -45,6 +46,7 @@ async function finishChain(chatId, conn, reasonText) {
   const winner = entries[0][0];
   const grant = grantReward(winner, { xp: 350, cookies: 18, isGameWin: true, source: "game:word_chain" });
   recordQuestProgress(winner, "game", 1);
+  recordGameResult(chatId, winner, "word_chain");
 
   const board = entries.slice(0, 6).map(([jid, sc], i) => `${i + 1}. @${jid.split("@")[0]} — ${sc} كلمة`);
   await conn
