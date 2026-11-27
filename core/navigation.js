@@ -282,6 +282,10 @@ export const DEFAULT_NAV_VIEWS = [
       { label: "🔁 تحويل كوكيز", command: "تحويل_كوكيز", desc: "حوالة لصديق" },
       { label: "🔥 سلسلتي", command: "سلسلة", desc: "سلسلة نشاطك اليومي" },
       { label: "🥷 سرقة", command: "سرقة", desc: "مغامرة محفوفة بالمخاطر" },
+      { label: "💼 وظائف", command: "وظائف", desc: "وظيفة براتب يومي" },
+      { label: "💰 راتب", command: "راتب", desc: "استلم راتبك اليومي" },
+      { label: "🏦 قرض", command: "قرض", desc: "اقترض وسدّد بفائدة 10%" },
+      { label: "🏆 الأغنياء", command: "الأغنياء", desc: "أغنى محاربي الإمبراطورية" },
     ],
   },
   {
@@ -310,6 +314,7 @@ export const DEFAULT_NAV_VIEWS = [
       { label: "🧩 لغز", command: "لغز", desc: "ألغاز وتحديات" },
       { label: "♟️ شطرنج", command: "شطرنج", desc: "مواجهة ذكية" },
       { label: "🏆 بطولة", command: "بطولة", desc: "بطولات المجموعة" },
+      { label: "🏆 ترتيب الألعاب", command: "ترتيب_الألعاب", desc: "أبطال هذه المحادثة" },
     ],
   },
   {
