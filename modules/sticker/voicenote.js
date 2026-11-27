@@ -17,7 +17,7 @@ import {
   videoToSoundStickerParts,
   animateStickerForSound,
   extractAudioOgg,
-  sendSoundSticker,
+  sendSoundStickerWithFallback,
 } from "../../lib/soundSticker.js";
 
 const execAsync = promisify(exec);
@@ -74,15 +74,25 @@ async function toVoiceNote(m, conn, q) {
 async function toSoundSticker(m, { conn, bot }, { stickerWebp, audioSource, audioExt }) {
   const audioOgg = await extractAudioOgg(audioSource, audioExt);
   const visual = await animateStickerForSound(stickerWebp);
-  await sendSoundSticker(conn, m.chat, {
+  const result = await sendSoundStickerWithFallback(conn, m.chat, {
     stickerWebp: visual,
     audioOgg,
     quoted: m.quoted ? m : null,
   });
   await m.react?.("✅");
-  return m.reply(
-    `🔊 تم إنشاء ملصق صوت بنجاح — اضغط على أيقونة الصوت لتشغيله\n` +
+  return m.reply(soundStickerReply(result));
+}
+
+function soundStickerReply(result) {
+  if (result?.mode === "fallback") {
+    return (
+      `⚠️ الملصق الصوتي غير مدعوم هنا — تم إرسال الملصق والصوت منفصلين\n` +
       `> *${plainCreditLine()}*`
+    );
+  }
+  return (
+    `🔊 تم إنشاء ملصق صوت بنجاح — اضغط على أيقونة الصوت لتشغيله\n` +
+    `> *${plainCreditLine()}*`
   );
 }
 
@@ -132,16 +142,13 @@ const handler = async (m, ctx = {}) => {
       if (quotedIsAudio) return await toVoiceNote(m, conn, q);
 
       const { stickerWebp, audioOgg } = await videoToSoundStickerParts(buffer);
-      await sendSoundSticker(conn, m.chat, {
+      const result = await sendSoundStickerWithFallback(conn, m.chat, {
         stickerWebp,
         audioOgg,
         quoted: m,
       });
       await m.react?.("✅");
-      return m.reply(
-        `🔊 تم إنشاء ملصق صوت بنجاح — اضغط على أيقونة الصوت لتشغيله\n` +
-          `> *${plainCreditLine()}*`
-      );
+      return m.reply(soundStickerReply(result));
     } catch (err) {
       await m.react?.("❌");
       const msg = String(err?.message || err);

@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import voiceHandler from "../modules/sticker/voicenote.js";
-import { isAnimatedWebp, ensureProtoPatch, videoToSoundStickerParts } from "../lib/soundSticker.js";
+import { isAnimatedWebp, ensureProtoPatch, videoToSoundStickerParts, sendSoundSticker } from "../lib/soundSticker.js";
 import { proto } from "@whiskeysockets/baileys";
 
 test("صوتي: registration, sound sticker alias and category", () => {
@@ -107,4 +107,108 @@ test("sound sticker: live ffmpeg pipeline video → animated webp + ogg opus", {
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+/* ─── P1-5: اختبارات الانحدار الجديدة ─── */
+import { sendSoundStickerWithFallback } from "../lib/soundSticker.js";
+
+test("sound sticker: normal messages decode correctly after patch (round trip)", () => {
+  ensureProtoPatch();
+  const cases = [
+    { conversation: "مرحبا بالعالم" },
+    { extendedTextMessage: { text: "نص ممتد" } },
+    { imageMessage: { url: "https://example.com/x", mimetype: "image/jpeg" } },
+  ];
+  for (const msg of cases) {
+    const decoded = proto.Message.decode(proto.Message.encode(msg).finish());
+    if (msg.conversation) assert.equal(decoded.conversation, msg.conversation);
+    if (msg.extendedTextMessage) assert.equal(decoded.extendedTextMessage?.text, "نص ممتد");
+    if (msg.imageMessage) assert.equal(decoded.imageMessage?.url, "https://example.com/x");
+  }
+});
+
+test("sound sticker: ensureProtoPatch is idempotent and encoding stays correct", () => {
+  ensureProtoPatch();
+  const encodeRef = proto.Message.encode;
+  ensureProtoPatch();
+  ensureProtoPatch();
+  assert.equal(proto.Message.encode, encodeRef, "patch wrapped twice");
+  const bytes = proto.Message.encode({ conversation: "سليم" }).finish();
+  const decoded = proto.Message.decode(bytes);
+  assert.equal(decoded.conversation, "سليم");
+});
+
+test("sound sticker: sendSoundSticker relays audioStickerMessage with real media prepare", { timeout: 30000 }, async () => {
+  const relayed = [];
+  const conn = {
+    waUploadToServer: async () => ({ mediaUrl: "https://mmg.mock.whatsapp.net/v/t62.7118-24/mock", directPath: "/v/t62.7118-24/mock" }),
+    relayMessage: async (jid, payload, opts) => {
+      relayed.push({ jid, payload, opts });
+      return { key: { id: "r1" } };
+    },
+  };
+  const stickerWebp = Buffer.from("RIFF\x00\x00\x00\x00WEBPVP8XANIM" + "0".repeat(200));
+  const audioOgg = Buffer.from("OggS" + "1".repeat(200));
+
+  await sendSoundSticker(conn, "chat@g.us", { stickerWebp, audioOgg });
+
+  assert.equal(relayed.length, 1);
+  assert.equal(relayed[0].jid, "chat@g.us");
+  const payload = relayed[0].payload;
+  assert.ok(payload.audioStickerMessage, "missing audioStickerMessage");
+  const sm = payload.audioStickerMessage.stickerMessage;
+  assert.ok(sm, "missing stickerMessage");
+  assert.match(String(sm.url || ""), /mmg\.mock\.whatsapp\.net/, "sticker url not uploaded");
+  assert.ok(sm.audioMessage, "missing audioMessage inside stickerMessage");
+  assert.equal(sm.audioMessage.mimetype, "audio/ogg; codecs=opus");
+  assert.match(String(sm.audioMessage.url || ""), /mmg\.mock\.whatsapp\.net/, "audio url not uploaded");
+
+  const wire = proto.Message.encode(payload).finish();
+  assert.equal(wire[0], 0xb2, "field 134 wire-2 marker");
+  assert.equal(wire[1], 0x08);
+});
+
+test("sound sticker: fallback sends sticker + ptt voice note when relay fails", { timeout: 30000 }, async () => {
+  const sent = [];
+  const conn = {
+    waUploadToServer: async () => ({ mediaUrl: "https://mmg.mock.whatsapp.net/v/t62.7118-24/mock", directPath: "/v/t62.7118-24/mock" }),
+    relayMessage: async () => {
+      throw new Error("relay rejected audioStickerMessage (unsupported)");
+    },
+    sendMessage: async (jid, content, opts) => {
+      sent.push({ jid, content, opts });
+      return { key: { id: "s" + sent.length } };
+    },
+  };
+  const stickerWebp = Buffer.from("RIFF\x00\x00\x00\x00WEBPVP8XANIM" + "0".repeat(200));
+  const audioOgg = Buffer.from("OggS" + "1".repeat(200));
+
+  const result = await sendSoundStickerWithFallback(conn, "chat@g.us", { stickerWebp, audioOgg, quoted: null });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.mode, "fallback");
+  assert.match(result.fallbackReason, /unsupported/);
+  assert.equal(sent.length, 2);
+  assert.ok(Buffer.isBuffer(sent[0].content.sticker), "fallback sticker not a buffer");
+  assert.equal(sent[1].content.ptt, true);
+  assert.equal(sent[1].content.mimetype, "audio/ogg; codecs=opus");
+});
+
+test("sound sticker: fallback path is not triggered when relay succeeds", { timeout: 30000 }, async () => {
+  const sent = [];
+  const conn = {
+    waUploadToServer: async () => ({ mediaUrl: "https://mmg.mock.whatsapp.net/x", directPath: "/x" }),
+    relayMessage: async () => ({ key: { id: "ok" } }),
+    sendMessage: async (jid, content, opts) => {
+      sent.push({ jid, content });
+      return { key: { id: "s" } };
+    },
+  };
+  const result = await sendSoundStickerWithFallback(
+    conn,
+    "chat@g.us",
+    { stickerWebp: Buffer.from("WEBPDATA"), audioOgg: Buffer.from("OggS") }
+  );
+  assert.equal(result.mode, "sound_sticker");
+  assert.equal(sent.length, 0, "fallback sendMessage called despite success");
 });
