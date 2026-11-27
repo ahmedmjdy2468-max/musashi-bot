@@ -24,9 +24,10 @@ export function jpegSize(buf) {
 }
 
 export function detectImageFormat(buf) {
-  if (!Buffer.isBuffer(buf) || buf.length < 8) return null;
+  if (!Buffer.isBuffer(buf) || buf.length < 12) return null;
   if (buf[0] === 0xff && buf[1] === 0xd8) return "jpeg";
   if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return "png";
+  if (buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP") return "webp";
   return null;
 }
 
@@ -179,7 +180,7 @@ export function buildPdf(images) {
 
   for (const img of imgs) {
     const format = detectImageFormat(img);
-    if (!format) throw new Error("UNSUPPORTED_PAGE_FORMAT");
+    if (!format || format === "webp") throw new Error("UNSUPPORTED_PAGE_FORMAT");
 
     let width, height, imageDict, streamData;
     if (format === "jpeg") {

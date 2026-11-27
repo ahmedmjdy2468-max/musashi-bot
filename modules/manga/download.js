@@ -9,14 +9,15 @@ import { join } from "node:path";
 import { mkdirSync, existsSync, statSync, readFileSync, readdirSync, unlinkSync, rmSync, writeFileSync } from "node:fs";
 import { IDENTITY } from "../../core/theme.js";
 import { errorBox } from "../../core/errors.js";
-import { getChapters, getChapterPages, fetchPageBuffers } from "../../core/mangadex.js";
+import { getDetails, getChapters, getChapterPages, fetchPageBuffers, officialUrlFor } from "../../core/mangasources/index.js";
 import {
   resolveMangaRef, recordDownload, wasDownloadedRecently,
 } from "../../core/mangalib.js";
 import { buildPdf, detectImageFormat } from "../../core/mangapdf.js";
 import { buildZipStore } from "../../core/zipstore.js";
 import { withLock } from "../../core/locks.js";
-import { getMangaDetails } from "../../core/mangadex.js";
+
+const EXT_BY_FORMAT = { jpeg: "jpg", jpg: "jpg", png: "png", webp: "webp" };
 
 const MAX_CHAPTERS = 5;
 const MAX_PAGES = 300;
@@ -127,15 +128,15 @@ const handler = async (m, { conn, args }) => {
   const lock = await withLock(`manga:dl:${m.sender}`, async () => { // ttl 10 دقائق للتحميلات الطويلة
     try {
       cleanOldCache();
-      const details = await getMangaDetails(id).catch(() => null);
+      const details = await getDetails(id).catch(() => null);
       const mangaTitle = details?.title || "";
       const chapters = await getChapters(id);
       if (!chapters.length) {
         return m.reply(
           errorBox({
             title: "لا فصول قابلة للتحميل",
-            reason: "فصول هذا العمل من الناشر الرسمي فقط.",
-            fix: `اقرأه رسمياً: https://mangadex.org/title/${id}`,
+            reason: "فصول هذا العمل من الناشر الرسمي فقط، أو المصدر لا يسمح بالتنزيل.",
+            fix: `اقرأه من مصدره: ${officialUrlFor(id) || "—"}`,
             example: ".عمل 1",
           })
         );
@@ -182,7 +183,7 @@ const handler = async (m, { conn, args }) => {
         const prefix = selected.length > 1 ? `ch${ch.chapter}/` : "";
         buffers.forEach((buf, i) => {
           images.push(buf);
-          const ext = detectImageFormat(buf) === "png" ? "png" : "jpg";
+          const ext = EXT_BY_FORMAT[detectImageFormat(buf)] || "jpg";
           entries.push({ name: `${prefix}p${pad(i + 1)}.${ext}`, data: buf });
         });
         pagesDone += buffers.length;

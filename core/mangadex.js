@@ -63,15 +63,7 @@ function cacheSet(key, value) {
   cache.set(key, { at: Date.now(), value });
 }
 
-async function apiGet(path, params = {}, { ttl = config.searchTtlMs } = {}) {
-  const qs = new URLSearchParams(params).toString();
-  const key = `${path}?${qs}`;
-  const cached = cacheGet(key, ttl);
-  if (cached) return cached;
-
-  await respectInterval(lastApiCall, config.apiMinIntervalMs);
-  lastApiCall = Date.now();
-
+async function apiGetOnce(path, qs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), config.timeoutMs);
   try {
@@ -80,13 +72,39 @@ async function apiGet(path, params = {}, { ttl = config.searchTtlMs } = {}) {
       signal: controller.signal,
     });
     if (res.status === 429) throw new Error("RATE_LIMITED");
+    if (res.status === 403) throw new Error("SOURCE_CHALLENGE");
     if (!res.ok) throw new Error(`MANGADEX_HTTP_${res.status}`);
-    const json = await res.json();
-    cacheSet(key, json);
-    return json;
+    return res.json();
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function apiGet(path, params = {}, { ttl = config.searchTtlMs } = {}) {
+  const qs = new URLSearchParams(params).toString();
+  const key = `${path}?${qs}`;
+  const cached = cacheGet(key, ttl);
+  if (cached) return cached;
+
+  let json;
+  try {
+    await respectInterval(lastApiCall, config.apiMinIntervalMs);
+    lastApiCall = Date.now();
+    json = await apiGetOnce(path, qs);
+  } catch (e) {
+    if (String(e?.message) !== "SOURCE_CHALLENGE") throw e;
+    await new Promise((r) => setTimeout(r, 3000));
+    await respectInterval(lastApiCall, config.apiMinIntervalMs);
+    lastApiCall = Date.now();
+    try {
+      json = await apiGetOnce(path, qs);
+    } catch (e2) {
+      if (String(e2?.message) === "SOURCE_CHALLENGE") throw new Error("MANGADEX_CHALLENGE");
+      throw e2;
+    }
+  }
+  cacheSet(key, json);
+  return json;
 }
 
 export function pickDisplayTitle(title, altTitles = []) {

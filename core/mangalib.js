@@ -187,17 +187,21 @@ export function getSearchResults(chatId) {
   return ctx.results;
 }
 
+const SOURCE_QUALIFIED_RE = /^(mdx|nato|mu|onma):[^\s]+$/;
+
 /**
- * يحوّل مرجعاً (رقم نتيجة سابقة أو UUID) إلى mangaId.
+ * يحوّل مرجعاً (رقم نتيجة سابقة، أو UUID، أو مرجع مؤهّل بالمصدر مثل nato:slug) إلى mangaId.
  */
 export function resolveMangaRef(ref, chatId) {
   const raw = String(ref || "").trim();
   if (!raw) return null;
+  if (SOURCE_QUALIFIED_RE.test(raw)) return raw;
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw)) return raw;
   const n = Number(raw);
   if (Number.isInteger(n) && n >= 1) {
     const results = getSearchResults(chatId);
-    return results[n - 1]?.id || null;
+    const hit = results[n - 1];
+    return hit?.ref || hit?.id || null;
   }
   return null;
 }

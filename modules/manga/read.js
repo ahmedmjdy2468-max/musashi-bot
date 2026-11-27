@@ -1,17 +1,18 @@
 /**
  * 🔱 MUSASHI BOT · modules/manga/read.js
- * قارئ الفصول: صفحات بجودة جيدة مرسلة على دفعات (تحميل تدريجي)، ترتيب صحيح،
- * حفظ آخر فصل/صفحة وصل إليها المستخدم، تنقل التالي/السابق، ووضع ليلي اختياري.
+ * قارئ الفصول عبر محرك المصادر الموحّد: صفحات بجودة جيدة مرسلة على دفعات (تحميل تدريجي)، ترتيب صحيح،
+ * حفظ آخر فصل/صفحة وصل إليها المستخدم، تنقّل التالي/السابق، ووضع ليلي اختياري.
+ * صفحات WebP (NatoManga) تُحوَّل إلى JPEG عند توفر @napi-rs/canvas، وإلا تُرسل كما هي.
  * القوائم: .اقرأ للقراءة و .فصول لقائمة فصول العمل.
  */
 import { IDENTITY } from "../../core/theme.js";
 import { errorBox } from "../../core/errors.js";
-import { getChapters, getChapterPages, fetchPageBuffers } from "../../core/mangadex.js";
+import { getChapters, getChapterPages, fetchPageBuffers, officialUrlFor, sourceLabelFor } from "../../core/mangasources/index.js";
+import { detectImageFormat } from "../../core/mangapdf.js";
 import { getProgress, saveProgress, getLastRead, getNightMode, resolveMangaRef } from "../../core/mangalib.js";
 import { sendMediaAlbum, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
 
 export const READER_BATCH = 8;
-const OFFICIAL_URL = (id) => `https://mangadex.org/title/${id}`;
 
 function chapterFloat(c) {
   const n = Number(c);
@@ -52,19 +53,31 @@ export function pickChapterAndOffset(chapters, progress, mode, chapterNumber) {
   return { chapter: ch, offset: progress?.page > 0 ? Math.min(progress.page, Math.max(totalPages - READER_BATCH, 0)) : 0 };
 }
 
-/** يعتم الصفحات عند تشغيل الوضع الليلي (يحتاج @napi-rs/canvas، وإلا ترسل الصور كما هي). */
-async function maybeDarken(buffers, enabled) {
-  if (!enabled || !buffers.length) return buffers;
+/**
+ * تجهيز الصفحات: تحويل WebP إلى JPEG وتعتميم الوضع الليلي عبر @napi-rs/canvas.
+ * عند غياب canvas تُمرَّر الصفحات كما هي (WebP تظهر عادة في واتساب، وPDF يتراجع إلى CBZ).
+ */
+export async function preparePages(buffers, { dark = false } = {}) {
+  if (!buffers.length) return buffers;
+  const needsConversion = dark || buffers.some((b) => detectImageFormat(b) === "webp");
+  if (!needsConversion) return buffers;
   try {
     const { createCanvas, loadImage } = await import("@napi-rs/canvas");
     const out = [];
     for (const buf of buffers) {
+      const isWebp = detectImageFormat(buf) === "webp";
+      if (!dark && !isWebp) {
+        out.push(buf);
+        continue;
+      }
       const img = await loadImage(buf);
       const canvas = createCanvas(img.width, img.height);
       const ctx = canvas.getContext("2d");
       ctx.drawImage(img, 0, 0);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
-      ctx.fillRect(0, 0, img.width, img.height);
+      if (dark) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.fillRect(0, 0, img.width, img.height);
+      }
       out.push(await canvas.encode("jpeg", 82));
     }
     return out;
@@ -86,7 +99,7 @@ export async function startReading(m, conn, mangaId, { mode = "newest", chapterN
         title: "لا فصول قابلة للقراءة هنا",
         reason: "هذا العمل إما بلا ترجمة عربية/إنجليزية أو تُقرأ فصوله من الناشر الرسمي.",
         fix: "اقرأه من الموقع الرسمي (القراءة القانونية).",
-        example: OFFICIAL_URL(mangaId),
+        example: officialUrlFor(mangaId) || ".مصادر",
       })
     );
     return false;
@@ -100,7 +113,7 @@ export async function startReading(m, conn, mangaId, { mode = "newest", chapterN
         title: "الفصل غير موجود",
         reason: `لا يوجد فصل بالرقم *${chapterNumber}* في هذا العمل.`,
         fix: "استعرض الأرقام المتاحة عبر .فصول ثم اختر.",
-        example: `.فصول ${mangaId.slice(0, 8)}`,
+        example: `.فصول 1`,
       })
     );
     return false;
@@ -114,14 +127,14 @@ export async function startReading(m, conn, mangaId, { mode = "newest", chapterN
   const slice = pages.pages.slice(start, start + READER_BATCH);
 
   const buffers = await fetchPageBuffers(slice);
-  const darkened = await maybeDarken(buffers, getNightMode(jid));
+  const darkened = await preparePages(buffers, { dark: getNightMode(jid) });
 
   const items = darkened.map((media, i) => ({
     type: "image",
     media,
     caption:
       i === 0
-        ? `📖 *${mangaTitle || chapter.chapter}*${label}\nالفصل ${chapter.chapter} • الصفحات ${start + 1}-${start + darkened.length} من ${pages.pages.length}\n${chapter.lang === "ar" ? "ترجمة عربية" : "بالإنجليزية"}`
+        ? `📖 *${mangaTitle || chapter.chapter}*${label}\nالفصل ${chapter.chapter} • الصفحات ${start + 1}-${start + darkened.length} من ${pages.pages.length}\n🌐 ${sourceLabelFor(mangaId)} • ${chapter.lang === "ar" ? "ترجمة عربية" : "بالإنجليزية"}`
         : "",
   }));
   await sendMediaAlbum(conn, m.chat, items, m);
@@ -145,7 +158,7 @@ export async function startReading(m, conn, mangaId, { mode = "newest", chapterN
     m.chat,
     {
       title: IDENTITY.botName,
-      body: `حفظنا موضعك: الفصل ${chapter.chapter} • صفحة ${start + 1}. استخدم زر التالي للمتابعة.`,
+      body: `حفظنا موقعك: الفصل ${chapter.chapter} • صفحة ${start + 1}. استخدم زر التالي للمتابعة.`,
       buttons: navButtons,
     },
     m
@@ -236,14 +249,14 @@ export async function handleChapterList(m, conn, args) {
       return m.reply(errorBox({
         title: "لا فصول متاحة",
         reason: "الفصول تُقرأ من الناشر الرسمي فقط لهذا العمل.",
-        fix: `اقرأه رسمياً: ${OFFICIAL_URL(id)}`,
+        fix: `اقرأه رسمياً: ${officialUrlFor(id) || "—"}`,
         example: ".عمل 1",
       }));
     }
     const body = [
-      `╭─┰─┰─╼ 📜 الفصول (${chapters.length}) ╾─┰─┰─╮`,
+      `╭─┰─┰─┝ 📜 الفصول (${chapters.length}) ┎─┰─┰─╮`,
       ...formatChapterList(chapters),
-      `╰─┰─┰─┰──────────┰─┰─┰─╯`,
+      "╰─┰─┰─┰─┰─┰─┰─┰─┰─┰─┰─┰─┰─╯",
     ].join("\n");
     const rows = chapters.slice(0, 6).map((c, i) => ({
       title: `الفصل ${c.chapter}`.slice(0, 24),
@@ -279,13 +292,13 @@ const readHandler = handler;
 readHandler.command = ["اقرأ", "قراءة_مانجا"];
 readHandler.category = "manga";
 readHandler.usage = ["اقرأ <رقم النتيجة> [رقم الفصل | التالي | السابق]", "قراءة_مانجا <رقم النتيجة>"];
-readHandler.desc = "قارئ الفصول: يرسل الصفحات على دفعات مع حفظ موضعك وأزرار تنقل.";
+readHandler.desc = "قارئ الفصول: يرسل الصفحات على دفعات مع حفظ موقعك وأزرار تنقل.";
 
 const chaptersHandler = async (m, { conn, args }) => handleChapterList(m, conn, args);
 chaptersHandler.command = ["فصول", "قائمة_الفصول"];
 chaptersHandler.category = "manga";
 chaptersHandler.usage = ["فصول <رقم النتيجة>", "قائمة_الفصول <رقم النتيجة>"];
-chaptersHandler.desc = "يعرض قائمة فصول العمل المتاحة (عربي/إنجليزي) مع أزرار قراءة مباشرة.";
+chaptersHandler.desc = "يعرض قائمة فصول العمل المتاحة من مصدره مع أزرار قراءة مباشرة.";
 
 export { readHandler, chaptersHandler };
 export default readHandler;

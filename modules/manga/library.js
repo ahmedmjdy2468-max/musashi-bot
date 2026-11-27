@@ -11,17 +11,16 @@ import {
   getLastRead, getNightMode, toggleNightMode, listDownloads,
   updateFollowChapter,
 } from "../../core/mangalib.js";
-import { getMangaDetails, getChapters } from "../../core/mangadex.js";
+import { getDetails, getChapters, officialUrlFor } from "../../core/mangasources/index.js";
 import { startReading } from "./read.js";
 import { quickReplyButton, singleSelectButton, sendInteractiveCard } from "../../lib/interactive.js";
 
 const FOLLOW_CHECK_CAP = 15;
-const OFFICIAL_URL = (id) => `https://mangadex.org/title/${id}`;
 
 async function resolveRefWithMeta(m, ref) {
   const id = resolveMangaRef(ref, m.chat) || (/^[0-9a-f-]{36}$/i.test(String(ref)) ? String(ref) : null);
   if (!id) return null;
-  const meta = await getMangaDetails(id).catch(() => null);
+  const meta = await getDetails(id).catch(() => null);
   return { id, title: meta?.title || "", coverUrl: meta?.coverUrl || "" };
 }
 
@@ -185,7 +184,7 @@ const handler = async (m, { conn, args, command }) => {
         })
       );
     }
-    return m.reply(`🌐 القراءة الرسمية لـ *${meta.title || "العمل"}*:\n${OFFICIAL_URL(meta.id)}`);
+    return m.reply(`🌐 القراءة الرسمية لـ *${meta.title || "العمل"}*:\n${officialUrlFor(meta.id) || "—"}`);
   }
 
   if (cmd === "تحديث_المتابعات") {

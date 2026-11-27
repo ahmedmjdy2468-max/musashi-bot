@@ -20,6 +20,7 @@ const tasks = [
       "test/p4-games.test.js",
       "test/p5-profile.test.js",
       "test/manga.test.js",
+      "test/mangasources.test.js",
       "test/command-audit.test.js",
       "test/control-and-systems.test.js",
     ],
