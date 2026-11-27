@@ -1,10 +1,10 @@
-import { exec } from "child_process";
+import { execFile } from "child_process";
 import fs from "fs";
 import path from "path";
 import { promisify } from "util";
 import { IDENTITY } from "./theme.js";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 const tmp = path.join(process.cwd(), "tmp");
 
 if (!fs.existsSync(tmp)) fs.mkdirSync(tmp, { recursive: true });
@@ -56,8 +56,9 @@ async function gifToMp4(url) {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   fs.writeFileSync(gifPath, Buffer.from(await res.arrayBuffer()));
 
-  await execAsync(
-    `ffmpeg -i "${gifPath}" -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p "${mp4Path}" -y`
+  await execFileAsync(
+    "ffmpeg",
+    ["-i", gifPath, "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-pix_fmt", "yuv420p", mp4Path, "-y"]
   );
 
   const buffer = fs.readFileSync(mp4Path);
