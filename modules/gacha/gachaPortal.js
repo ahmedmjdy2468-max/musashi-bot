@@ -50,7 +50,7 @@ function pityBar(value, max) {
 
 function portalBody({ banner, pity, cookies, webUrl }) {
   const epics = banner.featuredEpics.map((c) => `${RARITY_ICONS[c.rarity] || "🔵"} ${c.name}`).join(" · ");
-  const softHint = pity.inSoftPity ? "🔥 *أنت داخل الرحمة الناعمة!*" : `الرحمة الناعمة تبدأ عند ${pity.legendSoftPity}`;
+  const softHint = pity.inSoftPity ? "🔥 *أنت داخل القدر الناعم!*" : `القدر الناعم يبدأ عند ${pity.legendSoftPity}`;
   return [
     MENU_BORDER,
     `┃⌯🎴︙ 〘 بـوابـة الـغاتـشا الـتـفاعـلـيـة 〙`,
@@ -59,13 +59,13 @@ function portalBody({ banner, pity, cookies, webUrl }) {
     `> *${circled(2)} ➥/سحب مميز* — سحبة فردية من البانر`,
     `> *${circled(3)} ➥/سحب_عشري مميز* — ×10 بخصم 10%`,
     `> *${circled(4)} ➥/بنر* — تفاصيل البوابات والنسب`,
-    `> *${circled(5)} ➥/الرحمة* — عداد الرحمة والضمان`,
+    `> *${circled(5)} ➥/القدر* — عداد القدر — SHUKUMEI (宿命) والضمان`,
     "",
     `🌌 *البانر الحالي:* ${banner.title}`,
     `👑 *الشخصية المميزة:* ${banner.featuredChar.name} (${banner.featuredChar.anime})`,
     `🎯 *معزّزات 4★:* ${epics}`,
     `⚖️ *50/50:* ${pity.guaranteedFeatured ? "مضمون ✅" : "50/50 🎲"}${pity.radianceReady ? " · ✨ إشعاع القدر جاهز!" : ""}`,
-    `🎮 *رحمة 5★:* ${pity.legendPity}/${LEGEND_PITY_HARD} ${pityBar(pity.legendPity, LEGEND_PITY_HARD)}`,
+    `🎮 *القدر 5★:* ${pity.legendPity}/${LEGEND_PITY_HARD} ${pityBar(pity.legendPity, LEGEND_PITY_HARD)}`,
     `🍪 *كوكيزك:* ${cookies} · ✨ *غبار النجوم:* ${pity.starDust}`,
     `💡 ${softHint}`,
     "",
@@ -100,8 +100,8 @@ function formatFreePullResult(res, remainingMs) {
       ? [`> ♻️ استرداد كوكيز: +${res.duplicateReward.refundCookies} · ✨ غبار: +${res.starDustGained}`]
       : [`> ✨ غبار النجوم: +${res.starDustGained}`]),
     ...(bannerBadge ? [`> ${bannerBadge}`] : []),
-    ...(res.hitHardPity ? [`> 🔥 تم تفعيل الرحمة القصوى (Hard Pity)!`] : res.hitSoftPity ? [`> ✨ الرحمة الناعمة!`] : []),
-    `> 🎮 *رحمة 5★ الآن:* ${res.pityCounter}/${LEGEND_PITY_HARD}`,
+    ...(res.hitHardPity ? [`> 🔥 تم تفعيل القدر الأقصى (Hard Pity)!`] : res.hitSoftPity ? [`> ✨ القدر الناعم!`] : []),
+    `> 🎮 *القدر 5★ الآن:* ${res.pityCounter}/${LEGEND_PITY_HARD}`,
     `> 🍪 رصيدك: ${res.remainingCookies} · ✨ غبارك: ${res.totalStarDust}`,
     "",
     `⏳ *سحبتك المجانية القادمة بعد:* ${formatRemaining(remainingMs)}`,
@@ -128,7 +128,7 @@ function eventCard({ charBanner, weaponBanner, pity, remainingMs }) {
     `⚔️ *بانر الأسلحة:* ${weaponBanner.title}`,
     weapons,
     "",
-    `📊 *حالتك:* رحمة 5★ ${pity.legendPity}/${LEGEND_PITY_HARD} · 50/50: ${pity.guaranteedFeatured ? "مضمون ✅" : "🎲"}${pity.radianceReady ? " · ✨ إشعاع القدر!" : ""}`,
+    `📊 *حالتك:* القدر — SHUKUMEI 5★ ${pity.legendPity}/${LEGEND_PITY_HARD} · 50/50: ${pity.guaranteedFeatured ? "مضمون ✅" : "🎲"}${pity.radianceReady ? " · ✨ إشعاع القدر!" : ""}`,
     `⏳ *يتجدد الحدث الأسبوعي بعد:* ${formatRemaining(remainingMs)}`,
     "",
     `💡 أوامر السحب: *.سحب مميز* · *.سحب_عشري مميز* · *.سحب_سلاح* · *.سحب_مجاني*`,

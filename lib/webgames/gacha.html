@@ -54,7 +54,7 @@
 <div id="hud">
   <div class="chip">🍪 <span id="cookies">0</span></div>
   <div class="chip">✨ <span id="dust">0</span></div>
-  <div class="chip">🎮 الرحمة <span id="pity">0/30</span></div>
+  <div class="chip">🎮 القدر — SHUKUMEI (宿命) <span id="pity">0/30</span></div>
   <div class="chip">⚖️ <span id="fifty">50/50</span></div>
   <div class="chip">🃏 المجموعة <span id="collCount">0</span></div>
 </div>
@@ -152,7 +152,7 @@
       if (!data.ok) { $("status").textContent = `❌ ${data.error || "تعذّر السحب"}`; return; }
       renderPulls(data.pulls, data.bestIndex);
       const best = data.pulls[data.bestIndex];
-      $("status").textContent = `✨ ${best ? best.name : ""} · 🍪 المتبقي ${data.remainingCookies} · ✨ +${data.dustGained} · 🎮 الرحمة ${data.pityCounter}`;
+      $("status").textContent = `✨ ${best ? best.name : ""} · 🍪 المتبقي ${data.remainingCookies} · ✨ +${data.dustGained} · 🎮 القدر ${data.pityCounter}`;
       loadState();
     } catch {
       $("status").textContent = "❌ تعذّر الاتصال بالبوت";

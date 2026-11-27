@@ -2,10 +2,10 @@
  * 🔱 MUSASHI BOT · core/gacha.js
  * نظام شخصيات الأنمي والتطوير والمنافسة (AAA Gacha RPG — مستلهم من Genshin Impact · Honkai: Star Rail · Solo Leveling: Arise · Epic Seven):
  * - 5 بوابات سحب: برونزي (500) · فضي (1500) · البنر المميز الأسبوعي 50/50 (3000) · ذهبي (3500) · أسطوري (8000)
- * - نظام الرحمة الكامل:
- *     • رحمة ملحمية (4★+): مضمونة كل 10 سحبات (epicPity)
- *     • رحمة ناعمة (Soft Pity): تبدأ من السحبة 20 وترفع فرصة 5★ تدريجياً (+6%/سحبة)
- *     • رحمة قصوى (Hard Pity): مضمونة 100% أسطورية/سرية عند السحبة 30 مع نقل العداد (Carry-Over)
+ * - نظام القدر — SHUKUMEI (宿命) الكامل:
+ *     • قدر ملحمي (4★+): مضمونة كل 10 سحبات (epicPity)
+ *     • القدر الناعم (Soft Pity): تبدأ من السحبة 20 وترفع فرصة 5★ تدريجياً (+6%/سحبة)
+ *     • القدر الأقصى (Hard Pity): مضمونة 100% أسطورية/سرية عند السحبة 30 مع نقل العداد (Carry-Over)
  *     • قاعدة 50/50 + الضمان المؤكد (Guaranteed) + إشعاع القدر (Capturing Radiance) عند خسارة 50/50 مرتين متتاليتين
  * - السحب العشري (10x Multi-Pull) بخصم 10% وضمان ندرة عالية + سجل السحبات (Wish History) + غبار النجوم (StarDust)
  * - نظام الأبراج الستة (Constellations C1–C6) بمكافآت قتالية حقيقية + الأدوار القتالية (DPS / Assassin / Tank / Support / Breaker)
@@ -30,10 +30,10 @@ export const MAX_ARTIFACTS_SIZE = 60;
 export const MAX_ARTIFACT_LEVEL = 12;
 export const TRADE_TTL_MS = 5 * 60 * 1000;
 
-// ─── ثوابت نظام الرحمة (Pity System — Genshin / HSR Adapted) ───
+// ─── ثوابت نظام القدر — SHUKUMEI (宿命) (Pity System — Genshin / HSR Adapted) ───
 export const EPIC_PITY_HARD = 10;     // مضمونة ملحمية+ كل 10 سحبات
-export const LEGEND_PITY_SOFT = 20;   // بداية الرحمة الناعمة (Soft Pity)
-export const LEGEND_PITY_HARD = 30;   // الرحمة القصوى (Hard Pity 100% أسطورية+)
+export const LEGEND_PITY_SOFT = 20;   // بداية القدر الناعم (Soft Pity)
+export const LEGEND_PITY_HARD = 30;   // القدر الأقصى (Hard Pity 100% أسطورية+)
 export const MULTI_PULL_COUNT = 10;
 export const MULTI_PULL_DISCOUNT = 0.9; // خصم 10% (سعر 9 سحبات لعشر سحبات)
 
@@ -107,7 +107,7 @@ export const GACHA_TIERS = Object.freeze({
     pityEligible: true,
     featuredRateUp: true,
     weights: { عادية: 20, نادرة: 44, ملحمية: 25, أسطورية: 9.5, سرية: 1.5 },
-    desc: "نظام البنر الشهير: شخصية 5★ مميزة أسبوعياً بقاعدة 50/50 + ضمان مؤكد + إشعاع القدر + رحمة عند 30!",
+    desc: "نظام البنر الشهير: شخصية 5★ مميزة أسبوعياً بقاعدة 50/50 + ضمان مؤكد + إشعاع القدر + القدر (SHUKUMEI) عند 30!",
   },
   ذهبي: {
     key: "ذهبي",
@@ -117,7 +117,7 @@ export const GACHA_TIERS = Object.freeze({
     pityEligible: true,
     featuredRateUp: false,
     weights: { عادية: 15, نادرة: 45, ملحمية: 30, أسطورية: 9, سرية: 1 },
-    desc: "بوابة المحترفين — فرص حقيقية للملحمية والأسطورية مع نظام الرحمة الناعمة والقصوى.",
+    desc: "بوابة المحترفين — فرص حقيقية للملحمية والأسطورية مع نظام القدر — SHUKUMEI (宿命) الناعم والأقصى.",
   },
   اسطوري: {
     key: "اسطوري",
@@ -597,7 +597,7 @@ function applyCharacterXpGain(instance, amount) {
 }
 
 /**
- * محرك الاحتمالات والرحمة (Soft Pity + Hard Pity + 10-Pull Epic Pity).
+ * محرك الاحتمالات والقدر — SHUKUMEI (宿命) (Soft Pity + Hard Pity + 10-Pull Epic Pity).
  */
 function rollRarityForTier(tier, { legendPity = 0, epicPity = 0, forceMinEpic = false } = {}) {
   // 1) Hard Pity 5★/أسطورية+ عند 30 سحبة (البوابات المؤهلة فقط)
@@ -617,7 +617,7 @@ function rollRarityForTier(tier, { legendPity = 0, epicPity = 0, forceMinEpic = 
     }
   }
 
-  // 3) رحمة 4★+/ملحمية كل 10 سحبات أو في السحب العشري
+  // 3) قدر 4★+/ملحمي كل 10 سحبات أو في السحب العشري
   if (forceMinEpic || (tier.pityEligible && epicPity >= EPIC_PITY_HARD - 1)) {
     const epicOrHigher = Object.entries(tier.weights).filter(([k]) => ["ملحمية", "أسطورية", "سرية"].includes(k));
     if (epicOrHigher.length) {

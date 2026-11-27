@@ -42,6 +42,7 @@ const tasks = [
   "test/apk-v6.test.js",
   "test/story-v6.test.js",
   "test/reception-edge-v6.test.js",
+  "test/shukumei-rename.test.js",
     ],
   ],
 ];

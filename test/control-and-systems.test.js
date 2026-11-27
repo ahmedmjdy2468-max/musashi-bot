@@ -1456,7 +1456,7 @@ test("19) Famous-Game RPG Gacha & Weapons Overhaul: Featured 50/50 + Guarantee +
     // 1) البنر المميز + Hard Pity (30) + خسارة 50/50 تفعّل الضمان 100% + سجل السحبات + غبار النجوم
     const banner = getCurrentFeaturedBanner(t0);
     assert.ok(banner.featuredChar?.id);
-    // ضبط عداد الرحمة على 29 لتفعيل Hard Pity في السحبة 30 مع خسارة 50/50
+    // ضبط عداد القدر على 29 لتفعيل Hard Pity في السحبة 30 مع خسارة 50/50
     await pullCharacter(MEMBER, { tier: "برونزي", now: t0, forceCharId: "yuji" });
     global.db.users[MEMBER].gacha.pityCounter = 29;
     const lost5050 = await pullCharacter(MEMBER, { tier: "مميز", now: t0 + 20_000, force5050Outcome: false });
@@ -1617,7 +1617,7 @@ test("19) Famous-Game RPG Gacha & Weapons Overhaul: Featured 50/50 + Guarantee +
     assert.equal(acc.duel.p1.energy, 0);
     clearAllDuels();
 
-    // عرض أوامر الواجهة (.بنر · .الرحمة · .بنر_الاسلحة · .سلاح)
+    // عرض أوامر الواجهة (.بنر · .القدر · .بنر_الاسلحة · .سلاح)
     const mBanner = makeMsg({ chat: GRP_CHR, sender: MEMBER });
     await gachaHandler(mBanner, { conn, bot, command: "بنر", text: "" });
     assert.match(mBanner.replies.at(-1), /البنر المميز الأسبوعي/u);
