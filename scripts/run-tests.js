@@ -44,6 +44,7 @@ const tasks = [
   "test/reception-edge-v6.test.js",
   "test/shukumei-rename.test.js",
   "test/antibad-smart.test.js",
+  "test/prefix-security.test.js",
     ],
   ],
 ];

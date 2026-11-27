@@ -11,6 +11,7 @@ import { readJson, writeJsonAtomic } from "../../core/state-io.js";
 import { isInstanceOwner, isDeveloper } from "../../core/config.js";
 import { IDENTITY } from "../../core/theme.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const STATE_FILE = () => inState("anticall.json");
 
 export function getAntiCallMode() {
@@ -120,4 +121,4 @@ handler.desc = "رفض المكالمات الواردة تلقائياً أو �
 handler.owner = true;
 handler.noSub = true;
 
-export default handler;
+export default withPrimaryGuard(handler, "anti_call");

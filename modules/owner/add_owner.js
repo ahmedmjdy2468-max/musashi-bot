@@ -1,5 +1,6 @@
 import { isDeveloper } from "../../core/config.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const handler = async (m, { conn, bot, text }) => {
   if (!isDeveloper(m.sender)) {
     return m.reply([
@@ -71,4 +72,4 @@ handler.command = ["ضيف_مطور", "اضافه_مطور", "اضافه-مطو�
 handler.owner = true;
 handler.noSub = true;
 
-export default handler;
+export default withPrimaryGuard(handler, "add_owner");

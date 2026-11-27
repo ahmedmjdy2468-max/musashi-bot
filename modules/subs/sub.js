@@ -3,6 +3,7 @@ import { IDENTITY, getThemeImage, createAdReplyContext } from "../../core/theme.
 import { collectMessageSenderAliases, preferredUserJid } from "../../core/identity.js";
 import { buildSubOwnerMenuText } from "./sub_owner.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 function cleanPhoneDigits(val) {
   return String(val || "").split("@")[0].replace(/\D/g, "");
 }
@@ -152,8 +153,7 @@ run.usage = ["تنصيب"];
 run.category = "sub";
 
 run.desc = "تنصيب بوت فرعي عبر كود الاقتران";
-export default run;
-
+export default withPrimaryGuard(run, "sub");
 export async function sendInstallConfirmation(conn, num, m, img, installerJid) {
     const ownerName = global.db?.subConfigs?.[num]?.ownerName || m.pushName || num;
     const message = {

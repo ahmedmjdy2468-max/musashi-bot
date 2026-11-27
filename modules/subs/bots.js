@@ -1,5 +1,6 @@
 import { IDENTITY, getThemeImage, createAdReplyContext } from "../../core/theme.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const run = async (m, { conn, bot }) => {
   const sub = global.subBots;
   if (!sub) return m.reply([
@@ -53,4 +54,4 @@ run.category = "sub";
 
 
 run.desc = "عرض قائمة البوتات الفرعية";
-export default run;
+export default withPrimaryGuard(run, "bots");

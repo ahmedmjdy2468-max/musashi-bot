@@ -1,3 +1,4 @@
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const handler = async (m, { conn, text = "", bot }) => {
   const link = String(text || "").trim();
   const match = link.match(/https?:\/\/chat\.whatsapp\.com\/([A-Za-z0-9_-]{10,})/i);
@@ -47,4 +48,4 @@ handler.category = "owner";
 handler.command = ["انضم", "ادخل", "انضمو"];
 handler.noSub = true;
 handler.desc = "انضمام البوت لمجموعة عبر رابط دعوة (أو إرسال طلب للمالك)";
-export default handler;
+export default withPrimaryGuard(handler, "join");

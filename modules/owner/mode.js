@@ -2,6 +2,7 @@ import os from "os";
 import { IDENTITY, getThemeImage, createAdReplyContext, formatStatusBadge } from "../../core/theme.js";
 import { resolveInstanceOwner, isInstanceOwner } from "../../core/config.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 function formatUptime(sec) {
     const h = Math.floor(sec / 3600);
     const m = Math.floor((sec % 3600) / 60);
@@ -352,4 +353,4 @@ handler.usage = ["الوضع", "اسم_المالك"];
 handler.category = "settings";
 handler.command = ["الوضع", "اعدادات", "لوحة", "اسم_المالك"];
 
-export default handler;
+export default withPrimaryGuard(handler, "mode");

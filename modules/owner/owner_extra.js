@@ -8,6 +8,7 @@
 import { isInstanceOwner } from "../../core/config.js";
 import { IDENTITY } from "../../core/theme.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const handler = async (m, { command, text = "", conn, bot }) => {
   const owner = Boolean(m?.isOwner || isInstanceOwner(m?.sender, { bot, conn }));
   if (!owner) return m.reply("⛔ هذا الأمر خاص بمالك البوت فقط.");
@@ -75,4 +76,4 @@ handler.desc = "عرض جميع مجموعات البوت وحظر أو فك ح�
 handler.owner = true;
 handler.noSub = true;
 
-export default handler;
+export default withPrimaryGuard(handler, "owner_extra");

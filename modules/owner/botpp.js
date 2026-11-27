@@ -1,3 +1,4 @@
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const handler = async (m, { conn }) => {
     const q = m.quoted || m;
     const mime = q.mimetype || '';
@@ -26,4 +27,4 @@ handler.command = ["ضع"];
 handler.owner = true;
 handler.noSub = true;
 
-export default handler;
+export default withPrimaryGuard(handler, "botpp");

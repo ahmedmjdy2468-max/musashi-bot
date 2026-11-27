@@ -1,3 +1,4 @@
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const run = async (m, { conn, bot, args, text, command }) => {
   const sub = global.subBots;
   if (!sub) return m.reply([
@@ -69,4 +70,4 @@ run.owner = true;
 run.usage = ["فولو"];
 run.category = "sub";
 run.desc = "يجعل البوتات الفرعية تتابع قناة واتساب (.فولو رابط) أو تلغي متابعتها (.الغاء_فولو رابط)";
-export default run;
+export default withPrimaryGuard(run, "follow");

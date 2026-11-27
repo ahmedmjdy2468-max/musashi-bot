@@ -1,5 +1,6 @@
 import { recordSecurityEvent } from "../../core/securityLog.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const handler = async (m, { conn, text = "", bot }) => {
   if (bot?.isSubBot && !m.isOwner) {
     return m.reply("⛔ قبول الطلبات الجماعي غير متاح عبر البوت الفرعي دون تصريح المالك.");
@@ -47,4 +48,4 @@ handler.admin = true;
 handler.botAdmin = true;
 handler.noSub = true;
 handler.desc = "قبول طلبات الانضمام المعلّقة في المجموعة";
-export default handler;
+export default withPrimaryGuard(handler, "res2");

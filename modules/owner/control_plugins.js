@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { isDeveloper } from '../../core/config.js';
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 function resolveSafePluginPath(baseDir, rawTarget) {
     if (!rawTarget || typeof rawTarget !== 'string') return null;
     const trimmed = rawTarget.trim();
@@ -193,4 +194,4 @@ handler.command = ["اضافه_ملف", "حذف_ملف"];
 handler.owner = true;
 handler.noSub = true;
 
-export default handler;
+export default withPrimaryGuard(handler, "control_plugins");

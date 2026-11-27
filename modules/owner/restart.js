@@ -1,5 +1,6 @@
 import { IDENTITY, getThemeImage } from "../../core/theme.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const test = async (m, { conn, bot }) => {
   await m.react?.("🟢");
   
@@ -20,4 +21,4 @@ test.category = "owner";
 test.command = ["رستارت"];
 test.owner = true;
 test.noSub = true;
-export default test;
+export default withPrimaryGuard(test, "restart");

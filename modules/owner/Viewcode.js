@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { isDeveloper } from '../../core/config.js';
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const findFile = (base, name) => {
     const resolvedBase = path.resolve(base);
     if (!name || name.includes('..') || path.isAbsolute(name)) return null;
@@ -91,4 +92,4 @@ handler.command  = ["كود"];
 handler.owner    = true;
 handler.noSub    = true;
 
-export default handler;
+export default withPrimaryGuard(handler, "Viewcode");

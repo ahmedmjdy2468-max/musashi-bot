@@ -1,3 +1,4 @@
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const run = async (m, { conn, bot, args, text }) => {
   const sub = global.subBots;
   if (!sub) return m.reply([
@@ -68,4 +69,4 @@ run.noSub = true;
 run.owner = true;
 run.usage = ["رياكت"];
 run.category = "sub";
-export default run;
+export default withPrimaryGuard(run, "react");

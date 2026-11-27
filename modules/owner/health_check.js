@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { isDeveloper } from "../../core/config.js";
 import { IDENTITY, formatBox } from "../../core/theme.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const PLUGINS_ROOT = path.resolve(process.cwd(), "plugins");
 
 function walkPluginFiles(dir) {
@@ -123,4 +124,4 @@ handler.category = "owner";
 handler.owner = true;
 handler.noSub = true;
 
-export default handler;
+export default withPrimaryGuard(handler, "health_check");
