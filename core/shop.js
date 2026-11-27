@@ -3,6 +3,7 @@
  * المتجر العام + الحقيبة + تفعيل العناصر + التحويل الآمن للكوكيز بضريبة 5% وحد يومي.
  */
 import { withLock } from "./locks.js";
+import { recordTransaction } from "./transactions.js";
 import { ensureUserRecord, syncUserRank, getUserClan, unlockAchievement } from "./samurai.js";
 import { pullCharacter, grantMaterials } from "./gacha.js";
 import { normalizeArabic } from "./normalizeArabic.js";
@@ -171,6 +172,12 @@ export async function buyShopItem(jid, selector) {
 
     user.cookies = balance - tpl.price;
     inventory[tpl.id] = (Number(inventory[tpl.id]) || 0) + 1;
+    recordTransaction(jid, {
+      type: "shop_buy",
+      direction: "out",
+      amount: tpl.price,
+      note: tpl.name,
+    });
     global.db?.touch?.();
     return {
       ok: true,
@@ -317,6 +324,19 @@ export async function transferCookies(fromJid, toJid, rawAmount, { now = Date.no
     sender.cookies = balance - amount;
     receiver.cookies = (Number(receiver.cookies) || 0) + net;
     sender.samurai.transferredToday = usedToday + amount;
+    recordTransaction(fromJid, {
+      type: "transfer_out",
+      direction: "out",
+      amount,
+      counterparty: toJid,
+      note: `ضريبة ${tax}`,
+    });
+    recordTransaction(toJid, {
+      type: "transfer_in",
+      direction: "in",
+      amount: net,
+      counterparty: fromJid,
+    });
     global.db?.touch?.();
 
     return {

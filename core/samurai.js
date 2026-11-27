@@ -3,6 +3,7 @@
  * نظام الساموراي والعشائر المتكامل — مرتبط بالكامل بالاقتصاد الحالي (cookies / xp / level).
  */
 import { withLock } from "./locks.js";
+import { recordTransaction } from "./transactions.js";
 import { normalizeArabic } from "./normalizeArabic.js";
 
 export const SAMURAI_RANKS = Object.freeze([
@@ -287,6 +288,16 @@ export function grantReward(
   const prevLevel = Number(user.level || 0);
   if (grantXp > 0) user.xp = (Number(user.xp) || 0) + grantXp;
   if (grantCookies > 0) user.cookies = (Number(user.cookies) || 0) + grantCookies;
+
+  if (grantCookies > 0) {
+    recordTransaction(jid, {
+      type: source,
+      direction: "in",
+      amount: grantCookies,
+      note: eventId ? `event:${String(eventId).slice(0, 30)}` : "",
+      at: now,
+    });
+  }
 
   if (isGameWin) {
     user.samurai.gamesWon = (Number(user.samurai.gamesWon) || 0) + 1;
