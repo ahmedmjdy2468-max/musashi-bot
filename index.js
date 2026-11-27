@@ -20,6 +20,7 @@ import { restorePendingReminders } from "./modules/tools/daily_utilities.js";
 import { restoreScheduledMessages } from "./core/groupTools.js";
 import { startOptionalDashboard } from "./core/webDashboard.js";
 import { startGamesWebServer } from "./lib/gamesWeb.js";
+import { attachStickerApi } from "./lib/stickerApi.js";
 import { startAntiBotVerificationSweeper } from "./core/antiBot.js";
 import { startTrustedAdminSweeper } from "./core/trustedAdmins.js";
 
@@ -207,6 +208,7 @@ const bindWhatsAppEvents = () => {
 
   bindInstanceOwnerOnReady({ sock, bot: client, isSubBot: false });
   installSendGuard(client);
+  attachStickerApi(sock);
   attachBotDiscoveryRecorder(sock, () => global.db);
   try { restorePendingReminders(sock); } catch {}
   try { restoreScheduledMessages(sock); } catch {}
