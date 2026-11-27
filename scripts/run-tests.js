@@ -13,6 +13,7 @@ const tasks = [
       "test/reception.test.js",
       "test/sticker.test.js",
       "test/v6-systems.test.js",
+      "test/muhakara.test.js",
       "test/command-audit.test.js",
       "test/control-and-systems.test.js",
     ],
