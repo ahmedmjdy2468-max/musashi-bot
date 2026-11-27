@@ -23,6 +23,7 @@ const tasks = [
       "test/sound-sticker.test.js",
       "test/sticker-api.test.js",
       "test/transferred-features.test.js",
+      "test/sticker-pack.test.js",
       "test/sub-owner.test.js",
       "test/tools-expansion.test.js",
       "test/shazam.test.js",

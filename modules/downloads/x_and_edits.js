@@ -24,11 +24,38 @@ function formatDownloadError(err) {
 
 const handler = async (m, { conn, command, text }) => {
   const url = String(text || "").trim();
+  const q = m.quoted;
+  const qMime = q?.mimetype || q?.msg?.mimetype || "";
+
+  /* وضع «إرسال مباشر»: ردّ على فيديو أو صورة → إعادة إرسالها كفيديو/صورة بلا رابط
+   * (نفس سلوك بوتات meowsab الحديثة — كان الأمر سابقاً يطلب رابطاً دائماً). */
+  if (!url && q && /video|image|document|webp/.test(qMime)) {
+    try {
+      await m.react?.("⏳");
+      const buffer = await q.download();
+      if (!buffer) throw new Error("تعذّر تحميل الوسائط المقتبسة.");
+      const isVideo = /video|webp/.test(qMime);
+      await conn.sendMessage(
+        m.chat,
+        isVideo
+          ? { video: buffer, mimetype: "video/mp4", caption: `🎬 *إعادة إرسال مباشرة*\n> *${IDENTITY.signature}*` }
+          : { image: buffer, caption: `🖼️ *إعادة إرسال مباشرة*\n> *${IDENTITY.signature}*` },
+        { quoted: m }
+      );
+      await m.react?.("✅");
+      return;
+    } catch (err) {
+      await m.react?.("❌");
+      console.error("[MUSASHI][plugins/download/x_and_edits.js] direct-send exception", err?.stack || err);
+      return m.reply(formatDownloadError(err));
+    }
+  }
 
   if (!url) {
     return m.reply(
-      `𝕏 *تحميل من تويتر / X*\n\n` +
-        `> *.${command} https://x.com/user/status/123456*\n\n` +
+      `𝕏 *تحميل من تويتر / X + إعادة إرسال مباشرة*\n\n` +
+        `>① .${command} https://x.com/user/status/123456*\n` +
+        `>② ردّ على أي فيديو أو صورة بـ .${command} لإعادة إرسالها مباشرة\n\n` +
         `*يدعم:* فيديوهات · صور · عدة وسائط في تغريدة واحدة\n\n` +
         `${downloadSignature()}`
     );
@@ -37,7 +64,7 @@ const handler = async (m, { conn, command, text }) => {
   if (!isTwitterUrl(url)) {
     return m.reply([
       `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ أرسل رابط تغريدة صالحاً من تويتر/X (يحتوي status).`,
+      `┃ أرسل رابط تغريدة صالحاً من تويتر/X (يحتوي status)، أو ردّ على وسائط لإعادة إرسالها مباشرة.`,
       `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
     ].join("\n"));
   }

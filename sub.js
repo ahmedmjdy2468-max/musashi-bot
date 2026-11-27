@@ -8,6 +8,7 @@ import { handleReceptionMessage } from "./core/reception.js";
 import { getScopedGroupsMap } from "./core/botScope.js";
 import { IDENTITY } from "./core/theme.js";
 import { attachStickerApi } from "./lib/stickerApi.js";
+import { attachStickerPackApi } from "./lib/stickerPackApi.js";
 
 function buildSubContext(uid, sock, botEntry, clientConfig) {
   const rawPhone = botEntry?.phone || botEntry?.phoneNumber || normalizeJid(sock?.user?.id)?.phone || "";
@@ -37,6 +38,7 @@ function wireSubBotSocketEvents(subCtx) {
   if (!sock?.ev || typeof sock.ev.on !== "function") return false;
 
   attachStickerApi(sock);
+  attachStickerPackApi(sock);
   attachBotDiscoveryRecorder(sock, () => ({
     groups: getScopedGroupsMap(subCtx),
     flushSync: () => global.db?.flushSync?.(),
