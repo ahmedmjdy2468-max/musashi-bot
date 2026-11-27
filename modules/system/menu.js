@@ -8,6 +8,8 @@ import { resolveInstanceOwner, isInstanceOwner, isDeveloper } from "../../core/c
 import { getCommandDoc } from "../../core/commandDocs.js";
 import { renderMenuBannerCard } from "../../core/design/cards.js";
 import { sendSectionMenu } from "../../lib/interactive.js";
+import { navViewId } from "../../core/navigation.js";
+import { errorBox } from "../../core/errors.js";
 
 export const CATEGORIES = [
   { id: 1,  key: "info",      icon: "⚡", name: "النظام والمعلومات",     aliases: ["info", "system", "general"] },
@@ -211,6 +213,31 @@ export function buildMenuSections(visibleCats, grouped, prefix = ".") {
       title: "✨ ابدأ هنا",
       rows: [
         {
+          title: "💰 البنك والمحفظة",
+          description: "رصيدك، المتجر، التحويلات",
+          id: navViewId("bank"),
+        },
+        {
+          title: "🎴 الغاتشا",
+          description: "سحب الشخصيات والضمانات",
+          id: navViewId("gacha"),
+        },
+        {
+          title: "🎮 الألعاب",
+          description: "ألعاب ومسابقات بجوائز",
+          id: navViewId("games"),
+        },
+        {
+          title: "📜 المهام اليومية",
+          description: "مهامك ومكافآتها",
+          id: navViewId("quests"),
+        },
+        {
+          title: "👤 الملف الشخصي",
+          description: "بطاقتك وإنجازاتك",
+          id: navViewId("profile"),
+        },
+        {
           title: "🔎 ابحث عن أمر",
           description: "اكتب اسم الأمر أو وظيفته",
           id: `${prefix}بحث_امر`,
@@ -278,10 +305,24 @@ const handler = async (m, { conn, bot, text = "", prefix = "." }) => {
       );
 
     if (!cat) {
-      return m.reply(`❌ القسم *${arg}* غير موجود. اكتب \`${prefix}اوامر\` لعرض الأقسام.`);
+      return m.reply(
+        errorBox({
+          title: `القسم «${arg}» غير موجود`,
+          reason: "الرقم أو الاسم المكتوب لا يطابق أي قسم من أقسام البوت.",
+          fix: `اكتب *${prefix}اوامر* لعرض قائمة الأقسام المرقمّة ثم اختر رقماً.`,
+          example: `${prefix}اوامر 14`,
+        })
+      );
     }
     if (cat.key === "owner" && !isOwnerUser) {
-      return m.reply("⛔ قسم أوامر المالك متاح للمالك فقط.");
+      return m.reply(
+        errorBox({
+          title: "صلاحيات غير كافية",
+          reason: "قسم اوامر المالك متاح للمالك فقط، وصلاحياتك الحالية لا تسمح بذلك.",
+          fix: "استخدم بقية الأقسام المتاحة لك.",
+          example: `${prefix}اوامر`,
+        })
+      );
     }
     const items = grouped.get(cat.key) || [];
     if (!items.length) {

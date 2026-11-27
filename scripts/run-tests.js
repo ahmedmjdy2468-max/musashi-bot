@@ -15,6 +15,7 @@ const tasks = [
       "test/v6-systems.test.js",
       "test/transactions.test.js",
       "test/p1-security.test.js",
+      "test/p2-navigation.test.js",
       "test/command-audit.test.js",
       "test/control-and-systems.test.js",
     ],

@@ -60,7 +60,9 @@ test("menu: categories are grouped once and quick search links are available", (
 
   const counts = new Map(CATEGORIES.map((category) => [category.key, [{}, {}]]));
   const sections = buildMenuSections(CATEGORIES, counts, "/");
-  assert.deepEqual(sections[0].rows.map((row) => row.id), ["/بحث_امر", "/اوامر الكل"]);
+  const startRowIds = sections[0].rows.map((row) => row.id);
+  assert.deepEqual(startRowIds.slice(-2), ["/بحث_امر", "/اوامر الكل"]);
+  assert.deepEqual(startRowIds.slice(0, 5), ["musashi:view:bank", "musashi:view:gacha", "musashi:view:games", "musashi:view:quests", "musashi:view:profile"]);
   assert.ok(sections.every((section) => section.rows.length <= 10));
 
   const categoryRows = sections.slice(1).flatMap((section) => section.rows);
