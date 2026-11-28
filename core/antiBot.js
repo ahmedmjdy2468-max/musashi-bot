@@ -15,6 +15,7 @@ import {
   participantJids,
   loadBotPatterns,
   matchBotPatterns,
+  matchBotNameRules,
   findMemberRecord,
   isWhitelisted,
   isAdminParticipant,
@@ -202,11 +203,18 @@ export function inspectAccountIndicators(chatId, participantOrJid, {
   }
 
   // 2) فحص معرّف الرسالة ضد قواعد bot-patterns.json (سواء الرسالة الحالية أو أول رسالة مسجّلة)
-  const { rules } = loadBotPatterns();
-  const checkedId = messageId || findMemberRecord(discovery, obj)?.firstMessageId || null;
+  const memberRecord = findMemberRecord(discovery, obj);
+  const { rules, nameRules } = loadBotPatterns();
+  const checkedId = messageId || memberRecord?.firstMessageId || null;
   if (checkedId && rules.length) {
     const matched = matchBotPatterns(checkedId, rules);
     for (const reason of matched) indicators.push(reason);
+  }
+
+  // 2.5) name-based signal: stored pushName vs bot name rules
+  if (memberRecord?.pushName && nameRules.length) {
+    const nameMatches = matchBotNameRules(memberRecord.pushName, nameRules);
+    for (const reason of nameMatches) indicators.push(`${reason} ("${memberRecord.pushName}")`);
   }
 
   // 3) مؤشر مكتبة Baileys البرمجي في الرسالة

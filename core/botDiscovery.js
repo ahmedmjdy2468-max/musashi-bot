@@ -31,18 +31,25 @@ export function participantJids(participant) {
 export function loadBotPatterns() {
     try {
         const parsed = JSON.parse(fs.readFileSync(PATTERNS_FILE, "utf8"));
-        if (!Array.isArray(parsed?.rules)) throw new Error("الحقل rules غير موجود");
+        if (!Array.isArray(parsed?.rules)) throw new Error("rules missing");
         const rules = parsed.rules.filter(rule =>
             rule && typeof rule.id === "string" && rule.id.trim() &&
             typeof rule.reason === "string" && rule.reason.trim() &&
             ((typeof rule.prefix === "string" && rule.prefix.length > 0) ||
                 (typeof rule.contains === "string" && rule.contains.length > 0) ||
-                (Number.isInteger(rule.length) && rule.length > 0))
+                (Number.isInteger(rule.length) && rule.length > 0) ||
+                (Number.isInteger(rule.maxLength) && rule.maxLength > 0))
         );
-        return { rules, error: rules.length ? null : "لا توجد قواعد صالحة في bot-patterns.json" };
+        const nameRules = (Array.isArray(parsed?.nameRules) ? parsed.nameRules : []).filter(rule =>
+            rule && typeof rule.id === "string" && rule.id.trim() &&
+            typeof rule.reason === "string" && rule.reason.trim() &&
+            ((typeof rule.contains === "string" && rule.contains.trim()) ||
+                (typeof rule.word === "string" && rule.word.trim()))
+        );
+        return { rules, nameRules, error: (rules.length || nameRules.length) ? null : "no valid rules" };
     } catch (error) {
-        console.error("[bot-discovery] تعذرت قراءة bot-patterns.json:", error?.message || error);
-        return { rules: [], error: "تعذرت قراءة قواعد الكشف من bot-patterns.json" };
+        console.error("[bot-discovery] patterns file read failed:", error?.message || error);
+        return { rules: [], nameRules: [], error: "patterns file unreadable" };
     }
 }
 
@@ -53,8 +60,34 @@ export function matchBotPatterns(messageId, rules) {
         if (typeof rule.prefix === "string" && !upperId.startsWith(rule.prefix.toUpperCase())) return false;
         if (typeof rule.contains === "string" && !id.includes(rule.contains)) return false;
         if (Number.isInteger(rule.length) && id.length !== rule.length) return false;
+        if (Number.isInteger(rule.maxLength) && id.length > rule.maxLength) return false;
         return true;
     }).map(rule => rule.reason);
+}
+
+export function matchBotNameRules(pushName, nameRules) {
+    const name = String(pushName || "").trim().toLowerCase();
+    if (!name) return [];
+    const reasons = [];
+    for (const rule of (Array.isArray(nameRules) ? nameRules : [])) {
+        let matched = false;
+        if (typeof rule.word === "string" && rule.word.trim()) {
+            const words = [rule.word, ...(Array.isArray(rule.also) ? rule.also : [])].filter(Boolean);
+            for (const word of words) {
+                const pattern = word.replace(/[-_]/g, "[-_ ]?");
+                try {
+                    if (new RegExp("(^|[^\\p{L}\\p{N}])" + pattern + "s?([^\\p{L}\\p{N}]|$)", "iu").test(name)) {
+                        matched = true;
+                        break;
+                    }
+                } catch {}
+            }
+        } else if (typeof rule.contains === "string" && rule.contains.trim() && name.includes(rule.contains.toLowerCase())) {
+            matched = true;
+        }
+        if (matched) reasons.push(rule.reason);
+    }
+    return reasons;
 }
 
 // يسجّل أول معرّف رسالة فقط لكل عضو ومجموعة، ويحفظ معرفات PN/LID البديلة دون نص الرسالة.
@@ -100,6 +133,11 @@ export function recordGroupMessages(messages, db = global.db) {
                         changed = true;
                     }
                 }
+                const pushName = String(message.pushName || "").trim();
+                if (pushName && record.pushName !== pushName) {
+                    record.pushName = pushName.slice(0, 64);
+                    changed = true;
+                }
                 continue;
             }
 
@@ -111,6 +149,7 @@ export function recordGroupMessages(messages, db = global.db) {
                 jid: senderJid,
                 aliases,
                 firstMessageId: String(key.id),
+                pushName: String(message.pushName || "").trim().slice(0, 64) || undefined,
                 firstSeenAt,
             };
             changed = true;

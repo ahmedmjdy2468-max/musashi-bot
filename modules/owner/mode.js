@@ -256,6 +256,7 @@ const handler = async (m, { conn, bot, args = [], command, text }) => {
         `┃ 👑 *مالك النسخة:* ${instance.ownerName}`,
         `┃ 👨🏻‍💻 *المطور الأصلي:* ${IDENTITY.developerName}`,
         `┃ 🏷️ *نوع النسخة:* ${instance.isSubBot ? "فرعية 🟢" : "رئيسية 👑"}`,
+        `● *وضع البوت الحالي: ${isPrivate ? "خاص 🔒" : "عام 🔓"}* — ${isPrivate ? "يرد للمالك والمصرّح لهم فقط" : "يرد للجميع"} · اضغط الزر للتبديل`,
         `┃ 🌐 *وضع البوت:* ${isPrivate ? "خاص 🔒 (للمالك فقط)" : "عام 🔓 (للجميع)"}`,
         `┃ ⚡ *حالة التشغيل:* نشط ومستقر (${formatUptime(process.uptime())})`,
         `╰─┈─┈─⟞ 🟣 ⟝─┈─┈─╯`,
@@ -330,6 +331,9 @@ const handler = async (m, { conn, bot, args = [], command, text }) => {
                     mediaType: "image",
                     caption: "🎛️ قائمة التحكم — أو استخدم أوامر .الوضع",
                     buttons: [
+                        { name: "quick_reply", params: { display_text: isPrivate ? "✅ الوضع الخاص مفعّل" : "🔒 تفعيل الوضع الخاص", id: ".الوضع خاص" } },
+                        { name: "quick_reply", params: { display_text: isPrivate ? "🔓 تفعيل الوضع العام" : "✅ الوضع العام مفعّل", id: ".الوضع عام" } },
+                        { name: "quick_reply", params: { display_text: "🔄 تحديث", id: ".الوضع" } },
                         {
                             name: "single_select",
                             params: {

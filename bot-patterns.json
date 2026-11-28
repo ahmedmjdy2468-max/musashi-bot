@@ -15,6 +15,30 @@
       "id": "hyphen_in_id",
       "reason": "معرّف الرسالة يحتوي على شرطة",
       "contains": "-"
+    },
+    {
+      "id": "baileys_3eb0_short",
+      "reason": "معرّف الرسالة يبدأ بـ 3EB0 وطوله قصير غير معتاد",
+      "prefix": "3EB0",
+      "maxLength": 12
+    }
+  ],
+  "nameRules": [
+    {
+      "id": "name_ar_bot",
+      "reason": "اسم المستخدم يحتوي كلمة «بوت»",
+      "contains": "بوت"
+    },
+    {
+      "id": "name_en_bot",
+      "reason": "اسم المستخدم يحتوي كلمة bot (بحدود كلمة كاملة)",
+      "word": "bot"
+    },
+    {
+      "id": "name_selfbot",
+      "reason": "اسم المستخدم يوحي ببوت شخصي (selfbot/userbot)",
+      "word": "selfbot",
+      "also": ["userbot", "wa-bot", "whatsappbot"]
     }
   ]
 }
