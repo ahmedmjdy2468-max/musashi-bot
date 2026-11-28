@@ -1,6 +1,8 @@
 import os from "os";
 import { IDENTITY, getThemeImage, createAdReplyContext, formatStatusBadge } from "../../core/theme.js";
 import { resolveInstanceOwner, isInstanceOwner } from "../../core/config.js";
+import { normalizeCommandKey } from "../../core/normalizeArabic.js";
+import settingsHandler from "../admin/settings.js";
 
 import { withPrimaryGuard } from "../../core/primaryGuard.js";
 function formatUptime(sec) {
@@ -9,6 +11,18 @@ function formatUptime(sec) {
     const s = Math.floor(sec % 60);
     return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
+
+const MODE_SUBCOMMANDS = new Set([
+    "عام", "public", "خاص", "private",
+    "تشغيل_الترحيب", "ايقاف_الترحيب",
+    "تشغيل_الحماية", "ايقاف_الحماية",
+    "تشغيل_روابط", "ايقاف_روابط",
+    "تشغيل_سبام", "ايقاف_سبام",
+    "تشغيل_شتايم", "ايقاف_شتايم",
+    "تفعيل_مضاد_البوتات", "تشغيل_مضاد_البوتات", "ايقاف_مضاد_البوتات", "تعطيل_مضاد_البوتات",
+    "تشغيل_فرعي", "تشغيل_التنصيب", "ايقاف_فرعي", "ايقاف_التنصيب",
+    "اسم_المالك", "احصائيات", "stats",
+]);
 
 const handler = async (m, { conn, bot, args = [], command, text }) => {
     const instance = resolveInstanceOwner({ bot, conn });
@@ -45,6 +59,15 @@ const handler = async (m, { conn, bot, args = [], command, text }) => {
             }
         }
         return m.reply(`✅ تم تحديث اسم مالك النسخة إلى: *${newName}*`);
+    }
+
+    // دمج .تفعيل مع .الوضع — نفس اللوحة بنمط الوضع، مع الحفاظ على .تفعيل <ميزة> لتشغيل/إطفاء الميزات
+    const mergedToggle = command === "تفعيل" || command === "التفعيل";
+    if (mergedToggle && args.length) {
+        const firstKey = normalizeCommandKey(args[0]);
+        if (!MODE_SUBCOMMANDS.has(firstKey)) {
+            return settingsHandler(m, { conn, bot, command: "تفعيل", text: args.join(" "), args });
+        }
     }
 
     // Sub-commands for ".الوضع <خيار>"
@@ -342,6 +365,15 @@ const handler = async (m, { conn, bot, args = [], command, text }) => {
                 { title: "🔴 إغلاق تنصيب الفرعي", description: "منع تنصيب بوتات فرعية جديدة", id: ".الوضع ايقاف_فرعي" },
                 { title: "📊 عرض إحصائيات البوت", description: "عرض استهلاك النظام والمجموعات", id: ".الوضع احصائيات" }
             ]
+        },
+        {
+            title: "⚙️ 5. تشغيل وإطفاء كل الميزات",
+            rows: [
+                { title: "⚙️ لوحة تشغيل وإطفاء الميزات", description: "كل ميزات هذه المحادثة بالأرقام", id: ".تحكم" },
+                { title: "🤖 تشغيل مضاد البوتات", description: "كشف وطرد البوتات الأخرى", id: ".الوضع تفعيل_مضاد_البوتات" },
+                { title: "🤖 إطفاء مضاد البوتات", description: "السماح بوجود بوتات أخرى", id: ".الوضع ايقاف_مضاد_البوتات" },
+                { title: "📊 إحصائيات البوت", description: "الرام والمستخدمين والمدة", id: ".الوضع احصائيات" }
+            ]
         }
     ];
 
@@ -386,8 +418,8 @@ const handler = async (m, { conn, bot, args = [], command, text }) => {
     }
 };
 
-handler.usage = ["الوضع", "اسم_المالك"];
+handler.usage = ["الوضع", "تفعيل", "تفعيل <الميزة>", "اسم_المالك"];
 handler.category = "settings";
-handler.command = ["الوضع", "اعدادات", "لوحة", "اسم_المالك"];
+handler.command = ["الوضع", "تفعيل", "التفعيل", "اعدادات", "لوحة", "اسم_المالك"];
 
 export default withPrimaryGuard(handler, "mode");

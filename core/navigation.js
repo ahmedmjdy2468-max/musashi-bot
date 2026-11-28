@@ -114,7 +114,7 @@ export async function dispatchCommandText(ctx, commandText, m) {
   const m2 = {
     ...m,
     body,
-    text,
+    text: args.join(" "),
     args,
     command: rawCmd,
     prefix,
@@ -127,7 +127,7 @@ export async function dispatchCommandText(ctx, commandText, m) {
     bot,
     command: rawCmd,
     prefix,
-    text,
+    text: args.join(" "),
     args,
     isOwner: Boolean(m?.isOwner),
     isAdmin: Boolean(m?.isAdmin),

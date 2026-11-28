@@ -135,8 +135,8 @@ test("P2-4: الأزرار القديمة الشبيهة بالأوامر تعم
   const categoryBtn = fakeM("444@s.whatsapp.net", "chat-d", { buttonId: ".اوامر 14" });
   assert.equal(await handleButtonResponse(categoryBtn, { conn, bot }), true);
 
-  assert.deepEqual(seen[0], { text: "اوامر", args: [] });
-  assert.deepEqual(seen[1], { text: "اوامر 14", args: ["14"] });
+  assert.deepEqual(seen[0], { text: "", args: [] });
+  assert.deepEqual(seen[1], { text: "14", args: ["14"] });
 });
 
 test("P2-5: أمر غير موجود في الأزرار يعيد رسالة خطأ إرشادية", async (t) => {
