@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import "./musashi.css";
-import { getStats, registerSubBot, subscribeBridgeEvents, type Stats } from "./api";
+import { useOwner } from "./useOwner";
+import { ConnectPanel, SiteStats, installSteps, DashboardPage, CommandsPage, GroupChatPage, ComplaintsPage, DevChatPage, ChannelPage, DevConsolePage } from "./pages";
 
 type Destination =
   | "install"
@@ -138,6 +139,7 @@ function EmptyState({
 
 export function MusashiInstall() {
   const [destination, setDestination] = useState<Destination>("install");
+  const owner = useOwner();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [showSteps, setShowSteps] = useState(false);
@@ -150,11 +152,6 @@ export function MusashiInstall() {
   const [search, setSearch] = useState("");
   const [protectedPreview, setProtectedPreview] = useState(false);
   const [toast, setToast] = useState("");
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [backendLive, setBackendLive] = useState(false);
-  const [pairCode, setPairCode] = useState("");
-  const [botStatus, setBotStatus] = useState<"idle" | "pairing" | "connected" | "disconnected" | "bad">("idle");
-  const [registering, setRegistering] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.14);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
@@ -165,6 +162,8 @@ export function MusashiInstall() {
 
   useEffect(() => {
     try {
+      const bg = localStorage.getItem("musashi-custom-bg");
+      if (bg && bg.startsWith("data:image/")) setUploadScene(bg);
       const saved = localStorage.getItem("musashi-visual-preferences");
       if (saved) {
         const prefs = JSON.parse(saved) as {
@@ -208,52 +207,6 @@ export function MusashiInstall() {
     [],
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    const load = () => {
-      getStats()
-        .then((value) => {
-          if (!cancelled) {
-            setStats(value);
-            setBackendLive(true);
-          }
-        })
-        .catch(() => {
-          if (!cancelled) setBackendLive(false);
-        });
-    };
-    load();
-    const timer = window.setInterval(load, 30000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, []);
-
-  useEffect(() => {
-    const unsubscribe = subscribeBridgeEvents({
-      pair: (payload) => {
-        setPairCode(payload.pairCode || "");
-        setBotStatus("pairing");
-        showToast("ظهر رمز الإقران — أدخله في واتساب: الأجهزة المرتبطة ← الربط برقم الهاتف.");
-      },
-      ready: () => {
-        setBotStatus("connected");
-        showToast("تم الاتصال ✅ — بوتك الفرعي يعمل الآن.");
-        getStats().then(setStats).catch(() => {});
-      },
-      close: () => {
-        setBotStatus("disconnected");
-        showToast("البوت منفصل ⚠️ — أعد التنصيب. بياناتك محفوظة.");
-      },
-      badSession: () => {
-        setBotStatus("bad");
-        showToast("جلسة غير صالحة — أعد التنصيب لتحديث الجلسة.");
-      },
-    });
-    return unsubscribe;
-  }, []);
-
   const activeScene = scenes.find((scene) => scene.id === sceneId)?.src ?? scenes[0].src;
   const sceneStyle = {
     "--scene": `url("${uploadScene || activeScene}")`,
@@ -288,39 +241,30 @@ export function MusashiInstall() {
     }
   };
 
+  const nav = (id: string) => goTo(id as Destination);
   const goTo = (id: Destination) => {
     setDestination(id);
     setDrawerOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const startPairing = async () => {
-    const digits = phone.replace(/\D/g, "");
-    if (!/^\d{10,15}$/.test(digits)) {
-      showToast("اكتب رقم واتساب صحيحاً بصيغة دولية بدون + (مثال: 966501234567).");
-      return;
-    }
-    setShowSteps(true);
-    setRegistering(true);
-    try {
-      await registerSubBot(digits);
-      setBotStatus("pairing");
-      showToast("تم إرسال الطلب إلى البوت — رمز الإقران سيظهر هنا لحظة توليده.");
-    } catch (error) {
-      showToast(String((error as Error).message || "تعذر بدء التنصيب."));
-    } finally {
-      setRegistering(false);
-    }
-  };
-
-  const uploadBackground = (event: ChangeEvent<HTMLInputElement>) => {
+  const uploadBackground = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
     if (!file) return;
-    if (uploadUrlRef.current) URL.revokeObjectURL(uploadUrlRef.current);
-    const nextUrl = URL.createObjectURL(file);
-    uploadUrlRef.current = nextUrl;
-    setUploadScene(nextUrl);
-    showToast("تم تطبيق الخلفية على معاينتك المحلية.");
+    try {
+      // تصغير الصورة وحفظها محلياً حتى تبقى بعد إعادة التحميل.
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+      const url = c.toDataURL("image/jpeg", 0.72);
+      setUploadScene(url);
+      try { localStorage.setItem("musashi-custom-bg", url); } catch { showToast("الصورة كبيرة للحفظ؛ ستبقى حتى إغلاق الصفحة."); return; }
+      showToast("تم تطبيق الخلفية وحفظها على هذا الجهاز.");
+    } catch {
+      showToast("تعذّر قراءة الصورة.");
+    }
   };
 
   const toggleMusic = async () => {
@@ -335,7 +279,7 @@ export function MusashiInstall() {
       await audio.play();
       setMusicPlaying(true);
     } catch {
-      showToast("ملف الموسيقى غير متاح حالياً في هذه المعاينة.");
+      showToast("ملف الموسيقى غير متاح حالياً.");
     }
   };
 
@@ -361,7 +305,7 @@ export function MusashiInstall() {
               <div className="mu-brand-tag">لوحة تحكم البوت الفرعي</div>
             </div>
           </div>
-          <div className="mu-preview-label"><span>معاينة تصميم · v5.0</span><i /></div>
+          <div className="mu-preview-label"><span>MUSASHI BOT · v5.0</span><i /></div>
           <div className="mu-nav-label">مسارات الواجهة</div>
           <nav className="mu-nav">
             {destinations.map((item) => (
@@ -379,8 +323,8 @@ export function MusashiInstall() {
             ))}
           </nav>
           <div className="mu-sidebar-foot">
-            <strong>{backendLive ? "متصل بخادم البوت" : "واجهة استعراضية فقط"}</strong>
-            <span>{backendLive ? `الأوامر: ${stats?.commandsLoaded ?? "—"} · البوتات: ${stats?.botsActive ?? 0}` : "لا توجد جلسة واتساب أو بيانات حية."}</span>
+            <strong>{owner.me ? owner.me.phone : "زائر"}</strong>
+            <span>{owner.me ? "مسجّل الدخول" : "لم تسجّل دخول اللوحة"}</span>
           </div>
         </aside>
 
@@ -391,8 +335,8 @@ export function MusashiInstall() {
             </button>
             <div className="mu-crumb"><span>مساحة المالك</span>　/　<b>{pageTitle}</b></div>
             <div className="mu-top-actions">
-              <div className="mu-live-pill"><i /> {backendLive ? "البيانات الحية: متصلة ✅" : "البيانات الحية: بانتظار الربط"}</div>
-              <div className="mu-preview-pill"><span>✦</span> DESIGN PREVIEW</div>
+              <div className="mu-live-pill"><i /> {owner.me ? `بوتك: ${owner.me.state === "stopped" ? "متوقف" : "متصل"}` : "غير مسجّل"}</div>
+              <button className="mu-theme-btn" type="button" aria-label="تبديل الوضع النهاري/الليلي" onClick={() => setMode((m) => (m === "night" ? "day" : "night"))}>{mode === "night" ? "☀️" : "🌙"}</button>
             </div>
           </header>
 
@@ -404,14 +348,14 @@ export function MusashiInstall() {
                   <h1>ابدأ من هنا، بخطوة واضحة.</h1>
                   <p>ربط البوت الفرعي يبدأ برقمك — ولا يحدث شيء حتى تؤكد الربط من واتساب.</p>
                 </div>
-                <div className="mu-note"><span className="mu-note-symbol">PREVIEW</span><span><b>معاينة تصميم فقط.</b> لا يتم إرسال الرقم أو بدء جلسة من هنا.</span></div>
+                
               </div>
 
               <div className="mu-hero" style={sceneStyle}>
                 <div className="mu-hero-copy">
                   <div className="mu-eyebrow">THE QUIET EDGE · V5.0</div>
                   <h2 className="mu-hero-title">جهّز اتصالك.<br /><em>ثم دع البوت يتكلم.</em></h2>
-                  <p>مساحة عربية لإعداد البوت الفرعي ومتابعته. الإقران، الحالة، والإحصاءات الحقيقية ستظهر بعد تكامل البوت.</p>
+                  <p>مساحة عربية لإعداد البوت الفرعي ومتابعته. الإقران والحالة والإحصاءات تأتي مباشرة من بوتك.</p>
                   <div className="mu-slogan">سَبْقِ حَسْمَك بِرَقْمِك بُوْتَك الفَرْعِي</div>
                   <div className="mu-hero-actions">
                     <button className="mu-btn-primary" type="button" onClick={() => { setShowSteps(true); document.getElementById("mu-connect-card")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>
@@ -424,185 +368,38 @@ export function MusashiInstall() {
               </div>
 
               <div className="mu-install-grid">
-                <section id="mu-connect-card" className="mu-panel mu-panel-inner">
-                  <div className="mu-panel-title">
-                    <h2><span className="mu-section-icon">◈</span> ربط رقم واتساب</h2>
-                    <small>خطوات الإقران · لا اتصال فعلي</small>
-                  </div>
-                  <div className="mu-progress" aria-label="تسلسل عملية الربط">
-                    <div className={`mu-progress-item ${showSteps ? "active" : ""}`}><span className="mu-progress-dot">01</span><span>رقمك</span></div>
-                    <div className="mu-progress-line" />
-                    <div className={`mu-progress-item ${showSteps ? "active" : ""}`}><span className="mu-progress-dot">02</span><span>رمز الربط</span></div>
-                    <div className="mu-progress-line" />
-                    <div className={`mu-progress-item ${showSteps ? "active" : ""}`}><span className="mu-progress-dot">03</span><span>تأكيد واتساب</span></div>
-                  </div>
-                  <label className="mu-field-label" htmlFor="mu-phone">رقم الهاتف المرتبط بحساب واتساب</label>
-                  <div className="mu-phone-wrap">
-                    <input
-                      className="mu-phone-input"
-                      id="mu-phone"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      placeholder="أدخل رقم واتساب هنا"
-                      value={phone}
-                      onChange={(event) => setPhone(event.currentTarget.value)}
-                    />
-                    <button className="mu-btn-primary" type="button" disabled={registering} onClick={startPairing}>
-                      {registering ? "جارٍ الإرسال…" : "تهييز الإقران"}
-                    </button>
-                  </div>
-                  <div className="mu-code-slot">
-                    <div><strong>رمز الإقران</strong><small>{pairCode ? "أدخله في واتساب: الأجهزة المرتبطة ← الربط برقم الهاتف." : "سيظهر هنا لحظة توليده من البوت."}</small></div>
-                    <span className="mu-code-lock" aria-label={pairCode ? "رمز الإقران متوفر" : "لا يوجد رمز بعد"}>{pairCode || "⌑ ····"}</span>
-                  </div>
-                  <p className="mu-small-print">
-                    {backendLive
-                      ? "هذه النسخة متصلة بالبوت — الرمز والحالة لحظيان من الخادم."
-                      : "لم يُكشف خادم متصل بعد — الوضع معاينة. شغّل web/server.js مع البوت ليصبح كل شيء حياً."}
-                  </p>
-                  {showSteps && (
-                    <div className="mu-inline-alert">
-                      <b>المسار معروض للتصميم فقط.</b> لم يتم إرسال الرقم أو إنشاء جلسة. عند التكامل سيُستبدل هذا الموضع برمز حقيقي عند توفره.
-                    </div>
-                  )}
-                  <div className="mu-actions-row" style={{ marginTop: 13 }}>
-                    <button className="mu-btn-quiet" type="button" onClick={() => setShowSteps((value) => !value)}>
-                      {showSteps ? "إخفاء الإرشادات" : "عرض خطوات الإقران"}
-                    </button>
-                  </div>
-                </section>
+                <ConnectPanel owner={owner} goTo={nav} toast={showToast} onPhase={() => {}} />
 
                 <div className="mu-panel mu-panel-inner">
                   <div className="mu-panel-title">
                     <h2><span className="mu-section-icon">⌁</span> خطوات واتساب</h2>
-                    <small>تظهر هنا بعد التكامل</small>
+                    <small>كيف تُدخل الرمز</small>
                   </div>
-                  <div className="mu-step-list">
-                    <div className="mu-step"><span className="mu-step-index">1</span><span>افتح واتساب على الهاتف الذي أدخلت رقمه.</span></div>
-                    <div className="mu-step"><span className="mu-step-index">2</span><span>من <b>الإعدادات</b> أو قائمة ⋮ اختر <b>الأجهزة المرتبطة</b>.</span></div>
-                    <div className="mu-step"><span className="mu-step-index">3</span><span>اضغط <b>ربط جهاز</b> ثم <b>الربط برقم الهاتف بدلاً من ذلك</b>.</span></div>
-                    <div className="mu-step"><span className="mu-step-index">4</span><span>أدخل رمز الإقران الذي سيعرضه البوت بعد الاتصال. لا يوجد رمز في هذه المعاينة.</span></div>
-                  </div>
+                  {installSteps}
                   <p className="mu-small-print">قد تختلف أسماء القوائم قليلاً بين إصدارات واتساب.</p>
                 </div>
               </div>
 
-              <div className="mu-panel mu-panel-inner" style={{ marginTop: 15 }}>
-                <div className="mu-panel-title"><h2>مرجع الحالات</h2><small>دلالات بصرية فقط — لا تمثل حالة حالية</small></div>
-                <div className="mu-status-grid">
-                  <div className="mu-state-chip pair"><strong>بانتظار الإقران</strong><small>{pairCode ? `الرمز: ${pairCode}` : "سيظهر الرمز بعد اتصال البوت."}</small></div>
-                  <div className={`mu-state-chip ready ${botStatus === "connected" ? "active" : ""}`}><strong>جاهز</strong><small>{botStatus === "connected" ? "جلسة مؤكدة من واتساب الآن." : "يتطلب جلسة مؤكدة من واتساب."}</small></div>
-                  <div className={`mu-state-chip disconnected ${botStatus === "disconnected" ? "active" : ""}`}><strong>غير متصل</strong><small>{botStatus === "disconnected" ? "انفصل — أعد التنصيب. بياناتك محفوظة." : "لا توجد جلسة نشطة حالياً."}</small></div>
-                  <div className={`mu-state-chip bad ${botStatus === "bad" ? "active" : ""}`}><strong>جلسة غير صالحة</strong><small>{botStatus === "bad" ? "اكتُشفت مشكلة في الجلسة — أعد التنصيب." : "تُعرض عند اكتشاف مشكلة بالجلسة."}</small></div>
-                </div>
-              </div>
-              <div className="mu-footer"><span><b>MUSASHI ⚔️ BOT</b> · مساحة الإعداد</span><span>الإحصاءات، أعداد الأوامر، رموز الإقران، وحالة المالك ستأتي من البوت بعد التكامل.</span></div>
+              <SiteStats />
+              <div className="mu-footer"><span><b>MUSASHI ⚔️ BOT</b> · مساحة الإعداد</span><span>v5.0</span></div>
             </section>
           )}
 
-          {destination === "dashboard" && (
-            <section className="mu-page">
-              <div className="mu-page-head">
-                <div><div className="mu-eyebrow">OWNER OVERVIEW</div><h1>لوحة التحكم</h1><p>ملخص واضح لما سيصبح متاحاً بعد ربط البوت.</p></div>
-                <div className="mu-preview-pill">بانتظار تكامل البوت</div>
-              </div>
-              <div className="mu-grid-3 mu-dashboard-stats">
-                {[["حالة الجلسة", "— — —", "ستُقرأ من البوت بعد الربط.", "◉"], ["الأوامر المتاحة", "— —", "يُحمّل العدد ديناميكياً.", "⌘"], ["آخر نشاط", "— — —", "لا يوجد سجل حي في المعاينة.", "↗"]].map(([label, value, foot, icon]) => (
-                  <div className="mu-panel mu-stat" key={label}><span className="mu-stat-icon">{icon}</span><span className="mu-stat-label">{label}</span><strong className="mu-stat-value">{value}</strong><span className="mu-stat-foot">{foot}</span></div>
-                ))}
-              </div>
-              <div className="mu-panel mu-panel-inner">
-                <div className="mu-panel-title"><h2>إجراءات الاتصال</h2><small>معاينة بلا اتصال فعلي</small></div>
-                <div className="mu-callout">لا يوجد بوت متصل في صفحة التصميم. إعادة التشغيل وإعادة الإقران تصبحان متاحتين بعد الربط فقط.</div>
-                <div className="mu-actions-row" style={{ marginTop: 14 }}>
-                  <button className="mu-btn-secondary" type="button" onClick={() => showToast("إعادة التشغيل غير متاحة قبل تكامل البوت.")}>↻　إعادة تشغيل البوت</button>
-                  <button className="mu-btn-secondary" type="button" onClick={() => goTo("install")}>⌁　الانتقال إلى الإقران</button>
-                </div>
-              </div>
-              <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}>
-                <div className="mu-panel-title"><h2>سجل الأحداث</h2><small>يظهر بعد التكامل</small></div>
-                <EmptyState symbol="⌁" title="لا توجد أحداث للعرض" description="ستظهر محاولات الإقران وتغييرات حالة البوت هنا بعد اتصال حقيقي." />
-              </div>
-              <div className="mu-footer"><span><b>بيانات معلّقة</b> · لا توجد أرقام أو حالة مباشرة في هذا التصميم.</span><span>DESIGN PREVIEW · v5.0</span></div>
-            </section>
-          )}
+          {destination === "dashboard" && <DashboardPage owner={owner} goTo={nav} toast={showToast} />}
 
-          {destination === "commands" && (
-            <section className="mu-page">
-              <div className="mu-page-head">
-                <div><div className="mu-eyebrow">COMMAND LIBRARY</div><h1>دليل الأوامر</h1><p>تصنيفات استكشافية؛ القائمة والأعداد تُحمّل من البوت بعد التكامل.</p></div>
-                <label className="mu-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder="ابحث في التصنيفات" aria-label="ابحث في تصنيفات الأوامر" /></label>
-              </div>
-              <div className="mu-note"><span className="mu-note-symbol">DYNAMIC</span><span><b>عدد الأوامر: يُحمّل لاحقاً.</b> لا تحتوي المعاينة على أعداد ثابتة أو أوامر تشغيل فعلية.</span></div>
-              <div className="mu-categories">
-                {filteredCategories.map((category, index) => (
-                  <article className="mu-panel mu-category" key={category.title}>
-                    <div className="mu-category-head"><h3><span className="mu-section-icon">{["⌘", "◈", "✧", "↓", "◎", "⚿"][index % 6]}</span>{category.title}</h3><span className="mu-pending-count">— / لاحقاً</span></div>
-                    <p>{category.description}</p>
-                    <div className="mu-category-more">الأوامر: تُحمّل ديناميكياً من نسخة البوت المتصلة.</div>
-                  </article>
-                ))}
-                {filteredCategories.length === 0 && <div className="mu-panel" style={{ gridColumn: "1 / -1" }}><EmptyState symbol="⌕" title="لا توجد تصنيفات مطابقة" description="جرّب عبارة بحث أخرى." /></div>}
-              </div>
-              <div className="mu-footer"><span>التصنيفات توضيحية؛ لا تُنفذ أوامر من هذه الواجهة.</span><span><b>العدد الحقيقي بعد الربط</b></span></div>
-            </section>
-          )}
+          {destination === "commands" && <CommandsPage />}
 
-          {destination === "group" && (
-            <section className="mu-page">
-              <div className="mu-page-head"><div><div className="mu-eyebrow">GROUP CHAT</div><h1>الشات الجماعي</h1><p>مساحة مجتمع البوت — لا رسائل أو أعضاء حقيقيين في المعاينة.</p></div><div className="mu-preview-pill">قيد الإعداد</div></div>
-              <div className="mu-grid-2">
-                <div className="mu-panel"><EmptyState symbol="◌" title="لا توجد رسائل للعرض" description="لن تظهر محادثات حقيقية قبل تكامل خدمة البوت وربط صلاحيات المجموعة." /></div>
-                <div className="mu-panel mu-feature-card"><div className="mu-eyebrow">COMMUNITY GUIDELINES</div><h3 style={{ marginTop: 8 }}>مجتمع هادئ، وحدود واضحة.</h3><p>ستُعرض قواعد المجموعة وإعدادات الإشراف هنا. لا يوجد رابط دعوة أو مجتمع فعلي ضمن هذه المعاينة.</p><div className="mu-actions-row" style={{ marginTop: 14 }}><button className="mu-btn-quiet" type="button" onClick={() => showToast("لا يوجد رابط مجتمع في التصميم التجريبي.")}>تفاصيل المجموعة</button></div></div>
-              </div>
-              <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}><div className="mu-panel-title"><h2>حالة المجموعة</h2><small>بانتظار ربط البوت</small></div><div className="mu-log-row"><span>الرسائل</span><span className="mu-log-placeholder">بانتظار البيانات</span></div><div className="mu-log-row"><span>قواعد المشاركة</span><span className="mu-log-placeholder">بانتظار إعداد المالك</span></div></div>
-              <div className="mu-footer"><span><b>معاينة فقط</b> · لا يتم تحميل أو إرسال محادثات.</span><span>MUSASHI BOT</span></div>
-            </section>
-          )}
+          {destination === "group" && <GroupChatPage />}
 
-          {destination === "complaints" && (
-            <section className="mu-page">
-              <div className="mu-page-head"><div><div className="mu-eyebrow">SUPPORT INBOX</div><h1>صندوق الشكاوى</h1><p>صندوق خاص للمالك، مع حالة فارغة صريحة حتى يتوفر مصدر البيانات.</p></div><div className="mu-preview-pill">صندوق تجريبي</div></div>
-              <div className="mu-panel"><EmptyState symbol="✉" title="لا توجد شكاوى للعرض" description="ستصل البلاغات الحقيقية إلى هنا بعد تكامل البوت. لا توجد رسائل أو أسماء مستخدمين في هذه الصفحة." /></div>
-              <div className="mu-grid-2" style={{ marginTop: 14 }}>
-                <div className="mu-panel mu-feature-card"><h3>مسار المعالجة</h3><p>بلاغ جديد ← مراجعة المالك ← رد أو إغلاق. تتغير الحالات بعد توفر واجهة البوت فقط.</p></div>
-                <div className="mu-panel mu-feature-card"><h3>خصوصية واضحة</h3><p>تفاصيل المرسل والمحادثة مخفية في التصميم. الوصول الفعلي يظل مقيداً بصلاحية المالك.</p></div>
-              </div>
-              <div className="mu-footer"><span>عدد الشكاوى: <b>بانتظار البيانات</b></span><span>لا يوجد اتصال بخادم أو حسابات.</span></div>
-            </section>
-          )}
+          {destination === "complaints" && <ComplaintsPage owner={owner} goTo={nav} toast={showToast} />}
 
-          {destination === "developer" && (
-            <section className="mu-page">
-              <div className="mu-page-head"><div><div className="mu-eyebrow">DEVELOPER CONTACT</div><h1>محادثة المطور</h1><p>قناة دعم مصممة بهدوء. الإرسال غير متصل في هذا العرض.</p></div><div className="mu-preview-pill">غير متصل</div></div>
-              <div className="mu-panel mu-panel-inner">
-                <div className="mu-panel-title"><h2>تواصل خاص</h2><small>لا رسائل أو حسابات فعلية</small></div>
-                <EmptyState symbol="⌁" title="لا توجد محادثة بعد" description="لن تظهر محادثات حقيقية في المعاينة. عند التكامل سيُعرَض سجل الدعم الخاص بك هنا." />
-                <form className="mu-chat-compose" onSubmit={(event) => { event.preventDefault(); showToast("المراسلة غير متاحة في المعاينة؛ لم يتم إرسال أي شيء."); }}>
-                  <textarea aria-label="مسودة رسالة للمطور" placeholder="اكتب مسودة — لن تُرسل من هذه المعاينة" />
-                  <button className="mu-btn-primary" type="submit">إرسال بعد التكامل</button>
-                </form>
-                <p className="mu-small-print">زر الإرسال يوضح المسار فقط. لن تُحفظ المسودة أو تُرسل إلى أي جهة.</p>
-              </div>
-              <div className="mu-footer"><span><b>قناة دعم مقترحة</b> · لا حساب مطور أو رابط حقيقي.</span><span>PREVIEW ONLY</span></div>
-            </section>
-          )}
+          {destination === "developer" && <DevChatPage owner={owner} goTo={nav} toast={showToast} />}
 
-          {destination === "channel" && (
-            <section className="mu-page">
-              <div className="mu-page-head"><div><div className="mu-eyebrow">OFFICIAL CHANNEL</div><h1>قناة البوت</h1><p>مساحة إعلانات وإصدارات بتصميم قابل للربط لاحقاً.</p></div><div className="mu-preview-pill">لا يوجد رابط مباشر</div></div>
-              <div className="mu-hero" style={{ ...sceneStyle, minHeight: 240 }}>
-                <div className="mu-hero-copy"><div className="mu-eyebrow">FIELD NOTES</div><h2 className="mu-hero-title">إشعار واحد.<br /><em>حين يكون هناك ما يستحق.</em></h2><p>الإصدارات والتنبيهات الرسمية ستُعرض هنا بعد إضافة مصدر القناة.</p></div>
-                <EyeScene />
-              </div>
-              <div className="mu-panel" style={{ marginTop: 14 }}><EmptyState symbol="⌁" title="لا توجد إعلانات بعد" description="هذه القناة تصميمية فقط؛ لم تُضف روابط أو منشورات أو حسابات حقيقية." /></div>
-              <div className="mu-footer"><span>الإشعارات <b>بانتظار المصدر</b></span><span>MUSASHI BOT · v5.0</span></div>
-            </section>
-          )}
+          {destination === "channel" && <ChannelPage />}
 
           {destination === "customize" && (
             <section className="mu-page">
-              <div className="mu-page-head"><div><div className="mu-eyebrow">VISUAL ARMOURY</div><h1>تخصيص الموقع</h1><p>غيّر مظهر معاينتك. تحفظ التفضيلات محلياً على هذا الجهاز فقط.</p></div><div className="mu-preview-pill">تفضيلات محلية</div></div>
+              <div className="mu-page-head"><div><div className="mu-eyebrow">VISUAL ARMOURY</div><h1>تخصيص الموقع</h1><p>غيّر مظهر الموقع. تُحفظ التفضيلات محلياً على هذا الجهاز.</p></div><div className="mu-preview-pill">تفضيلات محلية</div></div>
               <div className="mu-settings-layout">
                 <div>
                   <section className="mu-panel mu-setting-section">
@@ -617,7 +414,7 @@ export function MusashiInstall() {
                     </div>
                   </section>
                   <section className="mu-panel mu-setting-section">
-                    <h2>مشهد الخلفية</h2><p>اختر مشهداً جاهزاً أو استعرض صورة من جهازك كمعاينة.</p>
+                    <h2>مشهد الخلفية</h2><p>اختر مشهداً جاهزاً أو ارفع صورة من جهازك.</p>
                     <div className="mu-scene-grid">
                       {scenes.map((scene) => (
                         <button
@@ -626,10 +423,10 @@ export function MusashiInstall() {
                           type="button"
                           aria-pressed={!uploadScene && sceneId === scene.id}
                           style={{ backgroundImage: `linear-gradient(0deg,rgba(13,9,17,.22),transparent),url("${scene.src}")` }}
-                          onClick={() => { setUploadScene(""); setSceneId(scene.id); }}
+                          onClick={() => { setUploadScene(""); try { localStorage.removeItem("musashi-custom-bg"); } catch { /* تجاهل */ } setSceneId(scene.id); }}
                         ><span>{scene.label}</span></button>
                       ))}
-                      <label className="mu-scene-upload">＋<br />رفع صورة للمعاينة<input type="file" accept="image/*" onChange={uploadBackground} /></label>
+                      <label className="mu-scene-upload">＋<br />رفع صورة<input type="file" accept="image/*" onChange={(e) => void uploadBackground(e)} /></label>
                     </div>
                     {uploadScene && <div className="mu-small-print">تُعرض الصورة المرفوعة في هذه الجلسة فقط.</div>}
                     <label className="mu-range-row"><span>سطوع المشهد</span><input type="range" min="35" max="100" value={brightness} onChange={(event) => setBrightness(Number(event.currentTarget.value))} /><span className="mu-range-value">{brightness}%</span></label>
@@ -639,7 +436,7 @@ export function MusashiInstall() {
                   <section className="mu-panel mu-setting-section">
                     <h2>تفضيلات العرض</h2><p>إعدادات صغيرة، فرقها واضح.</p>
                     <div className="mu-toggle-row"><div className="mu-toggle-text"><strong>وضع النهار</strong><small>التبديل بين ليل هادئ ونهار فاتح</small></div><Toggle checked={mode === "day"} onClick={() => setMode((value) => value === "night" ? "day" : "night")} label="تبديل الوضع النهاري" /></div>
-                    <div className="mu-toggle-row"><div className="mu-toggle-text"><strong>صوت النقر</strong><small>تفضيل محفوظ؛ الصوت غير مفعّل في المعاينة</small></div><Toggle checked={clickSound} onClick={() => setClickSound((value) => !value)} label="تفعيل تفضيل صوت النقر" /></div>
+                    <div className="mu-toggle-row"><div className="mu-toggle-text"><strong>صوت النقر</strong><small>صوت نقرة خفيف على الأزرار — يُحفظ</small></div><Toggle checked={clickSound} onClick={() => setClickSound((value) => !value)} label="تفعيل تفضيل صوت النقر" /></div>
                     <div className="mu-toggle-row"><div className="mu-toggle-text"><strong>حفظ التفضيلات</strong><small>{preferencesLoaded ? "محفوظة محلياً على هذا الجهاز" : "جارٍ تحميل تفضيلات الجهاز"}</small></div><span style={{ color: "var(--success)", fontSize: 10 }}>● محلي</span></div>
                   </section>
                   <section className="mu-panel mu-setting-section">
@@ -650,7 +447,7 @@ export function MusashiInstall() {
                         <button type="button" onClick={toggleMusic}>{musicPlaying ? "إيقاف مؤقت" : "تشغيل"}</button>
                         <label className="mu-range-row" style={{ flex: 1, margin: 0 }}><span>الصوت</span><input type="range" min="0" max="0.35" step="0.01" value={musicVolume} onChange={(event) => setMusicVolume(Number(event.currentTarget.value))} /><span className="mu-range-value">{Math.round(musicVolume * 100)}%</span></label>
                       </div>
-                      <p className="mu-music-note">تشغيل يدوي وبمستوى منخفض. مصدر الصوت مرفق بالمعاينة فقط.</p>
+                      <p className="mu-music-note">تشغيل يدوي وبمستوى منخفض.</p>
                     </div>
                   </section>
                 </div>
@@ -659,33 +456,7 @@ export function MusashiInstall() {
             </section>
           )}
 
-          {destination === "devConsole" && (
-            <section className="mu-page">
-              <div className="mu-page-head"><div><div className="mu-eyebrow">RESTRICTED ACCESS</div><h1>لوحة المطور</h1><p>ضوابط إدارية محمية. المعاينة لا تتصل بأي حساب أو أسرار.</p></div><div className="mu-preview-pill">طبقة حماية مرئية</div></div>
-              <div className="mu-protected">
-                <div className="mu-protected-lock">⌑</div>
-                <div className="mu-eyebrow">OWNER / DEVELOPER ONLY</div>
-                <h2>هذه المنطقة محمية بصلاحيات.</h2>
-                <p>إدارة المالكين، الإعلانات، وأدوات الصيانة ستتطلب تحققاً حقيقياً بعد التكامل. لا تعرض صفحة التصميم أسماء مالكين أو مفاتيح أو رموز وصول.</p>
-                <div className="mu-protected-list"><span>إدارة صلاحيات المالك</span><span>صندوق الشكاوى الخاص</span><span>نشر الإعلانات</span></div>
-                <button className="mu-btn-primary" type="button" onClick={() => setProtectedPreview((value) => !value)}>{protectedPreview ? "إخفاء عناصر المعاينة" : "استعراض عناصر التحكم المحمية"}</button>
-              </div>
-              {protectedPreview && (
-                <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}>
-                  <div className="mu-panel-title"><h2>معاينة الأدوات المقفلة</h2><small>تعطيل مقصود · لا تغييرات فعلية</small></div>
-                  <div className="mu-disabled-controls">
-                    <div className="mu-grid-2">
-                      <div className="mu-feature-card" style={{ border: "1px solid var(--line)", borderRadius: 10 }}><h3>قائمة المالكين</h3><p>تُحمّل بعد تحقق المطور. لا توجد حسابات معروضة.</p></div>
-                      <div className="mu-feature-card" style={{ border: "1px solid var(--line)", borderRadius: 10 }}><h3>إرسال إعلان</h3><p>تتطلب صلاحية موثقة ومصدر إعلان حقيقياً.</p></div>
-                    </div>
-                    <div className="mu-actions-row" style={{ marginTop: 12 }}><button className="mu-btn-secondary" type="button" disabled>إضافة مالك</button><button className="mu-btn-secondary" type="button" disabled>نشر إعلان</button></div>
-                  </div>
-                  <div className="mu-callout" style={{ marginTop: 14 }}>التحكم الحقيقي غير متاح هنا؛ هذه الشاشة لا تحفظ أسراراً ولا تنفذ أوامر.</div>
-                </div>
-              )}
-              <div className="mu-footer"><span><b>صلاحيات إدارية</b> · محمية وغير متصلة.</span><span>لا أسرار · لا حسابات · لا API</span></div>
-            </section>
-          )}
+          {destination === "devConsole" && <DevConsolePage owner={owner} goTo={nav} toast={showToast} />}
         </main>
       </div>
       {toast && <div className="mu-toast" role="status">{toast}</div>}

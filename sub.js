@@ -86,6 +86,29 @@ async function sub(client) {
   const loadedCount = await global.subBots.load();
   console.log(`✅ [MUSASHI] Loaded ${loadedCount} saved sub-bots`);
 
+  if (process.env.WEB_ENABLED !== "false") {
+    try {
+      const { startWeb } = await import("./web/server.js");
+      const { createRealAdapter } = await import("./web/server/adapters/real.js");
+      startWeb({
+        adapter: createRealAdapter({
+          SubBots: global.subBots,
+          mainSock: () => client?.sock,
+          modulesDir: new URL("./modules/", import.meta.url).pathname,
+        }),
+        env: {
+          ...process.env,
+          SUB_PAIR_CODE: process.env.SUB_PAIR_CODE || "ABCD1234",
+          PORT: process.env.SITE_PORT || "3000",
+          HOST: process.env.WEB_HOST || "127.0.0.1",
+          NODE_ENV: process.env.WEB_NODE_ENV || "development",
+        },
+      });
+    } catch (webError) {
+      console.error("⚠️ [WEB] تعذّر تشغيل موقع التنصيب:", webError?.message || webError);
+    }
+  }
+
   global.subBots.on('ready', async (uid, sock) => {
     console.log(`✅ [SubBot ${uid}] Connected!`);
     try {
