@@ -5,7 +5,7 @@
  * - المحرك المشترك: جلسة واحدة لكل محادثة، حفظ النقاط، انتهاء الصلاحية
  * - مسار كامل: تاريخ (أسئلة)، مزمار/دراجه (سرعة)، دوم (معركة)،
  *   احجار (ضد البوت)، فكك، هربان، ريكس، ليفل، بنج (SERVER LIVE)، alias xo
- * - حقوق Ahmed Magdy
+ * - حقوق AHMED MAGDI
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -88,7 +88,7 @@ test.afterEach(() => {
   delete global.tokiGames;
 });
 
-test("G1) الألعاب الجديدة مسجلة بأوامر عربية فقط مع شروحات وحقوق Ahmed Magdy", () => {
+test("G1) الألعاب الجديدة مسجلة بأوامر عربية فقط مع شروحات وحقوق AHMED MAGDI", () => {
   const modules = [
     ["toki_quiz", tokiQuiz],
     ["speed_games", speedGames],
@@ -310,7 +310,7 @@ test("G10) ريكس: الحركة الصحيحة تمنح نقاط والخاط�
   assert.equal(s2.hearts.get(PLAYER), 3, "قلوب اللاعب الصحيح خُصمت خطأً");
 });
 
-test("G11) ليفل: بطاقة اللفل تعرض الرتبة والنقاط وحقوق Ahmed Magdy", async () => {
+test("G11) ليفل: بطاقة اللفل تعرض الرتبة والنقاط وحقوق AHMED MAGDI", async () => {
   setupDb();
   global.db.users[PLAYER] = { xp: 520, cookies: 12, samurai: { gamesWon: 4 } };
   const conn = makeConn();
@@ -320,7 +320,7 @@ test("G11) ليفل: بطاقة اللفل تعرض الرتبة والنقاط 
   assert.match(text, /بطاقة اللفل/);
   assert.match(text, /الرتبة/);
   assert.match(text, /نقاط الألعاب/);
-  assert.match(text, /Ahmed Magdy/);
+  assert.match(text, /AHMED MAGDI/);
 
   conn.sent.length = 0;
   await lefel(makeM({ command: "ليفل", mentionedJid: [FRIEND] }), { conn });
@@ -340,7 +340,7 @@ test("G12) بنج: SERVER LIVE مع مدة التشغيل والرام والم�
   assert.match(text, /الرام/);
   assert.match(text, /المعالج/);
   assert.match(text, /Node/);
-  assert.match(text, /Ahmed Magdy/);
+  assert.match(text, /AHMED MAGDI/);
 });
 
 test("G13) normalizeText يوحّد الهمزات والتاء المربوطة", () => {

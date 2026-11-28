@@ -338,8 +338,8 @@ export const IDENTITY = Object.freeze({
     channelInviteUrl: OFFICIAL_CHANNEL.inviteUrl,
     channelJid: OFFICIAL_CHANNEL.jid,
     siteUrl: OFFICIAL_SITE.url,
-    signature: "موساشي • Ahmed Magdy",
-    creditsFooter: `🔱 MUSASHI BOT 🔱\nالمطور: Ahmed Magdy\nالقناة الرسمية: ${OFFICIAL_CHANNEL.inviteUrl}`,
+    signature: `موساشي • ${DEVELOPER.name}`,
+    creditsFooter: `🔱 MUSASHI BOT 🔱\nالمطور: ${DEVELOPER.name}\nالقناة الرسمية: ${OFFICIAL_CHANNEL.inviteUrl}`,
     themeStyle: "Samurai • Anime • Tech • Purple & Gold",
     colors: {
         primary: "#7B2CBF",   // Royal Samurai Purple
