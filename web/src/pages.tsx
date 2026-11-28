@@ -74,10 +74,11 @@ export function ConnectPanel({ goTo, toast, onPhase }: Common & { onPhase: (p: P
       <form onSubmit={start}>
         <label className="mu-field-label" htmlFor="mu-phone">رقم الهاتف المرتبط بحساب واتساب (بصيغة دولية)</label>
         <div className="mu-phone-wrap">
-          <input className="mu-phone-input" id="mu-phone" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="9689xxxxxxx"
+          <input className="mu-phone-input" id="mu-phone" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="966501234567"
             value={phone} onChange={(e) => setPhone(e.currentTarget.value)} disabled={busy} required />
           <button className="mu-btn-primary" type="submit" disabled={busy || !phone.trim()}>{phase === "starting" ? "جارٍ التجهيز…" : "تجهيز الإقران"}</button>
         </div>
+<small className="mu-field-hint">يقبل مع أو بدون <b>+</b> · ومع <b>00</b> · والأرقام العربية مثل ٠٥٠ — المهم كود الدولة.</small>
       </form>
       <Err text={error} />
 
@@ -141,9 +142,10 @@ function LoginFlow({ owner, goTo }: { owner: Owner; goTo: Common["goTo"] }) {
         <form onSubmit={request}>
           <label className="mu-field-label" htmlFor="mu-login-phone">رقمك المسجّل عند التنصيب</label>
           <div className="mu-phone-wrap">
-            <input className="mu-phone-input" id="mu-login-phone" dir="ltr" inputMode="tel" placeholder="9689xxxxxxx" value={phone} onChange={(e) => setPhone(e.currentTarget.value)} required />
+            <input className="mu-phone-input" id="mu-login-phone" dir="ltr" inputMode="tel" placeholder="966501234567" value={phone} onChange={(e) => setPhone(e.currentTarget.value)} required />
             <button className="mu-btn-primary" type="submit" disabled={busy || !phone.trim()}>إرسال الكود</button>
           </div>
+<small className="mu-field-hint">نفس الرقم الذي نصّبت به — مع أو بدون <b>+</b>.</small>
           <p className="mu-small-print">سيصلك كود من 6 أرقام على واتساب عبر البوت الرئيسي.</p>
         </form>
       ) : (

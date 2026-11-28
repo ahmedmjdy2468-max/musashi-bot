@@ -209,7 +209,7 @@ export function createApp({ cfg, store, adapter }) {
   // ───────── التنصيب ─────────
   app.post("/api/install", limit("install", 5, 3_600_000), async (req, res) => {
     const phone = normPhone(req.body?.phone);
-    if (!phone) return bad(res, 400, "PHONE", "أدخل رقماً صحيحاً بصيغة دولية (مثل 9689xxxxxxx).");
+    if (!phone) return bad(res, 400, "PHONE", "أدخل رقمًا صحيحًا بكود الدولة — مع أو بدون + (مثال: +966501234567 أو 966501234567). الأرقام العربية مقبولة.");
     const existing = botByPhone(phone);
     if (existing && isActive(phone)) {
       return bad(res, 409, "ACTIVE", "البوت مفعّل ✅", { active: true });
@@ -243,7 +243,7 @@ export function createApp({ cfg, store, adapter }) {
   // ───────── دخول المالك ─────────
   app.post("/api/auth/request", limit("auth-ip", 10, 10 * 60_000), async (req, res) => {
     const phone = normPhone(req.body?.phone);
-    if (!phone) return bad(res, 400, "PHONE", "أدخل رقماً صحيحاً.");
+    if (!phone) return bad(res, 400, "PHONE", "أدخل رقمك بكود الدولة — مع أو بدون + (مثال: 966501234567).");
     const r = limiter.hit(`auth-phone:${phone}`, 3, 10 * 60_000);
     if (!r.ok) return bad(res, 429, "RATE_LIMIT", "طلبت أكواداً كثيرة، انتظر قليلاً.", { retryAfter: r.retryAfter });
     const lock = loginLock.check(phone);

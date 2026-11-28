@@ -1,10 +1,15 @@
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 
 export function normPhone(v) {
   if (typeof v !== "string") return null;
-  let d = v.replace(/[٠-٩]/g, (c) => String(AR_DIGITS.indexOf(c))).replace(/[\s\-()+.]/g, "");
+  let d = v
+    .replace(/[\u0660-\u0669]/g, (c) => String(AR_DIGITS.indexOf(c)))
+    .replace(/[\u06F0-\u06F9]/g, (c) => String(FA_DIGITS.indexOf(c)))
+    .replace(/[\s\-()+.]/g, "");
   if (d.startsWith("00")) d = d.slice(2);
-  return /^\d{8,15}$/.test(d) ? d : null;
+  // الأرقام الدولية لا تبدأ بـ 0 — البادئة صفر تعني رقمًا محليًا ناقص كود الدولة.
+  return /^\d{8,15}$/.test(d) && !d.startsWith("0") ? d : null;
 }
 export const maskPhone = (p) => `+${p.slice(0, 3)}***${p.slice(-3)}`;
 
