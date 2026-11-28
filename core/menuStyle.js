@@ -4,7 +4,7 @@
  */
 import { DEVELOPER, IDENTITY } from "./theme.js";
 
-export const MENU_BORDER = "❖━═━━━═╊⊰🎐⊱╉═━━━═━❖";
+export const MENU_BORDER = "❖━═━━━═╊⊰❄️⊱╉═━━━═━❖";
 export const SPARK_DIVIDER = "✧❖✧❖✧❖✧❖";
 
 const CIRCLED_UNITS = ["❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾", "❿"];
@@ -21,7 +21,7 @@ export function circled(n) {
   return `(${num})`;
 }
 
-export function sectionBar(title, icon = "🎐") {
+export function sectionBar(title, icon = "❄️") {
   return [MENU_BORDER, `┃⌯${icon}︙ 〘 ${title} 〙`, MENU_BORDER].join("\n");
 }
 
@@ -37,7 +37,7 @@ export function plainCreditLine() {
   return `BY | ${DEVELOPER.name}`;
 }
 
-export function footerBar(title, icon = "🎐") {
+export function footerBar(title, icon = "❄️") {
   return [MENU_BORDER, `┃⌯${icon}︙ 〘 ${title} 〙`, MENU_BORDER, `> *${creditLine()}*`].join("\n");
 }
 

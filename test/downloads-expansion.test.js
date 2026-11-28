@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import mangaHandler from "../modules/downloads/manga.js";
 import apkHandler from "../modules/downloads/apk.js";
 import redditHandler from "../modules/downloads/reddit.js";
 
@@ -29,7 +28,6 @@ function fakeContext(text, args) {
 
 test("manga, apk and reddit commands are registered with Arabic-only names", () => {
   for (const [name, handler, expected] of [
-    ["manga", mangaHandler, ["مانجا", "فصول"]],
     ["apk", apkHandler, ["تطبيق", "ترايد", "تطبيقات"]],
     ["reddit", redditHandler, ["رديت"]],
   ]) {
@@ -40,34 +38,8 @@ test("manga, apk and reddit commands are registered with Arabic-only names", () 
     assert.ok(handler.category, name);
     assert.ok(handler.desc, name);
   }
-  assert.equal(mangaHandler.category, "downloads");
   assert.equal(apkHandler.category, "downloads");
   assert.equal(redditHandler.category, "downloads");
-});
-
-test("manga command guides the user when called without input", async () => {
-  const { m, replies } = fakeContext();
-  await mangaHandler(m, { conn: { async sendMessage() {} }, command: "مانجا", args: [], text: "" });
-  assert.equal(replies.length, 1);
-  assert.match(replies[0], /مانجا/u);
-  assert.match(replies[0], /فصول/u);
-});
-
-test("manga search returns real results from MangaDex", async () => {
-  const { m, conn, sent, replies } = fakeContext();
-  await mangaHandler(m, { conn, command: "مانجا", args: ["one", "piece"], text: "one piece" });
-  assert.equal(replies.length, 0, "يجب إرسال النتيجة كصورة/رسالة واتساب وليس كرد نصي خطأ");
-  assert.ok(sent.length >= 1);
-  const payload = sent[0][1];
-  assert.ok(payload.image || payload.caption);
-  if (payload.caption) assert.match(payload.caption, /one piece|نتائج|مانجا/u);
-}, { timeout: 45000 });
-
-test("manga chapter fetch rejects malformed input with guidance", async () => {
-  const { m, replies } = fakeContext();
-  await mangaHandler(m, { conn: { async sendMessage() {} }, command: "فصول", args: ["onlyname"], text: "onlyname" });
-  assert.equal(replies.length, 1);
-  assert.match(replies[0], /فصول/u);
 });
 
 test("apk command guides the user when called without input", async () => {

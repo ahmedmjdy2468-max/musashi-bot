@@ -161,6 +161,11 @@ export function recordGroupMessages(messages, db = global.db) {
                         changed = true;
                     }
                 }
+                const pushName = String(message.pushName || "").trim();
+                if (pushName && record.pushName !== pushName) {
+                    record.pushName = pushName.slice(0, 64);
+                    changed = true;
+                }
                 continue;
             }
 
@@ -172,6 +177,7 @@ export function recordGroupMessages(messages, db = global.db) {
                 jid: senderJid,
                 aliases,
                 firstMessageId: String(key.id),
+                pushName: String(message.pushName || "").trim().slice(0, 64) || undefined,
                 firstSeenAt,
             };
             changed = true;

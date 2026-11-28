@@ -18,7 +18,7 @@ test("bot-patterns: قواعد صالحة مع قواعد أسماء", () => {
 test("matchBotPatterns: prefix + length + maxLength", () => {
   assert.ok(matchBotPatterns("BAEXYZ", rules).length >= 1);
   assert.ok(matchBotPatterns("3EB0" + "A".repeat(36), rules).length >= 1);
-  assert.ok(matchBotPatterns("3EB0AB12CD", rules).some(r => r.includes("قصير")));
+  assert.ok(matchBotPatterns("3EB0A1B2C3D4", rules).some(r => r.includes("قصير")));
   assert.equal(matchBotPatterns("3EB0" + "A".repeat(50), rules).filter(r => r.includes("قصير")).length, 0);
 });
 

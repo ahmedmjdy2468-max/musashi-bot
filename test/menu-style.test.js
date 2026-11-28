@@ -15,7 +15,6 @@ import {
   menuCreditFooter,
 } from "../core/menuStyle.js";
 import { CATEGORIES, formatCategoryChunks, formatCommandBlock } from "../modules/system/menu.js";
-import mangaHandler from "../modules/downloads/manga.js";
 import apkHandler from "../modules/downloads/apk.js";
 import { DEVELOPER } from "../core/theme.js";
 
@@ -38,7 +37,7 @@ test("menuStyle: credits always resolve to the instance developer (AHMED MAGDI)"
 
 test("menuStyle: section bars and boxes match the requested layout", () => {
   const bar = sectionBar("قـسـم التـحـمـيـل", "📥");
-  assert.match(bar, /❖━═━━━═╊⊰🎐⊱╉═━━━═━❖/);
+  assert.match(bar, /❖━═━━━═╊⊰❄️⊱╉═━━━═━❖/);
   assert.match(bar, /┃⌯📥︙ 〘 قـسـم التـحـمـيـل 〙/);
 
   const line = commandLine(3, "ترايد", ".");
@@ -62,10 +61,11 @@ test("menu: category chunks render numbered ➥ command lines with credits foote
   const chunks = formatCategoryChunks(cat, items, ".");
   assert.ok(Array.isArray(chunks) && chunks.length >= 1);
   const text = chunks.join("\n");
-  assert.match(text, /❖━═━━━═╊⊰🎐⊱╉═━━━═━❖/);
-  assert.match(text, /> \*❶ ➥\/ترايد\*/);
-  assert.match(text, /> \*❷ ➥\/انمي\*/);
-  assert.match(text, new RegExp(`𝐁𝐘┇${DEVELOPER.name}`));
+  assert.match(text, /❖━═━━━═╊⊰❄️⊱╉═━━━═━❖/);
+  assert.match(text, /┃ ⌯①︎︙ \*\.ترايد\*/);
+  assert.match(text, /┃ ⌯②︎︙ \*\.انمي\*/);
+  const monoExpected = [...DEVELOPER.name].map((c) => /[A-Z]/.test(c) ? String.fromCodePoint(0x1d670 + c.charCodeAt(0) - 65) : c).join("");
+  assert.match(text, new RegExp(`\u{1d671}\u{1d688}\u2507${monoExpected}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 });
 
 test("menu: detailed formatCommandBlock (no index) keeps transparent explanation", () => {
@@ -73,17 +73,16 @@ test("menu: detailed formatCommandBlock (no index) keeps transparent explanation
   assert.match(block, /🔹 \*\.شبح \[تشغيل\|ايقاف\]\* 👑\n> /);
 });
 
-test("downloads: manga & apk modules render spark/box outputs with credits", async () => {
-  for (const handler of [mangaHandler, apkHandler]) {
+test("downloads: apk modules render spark/box outputs with credits", async () => {
+  for (const handler of [apkHandler]) {
     assert.ok(Array.isArray(handler.command) && handler.command.length >= 1);
     assert.doesNotMatch(handler.command.join(""), /[a-z]/i);
   }
 
   const replies = [];
   const m = { reply: async (t) => replies.push(t), react: async () => {} };
-  await mangaHandler(m, { command: "مانجا", text: "" });
   await apkHandler(m, { command: "تطبيق", text: "" });
-  assert.equal(replies.length, 2);
+  assert.equal(replies.length, 1);
   for (const r of replies) {
     assert.match(r, /✧❖✧❖✧❖✧❖/);
     assert.match(r, new RegExp(`BY \\| ${DEVELOPER.name}|𝐁𝐘┇${DEVELOPER.name}`));

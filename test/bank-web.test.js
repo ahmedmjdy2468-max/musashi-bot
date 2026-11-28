@@ -28,7 +28,7 @@ import {
   publicWebBase,
 } from "../lib/bankWeb.js";
 import { resetWebScoresRuntime } from "../lib/gamesWeb.js";
-import { SHOP_ITEMS } from "../core/shop.js";
+import { SHOP_ITEMS, getItemPrice } from "../core/shop.js";
 
 const CHAT = "120363000000000002@g.us";
 const PLAYER = "966500000003@s.whatsapp.net";
@@ -189,22 +189,23 @@ test("B3) إيداع وسحب حقيقيان مع حدود المبالغ", asyn
   }
 });
 
-test("B4) الشراء بالسعر الأساسي والبيع بـ60% من سعر اليوم", async () => {
+test("B4) الشراء بالسعر اليومي الديناميكي والبيع بـ60% من سعر اليوم", async () => {
   setupDb();
   const item = SHOP_ITEMS.find((i) => i.id === "theft_shield");
   global.db.users[PLAYER] = { name: "أحمد", cookies: 5000, inventory: {} };
   const server = await startTestServer();
   try {
     const port = server.address().port;
+    const paid = getItemPrice(item);
     const buy = await act(port, "buy", { itemId: "theft_shield" });
     assert.equal(buy.status, 200);
     assert.equal(global.db.users[PLAYER].inventory.theft_shield, 1);
-    assert.equal(global.db.users[PLAYER].cookies, 5000 - item.price);
+    assert.equal(global.db.users[PLAYER].cookies, 5000 - paid);
 
     const sell = await act(port, "sell", { itemId: "theft_shield" });
     assert.equal(sell.status, 200);
     assert.equal(global.db.users[PLAYER].inventory.theft_shield, 0);
-    assert.equal(global.db.users[PLAYER].cookies, 5000 - item.price + sellPrice(item));
+    assert.equal(global.db.users[PLAYER].cookies, 5000 - paid + sellPrice(item));
 
     const sellEmpty = await act(port, "sell", { itemId: "theft_shield" });
     assert.equal(sellEmpty.status, 400, "بيع ما لا تملكه يُرفض");
