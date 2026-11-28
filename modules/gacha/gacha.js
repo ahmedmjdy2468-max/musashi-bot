@@ -48,6 +48,8 @@ import {
   getTopCharacters,
 } from "../../core/gacha.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { quickReplyButton, openWebviewButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { gameLink } from "../../lib/gamesWeb.js";
 
 function formatBannersMessage() {
   const banner = getCurrentFeaturedBanner();
@@ -113,6 +115,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
   const cmd = normalizeCommandKey(command || "");
   const arg = String(text || "").trim();
   const pushName = m.pushName || m.sender.split("@")[0];
+  const isGroupChat = String(m.chat || "").endsWith("@g.us");
 
   // 0) .بوابات_السحب
   if (
@@ -497,19 +500,39 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
         `*${c.index}.* ${c.isFavorite ? "⭐ " : ""}${c.isReceptionStarter ? "🎭 " : ""}${c.rarityMeta.badge} *${c.name}* (Lv.${c.level} ${c.constellationLevel}) — ⚡ ${c.power} | 💨 ${c.spd}`
     );
 
+    const collectionText = [
+      `🎴 *شخصيات الأنمي* — @${target.split("@")[0]} (${col.characters.length} شخصية)`,
+      `📄 الصفحة *${page}/${totalPages}* · السحبات: ${col.totalPulls} · 🎲 القدر: ${col.pityCounter}/${LEGEND_PITY_HARD} · ✨ النجوم: ${col.starDust}`,
+      ``,
+      ...lines,
+      ``,
+      `> • التفاصيل والأبراج: *.معلومات شخصية <رقم>* · *.الابراج <رقم>*`,
+      `> • الفريق والآثار: *.فريقي* · *.تشكيل_فريق 1 2 3* · *.اثاري* · *.زنزانة*`,
+      `> • التطوير: *.تطوير شخصية <رقم>* · *.تدريب شخصية <رقم>* · *.لوحة اللاعب*`,
+    ].join("\n");
+
+    if (!isGroupChat) {
+      const webUrl = gameLink("gacha", m.chat, target, pushName);
+      const buttons = [
+        ...(webUrl ? [openWebviewButton("🏯 مجموعتي المتحركة", webUrl)] : []),
+        quickReplyButton("🎁 سحب_مجاني", ".سحب_مجاني"),
+        quickReplyButton("📜 البانر", ".بانر"),
+      ];
+      try {
+        await sendInteractiveCard(
+          conn,
+          m.chat,
+          { title: "🎴 شخصيات الأنمي", body: collectionText, footer: IDENTITY.signature, buttons },
+          m
+        );
+        return;
+      } catch {}
+    }
+
     return conn.sendMessage(
       m.chat,
       {
-        text: [
-          `🎴 *شخصيات الأنمي* — @${target.split("@")[0]} (${col.characters.length} شخصية)`,
-          `📄 الصفحة *${page}/${totalPages}* · السحبات: ${col.totalPulls} · 🎲 القدر: ${col.pityCounter}/${LEGEND_PITY_HARD} · ✨ النجوم: ${col.starDust}`,
-          ``,
-          ...lines,
-          ``,
-          `> • التفاصيل والأبراج: *.معلومات شخصية <رقم>* · *.الابراج <رقم>*`,
-          `> • الفريق والآثار: *.فريقي* · *.تشكيل_فريق 1 2 3* · *.اثاري* · *.زنزانة*`,
-          `> • التطوير: *.تطوير شخصية <رقم>* · *.تدريب شخصية <رقم>* · *.لوحة اللاعب*`,
-        ].join("\n"),
+        text: collectionText,
         mentions: [target],
       },
       { quoted: m }
