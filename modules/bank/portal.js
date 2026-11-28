@@ -4,7 +4,7 @@
  * الرابط موقّع HMAC باسم صاحب الحساب والمحادثة وتاريخ انتهاء — السيرفر يتحقق منه في كل طلب.
  */
 import { IDENTITY } from "../../core/theme.js";
-import { openWebviewButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { bankLink, ensureBankAccount } from "../../lib/bankWeb.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
@@ -35,18 +35,19 @@ const handler = async (m, { conn, bot }) => {
 
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
+  const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
   try {
     await sendInteractiveCard(
       conn,
       targetJid,
       {
         title: "🏦 بنك MUSASHI",
-        body,
+        body: bodyWithLink,
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("🏦 افتح البنك", url)] : []),
+          ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
           quickReplyButton("🍪 رصيدي", ".رصيدي"),
-          quickReplyButton("🛒 المتجر", ".المتجر"),
         ],
       },
       isGroup ? null : m
