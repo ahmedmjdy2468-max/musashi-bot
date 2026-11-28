@@ -19,6 +19,7 @@ export const GAME_NAMES = {
   snakes: "🎲 سلم وثعبان",
   trivia: "📖 معلومات عامة",
   word_chain: "⛓️ سلسلة الكلمات",
+  millionaire: "💰 من سيربح المليون",
   xo: "❌⭕ إكس أو",
 };
 
