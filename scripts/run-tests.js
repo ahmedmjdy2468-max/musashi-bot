@@ -27,6 +27,7 @@ const tasks = [
       "test/webphone.test.js",
       "test/botdetect.test.js",
       "test/sitecmd.test.js",
+      "test/muhakara.test.js",
       "test/command-audit.test.js",
       "test/control-and-systems.test.js",
       "test/qrcode.test.js",
