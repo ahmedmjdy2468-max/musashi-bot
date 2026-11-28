@@ -94,6 +94,8 @@ const handler = async (m, { conn, bot, args = [], command, text }) => {
                     chatGroup.antiLink = true;
                     chatGroup.antiSpam = true;
                     chatGroup.antiBadwords = true;
+                    chatGroup.antiBots = true;
+                    chatGroup.antiBot = true;
                 }
                 settings.protectionEnabled = true;
                 responseMsg = "🛡️ *تم تفعيل منظومة الحماية الشاملة (مضاد الروابط + مضاد الإزعاج + مضاد الشتائم)*";
@@ -104,6 +106,8 @@ const handler = async (m, { conn, bot, args = [], command, text }) => {
                     chatGroup.antiLink = false;
                     chatGroup.antiSpam = false;
                     chatGroup.antiBadwords = false;
+                    chatGroup.antiBots = false;
+                    chatGroup.antiBot = false;
                 }
                 settings.protectionEnabled = false;
                 responseMsg = "🔓 *تم إيقاف منظومة الحماية الشاملة*";
@@ -167,6 +171,30 @@ const handler = async (m, { conn, bot, args = [], command, text }) => {
     ].join("\n"));
                 chatGroup.antiBadwords = false;
                 responseMsg = "✅ *تم إيقاف مضاد الشتائم*";
+                break;
+
+            case "تفعيل_مضاد_البوتات":
+            case "تشغيل_مضاد_البوتات":
+                if (!m.isGroup) return m.reply([
+      `╭─┈┈┈┈⪧ ❌ خطأ ⪨┈┈┈┈─╮`,
+      `┃ هذا الخيار يعمل داخل المجموعات فقط.`,
+      `╰─┈┈┈┈⪧ ⚔️ ⪨┈┈┈┈─╯`,
+    ].join("\n"));
+                chatGroup.antiBots = true;
+                chatGroup.antiBot = true;
+                responseMsg = "🤖 *تم تفعيل مضاد البوتات في المجموعة*";
+                break;
+
+            case "ايقاف_مضاد_البوتات":
+            case "تعطيل_مضاد_البوتات":
+                if (!m.isGroup) return m.reply([
+      `╭─┈┈┈┈⪧ ❌ خطأ ⪨┈┈┈┈─╮`,
+      `┃ هذا الخيار يعمل داخل المجموعات فقط.`,
+      `╰─┈┈┈┈⪧ ⚔️ ⪨┈┈┈┈─╯`,
+    ].join("\n"));
+                chatGroup.antiBots = false;
+                chatGroup.antiBot = false;
+                responseMsg = "✅ *تم إيقاف مضاد البوتات في المجموعة*";
                 break;
 
             case "تشغيل_فرعي":
@@ -247,6 +275,7 @@ const handler = async (m, { conn, bot, args = [], command, text }) => {
     const antiLinkEnabled = m.isGroup ? Boolean(chatGroup.antiLink) : Boolean(settings.protectionEnabled);
     const antiSpamEnabled = m.isGroup ? Boolean(chatGroup.antiSpam) : Boolean(settings.protectionEnabled);
     const antiBadwordsEnabled = m.isGroup ? Boolean(chatGroup.antiBadwords) : Boolean(settings.protectionEnabled);
+    const antiBotsEnabled = m.isGroup ? Boolean(chatGroup.antiBots || chatGroup.antiBot) : Boolean(settings.protectionEnabled);
     const protectionActive = antiLinkEnabled || antiSpamEnabled || antiBadwordsEnabled || Boolean(settings.protectionEnabled);
     const subBotsAllowed = !global.db?.noSub;
 
@@ -267,6 +296,7 @@ const handler = async (m, { conn, bot, args = [], command, text }) => {
         `┃ 🚫 *مضاد الإزعاج والسبام:* ${formatStatusBadge(antiSpamEnabled)}`,
         `┃ 🔗 *مضاد الروابط:* ${formatStatusBadge(antiLinkEnabled)}`,
         `┃ 🤬 *مضاد الشتائم:* ${formatStatusBadge(antiBadwordsEnabled)}`,
+        `┃ 🤖 *مضاد البوتات:* ${formatStatusBadge(antiBotsEnabled)}`,
         `┃ 🟢 *تنصيب الفرعي:* ${formatStatusBadge(subBotsAllowed, "مسموح 🟢", "مغلق 🔴")}`,
         `╰─┈─┈─⟞ 🟡 ⟝─┈─┈─╯`,
         `> *لتغيير اسم المالك اكتب: .اسم_المالك <الاسم>*`,
@@ -298,7 +328,10 @@ const handler = async (m, { conn, bot, args = [], command, text }) => {
                 { title: "🚫 تفعيل مضاد السبام والإزعاج", description: "منع التكرار والرسائل السريعة", id: ".الوضع تشغيل_سبام" },
                 { title: "✅ إيقاف مضاد السبام", description: "إيقاف حماية التكرار", id: ".الوضع ايقاف_سبام" },
                 { title: "🤬 تفعيل مضاد الشتائم", description: "حذف الألفاظ النابية تلقائياً", id: ".الوضع تشغيل_شتائم" },
-                { title: "✅ إيقاف مضاد الشتائم", description: "إيقاف فلتر الكلمات", id: ".الوضع ايقاف_شتائم" }
+                { title: "✅ إيقاف مضاد الشتائم", description: "إيقاف فلتر الكلمات", id: ".الوضع ايقاف_شتائم" },
+{ title: "🤖 تفعيل مضاد البوتات", description: "كشف وطرد بوتات أخرى من المجموعة", id: ".الوضع تفعيل_مضاد_البوتات" },
+{ title: "📴 إيقاف مضاد البوتات", description: "السماح بوجود بوتات أخرى", id: ".الوضع ايقاف_مضاد_البوتات" },
+{ title: "🛡️ لوحة الحماية الكاملة", description: "فتح لوحة TOJI للأدوات الأمنية", id: ".الحماية" }
             ]
         },
         {
