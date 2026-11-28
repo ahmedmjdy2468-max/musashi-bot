@@ -55,6 +55,7 @@ const tasks = [
       "test/message-templates.test.js",
       "test/bank-web.test.js",
       "test/portal-privacy.test.js",
+      "test/site-proxy.test.js",
       "test/arena-arcade-portals.test.js",
       "test/v6-hardening.test.js",
   "test/antibot-v6.test.js",
