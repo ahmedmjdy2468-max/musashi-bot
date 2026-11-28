@@ -103,7 +103,7 @@ const handler = async (m, { command, args = [], text = "" }) => {
   const input = String(text || m.quoted?.text || "").trim();
 
   // 1) تشفير64
-  if (cmd === "base64" || cmd === "تشفير64") {
+  if (cmd === "base64" || cmd === "تشفير64" || cmd === "تشفير") {
     const mode = String(args[0] || "").toLowerCase();
     const rest = args.slice(1).join(" ").trim() || m.quoted?.text || "";
     if (!input) {
@@ -221,9 +221,9 @@ const handler = async (m, { command, args = [], text = "" }) => {
   }
 };
 
-handler.command = ["تشفير64", "هاش", "مورس", "باسورد", "كلمة_سر", "معرف", "معرف_فريد", "عمر", "كتلة", "لون", "الوقت"];
+handler.command = ["تشفير", "تشفير64", "هاش", "مورس", "باسورد", "كلمة_سر", "معرف", "معرف_فريد", "عمر", "كتلة", "لون", "الوقت"];
 handler.category = "tools";
-handler.usage = ["تشفير64", "هاش", "مورس", "كلمة_سر", "معرف", "عمر", "كتلة", "لون", "الوقت"];
+handler.usage = ["تشفير <نص>", "هاش", "مورس", "كلمة_سر", "معرف", "عمر", "كتلة", "لون", "الوقت"];
 handler.desc = "أدوات فورية بدون إنترنت (تشفير، هاش، مورس، كلمة مرور، معرّف، عمر، كتلة، ألوان، التوقيت)";
 
 export default handler;

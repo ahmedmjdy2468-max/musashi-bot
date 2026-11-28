@@ -4,6 +4,7 @@ import zlib from "node:zlib";
 import { isDeveloper } from "../../core/config.js";
 import { IDENTITY, normalizeArabic } from "../../core/theme.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 export const BACKUPS_DIR = path.join(process.cwd(), "backups");
 export const TMP_BACKUP_DIR = path.join(process.cwd(), "tmp");
 
@@ -721,4 +722,4 @@ handler.category = "owner";
 handler.usage = ["نسخ_البوت", "نسخ_البوت كامل", "استرجاع", "نسخ_قاعدة"];
 handler.noSub = true;
 
-export default handler;
+export default withPrimaryGuard(handler, "backup");

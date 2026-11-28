@@ -51,10 +51,13 @@ test("reply command starts reception and the member finishes into the nickname r
   };
 
   await receptionHandler(adminMessage, { conn, command: "استقبله", text: "" });
-  assert.match(replies.at(-1), /بدأ استقبال/u);
-  assert.equal(conn.sent.length, 1);
-  assert.match(conn.sent[0].payload.text, /اختر لقب شخصية أنمي/u);
-  assert.deepEqual(conn.sent[0].payload.mentions, [MEMBER]);
+  const adminReply = conn.sent.find((entry) => entry.chat === CHAT && /بدأ استقبال/u.test(String(entry.payload?.text || "")));
+  assert.ok(adminReply, "expected the reception-start acknowledgement to be sent to the group");
+  assert.deepEqual(adminReply.payload.mentions, [MEMBER]);
+  const choice = conn.sent.find((entry) => entry.chat === CHAT && /اختر لقب شخصية أنمي/u.test(String(entry.payload?.text || "")));
+  assert.ok(choice, "expected the nickname-choice prompt to be sent to the reception group");
+  assert.match(choice.payload.text, /اختر لقب شخصية أنمي/u);
+  assert.deepEqual(choice.payload.mentions, [MEMBER]);
   assert.equal(global.db.groups[CHAT].receptionPending[MEMBER].step, "nickname");
 
   const nicknameReply = await handleReceptionMessage({

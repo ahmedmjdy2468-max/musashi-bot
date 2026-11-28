@@ -1,9 +1,22 @@
 /**
  * 🔱 MUSASHI BOT · modules/games/reactions.js
- * تفاعلات أنمي متحركة موحّدة (تم دمج 7 ملفات مكررة في ملف واحد منظم).
+ * تفاعلات أنمي متحرّكة موحّدة (تم دمج 7 ملفات مكررة في ملف واحد منظم).
+ * تم توسيعها برياكات GIF من Reze-Ai (plugins/gif/reaction.js) عبر api.otakugifs.xyz
+ * — نفس المصدَر المستخدم في meowsab الرسمية — مع تحويل GIF→MP4 محلياً بـ FFmpeg.
  */
 import axios from "axios";
+import { exec } from "child_process";
+import { promisify } from "util";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
+import { IDENTITY } from "../../core/theme.js";
+import { ffmpegPath } from "../../lib/ffmpeg-resolver.js";
 
+const execAsync = promisify(exec);
+
+/* ── المجموعة الأصلية (nekos.best) — سلوكها كما هو دون تغيير ── */
 const REACTIONS = {
   باكا: { endpoint: "baka", text: (a, b) => `@${a} يقول لـ @${b}: باكا! 💢`, self: (a) => `@${a} يقول: باكا! 💢` },
   ابكي: { endpoint: "cry", text: (a, b) => `@${a} يبكي بسبب @${b} 😭`, self: (a) => `@${a} يبكي 😭` },
@@ -24,7 +37,155 @@ const ALIASES = {
   slap: "صفع",
 };
 
+/* ── رياكات GIF المضافة من Reze-Ai (api.otakugifs.xyz) ── */
+export const REACTIONS_MAP = {
+  بوسة: "airkiss",
+  غضب: "angrystare",
+  عض: "bite",
+  لسان: "bleh",
+  خجل: ["blush", "shy"],
+  سلام: "brofist",
+  احتفال: "celebrate",
+  نخب: "cheers",
+  تصفيق: ["clap", "slowclap"],
+  ارتباك: "confused",
+  كول: "cool",
+  عياط: "cry",
+  رقص: "dance",
+  لعاب: "drool",
+  شرير: "evillaugh",
+  كف: "facepalm",
+  ايد: "handhold",
+  سعادة: "happy",
+  هيدبانج: "headbang",
+  هاه: "huh",
+  حب: "love",
+  توتر: "nervous",
+  رفض: "no",
+  احتضان: "nuzzle",
+  دلع: "nyah",
+  بطح: "pat",
+  تطلع: "peek",
+  قرصة: "pinch",
+  نكز: "poke",
+  عبووس: "pout",
+  لكمية: "punch",
+  تقلب: "roll",
+  جري: "run",
+  حزن: "sad",
+  خوف: "scared",
+  صياح: "shout",
+  كتف: "shrug",
+  تنهيدة: "sigh",
+  غناء: "sing",
+  رشفة: "sip",
+  نوم: "sleep",
+  ابتسامة: "smile",
+  تعجرف: "smug",
+  عطسة: "sneeze",
+  اعتذار: "sorry",
+  تحديق: "stare",
+  توقف: "stop",
+  مفاجأة: "surprised",
+  عرق: "sweat",
+  تحية: "thumbsup",
+  دغدغة: "tickle",
+  تعب: "tired",
+  تلويح: "wave",
+  غمزة: "wink",
+  واو: "woah",
+  تثاؤب: "yawn",
+  ياي: "yay",
+  موافقة: "yes",
+};
+
+const GIF_API = "https://api.otakugifs.xyz/gif";
+
+export function reactionKeyFor(command) {
+  const entry = REACTIONS_MAP[command];
+  if (!entry) return null;
+  const keys = Array.isArray(entry) ? entry : [entry];
+  return keys[Math.floor(Math.random() * keys.length)];
+}
+
+export async function fetchReactionGifUrl(key) {
+  const res = await fetch(`${GIF_API}?reaction=${encodeURIComponent(key)}&format=gif`);
+  if (!res.ok) throw new Error(`GIF API ${res.status}`);
+  const data = await res.json();
+  if (!data?.url) throw new Error("لا يوجد رابط GIF في الرد");
+  return data.url;
+}
+
+export async function gifToMp4Buffer(gifBuffer) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "musashi-react-"));
+  try {
+    const gifPath = path.join(tmp, "r.gif");
+    const mp4Path = path.join(tmp, "r.mp4");
+    fs.writeFileSync(gifPath, gifBuffer);
+    await execAsync(
+      `"${ffmpegPath}" -y -i "${gifPath}" -movflags faststart -pix_fmt yuv420p ` +
+        `-vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" "${mp4Path}"`,
+      { timeout: 60000, maxBuffer: 1024 * 1024 }
+    );
+    return fs.readFileSync(mp4Path);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+async function sendOtakuReaction(m, { conn, command }) {
+  const target = m.mentionedJid?.[0] || m.quoted?.sender;
+
+  if (!target || target === m.sender) {
+    return m.reply(
+      `${SPARK_DIVIDER}\n` +
+        ` | 💞 : رياكة GIF — ${command}\n` +
+        ` | ⌨️ : .${command} @شخص\n` +
+        ` | ✏️ : منشن الشخص أو رد على رسالته\n` +
+        `${SPARK_DIVIDER}\n` +
+        `> *${plainCreditLine()}*`
+    );
+  }
+
+  await m.react?.("⏳");
+  try {
+    const key = reactionKeyFor(command);
+    if (!key) return m.reply(`❌ رياكة غير معروفة: ${command}`);
+
+    const url = await fetchReactionGifUrl(key);
+    const gifRes = await fetch(url);
+    if (!gifRes.ok) throw new Error(`فشل تحميل GIF (${gifRes.status})`);
+    const mp4 = await gifToMp4Buffer(Buffer.from(await gifRes.arrayBuffer()));
+
+    await conn.sendMessage(
+      m.chat,
+      {
+        video: mp4,
+        gifPlayback: true,
+        mimetype: "video/mp4",
+        caption:
+          `${SPARK_DIVIDER}\n` +
+          ` | 💞 : ${command}\n` +
+          ` | 👤 من: @${String(m.sender || "").split("@")[0]}\n` +
+          ` | 🎯 إلى: @${String(target).split("@")[0]}\n` +
+          `${SPARK_DIVIDER}\n` +
+          `> *${plainCreditLine()}*`,
+        mentions: [m.sender, target].filter(Boolean),
+      },
+      { quoted: m }
+    );
+    await m.react?.("✅");
+  } catch (err) {
+    await m.react?.("❌");
+    return m.reply(
+      `❌ تعذّر إرسال الرياكة: ${err?.message || "حاول لاحقاً"}\n> *${plainCreditLine()}*`
+    );
+  }
+}
+
 const handler = async (m, { command, conn }) => {
+  if (REACTIONS_MAP[command]) return sendOtakuReaction(m, { conn, command });
+
   const key = ALIASES[String(command || "").toLowerCase()] || command;
   const spec = REACTIONS[key];
   if (!spec) return;
@@ -50,9 +211,9 @@ const handler = async (m, { command, conn }) => {
   }
 };
 
-handler.command = Object.keys(REACTIONS);
+handler.command = [...Object.keys(REACTIONS), ...Object.keys(REACTIONS_MAP)];
 handler.category = "games";
-handler.usage = Object.keys(REACTIONS);
-handler.desc = "تفاعلات أنمي متحركة (حضن، صفع، ضحك، ارقص، ابكي، باكا، مصافحه)";
+handler.usage = [...Object.keys(REACTIONS), ...Object.keys(REACTIONS_MAP)];
+handler.desc = `تفاعلات أنمي متحركة (حضن، صفع، ضحك، ارقص، ابكي، باكا، مصافحه) + رياكات GIF موسّعة (${Object.keys(REACTIONS_MAP).length} أمراً عبر otakugifs) بجوهرة ${IDENTITY.developerName}`;
 
 export default handler;

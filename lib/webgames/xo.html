@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>اكس او — MUSASHI BOT</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  body { min-height:100vh; background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226); color:#fff; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:16px; }
+  h1 { font-size:26px; color:#ffd166; text-shadow:0 0 14px rgba(255,209,102,.4); }
+  #st { font-size:17px; min-height:24px; color:#9fd8ff; }
+  #board { display:grid; grid-template-columns:repeat(3,min(24vw,92px)); gap:8px; }
+  .cell { aspect-ratio:1; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.18); border-radius:16px; font-size:min(13vw,52px); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background .15s; }
+  .cell:active { background:rgba(255,255,255,.18); }
+  .cell.x { color:#ff6b6b; } .cell.o { color:#4dd4ff; }
+  #tally { font-size:15px; color:#ccc; }
+  button.go { background:linear-gradient(90deg,#f7971e,#ffd200); border:none; color:#111; font-size:17px; font-weight:800; padding:12px 36px; border-radius:999px; }
+  .credit { position:fixed; bottom:8px; left:0; right:0; text-align:center; font-size:11px; color:rgba(255,255,255,.4); }
+</style>
+</head>
+<body>
+<h1>❌ اكس او ⭕</h1>
+<div id="st">أنت X — دورك أول</div>
+<div id="board"></div>
+<div id="tally">أنت 0 — 0 البوت</div>
+<button class="go" id="reset">🔄 جولة جديدة</button>
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<script>
+(() => {
+  const qs = new URLSearchParams(location.search);
+  const TOKEN = qs.get("t") || "";
+  const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
+  const board = document.getElementById("board"), st = document.getElementById("st"), tally = document.getElementById("tally");
+  let cells, turn, done, wins = 0, losses = 0;
+
+  function newGame() {
+    cells = Array(9).fill(""); turn = "X"; done = false;
+    st.textContent = "أنت X — دورك أول";
+    render();
+  }
+  function render() {
+    board.innerHTML = "";
+    cells.forEach((v, i) => {
+      const d = document.createElement("div");
+      d.className = "cell" + (v ? " " + v.toLowerCase() : "");
+      d.textContent = v === "X" ? "❌" : v === "O" ? "⭕" : "";
+      d.onclick = () => play(i);
+      board.appendChild(d);
+    });
+  }
+  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  function winner(b) {
+    for (const [a,c,d] of LINES) if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+    return b.every(Boolean) ? "-" : null;
+  }
+  function play(i) {
+    if (done || cells[i] || turn !== "X") return;
+    cells[i] = "X"; render();
+    let w = winner(cells);
+    if (w) return end(w);
+    turn = "O"; st.textContent = "البوت يفكر...";
+    setTimeout(botMove, 450);
+  }
+  function botMove() {
+    if (done) return;
+    const empty = cells.map((v,i) => v ? null : i).filter(v => v !== null);
+    let move = null;
+    if (Math.random() < .8) {
+      for (const p of empty) { const t = [...cells]; t[p] = "O"; if (winner(t) === "O") { move = p; break; } }
+      if (move === null) for (const p of empty) { const t = [...cells]; t[p] = "X"; if (winner(t) === "X") { move = p; break; } }
+      if (move === null && !cells[4]) move = 4;
+      if (move === null) {
+        const corners = [0,2,6,8].filter(p => !cells[p]);
+        if (corners.length) move = corners[Math.floor(Math.random()*corners.length)];
+      }
+    }
+    if (move === null) move = empty[Math.floor(Math.random()*empty.length)];
+    cells[move] = "O"; render();
+    const w = winner(cells);
+    if (w) return end(w);
+    turn = "X"; st.textContent = "دورك — اختر مربعًا";
+  }
+  function end(w) {
+    done = true;
+    if (w === "X") { wins++; st.textContent = "🏆 فزت! أحسنت يا بطل"; submit(100); }
+    else if (w === "O") { losses++; st.textContent = "😈 البوت فاز هذه الجولة!"; }
+    else st.textContent = "🤝 تعادل!";
+    tally.textContent = `أنت ${wins} — ${losses} البوت`;
+  }
+  function submit(score) {
+    fetch("/api/score", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ game:"xo", chat:CHAT, player:PLAYER, name:NAME, score, token:TOKEN }) }).catch(() => {});
+  }
+  document.getElementById("reset").onclick = newGame;
+  newGame();
+})();
+</script>
+</body>
+</html>

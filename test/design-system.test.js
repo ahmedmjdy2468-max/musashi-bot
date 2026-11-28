@@ -11,6 +11,7 @@ import {
 import {
   quickReplyButton,
   ctaUrlButton,
+  openWebviewButton,
   ctaCopyButton,
   singleSelectButton,
   sendInteractiveCard,
@@ -36,6 +37,11 @@ test("lib/interactive: button builders & safe fallback delivery", async () => {
   assert.equal(b1.name, "quick_reply");
   const b2 = ctaUrlButton("القناة", "https://whatsapp.com/channel/test");
   assert.equal(b2.name, "cta_url");
+  const b2w = openWebviewButton("افتح البنك", "https://bank.example.com/bank");
+  assert.equal(b2w.name, "open_webview");
+  const b2wParams = JSON.parse(b2w.buttonParamsJson);
+  assert.equal(b2wParams.link.in_app_webview, true, "open_webview يفتح داخل واتساب");
+  assert.equal(b2wParams.link.url, "https://bank.example.com/bank");
   const b3 = ctaCopyButton("نسخ الكود", "123456");
   assert.equal(b3.name, "cta_copy");
   const b4 = singleSelectButton("الأقسام", [{ title: "عام", rows: [] }]);

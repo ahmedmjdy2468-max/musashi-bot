@@ -182,10 +182,10 @@ test("anti-link, anti-insult and anti-spam follow their feature switches", async
   assert.ok(conn.sent.some(item => item.payload?.delete));
 
   conn.sent.length = 0;
-  const insult = makeMessage({ text: "يا غبي" });
-  assert.equal(await antiInsult(insult, { conn }), false);
+  const insult = makeMessage({ text: "كسمك يا وسخ" });
+  assert.equal(await antiInsult(insult, { conn }), false); // قبل التفعيل: كلمة شديدة بلا مفعول
   setFeatureEnabled("antibad", true, { chatId: CHAT, isGroup: true });
-  assert.equal(await antiInsult(insult, { conn }), true);
+  assert.equal(await antiInsult(makeMessage({ text: "كسمك يا وسخ" }), { conn }), true); // شديد → حذف وعقوبة
   assert.ok(conn.sent.some(item => item.payload?.delete));
 
   conn.sent.length = 0;
@@ -324,13 +324,18 @@ test("bot discovery rules come from bot-patterns.json and enforce the configured
   const loaded = loadBotPatterns();
   assert.equal(loaded.error, null);
   assert.deepEqual(matchBotPatterns("BAE-message", loaded.rules), [
-    "معرّف الرسالة يبدأ بـ BAE",
-    "معرّف الرسالة يحتوي على شرطة",
+    "معرّف الرسالة يبدأ بـ BAE (توقيع مكتبة Baileys)",
   ]);
   assert.deepEqual(matchBotPatterns("3EB0" + "a".repeat(36), loaded.rules), [
-    "معرّف الرسالة يبدأ بـ 3EB0 وطوله 40",
+    "معرّف رسالة طويل يبدأ بـ 3EB0 (مولّد أطر البوتات)",
   ]);
-  assert.deepEqual(matchBotPatterns("3EB0" + "a".repeat(35), loaded.rules), []);
+  assert.deepEqual(matchBotPatterns("GOJO-ABC123XYZ", loaded.rules), [
+    "معرّف الرسالة يحمل وسم إطار بوت (مثل GOJO- أو TOKI-)",
+  ]);
+  assert.deepEqual(matchBotPatterns("3EB0" + "a".repeat(35), loaded.rules), [
+    "معرّف رسالة طويل يبدأ بـ 3EB0 (مولّد أطر البوتات)",
+  ]);
+  assert.deepEqual(matchBotPatterns("B7A0C2D4-E5F6-4789-A0B1-C2D3E4F5A6B7", loaded.rules), []);
 });
 
 test("bot discovery whitelist is group-scoped and exempts the member from bot removal", async () => {
@@ -441,9 +446,12 @@ test("installation confirmation is sent to the original PN/LID chat", async () =
   const conn = makeConn();
   const m = makeMessage({ isGroup: false, chat: "123456789@lid", sender: "123456789@lid", pushName: "مستخدم" });
   await sendInstallConfirmation(conn, "123456789", m, "https://example.com/image.jpg", "123456789@s.whatsapp.net");
-  assert.equal(conn.sent.length, 1);
+  assert.equal(conn.sent.length, 2);
   assert.equal(conn.sent[0].chat, m.chat);
   assert.match(conn.sent[0].payload.text, /تم تفعيل وتنصيب نسختك بنجاح/u);
+  assert.equal(conn.sent[1].chat, m.chat);
+  assert.match(conn.sent[1].payload.text, /اوامــر صــاحـب الـبـوت الــفـرعـي/u);
+  assert.match(conn.sent[1].payload.text, /AHMED MAGDI/u);
 });
 
 test("group installation confirmation goes privately to the installer before reacting", async () => {
@@ -464,7 +472,9 @@ test("group installation confirmation goes privately to the installer before rea
   await sendInstallConfirmation(conn, "123456789", m, "https://example.com/image.jpg", "123456789@s.whatsapp.net");
 
   assert.equal(conn.sent[0].chat, m.sender);
-  assert.deepEqual(events, [`send:${m.sender}`, "react:✅"]);
+  assert.equal(conn.sent[1].chat, m.sender);
+  assert.match(conn.sent[1].payload.text, /اوامــر صــاحـب الـبـوت الــفـرعـي/u);
+  assert.deepEqual(events, [`send:${m.sender}`, `send:${m.sender}`, "react:✅"]);
 });
 
 test("UltraDB db.getGroup and db.setGroup persist group metadata atomically", () => {

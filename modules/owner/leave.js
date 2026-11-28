@@ -1,3 +1,4 @@
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const handler = async (m, { conn }) => {
   try {
     await m.reply("👋 جاري مغادرة المجموعة بأمر المالك...");
@@ -17,4 +18,4 @@ handler.owner = true;
 handler.group = true;
 handler.noSub = true;
 handler.desc = "إخراج البوت من المجموعة الحالية (للمالك فقط)";
-export default handler;
+export default withPrimaryGuard(handler, "leave");

@@ -80,7 +80,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       ...featLines,
       `┃`,
       `┃ 🎲 *حالتك على بنر الأسلحة:*`,
-      `┃   • الرحمة 5★: *${st.pityCounter}/${st.hardPity}*${st.inSoftPity ? " 🔥 (رحمة ناعمة!)" : ""}`,
+      `┃   • القدر 5★: *${st.pityCounter}/${st.hardPity}*${st.inSoftPity ? " 🔥 (قدر ناعم!)" : ""}`,
       `┃   • 🎯 المسار المصيري: ${st.chartedWeapon ? `*${st.chartedWeapon.name}* (*${st.fatePoints}/${st.maxFatePoints}* نقاط مصير)` : "غير محدد (*.مسار_السلاح 1* أو *2*)"}`,
       `┃   • 🍪 سحب فردي: *${WEAPON_PULL_COST}* · عشري (×10 بخصم 10%): *${Math.round(WEAPON_PULL_COST * 10 * 0.9)}*`,
       `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
@@ -114,7 +114,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       ...(res.autoRefined ? [`┃ ♻️ *صقل تلقائي!* ارتفعت رتبة السلاح إلى *${w.refinementLabel}* (+استرداد ${res.refundCookies} كوكيز)!`] : []),
       ...(res.maxRefined ? [`┃ ✨ السلاح في أقصى صقل (R5) — استرداد سخي: *+${res.refundCookies}* كوكيز!`] : []),
       ...(res.autoEquipped ? [`┃ ✅ تم تجهيزه تلقائياً كسلاحك الأقوى!`] : []),
-      `┃ 🎲 الرحمة: *${res.pityCounter}/${WEAPON_HARD_PITY}* · نقاط المصير: *${res.fatePoints}/${MAX_FATE_POINTS}*`,
+      `┃ 🎲 القدر — SHUKUMEI: *${res.pityCounter}/${WEAPON_HARD_PITY}* · نقاط المصير: *${res.fatePoints}/${MAX_FATE_POINTS}*`,
       `┃ 🍪 المتبقي: *${res.remainingCookies}* كوكيز`,
       `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
     ].join("\n"));
@@ -132,7 +132,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       ...rows,
       `┃`,
       `┃ 🍪 التكلفة (خصم 10%): *${res.totalCost}* · المتبقي: *${res.remainingCookies}*`,
-      `┃ 🎲 الرحمة: *${res.pityCounter}/${WEAPON_HARD_PITY}* · نقاط المصير: *${res.fatePoints}/${MAX_FATE_POINTS}*`,
+      `┃ 🎲 القدر — SHUKUMEI: *${res.pityCounter}/${WEAPON_HARD_PITY}* · نقاط المصير: *${res.fatePoints}/${MAX_FATE_POINTS}*`,
       `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
     ].join("\n"));
   }

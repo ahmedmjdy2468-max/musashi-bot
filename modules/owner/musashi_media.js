@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { isDeveloper } from "../../core/config.js";
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 import {
   IDENTITY,
   MUSASHI_MEDIA_DIR,
@@ -152,4 +153,4 @@ handler.category = "owner";
 handler.usage = ["صور", "اضف_صورة"];
 handler.noSub = true;
 
-export default handler;
+export default withPrimaryGuard(handler, "musashi_media");

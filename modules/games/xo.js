@@ -1,6 +1,7 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { webPlayLine } from "../../lib/gamesWeb.js";
 
 export const XO_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
 
@@ -88,7 +89,7 @@ async function handler(m, { command, text = "", conn, bot }) {
   };
 
   return conn.sendMessage(chatId, {
-    text: `🎮 تم إنشاء لعبة XO!\n\n👤 @${creator.split("@")[0]} ينتظر خصماً.\n📥 اكتب *.اكس* أو *.اكس انضمام* للانضمام (تُلغى تلقائياً بعد دقيقتين).`,
+    text: `🎮 تم إنشاء لعبة XO!\n\n👤 @${creator.split("@")[0]} ينتظر خصماً.\n📥 اكتب *.اكس* أو *.اكس انضمام* للانضمام (تُلغى تلقائياً بعد دقيقتين).${webPlayLine("xo", chatId, creator, m.pushName)}`,
     mentions: [creator],
   });
 }
@@ -147,6 +148,7 @@ handler.before = async (m, { conn }) => {
 handler.usage = ["اكس"];
 handler.category = "games";
 handler.command = ["اكس"];
+handler.aliases = ["xo"];
 handler.usePrefix = true;
 export default handler;
 

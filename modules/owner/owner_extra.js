@@ -8,6 +8,7 @@
 import { isInstanceOwner } from "../../core/config.js";
 import { IDENTITY } from "../../core/theme.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const handler = async (m, { command, text = "", conn, bot }) => {
   const owner = Boolean(m?.isOwner || isInstanceOwner(m?.sender, { bot, conn }));
   if (!owner) return m.reply("⛔ هذا الأمر خاص بمالك البوت فقط.");
@@ -54,7 +55,7 @@ const handler = async (m, { command, text = "", conn, bot }) => {
     return m.reply(`💡 الاستخدام: \`.${command} @عضو\` أو \`.${command} 968xxxxxxxx\``);
   }
 
-  const action = command === "فك_البلوك" ? "unblock" : "block";
+  const action = command === "فك_حظر_واتساب" || command === "فك_البلوك" ? "unblock" : "block";
   try {
     await sock.updateBlockStatus(target, action);
     const num = String(target).split("@")[0];
@@ -68,11 +69,11 @@ const handler = async (m, { command, text = "", conn, bot }) => {
   }
 };
 
-handler.command = ["المجموعات", "قائمة_المجموعات", "بلوك", "فك_البلوك"];
+handler.command = ["المجموعات", "قائمة_المجموعات", "حظر_واتساب", "فك_حظر_واتساب", "فك_البلوك"];
 handler.category = "owner";
-handler.usage = ["المجموعات", "بلوك <@عضو/رقم>", "فك_البلوك <@عضو/رقم>"];
+handler.usage = ["المجموعات", "حظر_واتساب <@عضو/رقم>", "فك_حظر_واتساب <@عضو/رقم>"];
 handler.desc = "عرض جميع مجموعات البوت وحظر أو فك حظر الأرقام من واتساب";
 handler.owner = true;
 handler.noSub = true;
 
-export default handler;
+export default withPrimaryGuard(handler, "owner_extra");

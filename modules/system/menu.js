@@ -4,6 +4,7 @@
  * - كل أمر يظهر منفرداً وتحته شرح واضح وشفاف (اقتباس واتساب `> ...`) يشرح بالتفصيل ماذا يفعل الأمر وكيف يُستخدم.
  */
 import { IDENTITY, OFFICIAL_CHANNEL, OFFICIAL_SITE, getThemeImage, createAdReplyContext } from "../../core/theme.js";
+import { MENU_BORDER, commandLine, footerBar, menuCreditFooter, creditLine } from "../../core/menuStyle.js";
 import { resolveInstanceOwner, isInstanceOwner, isDeveloper } from "../../core/config.js";
 import { getCommandDoc } from "../../core/commandDocs.js";
 import { renderMenuBannerCard } from "../../core/design/cards.js";
@@ -12,7 +13,7 @@ import { navViewId } from "../../core/navigation.js";
 import { errorBox } from "../../core/errors.js";
 
 export const CATEGORIES = [
-  { id: 1,  key: "info",      icon: "⚡", name: "النظام والمعلومات",     aliases: ["info", "system", "general"] },
+  { id: 1,  key: "info",      icon: "ℹ️", name: "معلومات البوت",     aliases: ["info", "system", "general"] },
   { id: 2,  key: "stealth",   icon: "👻", name: "الشبح والمراقبة",       aliases: ["stealth", "ghost", "peek", "lurk"] },
   { id: 3,  key: "downloads", icon: "📥", name: "التحميلات والوسائط",    aliases: ["downloads", "download", "media"] },
   { id: 4,  key: "movies",    icon: "🎬", name: "الأفلام والترجمة",      aliases: ["movies", "movie", "subtitle"] },
@@ -20,7 +21,7 @@ export const CATEGORIES = [
   { id: 6,  key: "documents", icon: "📊", name: "المستندات والعروض",     aliases: ["documents", "docs", "ppt", "pdf"] },
   { id: 7,  key: "tools",     icon: "🛠️", name: "الأدوات والخدمات",      aliases: ["tools", "tool", "utility"] },
   { id: 8,  key: "sticker",   icon: "🎨", name: "الملصقات والشعارات",    aliases: ["sticker", "stickers", "logos"] },
-  { id: 9,  key: "voices",    icon: "🎙️", name: "الصوتيات والمؤثرات",    aliases: ["voices", "voice", "audio"] },
+  { id: 9,  key: "voices",    icon: "🎙️", name: "تغيير الاصوات",    aliases: ["voices", "voice", "audio"] },
   { id: 10, key: "islamic",   icon: "🕌", name: "الإسلاميات",            aliases: ["islamic", "quran", "hadith"] },
   { id: 11, key: "admin",     icon: "🛡️", name: "إدارة وحماية المجموعة", aliases: ["admin", "admins", "settings", "protection"] },
   { id: 12, key: "group",     icon: "👥", name: "المجموعات والألقاب",    aliases: ["group", "groups", "nicknames", "guild"] },
@@ -119,8 +120,9 @@ function collectCommandsByCategory(bot, { isOwnerUser = false, isAdminUser = fal
   return grouped;
 }
 
-export function formatCommandBlock(item, prefix = ".") {
+export function formatCommandBlock(item, prefix = ".", index = 0) {
   const tag = item.ownerOnly ? " 👑" : item.adminOnly ? " 🛡️" : "";
+  if (index > 0) return `${commandLine(index, item.usage, prefix)}${tag}`;
   return `🔹 *${prefix}${item.usage}*${tag}\n> ${item.desc}`;
 }
 
@@ -144,36 +146,44 @@ function formatMainMenu(grouped, { prefix, ownerName, isOwnerUser, totalCmds }) 
   const categoriesCount = [...grouped.values()].filter((items) => items.length > 0).length;
 
   const lines = [
-    `╭─┈─┈─⟞ 🔱 ${IDENTITY.botName} ⟝─┈─┈─╮`,
-    `┃ 👑 المالك: *${ownerName}*`,
-    `┃ ⚔️ *${totalCmds}* أمر · *${categoriesCount}* أقسام`,
-    `┃ 🔎 ابحث مباشرةً: *${prefix}بحث_امر <كلمة>*`,
-    `╰─┈─┈─⟞ 📂 الأقسام ⟝─┈─┈─╯`,
+    MENU_BORDER,
+    `┃⌯🎐︙ 〘 ${IDENTITY.botName} 〙`,
+    MENU_BORDER,
+    `> 👑 المالك: *${ownerName}*`,
+    `> ⚔️ *${totalCmds}* أمر · *${categoriesCount}* أقسام`,
+    `> 🔎 ابحث مباشرةً: *${prefix}بحث_امر <كلمة>*`,
+    ``,
+    MENU_BORDER,
+    `┃⌯📂︙ 〘 الأقسام 〙`,
+    MENU_BORDER,
     ``,
   ];
 
+  let row = 0;
   for (const menuGroup of MENU_GROUPS) {
     const categories = menuGroup.keys
       .map((key) => CATEGORIES.find((cat) => cat.key === key))
       .filter((cat) => cat && (cat.key !== "owner" || isOwnerUser))
       .filter((cat) => (grouped.get(cat.key) || []).length > 0);
     if (!categories.length) continue;
-    lines.push(`*${menuGroup.title}*`);
     for (const cat of categories) {
       const count = grouped.get(cat.key).length;
-      lines.push(`${cat.id}. ${cat.icon} *${cat.name}* (${count})`);
+      row += 1;
+      lines.push(`> *${circled(row)} ➥/${prefix}${cat.id}* ${cat.icon} *${cat.name}* (${count})`);
     }
   }
 
   lines.push(
     ``,
-    `╭─┈─┈─⟞ 💡 طريقة التصفح ⟝─┈─┈─╮`,
-    `┃ • اختر قسماً من القائمة التفاعلية أو اكتب *${prefix}اوامر <رقم القسم>*`,
-    `┃ • ابحث باسم الأمر أو وظيفته عبر *${prefix}بحث_امر <كلمة>*`,
-    `┃ • اعرض القائمة الكاملة عبر *${prefix}اوامر الكل*`,
-    `┃ • اكتب *${prefix}مساعدة <اسم الأمر>* لشرح الاستخدام والمثال`,
-    `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    `> *${IDENTITY.signature}*`
+    MENU_BORDER,
+    `┃⌯💡︙ 〘 طريقة التصفح 〙`,
+    MENU_BORDER,
+    `> • اختر قسماً من القائمة التفاعلية أو اكتب *${prefix}اوامر <رقم القسم>*`,
+    `> • ابحث باسم الأمر أو وظيفته عبر *${prefix}بحث_امر <كلمة>*`,
+    `> • اعرض القائمة الكاملة عبر *${prefix}اوامر الكل*`,
+    `> • اكتب *${prefix}مساعدة <اسم الأمر>* لشرح الاستخدام والمثال`,
+    ``,
+    `> *${creditLine()}*`
   );
   return lines.join("\n");
 }
@@ -226,7 +236,7 @@ function formatAllChunks(grouped, { prefix, isOwnerUser }) {
     if (!items.length) continue;
     const header = `${cat.icon} *${cat.name} (${items.length})*`;
     const blocks = items.map((item) => formatCommandBlock(item, prefix));
-    allChunks.push(...chunkBlocks(header, blocks, `> *${IDENTITY.signature}*`, 3500));
+    allChunks.push(...chunkBlocks(header, blocks, menuCreditFooter(), 3500));
   }
   return allChunks;
 }

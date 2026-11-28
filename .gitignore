@@ -1,6 +1,7 @@
-# .env is intentionally tracked in this repository (owner deploys from it).
-# Keep the repository private; it contains live API keys.
-.env.*.local
+# Secrets must never be tracked. Use .env.example as the template.
+.env
+.env.*
+!.env.example
 node_modules/
 session/
 sub/

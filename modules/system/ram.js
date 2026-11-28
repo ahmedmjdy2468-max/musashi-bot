@@ -34,7 +34,8 @@ const handler = async (m, { conn, bot }) => {
   return m.reply(txt);
 };
 
-handler.command = ["الرام"];
+handler.command = ["الرام", "رام", "رام_البوت"];
+handler.aliases = ["ram"];
 handler.category = "info";
 handler.usage = ["الرام"];
 handler.desc = "عرض استهلاك ذاكرة البوت والجهاز";

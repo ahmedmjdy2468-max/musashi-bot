@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const handler = async (m) => {
   try {
     await m.react?.("🧹");
@@ -48,4 +49,4 @@ handler.usage = ["تنظيف"];
 handler.owner = true;
 handler.noSub = true;
 handler.desc = "تنظيف ملفات الجلسة المؤقتة وملفات tmp دون المساس بـ creds.json أو قاعدة البيانات";
-export default handler;
+export default withPrimaryGuard(handler, "clean");

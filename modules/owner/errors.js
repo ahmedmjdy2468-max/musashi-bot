@@ -1,6 +1,7 @@
 import { getRecentErrors } from "../../core/analytics.js";
 import { IDENTITY } from "../../core/theme.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const run = async (m, { bot }) => {
   try {
     let items = [];
@@ -48,4 +49,4 @@ run.category = "owner";
 run.owner = true;
 run.noSub = true;
 run.desc = "عرض آخر الأخطاء المسجلة مع اسم الأمر والملف دون كشف الأسرار";
-export default run;
+export default withPrimaryGuard(run, "errors");

@@ -20,6 +20,14 @@ import {
   addCustomBadWord,
   removeCustomBadWord,
   listCustomBadWords,
+  setCustomBadWordLevel,
+  BADWORD_LEVELS,
+  getAntibadConfig,
+  setAntibadMuteMinutes,
+  setAntibadResetHours,
+  toggleAntibadPunishAdmins,
+  getBadWordLog,
+  clearAntibadOffenses,
   createScheduledMessage,
   listScheduledMessages,
   deleteScheduledMessage,
@@ -154,9 +162,28 @@ const handler = async (m, { conn, command, text = "" }) => {
   // ── 4) الكلمات الممنوعة المخصصة (متصلة مباشرة بـ anti-insult.js) ──
   if (cmd === normalizeArabic("اضف_كلمة_ممنوعة")) {
     if (!isAdmin) return m.reply("🛡️ إدارة الكلمات الممنوعة متاح لمشرفي المجموعة فقط.");
-    const res = addCustomBadWord(m.chat, arg);
+    const parts = arg.split(/\s+/).filter(Boolean);
+    const last = parts.at(-1);
+    let level = "شديد";
+    let word = arg;
+    if (parts.length >= 2 && BADWORD_LEVELS[last]) {
+      level = last;
+      word = parts.slice(0, -1).join(" ");
+    }
+    const res = addCustomBadWord(m.chat, word, level);
     if (!res.ok) return m.reply(`❌ ${res.error}`);
-    return m.reply(`🛡️ تمت إضافة الكلمة الممنوعة بنجاح (إجمالي القائمة المخصصة: *${res.total}*).`);
+    return m.reply(`🛡️ تمت إضافة الكلمة الممنوعة بنجاح (إجمالي القائمة المخصصة: *${res.total}*).\n> المستوى: *${BADWORD_LEVELS[res.level].label}*`);
+  }
+
+  if (cmd === normalizeArabic("مستوى_كلمة_ممنوعة")) {
+    if (!isAdmin) return m.reply("🛡️ إدارة الكلمات الممنوعة متاح لمشرفي المجموعة فقط.");
+    const parts = arg.split(/\s+/).filter(Boolean);
+    if (parts.length < 2) {
+      return m.reply(`⚠️ الصيغة: *.مستوى_كلمة_ممنوعة <كلمة> <${Object.keys(BADWORD_LEVELS).join("|")}>*`);
+    }
+    const res = setCustomBadWordLevel(m.chat, parts.slice(0, -1).join(" "), parts.at(-1));
+    if (!res.ok) return m.reply(`❌ ${res.error}`);
+    return m.reply(`✅ تم تعيين مستوى الكلمة *${res.word}* إلى: *${BADWORD_LEVELS[res.level].label}*.`);
   }
 
   if (cmd === normalizeArabic("حذف_كلمة_ممنوعة")) {
@@ -170,7 +197,95 @@ const handler = async (m, { conn, command, text = "" }) => {
     if (!isAdmin) return m.reply("🛡️ عرض قائمة الكلمات الممنوعة المخصصة متاح للمشرفين فقط.");
     const list = listCustomBadWords(m.chat);
     if (!list.length) return m.reply("📭 لا توجد كلمات ممنوعة مخصصة في هذه المجموعة بعد. أضف كلمة عبر *.اضف_كلمة_ممنوعة <كلمة>*.");
-    return m.reply(`🛡️ *الكلمات الممنوعة المخصصة (${list.length}):*\n${list.map((w, i) => `${i + 1}. \`${w}\``).join("\n")}`);
+    return m.reply(
+      `🛡️ *الكلمات الممنوعة المخصصة (${list.length}):*\n` +
+      list.map((e, i) => `${i + 1}. \`${e.word}\` — *${e.level}*`).join("\n") +
+      `\n> لتغيير مستوى كلمة: *.مستوى_كلمة_ممنوعة <كلمة> <خفيف|متوسط|شديد>*`
+    );
+  }
+
+  // ── 4ب) منع الشتائم: العقوبات التدريجية والإعدادات والسجل ──
+  if (cmd === normalizeArabic("عقوبات_الشتائم")) {
+    if (!isAdmin) return m.reply("🛡️ عرض إعدادات عقوبات الشتائم متاح لمشرفي المجموعة فقط.");
+    const cfg = getAntibadConfig(m.chat);
+    return m.reply(
+      `╭───「 🛡️ منع الشتائم 」───╮\n` +
+      `├ 🪜 السُلَّم: تحذير بسيط ← تحذير أخير ← كتم مؤقت ← عقوبة المجموعة\n` +
+      `├ 🔇 مدة الكتم المؤقت: *${cfg.muteMinutes} دقيقة*\n` +
+      `├ ♻️ تصفير سجل المخالفات بعد: *${cfg.resetHours} ساعة* من آخر مخالفة\n` +
+      `├ 👑 معاقبة المشرفين: *${cfg.punishAdmins ? "مفعّلة ⚠️" : "معطّلة ✅"}*\n` +
+      `╰─────────────────────╯\n` +
+      `> 💡 ضبط مدة الكتم: *.كتم_الشتائم <دقائق>*\n` +
+      `> 💡 ضبط مدة التصفير: *.مدة_تصفير_الشتائم <ساعات>*\n` +
+      `> 💡 عرض سجل المخالفات: *.سجل_الشتائم*\n` +
+      `> 👑 للمالك فقط: *.عقوبة_المشرفين تشغيل|ايقاف*\n` +
+      `> *${IDENTITY.signature}*`
+    );
+  }
+
+  if (cmd === normalizeArabic("كتم_الشتائم")) {
+    if (!isAdmin) return m.reply("🛡️ ضبط مدة الكتم متاح لمشرفي المجموعة فقط.");
+    const res = setAntibadMuteMinutes(m.chat, arg.split(/\s+/)[0]);
+    if (!res.ok) return m.reply(`❌ ${res.error}`);
+    return m.reply(`✅ تم ضبط مدة *الكتم المؤقت* للمخالفة الثالثة على *${res.muteMinutes} دقيقة*.\n> *${IDENTITY.signature}*`);
+  }
+
+  if (cmd === normalizeArabic("مدة_تصفير_الشتائم")) {
+    if (!isAdmin) return m.reply("🛡️ ضبط مدة التصفير متاح لمشرفي المجموعة فقط.");
+    const res = setAntibadResetHours(m.chat, arg.split(/\s+/)[0]);
+    if (!res.ok) return m.reply(`❌ ${res.error}`);
+    return m.reply(`✅ سيتصفّر *سجل مخالفات الشتائم* تلقائياً بعد *${res.resetHours} ساعة* من آخر مخالفة.\n> *${IDENTITY.signature}*`);
+  }
+
+  if (cmd === normalizeArabic("تصفير_سجل_الشتائم")) {
+    if (!isAdmin) return m.reply("🛡️ تصفير سجل المخالفات متاح لمشرفي المجموعة فقط.");
+    const target = m.mentionedJid?.[0] || null;
+    const res = clearAntibadOffenses(m.chat, target);
+    if (!res.ok) return m.reply("❌ لا يوجد سجل مخالفات شتائم لهذه المجموعة بعد.");
+    return m.reply(
+      target
+        ? `♻️ تم تصفير سجل مخالفات *@${String(target).split("@")[0]}* في هذه المجموعة.\n> *${IDENTITY.signature}*`
+        : `♻️ تم تصفير سجل مخالفات الشتائم للجميع (*${res.cleared}* عضو).\n> *${IDENTITY.signature}*`,
+      { mentions: target ? [target] : [] }
+    );
+  }
+
+  if (cmd === normalizeArabic("سجل_الشتائم")) {
+    if (!isAdmin) return m.reply("🛡️ عرض سجل المخالفات متاح لمشرفي المجموعة فقط.");
+    const ACTION_LABELS = {
+      simple_warning: "🟣 تحذير بسيط",
+      final_warning: "🛑 تحذير أخير",
+      temp_mute: "🔇 كتم مؤقت",
+      group_punish: "⚔️ عقوبة المجموعة",
+      punished: "⚔️ عقوبة منفَّذة",
+      quote_exempt: "🟢 اقتباس/نقاش (مستثنى)",
+    };
+    const log = getBadWordLog(m.chat).slice(-10).reverse();
+    if (!log.length) return m.reply("📭 لا توجد مخالفات شتائم مسجَّلة في هذه المجموعة. ✨");
+    const lines = log.map((e, i) => {
+      const mins = Math.max(0, Math.round((Date.now() - e.at) / 60000));
+      const action = ACTION_LABELS[e.action] || e.action;
+      const words = Array.isArray(e.words) && e.words.length ? ` — «${e.words.join("، ")}»` : "";
+      return `┃ *${i + 1}.* @${String(e.jid || "").split("@")[0]}\n┃    ${action}${words}\n┃    🕒 قبل ${mins} دقيقة`;
+    });
+    return m.reply(
+      `╭───「 📋 سجل مخالفات الشتائم 」───╮\n${lines.join("\n")}\n╰─────────────────────╯\n> آخر ${log.length} مخالفة فقط (الحد الأقصى 50).\n> *${IDENTITY.signature}*`,
+      { mentions: log.map((e) => e.jid).filter(Boolean) }
+    );
+  }
+
+  if (cmd === normalizeArabic("عقوبة_المشرفين")) {
+    if (!m.isOwner) return m.reply("👑 هذا الأمر متاح *للمالك فقط* — المشرفون معفون من العقوبة افتراضياً.");
+    const choice = normalizeArabic(arg.split(/\s+/)[0] || "");
+    if (!choice || (choice !== "تشغيل" && choice !== "ايقاف")) {
+      return m.reply("✍️ الاستخدام: *.عقوبة_المشرفين تشغيل* أو *.عقوبة_المشرفين ايقاف*");
+    }
+    const res = toggleAntibadPunishAdmins(m.chat, choice === "تشغيل");
+    return m.reply(
+      res.punishAdmins
+        ? `⚠️ *تم تفعيل معاقبة المشرفين* في مخالفات الشتائم لهذه المجموعة.\n> لن يعفى المشرفون ولا المالك من العقوبات بعد الآن.`
+        : `✅ *تم إيقاف معاقبة المشرفين* — عاد الإعفاء الافتراضي للمشرفين والمالك.\n> *${IDENTITY.signature}*`
+    );
   }
 
   // ── 5) جدولة رسائل المجموعة ──
@@ -232,7 +347,8 @@ handler.command = [
   "حفظ_ملاحظة", "ملاحظة", "الملاحظات", "حذف_ملاحظة",
   "اضف_رد", "الردود", "حذف_رد",
   "استطلاع", "تصويت_استطلاع", "نتيجة_استطلاع", "اغلاق_استطلاع",
-  "اضف_كلمة_ممنوعة", "حذف_كلمة_ممنوعة", "الكلمات_الممنوعة",
+  "اضف_كلمة_ممنوعة", "حذف_كلمة_ممنوعة", "الكلمات_الممنوعة", "مستوى_كلمة_ممنوعة",
+  "عقوبات_الشتائم", "كتم_الشتائم", "مدة_تصفير_الشتائم", "تصفير_سجل_الشتائم", "سجل_الشتائم", "عقوبة_المشرفين",
   "جدولة_رسالة", "الرسائل_المجدولة", "حذف_جدولة",
   "منشن_مشرفين",
 ];
@@ -248,9 +364,16 @@ handler.usage = [
   "تصويت_استطلاع <رقم>",
   "نتيجة_استطلاع",
   "اغلاق_استطلاع",
-  "اضف_كلمة_ممنوعة <كلمة>",
+  "اضف_كلمة_ممنوعة <كلمة> [خفيف|متوسط|شديد]",
   "حذف_كلمة_ممنوعة <كلمة>",
   "الكلمات_الممنوعة",
+  "مستوى_كلمة_ممنوعة <كلمة> <خفيف|متوسط|شديد>",
+  "عقوبات_الشتائم",
+  "كتم_الشتائم <دقائق>",
+  "مدة_تصفير_الشتائم <ساعات>",
+  "تصفير_سجل_الشتائم [@عضو]",
+  "سجل_الشتائم",
+  "عقوبة_المشرفين [تشغيل|ايقاف]",
   "جدولة_رسالة <مدة> | <الرسالة>",
   "الرسائل_المجدولة",
   "حذف_جدولة <رقم>",

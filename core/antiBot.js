@@ -16,6 +16,7 @@ import {
   loadBotPatterns,
   matchBotPatterns,
   matchBotNameRules,
+  matchBotPatternRules,
   findMemberRecord,
   isWhitelisted,
   isAdminParticipant,
@@ -29,6 +30,7 @@ import { getAlertManagementGroupJids } from "./groupRoles.js";
 import { IDENTITY, DEVELOPER } from "./theme.js";
 
 const MAX_SUSPICIOUS_EVENTS = 100;
+const KICK_LOG_MAX = 50;
 const ALERT_COOLDOWN_MS = 15 * 60 * 1000;
 const JOIN_BURST_WINDOW_MS = 3 * 60 * 1000;
 const JOIN_BURST_THRESHOLD = 3;
@@ -47,6 +49,7 @@ function ensureAntiBotState(chatId, scope = null) {
   if (!Array.isArray(group.botDiscovery.whitelist)) group.botDiscovery.whitelist = [];
   if (!group.botDiscovery.members || typeof group.botDiscovery.members !== "object") group.botDiscovery.members = {};
   if (!Array.isArray(group.blockedBotJids)) group.blockedBotJids = [];
+  if (!Array.isArray(group.antibotKickLog)) group.antibotKickLog = [];
 
   if (!group.antiBotState || typeof group.antiBotState !== "object" || Array.isArray(group.antiBotState)) {
     group.antiBotState = {
@@ -120,6 +123,24 @@ export function isConfirmedBlockedBot(chatId, participantOrJid, extraAliases = [
   return ids.filter(Boolean).some((id) => blocked.some((b) => sameId(id, b)));
 }
 
+/**
+ * ذاكرة عابرة للمجموعات: هل طُرِد هذا الحساب سابقاً كتلقائي مؤكد في مجموعة أخرى
+ * داخل نفس النسخة (نفس النطاق)؟ يُستخدم لكشف البوت المتكرر فوراً عند أول ظهور.
+ */
+export function isKnownBotInAnyGroup(chatId, participantOrJid, extraAliases = [], scope = null) {
+  const obj = typeof participantOrJid === "string" ? { id: participantOrJid } : (participantOrJid || {});
+  const ids = [...participantJids(obj), ...extraAliases.map(canonicalJid)].filter(Boolean);
+  if (!ids.length) return false;
+  const groupsMap = getScopedGroupsMap(scope) || {};
+  for (const gid of Object.keys(groupsMap)) {
+    if (chatId && String(gid) === String(chatId)) continue;
+    const blocked = Array.isArray(groupsMap[gid]?.blockedBotJids) ? groupsMap[gid].blockedBotJids : [];
+    if (!blocked.length) continue;
+    if (blocked.some((b) => ids.some((id) => sameId(id, b)))) return true;
+  }
+  return false;
+}
+
 export function addAntiBotWhitelist(chatId, targetJid, scope = null) {
   const jid = canonicalJid(targetJid);
   if (!chatId || !jid) return { ok: false, error: "تعذّر تحديد الحساب المطلوب استثناؤه." };
@@ -170,6 +191,90 @@ export function dismissPendingBotReview(chatId, targetJid, scope = null) {
   return removed;
 }
 
+export function logAntiBotKick(chatId, { jid, indicators = [], confidence = "confirmed", action = "kick", now = Date.now(), scope = null }) {
+  const canon = canonicalJid(jid);
+  if (!chatId || !canon) return null;
+  const { group } = ensureAntiBotState(chatId, scope);
+  if (!Array.isArray(group.antibotKickLog)) group.antibotKickLog = [];
+  const entry = {
+    at: now,
+    jid: canon,
+    phone: jidDigits(canon) || String(canon).split("@")[0],
+    indicators: [...indicators],
+    confidence,
+    action,
+    undone: false,
+    undoneAt: null,
+    undoneBy: null,
+  };
+  group.antibotKickLog.push(entry);
+  if (group.antibotKickLog.length > KICK_LOG_MAX) {
+    group.antibotKickLog.splice(0, group.antibotKickLog.length - KICK_LOG_MAX);
+  }
+  flushSafe();
+  return entry;
+}
+
+export function listAntiBotKickLog(chatId, scope = null) {
+  if (!chatId) return [];
+  const { group } = ensureAntiBotState(chatId, scope);
+  return [...(Array.isArray(group.antibotKickLog) ? group.antibotKickLog : [])].reverse();
+}
+
+/**
+ * التراجع عن طرد تلقائي لمكافح البوتات: يزيل الحساب من قائمة الحظر الآلي،
+ * يضيفه إلى قائمة الاستثناءات، ويحاول إعادة إضافته إلى المجموعة عبر واتساب.
+ */
+export async function undoAntiBotKick(chatId, targetJid, { bot = null, conn = null, undoneBy = null } = {}) {
+  const jid = canonicalJid(targetJid);
+  if (!chatId || !jid) return { ok: false, error: "تعذّر تحديد الحساب المطلوب التراجع عن طرده." };
+  const { group } = ensureAntiBotState(chatId, bot);
+  const digits = jidDigits(jid);
+  const matchBlocked = (b) => (digits ? jidDigits(b) === digits : sameId(b, jid));
+
+  const blocked = Array.isArray(group.blockedBotJids) ? group.blockedBotJids : [];
+  const inBlocked = blocked.some(matchBlocked);
+  const kickEntry = (Array.isArray(group.antibotKickLog) ? group.antibotKickLog : [])
+    .filter((e) => e && !e.undone && sameId(e.jid, jid))
+    .sort((a, b) => Number(b.at || 0) - Number(a.at || 0))[0] || null;
+
+  if (!inBlocked && !kickEntry) {
+    return { ok: false, notFound: true, error: "لا يوجد طرد مسجّل لهذا الحساب في هذه المجموعة." };
+  }
+
+  if (Array.isArray(group.blockedBotJids)) {
+    group.blockedBotJids = group.blockedBotJids.filter((b) => !matchBlocked(b));
+  }
+  if (kickEntry) {
+    kickEntry.undone = true;
+    kickEntry.undoneAt = Date.now();
+    kickEntry.undoneBy = undoneBy ? canonicalJid(undoneBy) : null;
+  }
+
+  const wl = addAntiBotWhitelist(chatId, jid, bot);
+
+  let readded = false;
+  let readdError = null;
+  if (typeof conn?.groupParticipantsUpdate === "function") {
+    try {
+      const result = await conn.groupParticipantsUpdate(chatId, [jid], "add");
+      readded = !Array.isArray(result) || !result.some((r) => r && String(r?.status || "") !== "200");
+    } catch (error) {
+      readdError = error?.message || "تعذّرت إعادة الإضافة";
+    }
+  }
+
+  recordSecurityEvent({
+    chatId,
+    sender: undoneBy ? canonicalJid(undoneBy) : jid,
+    type: "antibot_kick_undone",
+    reason: `تراجع عن طرد مكافح البوتات لـ @${jidDigits(jid) || jid.split("@")[0]}`,
+    action: readded ? "undo_kick_readded" : "undo_kick_whitelisted",
+  });
+  flushSafe();
+  return { ok: true, jid, readded, whitelisted: Boolean(wl?.ok || wl?.duplicate), readdError };
+}
+
 function recordJoinBurst(chatId, jid, now = Date.now(), scope = null) {
   const key = `${getScopeKey(scope)}:${chatId}:${jidDigits(jid) || canonicalJid(jid)}`;
   const arr = (joinAttemptTracker.get(key) || []).filter((t) => now - t <= JOIN_BURST_WINDOW_MS);
@@ -189,6 +294,7 @@ export function inspectAccountIndicators(chatId, participantOrJid, {
   extraAliases = [],
   now = Date.now(),
   scope = null,
+  strict = false,
 } = {}) {
   const { discovery } = ensureAntiBotState(chatId, scope);
   const obj = typeof participantOrJid === "string" ? { id: participantOrJid } : (participantOrJid || {});
@@ -202,13 +308,23 @@ export function inspectAccountIndicators(chatId, participantOrJid, {
     indicators.push("الحساب مدرج مسبقاً في قائمة الحسابات الآلية المحظورة لهذه المجموعة");
   }
 
+  // 1.5) ذاكرة عابرة للمجموعات: مطرود مؤكد من مجموعة أخرى بنفس النسخة → كشف فوري
+  if (!confirmed && isKnownBotInAnyGroup(chatId, obj, extraAliases, scope)) {
+    confirmed = true;
+    indicators.push("الحساب مطرود مسبقاً كتلقائي مؤكد من مجموعة أخرى بنفس النسخة");
+  }
+
   // 2) فحص معرّف الرسالة ضد قواعد bot-patterns.json (سواء الرسالة الحالية أو أول رسالة مسجّلة)
   const memberRecord = findMemberRecord(discovery, obj);
   const { rules, nameRules } = loadBotPatterns();
   const checkedId = messageId || memberRecord?.firstMessageId || null;
+  let strictPatternMatched = false;
   if (checkedId && rules.length) {
-    const matched = matchBotPatterns(checkedId, rules);
-    for (const reason of matched) indicators.push(reason);
+    const matchedRules = matchBotPatternRules(checkedId, rules);
+    for (const rule of matchedRules) {
+      indicators.push(rule.reason);
+      if (strict && rule.strict) strictPatternMatched = true;
+    }
   }
 
   // 2.5) name-based signal: stored pushName vs bot name rules
@@ -229,6 +345,8 @@ export function inspectAccountIndicators(chatId, participantOrJid, {
       indicators.push(`تكرار محاولات الانضمام بسرعة غير معتادة (${burst} مرات خلال 3 دقائق)`);
     }
   }
+
+  if (strictPatternMatched) confirmed = true;
 
   const uniqueIndicators = [...new Set(indicators)];
   const confidence = confirmed
@@ -431,6 +549,8 @@ export async function handleAntiBotGroupJoin(ctx, event, { now = Date.now() } = 
   const { isBotAdmin, groupName } = await checkBotAdmin(conn, chatId);
   const flagged = [];
 
+  const strictKick = isFeatureEnabled("antibot_strict", { chatId, isGroup: true, bot });
+
   for (const p of participants) {
     const obj = typeof p === "string" ? { id: p } : (p || {});
     const jid = participantJids(obj)[0] || canonicalJid(typeof p === "string" ? p : "");
@@ -438,7 +558,7 @@ export async function handleAntiBotGroupJoin(ctx, event, { now = Date.now() } = 
 
     if (isAntiBotExempt(chatId, obj, { bot, conn })) continue;
 
-    const inspection = inspectAccountIndicators(chatId, obj, { trackJoinAttempt: true, now, scope: bot });
+    const inspection = inspectAccountIndicators(chatId, obj, { trackJoinAttempt: true, now, scope: bot, strict: strictKick });
 
     // إذا لم يكن محظوراً مؤكداً ولكن «تحقق مضاد البوتات» مفعّل لهذه المجموعة -> أرسل تحدي التحقق البشري
     if (inspection.confidence !== "confirmed" && isFeatureEnabled("antibot_verify", { chatId, isGroup: true, bot })) {
@@ -471,6 +591,10 @@ export async function handleAntiBotGroupJoin(ctx, event, { now = Date.now() } = 
       scope: bot,
     });
 
+    if (removed) {
+      logAntiBotKick(chatId, { jid, indicators: inspection.indicators, confidence: inspection.confidence, action, now, scope: bot });
+    }
+
     const alertText = [
       `╭─━─┈─┈─⟞ 🤖 مضاد البوتات — انضمام جديد ⟝─┈─┈─━─╮`,
       `┃ 📍 المجموعة: *${groupName}*`,
@@ -490,8 +614,10 @@ export async function handleAntiBotGroupJoin(ctx, event, { now = Date.now() } = 
 }
 
 /**
- * رصد سلبي عند استلام رسالة من عضو عادي أثناء تفعيل مضاد البوتات (يُستدعى من modules/auto/noBots.js).
- * لا يطرد أبداً تلقائياً لمجرد الاشتباه؛ يسجّل الحالة ويضعها للمراجعة ويبلّغ المالك (بتبريد 15 دقيقة).
+ * رصد الرسائل أثناء تفعيل مضاد البوتات (يُستدعى من modules/auto/noBots.js).
+ * الحسابات المؤكدة (قائمة الحظر اليدوية أو مطابقة قواعد صارمة عند تشغيل antibot_strict)
+ * تُطرد فوراً عند أول رسالة إذا كان البوت مشرفاً، وتُضاف لقائمة حظر المجموعة.
+ * الحسابات المشتبه بها فقط تُسجَّل لمراجعة المالك دون طرد (بتبريد 15 دقيقة).
  */
 export async function handleAntiBotMessageObservation(m, { conn, bot, now = Date.now() } = {}) {
   if (!m?.isGroup || !m?.chat || !m?.sender || isUnscopedSubBot(bot)) return { flagged: false };
@@ -502,16 +628,67 @@ export async function handleAntiBotMessageObservation(m, { conn, bot, now = Date
     return { flagged: false, exempt: true };
   }
 
+  const strictKick = isFeatureEnabled("antibot_strict", { chatId: m.chat, isGroup: true, bot });
   const inspection = inspectAccountIndicators(m.chat, m.sender, {
     messageId: m.key?.id || null,
     isBaileysFlag: Boolean(m.isBaileys),
     extraAliases: aliases,
     now,
     scope: bot,
+    strict: strictKick,
   });
   if (inspection.confidence === "none") return { flagged: false };
 
   const senderJid = canonicalJid(m.sender);
+  const phone = jidDigits(senderJid) || senderJid.split("@")[0];
+
+  let removed = false;
+  if (inspection.confidence === "confirmed" && typeof conn?.groupParticipantsUpdate === "function") {
+    try {
+      const { isBotAdmin } = await checkBotAdmin(conn, m.chat);
+      if (isBotAdmin) {
+        await conn.groupParticipantsUpdate(m.chat, [senderJid], "remove");
+        removed = true;
+        const group = getScopedGroup(m.chat, bot, { create: true });
+        if (group) {
+          group.blockedBotJids ||= [];
+          const digits = jidDigits(senderJid);
+          if (digits && !group.blockedBotJids.some((b) => jidDigits(b) === digits)) {
+            group.blockedBotJids.push(senderJid);
+          }
+        }
+        try { global.db?.flushSync?.(); } catch {}
+      }
+    } catch (error) {
+      console.error("[anti-bot] instant kick failed:", error?.message || error);
+    }
+  }
+
+  if (removed) {
+    logAntiBotKick(m.chat, { jid: senderJid, indicators: inspection.indicators, confidence: inspection.confidence, action: "removed_confirmed_bot_message", now, scope: bot });
+    recordAntiBotEvent(m.chat, {
+      jid: senderJid,
+      source: "message_indicator",
+      indicators: inspection.indicators,
+      confidence: inspection.confidence,
+      action: "removed_confirmed_bot_message",
+      now,
+      scope: bot,
+    });
+    const kickText = [
+      `╭─┈─┈─❰ 🤖 مضاد البوتات — طرد فوري ❱─┈─┈─╮`,
+      `┃ 📍 المجموعة: *${m.subject || m.chat}*`,
+      `┃ 👤 الحساب الآلي المُطرد: @${phone}`,
+      `┃ 🔍 المؤشرات: ${inspection.indicators.join(" • ")}`,
+      `┃ 🛡️ الإجراء: ✅ تم الطرد فوراً عند أول رسالة وحظره من المجموعة`,
+      `┃ 📌 للاستثناء قبل رجوعه: *.استثناء @${phone}*`,
+      `┃ 🔄 للتراجع عن الطرد إن كان خطأ: *.تراجع_طرد @${phone}*`,
+      `╰─┈─┈─❰ ⚔️ ❱─┈─┈─╯`,
+    ].join("\n");
+    const ownerNotified = await notifyOwnerOrAdmins(conn, bot, m.chat, kickText, [senderJid]);
+    return { flagged: true, kicked: true, removed: true, ownerNotified, confidence: inspection.confidence, indicators: inspection.indicators };
+  }
+
   const coolKey = `${getScopeKey(bot)}:${m.chat}:${jidDigits(senderJid) || senderJid}`;
   const lastAlert = alertCooldowns.get(coolKey) || 0;
   if (now - lastAlert < ALERT_COOLDOWN_MS) {
@@ -529,15 +706,14 @@ export async function handleAntiBotMessageObservation(m, { conn, bot, now = Date
     scope: bot,
   });
 
-  const phone = jidDigits(senderJid) || senderJid.split("@")[0];
   const alertText = [
-    `╭─━─┈─┈─⟞ 🤖 تنبيه مضاد البوتات (وضع المراجعة) ⟝─┈─┈─━─╮`,
+    `╭─┈─┈─❰ 🤖 تنبيه مضاد البوتات (وضع المراجعة) ❱─┈─┈─╮`,
     `┃ 📍 المجموعة: *${m.subject || m.chat}*`,
     `┃ 👤 الحساب المشتبه به: @${phone}`,
-    `┃ 🔎 المؤشرات المرصودة: ${inspection.indicators.join(" • ")}`,
-    `┃ ℹ️ لم يُنفّذ أي طرد تلقائي حفاظاً على الأعضاء الحقيقيين.`,
+    `┃ 🔍 المؤشرات المرصودة: ${inspection.indicators.join(" • ")}`,
+    `┃ ℹ️ لم يُنفّذ أي طرد تلقائي حافظاً على الأعضاء الحقيقيين.`,
     `┃ 📌 للمراجعة: *.مراجعة البوتات* · للاستثناء: *.استثناء @${phone}* · للفحص: *.كشف_البوتات*`,
-    `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
+    `╰─┈─┈─❰ ⚔️ ❱─┈─┈─╯`,
   ].join("\n");
   const ownerNotified = await notifyOwnerOrAdmins(conn, bot, m.chat, alertText, [senderJid]);
 
@@ -668,6 +844,10 @@ export async function handleAntiBotVerificationMessage(m, { conn, bot, now = Dat
     scope: bot,
   });
 
+  if (removed) {
+    logAntiBotKick(m.chat, { jid, indicators: ["فشل في اجتياز التحقق البشري"], confidence: "confirmed", action: "kicked_verification_failed", now, scope: bot });
+  }
+
   await notifyOwnerOrAdmins(
     conn,
     bot,
@@ -722,6 +902,10 @@ export async function sweepExpiredBotVerifications(ctx, { now = Date.now() } = {
         scope: bot,
       });
 
+      if (removed) {
+        logAntiBotKick(chatId, { jid: ch.jid || key, indicators: ["انتهت مهلة التحقق البشري دون استجابة"], confidence: "confirmed", action: "kicked_verification_timeout", now, scope: bot });
+      }
+
       await notifyOwnerOrAdmins(
         conn,
         bot,
@@ -772,6 +956,7 @@ export function getAntiBotStatus(chatId, scope = null) {
     mode: state.mode,
     whitelistCount: discovery.whitelist.length,
     blockedCount: group.blockedBotJids.length,
+    kickLogCount: Array.isArray(group.antibotKickLog) ? group.antibotKickLog.length : 0,
     suspiciousEventsCount: state.suspiciousEvents.length,
     pendingReviewsCount: Object.keys(state.pendingReviews).length,
     pendingVerificationsCount: Object.keys(state.pendingVerifications || {}).length,
@@ -791,6 +976,9 @@ export default {
   isAntiBotExempt,
   isConfirmedBlockedBot,
   addAntiBotWhitelist,
+  logAntiBotKick,
+  listAntiBotKickLog,
+  undoAntiBotKick,
   removeAntiBotWhitelist,
   listAntiBotWhitelist,
   dismissPendingBotReview,

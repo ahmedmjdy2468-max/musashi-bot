@@ -6,7 +6,7 @@ export * from "./core/config.js";
 export { IDENTITY, DEVELOPER, OFFICIAL_CHANNEL } from "./core/theme.js";
 
 export const BOT_CONFIG = {
-  prefixes: [".", "/", "!"],
+  prefixes: ["."],
   modulesPath: "./modules",
   ghostMemoryTTL: 24 * 60 * 60 * 1000, // 24 hours
 };

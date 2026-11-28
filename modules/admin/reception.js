@@ -15,7 +15,7 @@ import {
 import { getScopedGroup, getScopedSettings, isUnscopedSubBot, resolveBotScope } from "../../core/botScope.js";
 
 const handler = async (m, { command, conn, bot, text, args }) => {
-    if (isUnscopedSubBot(bot)) return m.reply("⛔ تعذّر تحديد هوية البوت الفرعي المعزول لإدارة الاستقبال.");
+    if (isUnscopedSubBot(bot)) return conn.sendMessage(m.chat, { text: "⛔ تعذّر تحديد هوية البوت الفرعي المعزول لإدارة الاستقبال." });
     const isSub = resolveBotScope(bot).isSubBot;
     const perm = checkRulesAdminPermission(m, { bot, conn });
     const isAdmin = Boolean(perm.allowed);
@@ -216,15 +216,16 @@ const handler = async (m, { command, conn, bot, text, args }) => {
         });
         if (result.ok) {
             logAdminAction(m.sender, "start_reception", result.userJid, {}, m.chat);
-            return m.reply(`✅ بدأ استقبال @${result.userJid.split("@")[0]}. أُرسلت إليه رسالة اختيار اللقب.`, { mentions: [result.userJid] });
+            return conn.sendMessage(m.chat, { text: `✅ بدأ استقبال @${result.userJid.split("@")[0]}. أُرسلت إليه رسالة اختيار اللقب.`, mentions: [result.userJid] }, { quoted: m });
         }
         const messages = {
             disabled: formatFeatureDisabledMessage("reception", ".تفعيل الاستقبال"),
             registered: "✅ هذا العضو مسجّل في الاستقبال بالفعل.",
             pending: "⏳ لهذا العضو طلب استقبال قيد المتابعة بالفعل.",
+            registered_in_linked_primary: "✅ هذا العضو مسجّل بالفعل في المجموعة الأساسية المرتبطة بنفس اللقب؛ تم نسخ تسجيله إلى هذا الجروب تلقائيًا.",
             send_failed: "❌ تعذّر إرسال رسالة الاستقبال للعضو. تحقق من سجل البوت وحاول مرة أخرى.",
         };
-        return m.reply(messages[result.reason] || "❌ تعذّر بدء استقبال العضو.");
+        return conn.sendMessage(m.chat, { text: messages[result.reason] || "❌ تعذّر بدء استقبال العضو." });
     }
 
     if (command === "حالة_الاستقبال") {
@@ -305,7 +306,7 @@ const handler = async (m, { command, conn, bot, text, args }) => {
                 settings.linkedReceptionMembers = linkedMembers;
                 global.db.flushSync?.();
                 logAdminAction(m.sender, "delete_registration", target, {}, m.chat);
-                return m.reply(`✅ تم حذف تسجيل @${target.split("@")[0]} من هذا الجروب.`, { mentions: [target] });
+                return conn.sendMessage(m.chat, { text: `✅ تم حذف تسجيل @${target.split("@")[0]} من هذا الجروب.`, mentions: [target] }, { quoted: m });
             }
             if (settings.linkedReceptionMembers?.[target]) {
                 const centralMembers = { ...settings.linkedReceptionMembers };
@@ -313,12 +314,12 @@ const handler = async (m, { command, conn, bot, text, args }) => {
                 settings.linkedReceptionMembers = centralMembers;
                 global.db.flushSync?.();
                 logAdminAction(m.sender, "delete_primary_reception_member", target, {}, m.chat);
-                return m.reply(`✅ تم حذف تسجيل @${target.split("@")[0]} ولقبه من قائمة المجموعة الأساسية.`, { mentions: [target] });
+                return conn.sendMessage(m.chat, { text: `✅ تم حذف تسجيل @${target.split("@")[0]} ولقبه من قائمة المجموعة الأساسية.`, mentions: [target] }, { quoted: m });
             }
-            return m.reply("لا يوجد تسجيل معلّق أو مكتمل لهذا العضو.");
+            return conn.sendMessage(m.chat, { text: "لا يوجد تسجيل معلّق أو مكتمل لهذا العضو." });
         }
         logAdminAction(m.sender, "cancel_registration", target, {}, m.chat);
-        return m.reply(`✅ تم إلغاء تسجيل @${target.split("@")[0]} وتحرير لقبه.`, { mentions: [target] });
+        return conn.sendMessage(m.chat, { text: `✅ تم إلغاء تسجيل @${target.split("@")[0]} وتحرير لقبه.`, mentions: [target] }, { quoted: m });
     }
 
     if (command === "لقبي") {
@@ -327,7 +328,7 @@ const handler = async (m, { command, conn, bot, text, args }) => {
             || getLinkedReceptionMembers(m.chat, bot)?.[m.sender]
             || getGroupNickname(m.chat, m.sender, bot)?.source
             || (!isSub && global.db?.settings?.receptionMainGroupJid === m.chat ? global.db?.settings?.receptionMembers?.[m.sender] : null);
-        if (!record) return m.reply("ليس لديك لقب مسجل في هذا الجروب.");
+        if (!record) return conn.sendMessage(m.chat, { text: "ليس لديك لقب مسجل في هذا الجروب." });
         return m.reply(`🎭 لقبك المسجل هنا: *${record.nickname}*`);
     }
 
@@ -347,20 +348,29 @@ const handler = async (m, { command, conn, bot, text, args }) => {
       `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
     ].join("\n"));
         logAdminAction(m.sender, "edit_nickname", target, { oldNickname: result.oldNickname, newNickname: result.newNickname }, m.chat);
-        return m.reply(`✅ تم تعديل لقب @${target.split("@")[0]} من "*${result.oldNickname}*" إلى "*${result.newNickname}*".`, { mentions: [target] });
+        return conn.sendMessage(m.chat, { text: `✅ تم تعديل لقب @${target.split("@")[0]} من "*${result.oldNickname}*" إلى "*${result.newNickname}*".`, mentions: [target] }, { quoted: m });
     }
 
     if (command === "زر_الألقاب") {
-        if (!isAdmin && !m.isOwner) return m.reply("زر عرض الألقاب متاح للمشرفين فقط.");
+        if (!isAdmin && !m.isOwner) return conn.sendMessage(m.chat, { text: "زر عرض الألقاب متاح للمشرفين فقط." });
+        const body = [
+            "❖━═━━━═╊⊰🎐⊱╉═━━━═━❖",
+            "┃⌯🎭︙ 〘 سـجـل عـائـلـة مـوسـاشـي 〙",
+            "❖━═━━━═╊⊰🎐⊱╉═━━━═━❖",
+            "> اضغط الزر أدناه لعرض كل عضو ولقبه المسجل.",
+            "",
+            "❖━═━━━═╊⊰🎐⊱╉═━━━═━❖",
+            "> *𝐁𝐘┇AHMED MAGDI*",
+        ].join("\n");
         try {
-            return await conn.sendMessage(m.chat, {
-                text: "🎭 *سجل ألقاب عائلة موساشي*\nاضغط الزر أدناه لعرض كل عضو ولقبه المسجل.",
-                footer: "MUSASHI • Reception",
-                templateButtons: [{
-                    index: 1,
-                    quickReplyButton: { displayText: "🎭 عرض كل الأعضاء وألقابهم", id: ".قائمة_الألقاب" },
-                }],
-            });
+            const { sendInteractiveCard, quickReplyButton } = await import("../../lib/interactive.js");
+            await sendInteractiveCard(conn, m.chat, {
+                title: "🎭 سجل عائلة موساشي",
+                body,
+                footer: "𝐁𝐘┇AHMED MAGDI",
+                buttons: [quickReplyButton("🎭 عرض كل الأعضاء وألقابهم", ".قائمة_الألقاب")],
+            }, m);
+            return;
         } catch (error) {
             return m.reply("تعذر إرسال الزر التفاعلي. استخدم الأمر .قائمة_الألقاب لعرض القائمة مباشرة.");
         }
@@ -411,7 +421,7 @@ const handler = async (m, { command, conn, bot, text, args }) => {
     if (command === "نقاط") {
         const target = m.mentionedJid?.[0] || m.sender;
         const score = Number(settings.receptionPoints?.[target] || 0);
-        return m.reply(`🏅 نقاط الدعوات لـ @${target.split("@")[0]}: *${score}*`, { mentions: [target] });
+        return conn.sendMessage(m.chat, { text: `🏅 نقاط الدعوات لـ @${target.split("@")[0]}: *${score}*`, mentions: [target] }, { quoted: m });
     }
 };
 

@@ -10,6 +10,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env index.js",
     "start:plain": "node index.js",
+    "deploy": "npm install --omit=dev --no-audit --no-fund && npm start",
+    "prepare": "node scripts/restore-env.js",
     "check": "node scripts/check-syntax.js && node scripts/check-commands.js",
     "test": "node scripts/run-tests.js"
   },
@@ -75,6 +77,7 @@
     "qs": "^6.16.0",
     "rate-limiter-flexible": "^9.1.1",
     "sharp": "^0.33.5",
+    "shazamio-core": "^1.3.1",
     "similarity": "^1.2.1",
     "tough-cookie": "^6.0.2",
     "translate-google-api": "^1.0.4",

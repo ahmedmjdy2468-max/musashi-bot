@@ -322,3 +322,14 @@ export function isInstanceOwner(senderJidOrLid, { bot, conn, db = global.db } = 
       (o.lid && o.lid === senderJidOrLid)
   );
 }
+
+/**
+ * Strict main-bot owner check: true only for the owner of the PRIMARY instance.
+ * Sub-bot owners pass isInstanceOwner for their own instance but must never
+ * reach system-level commands (shell, eval, restart, ...).
+ */
+export function isPrimaryBotOwner(senderJidOrLid, opts = {}) {
+  const instance = resolveInstanceOwner({ bot: opts.bot, conn: opts.conn, db: opts.db });
+  if (instance?.isSubBot) return false;
+  return isInstanceOwner(senderJidOrLid, opts);
+}

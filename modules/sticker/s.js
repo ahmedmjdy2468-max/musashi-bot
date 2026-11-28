@@ -1,21 +1,28 @@
 import { createSticker } from "../../core/utils.js";
 import { IDENTITY } from "../../core/theme.js";
 
-const test = async (m, { conn, bot }) => {
-  if (!m.quoted) return m.reply([
-    "╭─┈─┈─⟞ 🎨 ملصق ⟝─┈─┈─╮",
-    "┃ ردّ على *صورة* أو *فيديو* قصير",
-    "┃ لتحويله إلى ملصق واتساب.",
-    "╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯",
-  ].join("\n"));
+const test = async (m, { conn, bot, text }) => {
+  if (!m.quoted) return m.reply(
+    `:: رد على صورة أو فيديو :: 💡\n` +
+      `:: قصير (حتى 10 ثواني) :: ✏️\n` +
+      `ملصق\n\n` +
+      `┌────────────────────┐\n` +
+      `│ 🔱 MUSASHI BOT     │\n` +
+      `│ BY ${IDENTITY.developerName}            │\n` +
+      `└────────────────────┘`
+  );
 
   try {
     const copyright = bot?.config?.info?.copyright || {};
+    const [customPack, customAuthor] = String(text || "")
+      .split("|")
+      .map((v) => v.trim())
+      .filter(Boolean);
     const q = m.quoted;
     const buffer = await createSticker(await q.download(), {
       mime: q.mimetype,
-      pack: copyright.pack || IDENTITY.botName,
-      author: copyright.author || IDENTITY.shortName,
+      pack: customPack || copyright.pack || IDENTITY.botName,
+      author: customAuthor || copyright.author || IDENTITY.shortName,
     });
     await conn.sendMessage(m.chat, { sticker: buffer }, { quoted: global.reply_status || m });
   } catch (error) {

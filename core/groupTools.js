@@ -195,23 +195,77 @@ export function closeGroupPoll(chatId) {
   return { ok: true, results };
 }
 
-/* ═══════════════ 4. الكلمات الممنوعة المخصصة (متصلة بـ anti-insult.js) ═══════════════ */
+/* ═══════════════ 4. الكلمات الممنوعة المخصصة (متصلة بـ anti-insult.js مع مستوى لكل كلمة) ═══════════════ */
 
-export function addCustomBadWord(chatId, rawWord) {
+export const BADWORD_LEVELS = Object.freeze({
+  "خفيف": { key: "light", label: "خفيف — مسموح دون عقوبة" },
+  "متوسط": { key: "medium", label: "متوسط — تحذير عند الإساءة المتكررة" },
+  "شديد": { key: "severe", label: "شديد — حذف الرسالة وعقوبة حسب إعدادات المجموعة" },
+});
+
+export function normalizeBadWordLevel(rawLevel, fallback = "شديد") {
+  const key = String(rawLevel || "").trim();
+  if (BADWORD_LEVELS[key]) return key;
+  const lowered = key.toLowerCase();
+  if (lowered === "light") return "خفيف";
+  if (lowered === "medium") return "متوسط";
+  if (lowered === "severe") return "شديد";
+  return fallback;
+}
+
+export function getCustomBadWordLevel(chatId, rawWord) {
+  const norm = normalizeArabic(rawWord);
+  const list = global.db?.groups?.[chatId]?.customInsultWords;
+  if (!Array.isArray(list)) return null;
+  const entry = list.find((e) => (typeof e === "string" ? normalizeArabic(e) === norm : normalizeArabic(e?.word || "") === norm));
+  if (!entry) return null;
+  return normalizeBadWordLevel(typeof entry === "string" ? "شديد" : entry?.level);
+}
+
+function entryWord(entry) {
+  return typeof entry === "string" ? entry : String(entry?.word || "");
+}
+
+export function addCustomBadWord(chatId, rawWord, rawLevel = "شديد") {
   const word = String(rawWord || "").trim().slice(0, 40);
   if (word.length < 2) return { ok: false, error: "اكتب كلمة ممنوعة لا تقل عن حرفين." };
+  const level = normalizeBadWordLevel(rawLevel);
   const g = ensureGroupBucket(chatId);
   if (!Array.isArray(g.customInsultWords)) g.customInsultWords = [];
   const norm = normalizeArabic(word);
-  if (g.customInsultWords.some((w) => normalizeArabic(w) === norm)) {
+  if (g.customInsultWords.some((e) => normalizeArabic(entryWord(e)) === norm)) {
     return { ok: false, error: `الكلمة *${word}* موجودة بالفعل في القائمة.` };
   }
   if (g.customInsultWords.length >= MAX_CUSTOM_BADWORDS) {
     return { ok: false, error: `وصلت القائمة للحد الأقصى (${MAX_CUSTOM_BADWORDS} كلمة).` };
   }
-  g.customInsultWords.push(word);
+  g.customInsultWords.push({ word, level });
   global.db?.touch?.();
-  return { ok: true, word, total: g.customInsultWords.length };
+  return { ok: true, word, level, total: g.customInsultWords.length };
+}
+
+export function setCustomBadWordLevel(chatId, rawWord, rawLevel) {
+  const norm = normalizeArabic(rawWord);
+  const level = normalizeBadWordLevel(rawLevel, "");
+  if (!level) {
+    return { ok: false, error: `المستوى غير صالح. المتاح: *${Object.keys(BADWORD_LEVELS).join(" · ")}*.` };
+  }
+  const g = ensureGroupBucket(chatId);
+  if (!Array.isArray(g.customInsultWords) || !g.customInsultWords.length) {
+    return { ok: false, error: "قائمة الكلمات الممنوعة المخصصة فارغة." };
+  }
+  const entry = g.customInsultWords.find((e) => normalizeArabic(entryWord(e)) === norm);
+  if (!entry) {
+    return { ok: false, error: "الكلمة غير موجودة في قائمة الكلمات الممنوعة." };
+  }
+  if (typeof entry === "string") {
+    const idx = g.customInsultWords.indexOf(entry);
+    g.customInsultWords[idx] = { word: entry, level };
+  } else {
+    entry.level = level;
+  }
+  global.db?.touch?.();
+  return { ok: true, word: entryWord(entry), level };
 }
 
 export function removeCustomBadWord(chatId, rawWord) {
@@ -221,7 +275,7 @@ export function removeCustomBadWord(chatId, rawWord) {
   }
   const norm = normalizeArabic(rawWord);
   const before = g.customInsultWords.length;
-  g.customInsultWords = g.customInsultWords.filter((w) => normalizeArabic(w) !== norm);
+  g.customInsultWords = g.customInsultWords.filter((e) => normalizeArabic(entryWord(e)) !== norm);
   if (g.customInsultWords.length === before) {
     return { ok: false, error: "الكلمة غير موجودة في قائمة الكلمات الممنوعة." };
   }
@@ -231,7 +285,84 @@ export function removeCustomBadWord(chatId, rawWord) {
 
 export function listCustomBadWords(chatId) {
   const list = global.db?.groups?.[chatId]?.customInsultWords;
-  return Array.isArray(list) ? [...list] : [];
+  if (!Array.isArray(list)) return [];
+  return list.map((e) => (typeof e === "string" ? { word: e, level: "شديد" } : { word: String(e?.word || ""), level: normalizeBadWordLevel(e?.level) }));
+}
+
+/* ═══════════════════ 4.ب إعدادات وسجل منع الشتائم (سلّم العقوبات التدريجي) ═══════════════════ */
+
+export const ANTIBAD_DEFAULTS = Object.freeze({ muteMinutes: 30, resetHours: 24, punishAdmins: false });
+export const ANTIBAD_LIMITS = Object.freeze({ muteMinutes: [5, 1440], resetHours: [1, 720], logCap: 50 });
+
+function clampInt(value, [min, max], fallback) {
+  const n = Math.floor(Number(value));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+export function getAntibadConfig(chatId) {
+  const c = global.db?.groups?.[chatId]?.antibadConfig || {};
+  return {
+    muteMinutes: clampInt(c.muteMinutes, ANTIBAD_LIMITS.muteMinutes, ANTIBAD_DEFAULTS.muteMinutes),
+    resetHours: clampInt(c.resetHours, ANTIBAD_LIMITS.resetHours, ANTIBAD_DEFAULTS.resetHours),
+    punishAdmins: Boolean(c.punishAdmins),
+  };
+}
+
+function setAntibadConfigField(chatId, field, value) {
+  const g = ensureGroupBucket(chatId);
+  const cfg = { ...(g.antibadConfig || {}), [field]: value };
+  g.antibadConfig = cfg;
+  global.db?.touch?.();
+  return getAntibadConfig(chatId);
+}
+
+export function setAntibadMuteMinutes(chatId, minutes) {
+  if (!Number.isFinite(Number(minutes))) {
+    return { ok: false, error: `اكتب عدد الدقائق بالأرقام (بين *${ANTIBAD_LIMITS.muteMinutes[0]}* و *${ANTIBAD_LIMITS.muteMinutes[1]}*).` };
+  }
+  const cfg = setAntibadConfigField(chatId, "muteMinutes", clampInt(minutes, ANTIBAD_LIMITS.muteMinutes, ANTIBAD_DEFAULTS.muteMinutes));
+  return { ok: true, muteMinutes: cfg.muteMinutes };
+}
+
+export function setAntibadResetHours(chatId, hours) {
+  if (!Number.isFinite(Number(hours))) {
+    return { ok: false, error: `اكتب عدد الساعات بالأرقام (بين *${ANTIBAD_LIMITS.resetHours[0]}* و *${ANTIBAD_LIMITS.resetHours[1]}*).` };
+  }
+  const cfg = setAntibadConfigField(chatId, "resetHours", clampInt(hours, ANTIBAD_LIMITS.resetHours, ANTIBAD_DEFAULTS.resetHours));
+  return { ok: true, resetHours: cfg.resetHours };
+}
+
+export function toggleAntibadPunishAdmins(chatId, enabled) {
+  const cfg = setAntibadConfigField(chatId, "punishAdmins", Boolean(enabled));
+  return { ok: true, punishAdmins: cfg.punishAdmins };
+}
+
+export function pushBadWordLog(chatId, entry) {
+  const g = ensureGroupBucket(chatId);
+  if (!Array.isArray(g.badWordLog)) g.badWordLog = [];
+  g.badWordLog.push({ at: Date.now(), ...entry });
+  if (g.badWordLog.length > ANTIBAD_LIMITS.logCap) g.badWordLog = g.badWordLog.slice(-ANTIBAD_LIMITS.logCap);
+  global.db?.touch?.();
+}
+
+export function getBadWordLog(chatId) {
+  const log = global.db?.groups?.[chatId]?.badWordLog;
+  return Array.isArray(log) ? [...log] : [];
+}
+
+export function clearAntibadOffenses(chatId, jid = null) {
+  const g = global.db?.groups?.[chatId];
+  if (!g) return { ok: false, cleared: 0 };
+  let cleared = 0;
+  if (jid) {
+    if (g.badWordOffenses?.[jid]) { delete g.badWordOffenses[jid]; cleared = 1; }
+  } else {
+    cleared = Object.keys(g.badWordOffenses || {}).length;
+    if (g.badWordOffenses) delete g.badWordOffenses;
+  }
+  global.db?.touch?.();
+  return { ok: true, cleared };
 }
 
 /* ═══════════════ 5. جدولة رسائل المجموعة (مستمرة بعد إعادة التشغيل) ═══════════════ */

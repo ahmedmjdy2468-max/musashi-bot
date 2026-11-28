@@ -1,11 +1,15 @@
-const run = async (m, { conn, bot, args, text }) => {
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
+const run = async (m, { conn, bot, args, text, command }) => {
   const sub = global.subBots;
   if (!sub) return m.reply([
       `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
       `┃ نـظـام الـبـوتـات الـفـرعـيـه غير متاح`,
       `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
     ].join("\n"));
-  if (!text) return m.reply(`~ اعمل فولو لقناة مثال: \n- .فولو https://whatsapp.com/channel/CHANNEL_ID`);
+  const isUnfollow = command === "الغاء_فولو";
+  if (!text) return m.reply(isUnfollow
+    ? `~ اعمل الغاء فولو لقناة مثال: \n- .الغاء_فولو https://whatsapp.com/channel/CHANNEL_ID`
+    : `~ اعمل فولو لقناة مثال: \n- .فولو https://whatsapp.com/channel/CHANNEL_ID`);
 
   const urlParts = text.trim().split("/");
   const channelInvite = urlParts[urlParts.length - 1];
@@ -42,21 +46,28 @@ const run = async (m, { conn, bot, args, text }) => {
   for (const bots of res) {
     try {
       const subBot = await sub.get(bots.id);
-      await subBot.sock.newsletterFollow(channelJid);
+      if (isUnfollow) {
+        await subBot.sock.newsletterUnfollow(channelJid);
+      } else {
+        await subBot.sock.newsletterFollow(channelJid);
+      }
       ids.push(bots.id);
       await new Promise(resolve => setTimeout(resolve, 500));
     } catch (err) {}
   }
   
   await conn.sendMessage(m.chat, {
-    text: `✅ — تم عمل فولو للقناة بواسطة ${ids.length} بوت فرعي`,
+    text: isUnfollow
+      ? `✅ — تم الغاء فولو القناة بواسطة ${ids.length} بوت فرعي`
+      : `✅ — تم عمل فولو للقناة بواسطة ${ids.length} بوت فرعي`,
     edit: loadingMsg.key
   });
 };
 
-run.command = ["فولو"];
+run.command = ["فولو", "الغاء_فولو"];
 run.noSub = true;
 run.owner = true;
 run.usage = ["فولو"];
 run.category = "sub";
-export default run;
+run.desc = "يجعل البوتات الفرعية تتابع قناة واتساب (.فولو رابط) أو تلغي متابعتها (.الغاء_فولو رابط)";
+export default withPrimaryGuard(run, "follow");

@@ -16,6 +16,8 @@ import {
   getAntiBotStatus,
   isAntiBotExempt,
   listAntiBotWhitelist,
+  listAntiBotKickLog,
+  undoAntiBotKick,
   dismissPendingBotReview,
 } from "../../core/antiBot.js";
 import { canonicalJid, jidDigits, isAdminParticipant, isBotSelfParticipant } from "../../core/botDiscovery.js";
@@ -53,11 +55,13 @@ const handler = async (m, { conn, bot, command, args = [] }) => {
       `┃ ✅ الحسابات المستثناة: *${st.whitelistCount}*`,
       `┃ 🚫 الحسابات الآلية المحظورة المؤكدة: *${st.blockedCount}*`,
       `┃ ⏳ حالات بانتظار المراجعة: *${st.pendingReviewsCount}*`,
+      `┃ 📜 سجل الطرد التلقائي: *${st.kickLogCount}*`,
       `┃ 📜 محاولات مشبوهة مسجّلة: *${st.suspiciousEventsCount}*`,
       `┃`,
       `┃ ⚙️ أوامر التحكم:`,
       `┃ • *.تفعيل مضاد البوتات* · *.إيقاف مضاد البوتات*`,
       `┃ • *.مراجعة البوتات* · *.سجل مضاد البوتات*`,
+      `┃ • *.سجل_الطرد* · *.تراجع_طرد @عضو*`,
       `┃ • *.استثناء @عضو* · *.قائمة استثناء البوتات* · *.كشف_البوتات*`,
       `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
     ].join("\n"));
@@ -207,6 +211,51 @@ const handler = async (m, { conn, bot, command, args = [] }) => {
       return m.reply(`❌ تعذّر تنفيذ الطرد من واتساب (${err?.message || "تحقق من صلاحيات البوت"}).`);
     }
   }
+
+  // 7) .سجل_الطرد — عرض سجل الطرد التلقائي لمكافح البوتات
+  if (["سجل_الطرد", "طرد_السجل"].includes(cmd)) {
+    const log = listAntiBotKickLog(m.chat, bot);
+    if (!log.length) {
+      return m.reply("📜 لا يوجد سجل طرد لمكافح البوتات في هذه المجموعة.");
+    }
+    const mentions = [];
+    const lines = log.slice(0, 15).map((e, i) => {
+      mentions.push(e.jid);
+      return `┃ *${i + 1}.* [${formatArabicDateTime(e.at)}] @${e.phone}\n┃    • ${e.action}${e.undone ? " ↩️ تم التراجع" : ""}`;
+    });
+    return conn.sendMessage(
+      m.chat,
+      {
+        text: [
+          `╭─━─┈─┈─⟞ 📜 سجل طرد مكافح البوتات (${log.length}) ⟝─┈─┈─━─╮`,
+          ...lines,
+          `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
+          `> للتراجع عن طرد خطأ: *.تراجع_طرد @عضو*`,
+        ].join("\n"),
+        mentions: [...new Set(mentions)],
+      },
+      { quoted: m }
+    );
+  }
+
+  // 8) .تراجع_طرد @عضو — التراجع عن طرد تلقائي وإعادة العضو واستثنائه
+  if (["تراجع_طرد", "تراجع_الطرد"].includes(cmd)) {
+    const target = targetFromMsg(m, args);
+    if (!target) return m.reply("📌 منشن العضو أو ردّ على رسالته: *.تراجع_طرد @عضو*");
+    const result = await undoAntiBotKick(m.chat, target, { bot, conn, undoneBy: m.sender });
+    if (!result.ok) return m.reply(`ℹ️ ${result.error || "تعذّر التراجع عن الطرد."}`);
+    const mention = `@${jidDigits(result.jid) || result.jid.split("@")[0]}`;
+    const lines = [
+      `╭─━─┈─┈─⟞ 🔄 تراجع عن طرد مكافح البوتات ⟝─┈─┈─━─╮`,
+      `┃ ✅ أُزيل ${mention} من قائمة الحظر الآلي للمجموعة.`,
+      `┃ ✅ أُضيف إلى قائمة استثناءات مضاد البوتات.`,
+      result.readded
+        ? `┃ ✅ أُعيدت إضافته إلى المجموعة.`
+        : `┃ ⚠️ تعذّرت إضافته تلقائياً${result.readdError ? ` (${result.readdError})` : ""} — أضفه يدوياً؛ الاستثناء مفعّل وسيحترم فور رجوعه.`,
+      `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
+    ].join("\n");
+    return conn.sendMessage(m.chat, { text: lines, mentions: [result.jid] }, { quoted: m });
+  }
 };
 
 handler.command = [
@@ -217,6 +266,10 @@ handler.command = [
   "قائمة_استثناء_البوتات",
   "تجاهل_مراجعة",
   "اعتماد_طرد_بوت",
+  "سجل_الطرد",
+  "طرد_السجل",
+  "تراجع_طرد",
+  "تراجع_الطرد",
 ];
 handler.usage = [
   "حالة_مضاد_البوتات",
@@ -225,6 +278,8 @@ handler.usage = [
   "قائمة_استثناء_البوتات",
   "تجاهل_مراجعة @عضو",
   "اعتماد_طرد_بوت @عضو",
+  "سجل_الطرد",
+  "تراجع_طرد @عضو",
 ];
 handler.group = true;
 handler.category = "admin";

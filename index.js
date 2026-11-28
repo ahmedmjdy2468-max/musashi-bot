@@ -20,6 +20,9 @@ import { restorePendingReminders } from "./modules/tools/daily_utilities.js";
 import { restoreScheduledMessages } from "./core/groupTools.js";
 import { startOptionalDashboard } from "./core/webDashboard.js";
 import { startWebBridge } from "./core/webBridge.js";
+import { startGamesWebServer } from "./lib/gamesWeb.js";
+import { attachStickerApi } from "./lib/stickerApi.js";
+import { attachStickerPackApi } from "./lib/stickerPackApi.js";
 import { startAntiBotVerificationSweeper } from "./core/antiBot.js";
 import { startTrustedAdminSweeper } from "./core/trustedAdmins.js";
 
@@ -207,6 +210,8 @@ const bindWhatsAppEvents = () => {
 
   bindInstanceOwnerOnReady({ sock, bot: client, isSubBot: false });
   installSendGuard(client);
+  attachStickerApi(sock);
+  attachStickerPackApi(sock);
   attachBotDiscoveryRecorder(sock, () => global.db);
   try { restorePendingReminders(sock); } catch {}
   try { restoreScheduledMessages(sock); } catch {}
@@ -223,14 +228,16 @@ const bindWhatsAppEvents = () => {
 
   // ربط ميزات Al-Jin (Ghost / Peek / Lurk) بأحداث الرسائل الواردة
   if (!sock.ev.__musashiStealthHandler) {
-    const stealthHandler = async ({ messages }) => {
+    const stealthHandler = async ({ messages, type } = {}) => {
       if (!Array.isArray(messages)) return;
+      // رسائل المزامنة القديمة (append) لا تُعالَج حتى لا يُعيد الشبح الإبلاغ عن حذف/تعديل قديم
+      const isReplay = type === "append";
       for (const msg of messages) {
         if (!msg?.key) continue;
         if (msg.key.remoteJid === "status@broadcast") {
           void handleLurkStatus(sock, msg, client);
         } else {
-          void handleGhostMessage(sock, msg, client);
+          void handleGhostMessage(sock, msg, client, { replay: isReplay });
           void handlePeekMessage(sock, msg, client);
         }
       }
@@ -288,6 +295,12 @@ Promise.resolve(startPromise)
       startWebBridge({ bot: client, conn: client.sock });
     } catch (error) {
       logError("BRIDGE", error);
+    }
+    try {
+      const games = startGamesWebServer();
+      logInfo("GAMES", `🌐 خادم ألعاب الويب يعمل على المنفذ ${games.port}`);
+    } catch (error) {
+      logError("GAMES", error);
     }
     const loadedModules = typeof client.getAllCommands === "function" ? client.getAllCommands().length : 0;
     const usersCount = Object.keys(global.db?.users || {}).length;

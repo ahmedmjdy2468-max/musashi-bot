@@ -2,8 +2,9 @@ import { logAdminAction } from "../../core/auditLog.js";
 import { findRecordByAliases } from "../../core/identity.js";
 import { getLinkedReceptionMembers, getReceptionPrimaryGroupJid } from "../../core/groupNicknames.js";
 import { grantReceptionCharacter } from "../../core/gacha.js";
+import { getScopedGroup } from "../../core/botScope.js";
 
-const handler = async (m, { conn, text, command }) => {
+const handler = async (m, { conn, text, command, bot }) => {
     if (!m.isGroup) return m.reply("تسجيل الألقاب اليدوي يعمل داخل المجموعات فقط.");
     if (!(m.isAdmin || m.isOwner)) return m.reply("تسجيل الألقاب يدوياً متاح لمشرفي المجموعة فقط.");
     const rawMention = m.mentionedJid?.[0];
@@ -19,7 +20,7 @@ const handler = async (m, { conn, text, command }) => {
     if (!nickname) return m.reply('✏️ اكتب اللقب بعد المنشن: .لقب @user لقبك');
     if (nickname.length < 2 || nickname.length > 32) return m.reply('⚠️ يجب أن يكون اللقب من حرفين إلى 32 حرفاً.');
 
-    const g = global.db.groups[m.chat] ||= {};
+    const g = getScopedGroup(m.chat, bot, { create: true }) || {};
     const nicknames = { ...(g.nicknames || {}) };
     
     const normalize = (value) => String(value || "").trim().toLocaleLowerCase();
@@ -34,9 +35,9 @@ const handler = async (m, { conn, text, command }) => {
     const pendingNick = Object.values(g.receptionPending || {}).find((record) =>
         record?.userJid !== mentioned && normalize(record?.nickname) === normalize(nickname)
     );
-    const pairedPrimary = getReceptionPrimaryGroupJid(m.chat);
-    const linkedGroup = pairedPrimary ? (global.db.groups[pairedPrimary] ||= {}) : g;
-    const centralMembers = { ...getLinkedReceptionMembers(m.chat), ...(linkedGroup.linkedReceptionMembers || {}) };
+    const pairedPrimary = getReceptionPrimaryGroupJid(m.chat, bot);
+    const linkedGroup = pairedPrimary ? (getScopedGroup(pairedPrimary, bot, { create: true }) || g) : g;
+    const centralMembers = { ...getLinkedReceptionMembers(m.chat, bot), ...(linkedGroup.linkedReceptionMembers || {}) };
     const targetCentralRecord = findRecordByAliases(centralMembers, mentioned)
         || findRecordByAliases(g.receptionRegistrations || {}, mentioned, m.chat);
     const centralNick = Object.entries(centralMembers).find(([jid, record]) =>
