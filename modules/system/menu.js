@@ -179,13 +179,43 @@ function formatMainMenu(grouped, { prefix, ownerName, isOwnerUser, totalCmds }) 
 }
 
 export function formatCategoryChunks(cat, items, prefix = ".") {
-  const header = `╭─┈─┈─⟞ ${cat.icon} ${cat.name} (${items.length} أمر) ⟝─┈─┈─╮`;
-  const blocks = items.map((item) => formatCommandBlock(item, prefix));
+  const frame = "❖━═━━━═╊⊰❄️⊱╉═━━━═━❖";
+  const header = [
+    frame,
+    `┃ ⌯${cat.icon}\ufe0e︙ *${cat.name}* (${items.length} أمر)`,
+    frame,
+    "",
+  ].join("\n");
+  const blocks = items.map((item, idx) => {
+    const tag = item.ownerOnly ? " \ud83d\udc51" : item.adminOnly ? " \ud83d\udee1\ufe0f" : "";
+    return `┃ ⌯${circled(idx + 1)}\ufe0e︙ *${prefix}${item.usage}*${tag}\n> ${item.desc}`;
+  });
   const footer = [
-    `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    `> 💡 لشرح ومثال أي أمر: *${prefix}مساعدة <الأمر>* · للعودة للأقسام: *${prefix}اوامر*`,
+    frame,
+    `> \ud83d\udca1 \u0644\u0634\u0631\u062d \u0648\u0645\u062b\u0627\u0644 \u0623\u064a \u0623\u0645\u0631: *${prefix}\u0645\u0633\u0627\u0639\u062f\u0629 <\u0627\u0644\u0623\u0645\u0631>* \u00b7 \u0644\u0644\u0639\u0648\u062f\u0629 \u0644\u0644\u0623\u0642\u0633\u0627\u0645: *${prefix}\u0627\u0648\u0627\u0645\u0631*`,
+    frame,
+    `> *${monoSignature("BY")}\u2507${monoSignature(IDENTITY.developerName)}*`,
   ].join("\n");
   return chunkBlocks(header, blocks, footer);
+}
+
+const CIRCLED = ["\u2460", "\u2461", "\u2462", "\u2463", "\u2464", "\u2465", "\u2466", "\u2467", "\u2468", "\u2469", "\u246a", "\u246b", "\u246c", "\u246d", "\u246e", "\u246f", "\u2470", "\u2471", "\u2472", "\u2473"];
+const _MONO = (() => {
+  const map = new Map();
+  for (let i = 0; i < 26; i++) {
+    map.set(String.fromCharCode(97 + i), String.fromCodePoint(0x1d68a + i));
+    map.set(String.fromCharCode(65 + i), String.fromCodePoint(0x1d670 + i));
+  }
+  for (let i = 0; i < 10; i++) map.set(String(i), String.fromCodePoint(0x1d7f6 + i));
+  return map;
+})();
+
+function circled(n) {
+  return CIRCLED[n - 1] || String(n);
+}
+
+function monoSignature(text) {
+  return String(text || "").split("").map((ch) => _MONO.get(ch) ?? ch).join("");
 }
 
 function formatAllChunks(grouped, { prefix, isOwnerUser }) {

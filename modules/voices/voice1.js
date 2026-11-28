@@ -752,7 +752,7 @@ ${list}
   }
 
   // 2. تحويل النص إلى صوت (TTS) بصيغة OGG/Opus متوافقة مع واتساب
-  if (normCmd === normalizeArabic("انطق") || normCmd === normalizeArabic("قول") || normCmd === normalizeArabic("صوتي") || normCmd === "tts") {
+  if (normCmd === normalizeArabic("انطق") || normCmd === normalizeArabic("قول") || normCmd === "tts") {
     const quotedText = m.quoted?.text || m.quoted?.caption || "";
     const parsed = parseTtsInput(text, quotedText);
 
@@ -908,7 +908,6 @@ handler.command = [
   "الاصوات",
   "انطق",
   "قول",
-  "صوتي",
   "فحص_صوت",
   "نبرة",
   "طبقة",
@@ -918,7 +917,6 @@ handler.category = "voices";
 handler.usage = [
   "فلاتر_صوت",
   "انطق <نص>",
-  "صوتي <نص>",
   "فحص_صوت",
   "نبرة <0.5-2.0>",
   "طبقة <0.5-2.0>",
