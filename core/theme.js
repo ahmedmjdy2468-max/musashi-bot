@@ -312,6 +312,16 @@ export const OFFICIAL_CHANNEL = Object.freeze({
     jid: "120363432546133683@newsletter",
 });
 
+const _officialSiteUrl = (() => {
+    const raw = String(process.env.SITE_PUBLIC_URL || "").trim().replace(/\/+$/, "");
+    return /^https:\/\/[^\s/$.?#].[^\s]*$/i.test(raw) ? raw : "https://musashi.cc.cd";
+})();
+
+export const OFFICIAL_SITE = Object.freeze({
+    name: "MUSASHI Official Site",
+    url: _officialSiteUrl,
+});
+
 export const IDENTITY = Object.freeze({
     botName: BOT.decoratedName,
     officialBotName: BOT.name,
@@ -327,6 +337,7 @@ export const IDENTITY = Object.freeze({
     channelName: OFFICIAL_CHANNEL.name,
     channelInviteUrl: OFFICIAL_CHANNEL.inviteUrl,
     channelJid: OFFICIAL_CHANNEL.jid,
+    siteUrl: OFFICIAL_SITE.url,
     signature: "موساشي • Ahmed Magdy",
     creditsFooter: `🔱 MUSASHI BOT 🔱\nالمطور: Ahmed Magdy\nالقناة الرسمية: ${OFFICIAL_CHANNEL.inviteUrl}`,
     themeStyle: "Samurai • Anime • Tech • Purple & Gold",

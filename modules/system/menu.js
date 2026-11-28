@@ -3,7 +3,7 @@
  * قائمة أوامر احترافية منظمة بأسلوب Al-Jin:
  * - كل أمر يظهر منفرداً وتحته شرح واضح وشفاف (اقتباس واتساب `> ...`) يشرح بالتفصيل ماذا يفعل الأمر وكيف يُستخدم.
  */
-import { IDENTITY, OFFICIAL_CHANNEL, getThemeImage, createAdReplyContext } from "../../core/theme.js";
+import { IDENTITY, OFFICIAL_CHANNEL, OFFICIAL_SITE, getThemeImage, createAdReplyContext } from "../../core/theme.js";
 import { resolveInstanceOwner, isInstanceOwner, isDeveloper } from "../../core/config.js";
 import { getCommandDoc } from "../../core/commandDocs.js";
 import { renderMenuBannerCard } from "../../core/design/cards.js";
@@ -370,6 +370,28 @@ const handler = async (m, { conn, bot, text = "", prefix = "." }) => {
     },
   ];
 
+  // أزرار القائمة الرئيسية — نفس نمط بوت التلجرام المرجعي: قائمة أقسام + قناة + موقع رسمي
+  const mainMenuButtons = [
+    {
+      name: "single_select",
+      params: { title: "📂 اختر قسمًا", sections },
+    },
+    {
+      name: "cta_url",
+      params: {
+        display_text: "📢 القناة الرسمية",
+        url: channelUrl,
+      },
+    },
+    {
+      name: "cta_url",
+      params: {
+        display_text: "🌐 موقع البوت الرسمي",
+        url: OFFICIAL_SITE.url,
+      },
+    },
+  ];
+
   const img = getThemeImage(bot);
 
   // القائمة الرئيسية: بانر Cyber-Samurai + الأزرار الثلاثة المتتالية عبر conn.sendButtonNormal المجرّبة في البوت القديم
@@ -391,7 +413,7 @@ const handler = async (m, { conn, bot, text = "", prefix = "." }) => {
             mediaType: "image",
             caption: messages[0],
             footer: IDENTITY.signature,
-            buttons: stackedThreeButtons,
+            buttons: mainMenuButtons,
             mentions: [m.sender].filter(Boolean),
           },
           m
