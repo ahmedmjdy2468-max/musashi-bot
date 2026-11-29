@@ -11,6 +11,18 @@ import { renderMenuBannerCard } from "../../core/design/cards.js";
 import { sendSectionMenu } from "../../lib/interactive.js";
 import { navViewId } from "../../core/navigation.js";
 import { errorBox } from "../../core/errors.js";
+import { readFileSync } from "node:fs";
+
+let _buildLabel = null;
+function buildLabel() {
+  if (_buildLabel !== null) return _buildLabel;
+  try {
+    _buildLabel = readFileSync(new URL("../../BUILD_INFO", import.meta.url), "utf8").trim();
+  } catch {
+    _buildLabel = "";
+  }
+  return _buildLabel;
+}
 
 export const CATEGORIES = [
   { id: 1,  key: "info",      icon: "ℹ️", name: "معلومات البوت",     aliases: ["info", "system", "general"] },
@@ -183,7 +195,8 @@ function formatMainMenu(grouped, { prefix, ownerName, isOwnerUser, totalCmds }) 
     `> • اعرض القائمة الكاملة عبر *${prefix}اوامر الكل*`,
     `> • اكتب *${prefix}مساعدة <اسم الأمر>* لشرح الاستخدام والمثال`,
     ``,
-    `> *${creditLine()}*`
+    `> *${creditLine()}*`,
+    ...(buildLabel() ? [`> \ud83c\udff7\ufe0f \u0625\u0635\u062f\u0627\u0631 \u0627\u0644\u0646\u0633\u062e\u0629: ${buildLabel()}`] : [])
   );
   return lines.join("\n");
 }
