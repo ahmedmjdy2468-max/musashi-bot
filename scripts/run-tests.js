@@ -57,6 +57,7 @@ const tasks = [
       "test/portal-privacy.test.js",
       "test/site-proxy.test.js",
       "test/home-merge.test.js",
+      "test/card-visibility.test.js",
       "test/arena-arcade-portals.test.js",
       "test/v6-hardening.test.js",
   "test/antibot-v6.test.js",
