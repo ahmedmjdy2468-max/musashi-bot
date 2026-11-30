@@ -80,7 +80,11 @@ export function getWeaponsLog(jid, limit = WEAPONS_LOG_LIMIT) {
  * خصم ذري: المحفظة أولاً ثم رصيد البنك. يُنفّذ داخل قفل المُستدعي.
  * returns { ok, remainingCookies, remainingBank } أو { ok:false, error }.
  */
-function takePaymentLocked(jid, amount) {
+/**
+ * خصم ذري مشترك (المحفظة ثم البنك) — تُستخدم من متجر الأسلحة ومن الكازينو (core/casino.js)
+ * returns { ok, remainingCookies, remainingBank } أو { ok:false, error }.
+ */
+export function takeCombinedPayment(jid, amount) {
   const user = global.db?.users?.[jid];
   if (!user) return { ok: false, error: "⚠️ تعذّر العثور على حسابك." };
   let wallet = Number(user.cookies || 0);
@@ -144,7 +148,7 @@ export async function upgradeWeaponShared(jid, selector = null) {
         return { ok: false, error: `✨ سلاحك *${info.name}* وصل لأقصى مستوى (Lv.${MAX_WEAPON_LEVEL})!` };
       }
       const cost = sharedUpgradeCost(info, info.level);
-      const pay = takePaymentLocked(jid, cost);
+      const pay = takeCombinedPayment(jid, cost);
       if (!pay.ok) return pay;
       entry.level = info.level + 1;
       global.db.touch?.();
