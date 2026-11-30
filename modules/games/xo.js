@@ -1,7 +1,7 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
-import { webPlayLine } from "../../lib/gamesWeb.js";
+import { webPlayLine, wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
 
 export const XO_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
 
@@ -71,6 +71,8 @@ async function handler(m, { command, text = "", conn, bot }) {
   const waitingTimer = setTimeout(async () => {
     if (global.xoGames?.[chatId]?.status === "waiting") {
       delete global.xoGames[chatId];
+      // إذا انتقل اللاعبون لنسخة الويب فلا داعي لرسالة الإلغاء — حذف صامت
+      if (wasWebGameActiveRecently("xo", chatId)) return;
       try {
         await conn.sendMessage(chatId, {
           text: "⏰ تم إلغاء لعبة XO تلقائياً لعدم انضمام خصم خلال دقيقتين.",

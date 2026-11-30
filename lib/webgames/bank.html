@@ -96,6 +96,8 @@
       <div class="glass tile" data-go="commands"><div class="ic">🧾</div><span>أوامر البنك</span></div>
       <div class="glass tile" data-go="jobs"><div class="ic">💼</div><span>الوظائف</span></div>
       <div class="glass tile" data-go="loans"><div class="ic">💳</div><span>القروض</span></div>
+      <div class="glass tile" data-go="savings"><div class="ic">💰</div><span>وديعتي · 3%</span></div>
+      <div class="glass tile" data-go="log"><div class="ic">📜</div><span>سجلّي</span></div>
       <div class="glass tile" data-go="shop" style="grid-column:1/3"><div class="ic">🛒</div><span>متجر البنك — أسعار اليوم</span></div>
       <div class="glass tile" data-go="owner" id="ownerTile" style="grid-column:1/3; display:none"><div class="ic">🔒</div><span>قسم المالك فقط</span></div>
     </div>
@@ -131,6 +133,17 @@
     <div class="view" id="v-owner">
       <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>🔒 قسم المالك</h2></div>
       <div id="ownerStats"></div>
+    </div>
+
+    <div class="view" id="v-savings">
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>💰 وديعتي</h2></div>
+      <div id="savingsBox"></div>
+    </div>
+
+    <div class="view" id="v-log">
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>📜 سجلّي البنكي</h2></div>
+      <div id="weeklyBox"></div>
+      <div id="logList"></div>
     </div>
   </div>
 
@@ -289,6 +302,30 @@
         '<div class="glass item"><div class="top"><span class="name">.' + esc(c.cmd) + '</span></div><div class="sub">' + esc(c.desc) + '</div></div>').join("");
   }
 
+  function renderSavings() {
+    const s = STATE.savings || {};
+    const pct = s.cap ? Math.min(100, Math.round((s.savings || 0) / s.cap * 100)) : 0;
+    $("savingsBox").innerHTML =
+      '<div class="glass item"><div class="top"><span class="name">💰 الوديعة الحالية</span><span class="pct">' + fmt(s.savings) + ' / ' + fmt(s.cap) + '</span></div>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="sub">الفائدة ' + Math.round((s.rate || 0) * 100) + '% يومياً — تُحسب تلقائياً عند أول عملية بعد 24 ساعة.</div>' +
+      '<div class="actions"><button class="btn gold sm" onclick="B.savingsDeposit()">⬇️ إيداع في الوديعة</button>' +
+      '<button class="btn red sm" onclick="B.savingsWithdraw()">⬆️ سحب الوديعة كاملة</button></div></div>';
+  }
+
+  function renderLog() {
+    const w = STATE.weekly || {};
+    $("weeklyBox").innerHTML =
+      '<div class="stats glass"><div class="stat"><b>💹 ' + fmt(w.income) + '</b><span>دخل هذا الأسبوع</span></div>' +
+      '<div class="stat"><b>💸 ' + fmt(w.expense) + '</b><span>مصروف هذا الأسبوع</span></div></div>';
+    const types = { deposit:"إيداع", withdraw:"سحب", transfer_in:"تحويل وارد", transfer_out:"تحويل صادر", salary:"راتب", loan:"قرض", loan_pay:"سداد قرض", interest:"فائدة", savings_deposit:"إيداع وديعة", savings_withdraw:"سحب وديعة" };
+    $("logList").innerHTML = (STATE.log || []).map(e =>
+      '<div class="glass item"><div class="top"><span class="name">' + esc(types[e.type] || e.type) + '</span>' +
+      '<span class="pct" style="color:' + (e.amount >= 0 ? "var(--gold)" : "var(--crimson)") + '">' + (e.amount >= 0 ? "+" : "") + fmt(e.amount) + '</span></div>' +
+      '<div class="sub">' + esc(e.note || "") + ' · ' + new Date(e.at).toLocaleString("ar-EG") + '</div></div>').join("")
+      || '<div class="glass item" style="text-align:center;color:var(--dim)">لا عمليات بعد</div>';
+  }
+
   function go(view) {
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     if (!view) return;
@@ -302,7 +339,7 @@
     if (!STATE.ok) return;
     $("root").style.display = "none";
     $("app").style.display = "block";
-    renderHome(); renderRich(); renderCommands($("cmdSearch").value.trim()); renderJobs(); renderLoans(); renderShop(); renderOwner();
+    renderHome(); renderRich(); renderCommands($("cmdSearch").value.trim()); renderJobs(); renderLoans(); renderShop(); renderOwner(); renderSavings(); renderLog();
   }
 
   window.B = {
@@ -316,6 +353,8 @@
     payPart: () => { const v = prompt("مبلغ السداد (اتركه فارغاً للسداد الكامل):"); act("loan_pay", v ? { amount: v } : {}); },
     buy: (id) => act("buy", { itemId: id }),
     sell: (id) => act("sell", { itemId: id }),
+    savingsDeposit: () => { const v = prompt("مبلغ الإيداع في الوديعة (من المحفظة — السقف 100k):"); if (v) act("savings_deposit", { amount: v }); },
+    savingsWithdraw: () => act("savings_withdraw"),
     copyCmd: (cmd) => { navigator.clipboard?.writeText("." + cmd).then(() => toast("📋 نُسخ: ." + cmd)).catch(() => toast("." + cmd)); },
     showDesc: (cmd) => { const c = (STATE.commands || []).find(x => x.cmd === cmd); toast(c ? c.desc : "لا يوجد شرح"); },
     renderJobs,

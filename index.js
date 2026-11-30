@@ -302,6 +302,43 @@ Promise.resolve(startPromise)
     } catch (error) {
       logError("GAMES", error);
     }
+    try {
+      // حقن قناة إشعارات واتساب لعمليات الويب (أسلحة/بنك/غاتشا) — تلخيص العملية في الخاص
+      global.__mstNotify = (jid, text) => {
+        try {
+          const sock = client?.sock;
+          if (!sock || !jid || !text) return;
+          Promise.resolve(sock.sendMessage(jid, { text: String(text).slice(0, 600) })).catch(() => {});
+        } catch {}
+      };
+    } catch (error) {
+      logError("NOTIFY", error);
+    }
+    try {
+      if (process.env.WEB_ENABLED !== "false") {
+        const { startWeb } = await import("./web/server.js");
+        const { createRealAdapter } = await import("./web/server/adapters/real.js");
+        startWeb({
+          adapter: createRealAdapter({
+            SubBots: global.subBots,
+            mainSock: () => client?.sock,
+            modulesDir: new URL("./modules/", import.meta.url).pathname,
+          }),
+          env: {
+            ...process.env,
+            BOT_ADAPTER: process.env.BOT_ADAPTER || "real",
+            SUB_PAIR_CODE: process.env.SUB_PAIR_CODE || "ABCD1234",
+            PORT: process.env.SITE_PORT || "3000",
+            HOST: process.env.WEB_HOST || "127.0.0.1",
+            NODE_ENV: process.env.WEB_NODE_ENV || "development",
+            DIST_DIR: process.env.DIST_DIR || "./web/dist",
+          },
+        });
+        logInfo("SITE", "🌐 موقع التنصيب المدمج يعمل من نفس العملية (بلا اعتماد على sub)");
+      }
+    } catch (error) {
+      logError("SITE", error);
+    }
     const loadedModules = typeof client.getAllCommands === "function" ? client.getAllCommands().length : 0;
     const usersCount = Object.keys(global.db?.users || {}).length;
     const groupsCount = Object.keys(global.db?.groups || {}).length;

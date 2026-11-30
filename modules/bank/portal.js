@@ -5,7 +5,7 @@
  */
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
-import { bankLink, ensureBankAccount } from "../../lib/bankWeb.js";
+import { bankLink, ensureBankAccount, getBankLog, weeklySummary, savingsInfo } from "../../lib/bankWeb.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
 const handler = async (m, { conn, bot }) => {
@@ -30,12 +30,32 @@ const handler = async (m, { conn, bot }) => {
     `> 💼 وظائف · 💳 قروض · 🛒 متجر · 🧾 أوامر`,
     `> ${urlLabel.replace("> ", "")}`,
     MENU_BORDER,
+  ];
+
+  // سجل آخر 5 عمليات + ملخص أسبوعي + الوديعة
+  const logEntries = getBankLog(m.sender, 5);
+  const weekly = weeklySummary(m.sender);
+  const savings = savingsInfo(m.sender);
+  const logLines = logEntries.length
+    ? logEntries.map((e) => {
+        const d = new Date(e.at).toLocaleDateString("ar-EG", { day: "numeric", month: "numeric" });
+        const sign = Number(e.amount) >= 0 ? "+" : "";
+        return `> ${d} · ${e.type} · ${sign}${Number(e.amount).toLocaleString("ar-EG")}`;
+      })
+    : ["> (لا عمليات بعد — كل عملية ستُسجَّل هنا)"];
+  body.push(
+    `> 💰 *الوديعة:* ${Number(savings.savings || 0).toLocaleString("ar-EG")} كوكيز (ربح 3% يومياً)`,
+    `> 🧾 *آخر العمليات:*`,
+    ...logLines,
+    `> 📊 *آخر 7 أيام:* دخل +${Number(weekly.income).toLocaleString("ar-EG")} · مصروف -${Number(weekly.expense).toLocaleString("ar-EG")}`,
+    MENU_BORDER,
     `> *${creditLine()}*`,
-  ].join("\n");
+  );
+  const bodyText = body.join("\n");
 
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
-  const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
+  const bodyWithLink = url ? `${bodyText}\n> 🔗 ${url}` : bodyText;
   try {
     await sendInteractiveCard(
       conn,
@@ -53,8 +73,8 @@ const handler = async (m, { conn, bot }) => {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(body);
-    await conn.sendMessage(m.sender, { text: body }).catch(() => {});
+    if (!isGroup) return m.reply(bodyText);
+    await conn.sendMessage(m.sender, { text: bodyText }).catch(() => {});
   }
   if (isGroup) return m.reply("📨 أرسلت لك رابط بنكك في الخاص — افتحه من هناك 🏦");
 };

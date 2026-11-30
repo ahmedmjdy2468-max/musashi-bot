@@ -2,6 +2,7 @@ import { IDENTITY } from "../../core/theme.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
 
 const ROWS = 6;
 const COLS = 7;
@@ -119,6 +120,8 @@ const handler = async (m, { conn, text = "" }) => {
   const waitingTimer = setTimeout(async () => {
     if (global.c4Games?.[chatId]?.status === "waiting") {
       delete global.c4Games[chatId];
+      // إذا انتقل اللاعبون لنسخة الويب فلا داعي لرسالة الإلغاء — حذف صامت
+      if (wasWebGameActiveRecently("connect4", chatId)) return;
       try {
         await conn.sendMessage(chatId, {
           text: "⏰ تم إلغاء لعبة Connect 4 تلقائياً لعدم انضمام خصم خلال دقيقتين.",

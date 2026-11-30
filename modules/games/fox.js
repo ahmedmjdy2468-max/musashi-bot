@@ -1,6 +1,7 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
 
 export const FOX_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
 
@@ -140,6 +141,8 @@ const handler = async (m, { conn, text = "" }) => {
     const waitingTimer = setTimeout(async () => {
       if (global.foxGames?.[chatId]?.status === "waiting") {
         delete global.foxGames[chatId];
+        // إذا انتقل اللاعبون لنسخة الويب فلا داعي لرسالة الإلغاء — حذف صامت
+        if (wasWebGameActiveRecently("fox", chatId)) return;
         try {
           await conn.sendMessage(chatId, {
             text: "⏰ تم إلغاء غرفة الثعلب الماكر تلقائياً لعدم بدء اللعبة خلال دقيقتين.",

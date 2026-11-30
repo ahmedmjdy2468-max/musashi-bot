@@ -1,7 +1,7 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
-import { webPlayLine } from "../../lib/gamesWeb.js";
+import { webPlayLine, wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
 
 export const LADDERS = { 4: 14, 9: 31, 20: 38, 28: 84, 40: 59, 51: 67, 63: 81, 71: 91 };
 export const SNAKES = { 17: 7, 54: 34, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 99: 78 };
@@ -128,6 +128,8 @@ const handler = async (m, { conn, text = "" }) => {
     const waitingTimer = setTimeout(async () => {
       if (global.snakesGames?.[chatId]?.status === "waiting") {
         delete global.snakesGames[chatId];
+        // إذا انتقل اللاعبون لنسخة الويب فلا داعي لرسالة الإلغاء — حذف صامت
+        if (wasWebGameActiveRecently("snake", chatId)) return;
         try {
           await conn.sendMessage(chatId, {
             text: "⏰ تم إلغاء غرفة السلم والثعبان تلقائياً لعدم بدء اللعبة خلال دقيقتين.",
