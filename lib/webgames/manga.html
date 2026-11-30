@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>قارئ المانها MUSASHI</title>
+<style>
+  :root {
+    --bg1:#07080f; --bg2:#0d1226; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.12);
+    --gold:#f0b429; --crimson:#e0455e; --violet:#8b5cf6; --ok:#4ade80; --txt:#eef1f8; --dim:rgba(238,241,248,.55);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    min-height:100vh; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt);
+    background:radial-gradient(1200px 600px at 80% -10%, rgba(139,92,246,.16), transparent 60%),
+               radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.10), transparent 55%),
+               linear-gradient(160deg, var(--bg1), var(--bg2));
+    padding:14px 12px 90px; max-width:560px; margin:0 auto;
+  }
+  body.night .page img, body.night .item img { filter:brightness(.82) sepia(.12); }
+  .logo { text-align:center; padding:8px 0 4px; }
+  .logo h1 { font-size:20px; background:linear-gradient(90deg,var(--violet),#fff,var(--gold)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .logo p { font-size:11px; color:var(--dim); margin-top:2px; }
+  .glass { background:var(--card); border:1px solid var(--line); border-radius:18px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+  .searchbar { display:flex; gap:8px; margin-top:12px; }
+  .field { flex:1; padding:11px 14px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--txt); font-family:inherit; font-size:13px; text-align:right; }
+  .btn { border:none; border-radius:12px; padding:10px 16px; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; transition:transform .12s; }
+  .btn:active { transform:scale(.95); }
+  .btn-gold { background:linear-gradient(135deg,var(--gold),#b97f10); color:#1b1403; }
+  .btn-violet { background:linear-gradient(135deg,var(--violet),#5b21b6); color:#fff; }
+  .btn-ghost { background:rgba(255,255,255,.08); color:var(--txt); border:1px solid var(--line); }
+  .tabs { display:flex; gap:8px; margin-top:12px; overflow-x:auto; padding-bottom:4px; }
+  .tab { padding:8px 14px; border-radius:99px; font-size:12px; font-weight:700; white-space:nowrap; border:1px solid var(--line); color:var(--dim); cursor:pointer; }
+  .tab.active { color:#1b1403; background:linear-gradient(135deg,var(--gold),#d99b14); border-color:transparent; }
+  .shelves { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .shelf { padding:6px 12px; border-radius:99px; font-size:11px; border:1px dashed var(--line); color:var(--dim); cursor:pointer; }
+  .list { margin-top:12px; display:grid; gap:10px; }
+  .item { display:flex; gap:10px; padding:10px; cursor:pointer; align-items:center; }
+  .item img { width:52px; height:74px; border-radius:10px; object-fit:cover; background:#1a1f33; flex-shrink:0; }
+  .item .name { font-size:13px; font-weight:800; }
+  .item .sub { font-size:11px; color:var(--dim); margin-top:3px; }
+  .view { display:none; } .view.active { display:block; }
+  .topbar { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .cover { width:110px; height:160px; border-radius:14px; object-fit:cover; background:#1a1f33; float:right; margin-left:12px; }
+  .meta { font-size:12px; color:var(--dim); margin-top:4px; }
+  .actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; clear:both; }
+  .chapter { padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; font-size:12px; cursor:pointer; }
+  .reader { position:fixed; inset:0; background:#000; z-index:40; display:none; overflow-y:auto; }
+  .reader.active { display:block; }
+  .reader .page { display:block; width:100%; min-height:10px; }
+  .reader .bar { position:sticky; top:0; background:rgba(0,0,0,.8); padding:10px 14px; display:flex; justify-content:space-between; align-items:center; z-index:2; backdrop-filter:blur(8px); }
+  .credit { position:fixed; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.35); z-index:5; }
+  .err { text-align:center; padding:40px 16px; color:var(--dim); }
+  .toast { position:fixed; top:14px; left:50%; transform:translateX(-50%); padding:10px 18px; border-radius:12px; font-size:13px; font-weight:700; z-index:50; display:none; }
+  .toast.ok { background:rgba(74,222,128,.15); border:1px solid rgba(74,222,128,.4); color:var(--ok); }
+  .toast.bad { background:rgba(224,69,94,.15); border:1px solid rgba(224,69,94,.4); color:var(--crimson); }
+</style>
+</head>
+<body>
+  <div class="logo">
+    <h1>📚 قارئ المانها MUSASHI</h1>
+    <p>مكتبتك — شائع · أحدث · بحث · متابعة — من عملية البوت مباشرة</p>
+  </div>
+
+  <div id="root" class="err">⏳ جارٍ الاتصال بالخادم...</div>
+
+  <div id="app" style="display:none">
+    <div class="searchbar">
+      <input id="q" class="field" placeholder="ابحث عن مانها أو مانهوا…" />
+      <button class="btn btn-gold" onclick="M.search()">🔍</button>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-scope="popular">🔥 الأكثر شعبية</div>
+      <div class="tab" data-scope="latest">🆕 الأحدث</div>
+      <div class="tab" data-scope="lib">📚 مكتبتي</div>
+    </div>
+
+    <div class="shelves" id="shelves"></div>
+    <div id="v-list" class="view active"><div class="list" id="list"></div></div>
+
+    <div id="v-details" class="view">
+      <div class="topbar"><button class="btn btn-ghost" onclick="M.go(null)">← رجوع</button></div>
+      <div class="glass" style="padding:14px">
+        <img id="dCover" class="cover" alt="" />
+        <div id="dTitle" style="font-size:16px;font-weight:800"></div>
+        <div id="dMeta" class="meta"></div>
+        <div id="dDesc" class="meta" style="margin-top:8px;line-height:1.7"></div>
+        <div class="actions">
+          <button class="btn btn-gold" id="dFav" onclick="M.act('fav')">⭐ مفضلة</button>
+          <button class="btn btn-violet" id="dFollow" onclick="M.act('follow')">🔔 متابعة</button>
+        </div>
+      </div>
+      <div class="list" id="chapters" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <div id="reader" class="reader">
+    <div class="bar">
+      <button class="btn btn-ghost" onclick="M.closeReader()">✕ إغلاق</button>
+      <span id="rLabel" style="font-size:12px"></span>
+      <button class="btn btn-ghost" onclick="M.nextChapter()">الفصل التالي ⏭</button>
+    </div>
+    <div id="rPages"></div>
+  </div>
+
+  <div class="credit">MUSASHI BOT — قارئ المانها يعمل من عملية البوت مباشرة</div>
+  <div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const TOKEN = params.get("t") || "";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const STATE = { scope: "popular", results: [], details: null, chapters: [], mangaId: null, curChapterIdx: -1, lib: null };
+  const SHELVES = ["ون بيس", "ناروتو", "هجوم العمالقة", "بليتش", "سولو ليفلنق", "كونان", "ديث نوت", "قصص الساموراي"];
+
+  function toast(msg, ok) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.className = "toast " + (ok ? "ok" : "bad");
+    t.style.display = "block";
+    clearTimeout(t._x);
+    t._x = setTimeout(() => (t.style.display = "none"), 2200);
+  }
+
+  async function api(url, opts) {
+    const r = await fetch(url, opts);
+    return r.json();
+  }
+
+  function resultItem(r) {
+    const id = esc(r.id || "");
+    const cover = r.coverUrl ? esc(r.coverUrl) : "";
+    return `<div class="glass item" onclick="M.open('${id}')">
+      <img src="${cover}" loading="lazy" alt="" />
+      <div><div class="name">${esc(r.title || r.titleEn || "بدون عنوان")}</div>
+      <div class="sub">🌐 ${esc(r.sourceLabel || "")} · ${esc(r.statusLabel || "")}${r.lastChapter ? ` · حتى الفصل ${esc(r.lastChapter)}` : ""}</div></div>
+    </div>`;
+  }
+
+  function renderList() {
+    if (STATE.scope === "lib") { renderLib(); return; }
+    $("list").innerHTML = (STATE.results || []).map(resultItem).join("")
+      || `<div class="glass item" style="text-align:center;color:var(--dim)">لا نتائج — جرّب اسماً آخر</div>`;
+  }
+
+  function renderLib() {
+    const favs = (STATE.lib?.favorites || []).map((f) => ({ id: f.mangaId || f.id, title: f.title, coverUrl: f.coverUrl, sourceLabel: "مفضلة", statusLabel: "" }));
+    const follows = (STATE.lib?.following || []).map((f) => ({ id: f.mangaId || f.id, title: f.title, coverUrl: f.coverUrl, sourceLabel: "متابعة", statusLabel: f.lastChapter ? `حتى الفصل ${f.lastChapter}` : "" }));
+    const last = STATE.lib?.lastRead;
+    const lastItems = last && last.mangaId ? [{ id: last.mangaId, title: `آخر قراءة: ${last.title || ""}`, coverUrl: last.coverUrl, sourceLabel: "استكمال", statusLabel: last.chapter ? `الفصل ${last.chapter} · صفحة ${last.page || 0}` : "" }] : [];
+    const all = [...lastItems, ...favs, ...follows];
+    $("list").innerHTML = all.map(resultItem).join("")
+      || `<div class="glass item" style="text-align:center;color:var(--dim)">مكتبتك فارغة — أضف أعمالاً إلى المفضلة والمتابعة</div>`;
+  }
+
+  function renderShelves() {
+    $("shelves").innerHTML = SHELVES.map((s) => `<span class="shelf" onclick="M.quick('${esc(s)}')">📕 ${esc(s)}</span>`).join("");
+  }
+
+  window.M = {
+    async search() {
+      const q = $("q").value.trim();
+      if (!q) return;
+      toast("جارٍ البحث في المصادر…", true);
+      const r = await api("/api/manga/browse?scope=search&q=" + encodeURIComponent(q));
+      if (!r.ok) return toast(r.error || "فشل البحث", false);
+      STATE.scope = "popular"; STATE.results = r.results || [];
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      renderList(); window.M.go(null);
+    },
+    quick(name) {
+      $("q").value = name;
+      window.M.search();
+    },
+    async scope(s) {
+      if (s === "lib") {
+        STATE.scope = "lib"; renderList(); window.M.go(null); return;
+      }
+      STATE.scope = s;
+      const r = await api("/api/manga/browse?scope=" + s).catch(() => null);
+      if (!r || !r.ok) return toast((r && r.error) || "تعذّر الجلب من المصادر", false);
+      STATE.results = r.results || [];
+      renderList(); window.M.go(null);
+    },
+    async open(id) {
+      if (!id) return;
+      const d = await api("/api/manga/details?id=" + encodeURIComponent(id)).catch(() => null);
+      if (!d || !d.ok) return toast("تعذّر جلب التفاصيل", false);
+      STATE.details = d.details; STATE.mangaId = id;
+      $("dCover").src = d.details.coverUrl || "";
+      $("dTitle").textContent = d.details.title || "بدون عنوان";
+      $("dMeta").textContent = [d.details.sourceLabel, d.details.statusLabel, d.details.titleEn].filter(Boolean).join(" · ");
+      $("dDesc").textContent = (d.details.description || "").slice(0, 500) || "لا وصف متاح.";
+      const favIds = new Set((STATE.lib?.favorites || []).map((f) => f.mangaId || f.id));
+      const folIds = new Set((STATE.lib?.following || []).map((f) => f.mangaId || f.id));
+      $("dFav").textContent = favIds.has(id) ? "⭐ في المفضلة" : "☆ مفضلة";
+      $("dFollow").textContent = folIds.has(id) ? "🔔 تتم متابعته" : "🔔 متابعة";
+      const c = await api("/api/manga/chapters?id=" + encodeURIComponent(id)).catch(() => null);
+      STATE.chapters = c && c.ok ? c.chapters : [];
+      $("chapters").innerHTML = STATE.chapters.slice(0, 60).map((ch, i) =>
+        `<div class="glass chapter" onclick="M.read(${i})">
+          <span>📖 ${ch.chapter ? "الفصل " + esc(ch.chapter) : esc(ch.title || ch.id)}</span>
+          <span style="color:var(--dim)">${ch.pages ? ch.pages + " صفحة" : ""} ${esc(ch.lang || "")}</span>
+        </div>`).join("") || `<div class="glass chapter" style="color:var(--dim)">لا فصول متاحة</div>`;
+      window.M.go("details");
+      window.scrollTo(0, 0);
+    },
+    async act(op) {
+      const r = await api("/api/manga/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: TOKEN, op, mangaId: STATE.mangaId,
+          title: STATE.details?.title || "", coverUrl: STATE.details?.coverUrl || "",
+        }),
+      });
+      if (!r || !r.ok) return toast((r && r.error) || "فشلت العملية", false);
+      if (op === "fav") { $("dFav").textContent = r.favorited ? "⭐ في المفضلة" : "☆ مفضلة"; toast(r.favorited ? "أُضيف إلى المفضلة" : "أُزيل من المفضلة", true); }
+      if (op === "follow") { $("dFollow").textContent = r.following ? "🔔 تتم متابعته" : "🔔 متابعة"; toast(r.following ? "ستُتابع هذا العمل" : "أُلغيت المتابعة", true); }
+      const st = await api("/api/manga/state?t=" + encodeURIComponent(TOKEN)).catch(() => null);
+      if (st && st.ok) STATE.lib = st;
+    },
+    async read(idx) {
+      const ch = STATE.chapters[idx];
+      if (!ch) return;
+      $("reader").classList.add("active");
+      $("rLabel").textContent = (ch.chapter ? "الفصل " + ch.chapter : "") + (ch.title ? " — " + ch.title : "");
+      $("rPages").innerHTML = `<div class="err">⏳ جارٍ تحميل صفحات الفصل…</div>`;
+      const p = await api("/api/manga/pages?chapterId=" + encodeURIComponent(ch.id)).catch(() => null);
+      if (!p || !p.ok) { $("rPages").innerHTML = `<div class="err">تعذّر جلب صفحات هذا الفصل</div>`; return; }
+      $("rPages").innerHTML = (p.pages || []).map((u, i) =>
+        `<img class="page" src="${esc(u)}" loading="lazy" alt="صفحة ${i + 1}" />`).join("");
+      api("/api/manga/action", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: TOKEN, op: "progress", mangaId: STATE.mangaId,
+          chapter: ch.chapter || ch.title || "", page: 1,
+          totalPages: (p.pages || []).length, title: STATE.details?.title || "",
+        }),
+      });
+      STATE.curChapterIdx = idx;
+    },
+    nextChapter() {
+      if (STATE.curChapterIdx > 0) window.M.read(STATE.curChapterIdx - 1);
+      else toast("هذا أحدث فصل", false);
+    },
+    closeReader() { $("reader").classList.remove("active"); $("rPages").innerHTML = ""; },
+    go(view) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      if (!view) { $("v-list").classList.add("active"); return; }
+      const el = $("v-" + view);
+      if (el) el.classList.add("active");
+    },
+  };
+
+  document.addEventListener("click", (e) => {
+    const tab = e.target.closest(".tab");
+    if (tab) {
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      window.M.scope(tab.dataset.scope);
+    }
+  });
+  $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") window.M.search(); });
+
+  (async function load() {
+    const st = TOKEN ? await api("/api/manga/state?t=" + encodeURIComponent(TOKEN)).catch(() => null) : null;
+    $("root").style.display = "none";
+    $("app").style.display = "block";
+    if (st && st.ok) STATE.lib = st;
+    else if (!TOKEN) toast("وضع التصفح فقط — اطلب رابطك من البوت لمزامنة مكتبتك", false);
+    renderShelves();
+    window.M.scope("popular");
+  })();
+})();
+</script>
+</body>
+</html>

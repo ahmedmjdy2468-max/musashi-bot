@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>لوحة المطور — بنك MUSASHI</title>
+<style>
+  :root {
+    --bg1:#07080f; --bg2:#0d1226; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.12);
+    --gold:#f0b429; --crimson:#e0455e; --violet:#8b5cf6; --ok:#4ade80; --txt:#eef1f8; --dim:rgba(238,241,248,.55);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    min-height:100vh; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt);
+    background:radial-gradient(1200px 600px at 80% -10%, rgba(139,92,246,.18), transparent 60%),
+               radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.10), transparent 55%),
+               linear-gradient(160deg, var(--bg1), var(--bg2));
+    padding:16px 14px 90px; max-width:560px; margin:0 auto;
+  }
+  .logo { text-align:center; padding:10px 0 4px; }
+  .logo h1 { font-size:20px; background:linear-gradient(90deg,var(--violet),#fff,var(--gold)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .logo p { font-size:11px; color:var(--dim); margin-top:2px; }
+  .glass { background:var(--card); border:1px solid var(--line); border-radius:18px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .stat { padding:10px 6px; text-align:center; }
+  .stat b { display:block; font-size:15px; color:var(--gold); }
+  .stat span { font-size:10px; color:var(--dim); }
+  .sechead { margin-top:18px; font-size:12px; color:var(--dim); display:flex; align-items:center; gap:8px; }
+  .sechead::after { content:""; flex:1; height:1px; background:var(--line); }
+  .entry { padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; font-size:12px; }
+  .entry small { color:var(--dim); display:block; margin-top:2px; }
+  .btn { border:none; border-radius:12px; padding:10px 16px; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; }
+  .btn-ghost { background:rgba(255,255,255,.08); color:var(--txt); border:1px solid var(--line); }
+  .credit { position:fixed; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.35); z-index:5; }
+  .err { text-align:center; padding:40px 16px; color:var(--dim); }
+</style>
+</head>
+<body>
+  <div class="logo">
+    <div class="mark" style="font-size:32px">🏦</div>
+    <h1>لوحة المطور — بنك MUSASHI</h1>
+    <p>إحصاءات البنك الحقيقية من UltraDB — للمالك فقط</p>
+  </div>
+
+  <div id="root" class="err">⏳ جارٍ الاتصال بالخادم...</div>
+
+  <div id="app" style="display:none">
+    <div class="stats" id="stats"></div>
+    <div class="sechead">💎 كبار المودعين</div>
+    <div id="holders"></div>
+    <div class="sechead">🧾 أحدث العمليات</div>
+    <div id="ops"></div>
+    <div style="text-align:center;margin-top:16px">
+      <button class="btn btn-ghost" onclick="load()">🔄 تحديث</button>
+    </div>
+  </div>
+
+  <div class="credit">🔒 لوحة محمية بتوكّن المالك — لا تُشارك مع أحد</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const TOKEN = params.get("t") || "";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt = (n) => Number(n || 0).toLocaleString("ar-EG");
+
+  function statCard(b, s) {
+    return `<div class="glass stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`;
+  }
+
+  async function load() {
+    if (!TOKEN) {
+      $("root").textContent = "🔒 اطلب رابط لوحة البنك من البوت (.لوحة_البنك) — للمالك فقط.";
+      return;
+    }
+    const st = await fetch("/api/bank/devpanel/state?t=" + encodeURIComponent(TOKEN)).then((r) => r.json()).catch(() => null);
+    if (!st || !st.ok) {
+      $("root").textContent = (st && st.error) || "تعذّر تحميل لوحة البنك.";
+      return;
+    }
+    $("root").style.display = "none";
+    $("app").style.display = "block";
+    const t = st.totals;
+    $("stats").innerHTML = [
+      statCard(st.accountsCount, "🏦 حسابات بنكية"),
+      statCard(fmt(t.assets), "💰 إجمالي الأصول"),
+      statCard(fmt(t.balance), "🏦 أرصدة البنك"),
+      statCard(fmt(t.savings), "📜 الودائع"),
+      statCard(fmt(t.wallet), "🍪 محافظ اللاعبين"),
+      statCard(fmt(t.transferredAllTime), "🔁 حوالات كلية"),
+      statCard(t.goalsActive, "🎯 أهداف ادخار نشطة"),
+      statCard(fmt(t.goalsSaved), "🎯 مدّخر في الأهداف"),
+      statCard(t.certificatesActive, "📜 شهادات نشطة"),
+      statCard(fmt(t.certificatesValue), "📜 قيمة الشهادات"),
+      statCard(t.insuranceActive, "🛡️ وثائق تأمين"),
+      statCard(t.scheduledTransfers, "⏰ حوالات مجدولة"),
+      statCard(t.loansActive, "💸 قروض نشطة"),
+      statCard(fmt(t.loansOutstanding), "💸 ديون قائمة"),
+    ].join("");
+
+    $("holders").innerHTML = (st.topHolders || []).map((h, i) =>
+      `<div class="glass entry"><span>${["🥇", "🥈", "🥉"][i] || (i + 1) + "."} ${esc(h.jid)}</span>
+        <span>🏦 ${fmt(h.balance)} · 📜 ${fmt(h.savings)} · 🍪 ${fmt(h.wallet)}</span></div>`).join("")
+      || `<div class="glass entry" style="color:var(--dim)">لا حسابات بعد</div>`;
+
+    $("ops").innerHTML = (st.recentOps || []).map((o) =>
+      `<div class="glass entry"><span>${esc(o.type)}${o.note ? " — " + esc(o.note) : ""}<small>${esc(o.jid)} · ${o.at ? new Date(o.at).toLocaleString("ar-EG") : ""}</small></span>
+        <span>${o.amount >= 0 ? "+" : ""}${fmt(o.amount)}</span></div>`).join("")
+      || `<div class="glass entry" style="color:var(--dim)">لا عمليات بعد</div>`;
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

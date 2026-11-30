@@ -84,6 +84,10 @@ const tasks = [
   "test/group-weekly-report.test.js",
   "test/clan-challenges.test.js",
   "test/media-queue.test.js",
+  "test/bank-goals.test.js",
+  "test/bank-dev-panel.test.js",
+  "test/manga-web.test.js",
+  "test/arena-web.test.js",
     ],
   ],
 ];
