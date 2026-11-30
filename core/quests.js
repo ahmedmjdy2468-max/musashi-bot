@@ -71,6 +71,13 @@ export function recordQuestProgress(jid, eventType, amount = 1, { now = Date.now
   const q = ensureQuestBucket(jid, now);
   if (!q) return false;
 
+  // 🔱 التصنيف الأسبوعي: كل نشاط حقيقي يمنح نقاطاً أسبوعية (إضافة صافية لا تمسّ المهام)
+  try {
+    import("./weeklyRanking.js")
+      .then((wr) => wr.recordWeeklyPoints(jid, eventType, inc, { now }))
+      .catch(() => {});
+  } catch {}
+
   let changed = false;
   for (const def of DAILY_QUESTS) {
     if (def.event === eventType) {

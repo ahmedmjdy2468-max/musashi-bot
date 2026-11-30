@@ -45,6 +45,8 @@ export const ACHIEVEMENTS = Object.freeze({
   boss_slayer:     { title: "قاتل الزعماء",    icon: "🐉", desc: "المشاركة في هزيمة زعيم في غارة المجموعة" },
   elite_vip:       { title: "نخبة الشوغون",    icon: "👑", desc: "امتلاك وسام النخبة الذهبي من المتجر" },
   tournament_champion: { title: "بطل الدوجو",   icon: "🥇", desc: "الفوز بالمركز الأول في بطولة المجموعة" },
+  weekly_champion: { title: "بطل الأسبوع", icon: "👑", desc: "المركز الأول في التصنيف الأسبوعي لموسم كامل" },
+  weekly_runner: { title: "وصيف الأسبوع", icon: "🥈", desc: "المركز الثاني أو الثالث في التصنيف الأسبوعي" },
 });
 
 export const CLAN_CREATE_COST = 3000;
