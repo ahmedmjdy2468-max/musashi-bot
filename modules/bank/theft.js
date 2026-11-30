@@ -1,6 +1,7 @@
 import { consumeShieldIfAvailable } from "../../core/shop.js";
 import { ensureUserRecord, syncUserRank } from "../../core/samurai.js";
 import { withLock } from "../../core/locks.js";
+import { insuranceCoverTheftLoss } from "../../core/bankAdvanced.js";
 
 const cooldown = new Map();
 
@@ -89,6 +90,16 @@ const runSteal = async (m, conn, target, now) => {
     syncUserRank(userSender);
     syncUserRank(userTarget);
     global.db?.touch?.();
+
+    // 🛡️ تأمين MUSASHI: تعويض الضحية تلقائياً إذا كان مؤمَّناً (80% من الخسارة)
+    let insuranceNote = "";
+    try {
+        const cover = insuranceCoverTheftLoss(target, stealAmount);
+        if (cover?.covered) {
+            insuranceNote = `\n\n🛡️ @${target.split('@')[0]} مؤمَّن في بنك MUSASHI — عُوِّض تلقائياً *${cover.amount}* نقطة!`;
+            conn.sendMessage(target, { text: `🛡️ *تأمين MUSASHI يعمل*\n\n🔑 تعرّضت لسرقة خسرت فيها *${stealAmount}* نقطة، لكن تأمينك عوّضك *${cover.amount}* نقطة فوراً.\n> التحصيل مسجَّل في كشف حسابك: *.كشف_حساب*` }).catch(() => {});
+        }
+    } catch {}
     
     const pic = await conn.profilePictureUrl(m.sender, 'image').catch(() => 'https://s4.anilist.co/file/anilistcdn/character/large/b6194-HOyr8E7FCFHJ.png');
     await conn.sendMessage(m.chat, {
@@ -99,7 +110,7 @@ const runSteal = async (m, conn, target, now) => {
 
 ┃ @${m.sender.split('@')[0]}
 ┃ سرقت من @${target.split('@')[0]}
-┃ 💰 +${stealAmount} نقطة
+┃ 💰 +${stealAmount} نقطة${insuranceNote}
 
 ╭─┈─┈─⟞🔱⟝─┈─┈─╮
 ┃ *اسـتـمـر ولا تـتـوقـف* 🔥
