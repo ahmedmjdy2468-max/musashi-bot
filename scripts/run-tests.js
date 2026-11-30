@@ -80,6 +80,7 @@ const tasks = [
   "test/native-flow-card.test.js",
   "test/error-watcher.test.js",
   "test/ci-workflow.test.js",
+  "test/japanese-titles.test.js",
     ],
   ],
 ];
