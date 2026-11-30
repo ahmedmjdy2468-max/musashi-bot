@@ -78,6 +78,7 @@ const tasks = [
   "test/antibad-smart.test.js",
   "test/prefix-security.test.js",
   "test/native-flow-card.test.js",
+  "test/error-watcher.test.js",
   "test/ci-workflow.test.js",
     ],
   ],
