@@ -189,17 +189,20 @@ const handler = async (m, { conn, text = "" }) => {
   }
 
   const chatId = m.chat;
-  const waitingTimer = setTimeout(async () => {
-    if (global.chessGames?.[chatId]?.status === "waiting") {
-      delete global.chessGames[chatId];
-      // إذا انتقل اللاعبون لنسخة الويب فلا داعي لرسالة الإلغاء — حذف صامت
-      if (wasWebGameActiveRecently("chess", chatId)) return;
-      try {
-        await conn.sendMessage(chatId, {
-          text: "⏰ تم إلغاء طاولة الشطرنج تلقائياً لعدم انضمام خصم خلال دقيقتين.",
-        });
-      } catch {}
+  // فحص دوري كل دقيقتين — نشاط الويب (نفس الغرفة/الجلسة) يمنع الإلغاء ويُبقي الطاولة
+  const waitingTimer = setInterval(async () => {
+    if (global.chessGames?.[chatId]?.status !== "waiting") {
+      clearInterval(waitingTimer);
+      return;
     }
+    if (wasWebGameActiveRecently("chess", chatId)) return;
+    clearInterval(waitingTimer);
+    delete global.chessGames[chatId];
+    try {
+      await conn.sendMessage(chatId, {
+        text: "⏰ تم إلغاء طاولة الشطرنج تلقائياً لعدم انضمام خصم خلال دقيقتين.",
+      });
+    } catch {}
   }, CHESS_WAITING_TIMEOUT_MS);
 
   global.chessGames[chatId] = {

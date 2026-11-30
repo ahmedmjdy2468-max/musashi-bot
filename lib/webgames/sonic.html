@@ -32,6 +32,7 @@
 (() => {
   const qs = new URLSearchParams(location.search);
   const TOKEN = qs.get("t") || "";
+  if (TOKEN) setInterval(() => { try { fetch("/api/games/heartbeat", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ game:"sonic", token:TOKEN }) }).catch(() => {}); } catch {} }, 60000); // نبض الجلسة: يمنع إلغاء الغرفة في المحادثة أثناء اللعب من الويب
   const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
   const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
   const overlay = document.getElementById("overlay");

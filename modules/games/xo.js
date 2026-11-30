@@ -68,17 +68,21 @@ async function handler(m, { command, text = "", conn, bot }) {
   // Create a new waiting room
   const chatId = m.chat;
   const creator = m.sender;
-  const waitingTimer = setTimeout(async () => {
-    if (global.xoGames?.[chatId]?.status === "waiting") {
-      delete global.xoGames[chatId];
-      // إذا انتقل اللاعبون لنسخة الويب فلا داعي لرسالة الإلغاء — حذف صامت
-      if (wasWebGameActiveRecently("xo", chatId)) return;
-      try {
-        await conn.sendMessage(chatId, {
-          text: "⏰ تم إلغاء لعبة XO تلقائياً لعدم انضمام خصم خلال دقيقتين.",
-        });
-      } catch {}
+  // فحص دوري كل دقيقتين: يتحقق من نشاط الويب (نفس الغرفة/الجلسة) قبل أي إلغاء —
+  // ما دامت جلسة الويب حيّة تبقى الغرفة متاحة، وعند انطفائها يُلغى
+  const waitingTimer = setInterval(async () => {
+    if (global.xoGames?.[chatId]?.status !== "waiting") {
+      clearInterval(waitingTimer);
+      return;
     }
+    if (wasWebGameActiveRecently("xo", chatId)) return;
+    clearInterval(waitingTimer);
+    delete global.xoGames[chatId];
+    try {
+      await conn.sendMessage(chatId, {
+        text: "⏰ تم إلغاء لعبة XO تلقائياً لعدم انضمام خصم خلال دقيقتين.",
+      });
+    } catch {}
   }, XO_WAITING_TIMEOUT_MS);
 
   global.xoGames[chatId] = {

@@ -138,17 +138,20 @@ const handler = async (m, { conn, text = "" }) => {
 
   if (!game) {
     const chatId = m.chat;
-    const waitingTimer = setTimeout(async () => {
-      if (global.foxGames?.[chatId]?.status === "waiting") {
-        delete global.foxGames[chatId];
-        // إذا انتقل اللاعبون لنسخة الويب فلا داعي لرسالة الإلغاء — حذف صامت
-        if (wasWebGameActiveRecently("fox", chatId)) return;
-        try {
-          await conn.sendMessage(chatId, {
-            text: "⏰ تم إلغاء غرفة الثعلب الماكر تلقائياً لعدم بدء اللعبة خلال دقيقتين.",
-          });
-        } catch {}
+    // فحص دوري كل دقيقتين — نشاط الويب (نفس الغرفة/الجلسة) يمنع الإلغاء ويُبقي الغرفة
+    const waitingTimer = setInterval(async () => {
+      if (global.foxGames?.[chatId]?.status !== "waiting") {
+        clearInterval(waitingTimer);
+        return;
       }
+      if (wasWebGameActiveRecently("fox", chatId)) return;
+      clearInterval(waitingTimer);
+      delete global.foxGames[chatId];
+      try {
+        await conn.sendMessage(chatId, {
+          text: "⏰ تم إلغاء غرفة الثعلب الماكر تلقائياً لعدم بدء اللعبة خلال دقيقتين.",
+        });
+      } catch {}
     }, FOX_WAITING_TIMEOUT_MS);
 
     global.foxGames[chatId] = {

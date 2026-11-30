@@ -29,6 +29,7 @@
 (() => {
   const qs = new URLSearchParams(location.search);
   const TOKEN = qs.get("t") || "";
+  if (TOKEN) setInterval(() => { try { fetch("/api/games/heartbeat", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ game:"xo", token:TOKEN }) }).catch(() => {}); } catch {} }, 60000); // نبض الجلسة: يمنع إلغاء الغرفة في المحادثة أثناء اللعب من الويب
   const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
   const board = document.getElementById("board"), st = document.getElementById("st"), tally = document.getElementById("tally");
   let cells, turn, done, wins = 0, losses = 0;

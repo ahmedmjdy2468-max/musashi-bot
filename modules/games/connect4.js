@@ -117,17 +117,20 @@ const handler = async (m, { conn, text = "" }) => {
   }
 
   const chatId = m.chat;
-  const waitingTimer = setTimeout(async () => {
-    if (global.c4Games?.[chatId]?.status === "waiting") {
-      delete global.c4Games[chatId];
-      // إذا انتقل اللاعبون لنسخة الويب فلا داعي لرسالة الإلغاء — حذف صامت
-      if (wasWebGameActiveRecently("connect4", chatId)) return;
-      try {
-        await conn.sendMessage(chatId, {
-          text: "⏰ تم إلغاء لعبة Connect 4 تلقائياً لعدم انضمام خصم خلال دقيقتين.",
-        });
-      } catch {}
+  // فحص دوري كل دقيقتين — نشاط الويب (نفس الغرفة/الجلسة) يمنع الإلغاء ويُبقي الغرفة
+  const waitingTimer = setInterval(async () => {
+    if (global.c4Games?.[chatId]?.status !== "waiting") {
+      clearInterval(waitingTimer);
+      return;
     }
+    if (wasWebGameActiveRecently("connect4", chatId)) return;
+    clearInterval(waitingTimer);
+    delete global.c4Games[chatId];
+    try {
+      await conn.sendMessage(chatId, {
+        text: "⏰ تم إلغاء لعبة Connect 4 تلقائياً لعدم انضمام خصم خلال دقيقتين.",
+      });
+    } catch {}
   }, C4_WAITING_TIMEOUT_MS);
 
   global.c4Games[chatId] = {

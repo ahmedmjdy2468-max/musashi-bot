@@ -125,17 +125,20 @@ const handler = async (m, { conn, text = "" }) => {
   // Create or join waiting room
   if (!game) {
     const chatId = m.chat;
-    const waitingTimer = setTimeout(async () => {
-      if (global.snakesGames?.[chatId]?.status === "waiting") {
-        delete global.snakesGames[chatId];
-        // إذا انتقل اللاعبون لنسخة الويب فلا داعي لرسالة الإلغاء — حذف صامت
-        if (wasWebGameActiveRecently("snake", chatId)) return;
-        try {
-          await conn.sendMessage(chatId, {
-            text: "⏰ تم إلغاء غرفة السلم والثعبان تلقائياً لعدم بدء اللعبة خلال دقيقتين.",
-          });
-        } catch {}
+    // فحص دوري كل دقيقتين — نشاط الويب (نفس الغرفة/الجلسة) يمنع الإلغاء ويُبقي الغرفة
+    const waitingTimer = setInterval(async () => {
+      if (global.snakesGames?.[chatId]?.status !== "waiting") {
+        clearInterval(waitingTimer);
+        return;
       }
+      if (wasWebGameActiveRecently("snake", chatId)) return;
+      clearInterval(waitingTimer);
+      delete global.snakesGames[chatId];
+      try {
+        await conn.sendMessage(chatId, {
+          text: "⏰ تم إلغاء غرفة السلم والثعبان تلقائياً لعدم بدء اللعبة خلال دقيقتين.",
+        });
+      } catch {}
     }, SNAKES_WAITING_TIMEOUT_MS);
 
     global.snakesGames[chatId] = {
