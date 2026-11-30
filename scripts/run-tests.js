@@ -77,6 +77,7 @@ const tasks = [
   "test/shukumei-rename.test.js",
   "test/antibad-smart.test.js",
   "test/prefix-security.test.js",
+  "test/native-flow-card.test.js",
     ],
   ],
 ];
