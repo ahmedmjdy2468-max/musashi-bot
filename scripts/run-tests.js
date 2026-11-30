@@ -63,6 +63,7 @@ const tasks = [
       "test/gacha-web-develop.test.js",
       "test/games-web-active.test.js",
       "test/hub.test.js",
+      "test/devpanel.test.js",
       "test/new-games.test.js",
       "test/arena-arcade-portals.test.js",
       "test/v6-hardening.test.js",
