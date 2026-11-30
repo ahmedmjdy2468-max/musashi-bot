@@ -83,6 +83,7 @@ const tasks = [
   "test/japanese-titles.test.js",
   "test/group-weekly-report.test.js",
   "test/clan-challenges.test.js",
+  "test/media-queue.test.js",
     ],
   ],
 ];

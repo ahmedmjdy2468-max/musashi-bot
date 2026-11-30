@@ -26,6 +26,7 @@ import { attachStickerPackApi } from "./lib/stickerPackApi.js";
 import { startAntiBotVerificationSweeper } from "./core/antiBot.js";
 import { startTrustedAdminSweeper } from "./core/trustedAdmins.js";
 import { startErrorWatcher } from "./lib/errorWatcher.js";
+import { installMediaQueue } from "./lib/mediaQueue.js";
 
 // ميزات Al-Jin و ChisatoBOT السلبية (الشبح · الكشف التلقائي · مراقبة الحالات · مضاد المكالمات)
 import { handleGhostMessage } from "./modules/stealth/ghost.js";
@@ -219,6 +220,7 @@ const bindWhatsAppEvents = () => {
   try { startAntiBotVerificationSweeper(sock, client); } catch {}
   try { startTrustedAdminSweeper(sock, client); } catch {}
   try { startErrorWatcher(); } catch {}
+  try { installMediaQueue(); } catch {}
 
   if (!sock.ev.__musashiJoinRequestHandler) {
     const joinRequestHandler = (request) => {
