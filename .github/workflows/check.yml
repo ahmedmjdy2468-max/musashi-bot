@@ -1,0 +1,35 @@
+# ⚔️ MUSASHI BOT · فحص واختبار تلقائي على كل PR ودفع (V6.3)
+name: فحص واختبار موشي
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "vibe/*"
+
+jobs:
+  check-and-test:
+    name: فحص الصياغة + الاختبارات
+    runs-on: ubuntu-latest
+    steps:
+      - name: استخراج المستودع
+        uses: actions/checkout@v4
+
+      - name: إعداد Node 22 مع كاش npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: تهيئة .env من المثال (بلا أسرار)
+        run: cp -n .env.example .env
+
+      - name: تثبيت الحزم
+        run: npm ci --no-audit --no-fund
+
+      - name: فحص الصياغة والأوامر العربية
+        run: npm run check
+
+      - name: تشغيل الاختبارات الكاملة
+        run: npm test
