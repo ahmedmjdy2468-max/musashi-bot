@@ -267,6 +267,14 @@
 
   let selected = null, lastLocal = null;
 
+  function countPieces(board) { let n = 0; for (const c of board || []) if (c) n++; return n; }
+  function boardSfx(captured, inCheck) {
+    if (typeof MusashiUI === "undefined") return;
+    if (inCheck) MusashiUI.sfx.check();
+    else if (captured) MusashiUI.sfx.capture();
+    else MusashiUI.sfx.move();
+  }
+
   function askPromotion(legalHits, from, to) {
     return new Promise((resolve) => {
       const box = $("promoBox");
@@ -282,7 +290,7 @@
       const res = engine.chessPlayMove(pos, { from, to, promo });
       if (!res.ok) return false;
       lastLocal = { from, to };
-      return true;
+      return res;
     };
     if (hits.some((m) => m.promo)) {
       return askPromotion().then((promo) => (promo ? run(promo) : false));
@@ -349,7 +357,7 @@
     $("thinking").textContent = "";
     if (!mv) return;
     const res = engine.chessPlayMove(pos, { from: mv.from, to: mv.to, promo: mv.promo });
-    if (res.ok) { lastLocal = { from: mv.from, to: mv.to }; if (typeof MusashiUI !== "undefined") MusashiUI.sfx.click(); }
+    if (res.ok) { lastLocal = { from: mv.from, to: mv.to }; boardSfx(res.move.captured, res.status.check); }
     renderLocal();
   }
 
@@ -390,7 +398,7 @@
       const moved = await tryLocalMove(selected.from, name);
       selected = null;
       if (moved) {
-        if (typeof MusashiUI !== "undefined") MusashiUI.sfx.click();
+        boardSfx(moved.move.captured, moved.status.check);
         renderLocal();
         if (mode === "bot" && !over) botTurn();
         return;
@@ -482,10 +490,13 @@
   }
 
   function renderOnline(room) {
+    const prev = lastServerState;
     lastServerState = room.state;
     myIndex = room.myIndex;
     if (!flipSticky) flipped = myIndex === 1;
     const s = room.state;
+    if (!s.over && prev && prev.history && s.history && s.history.length > prev.history.length)
+      boardSfx(countPieces(prev.board) > countPieces(s.board), !!s.check);
     initViewers();
     $("roomCode").style.display = "inline-block";
     $("roomCode").textContent = "🆔 " + room.id;
