@@ -7,6 +7,8 @@
  * - تُسجَّل نتائج الغرف من الخادم (لا غش) ونتائج البوت من صفحة اللعب.
  */
 
+import { maskJid } from "./privacy.js";
+
 export const CHESS_POINTS_START = 800;
 export const CHESS_POINTS_FLOOR = 100;
 export const CHESS_HISTORY_MAX = 20;
@@ -141,7 +143,7 @@ export function getChessProfile(jid) {
     streak: p.streak,
     bestStreak: p.bestStreak,
     vsBot: { ...p.vsBot },
-    history: p.history.map((h) => ({ ...h })),
+    history: p.history.map((h) => ({ ...h, opponent: h.opponent ? maskJid(h.opponent) : "" })),
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
   };

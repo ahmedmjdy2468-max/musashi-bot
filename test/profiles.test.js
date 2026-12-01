@@ -24,6 +24,7 @@ import {
   READING_MAX_CHUNK_SECONDS, resetMangaProfilesForTests,
 } from "../core/mangaProfile.js";
 import { saveProgress } from "../core/mangalib.js";
+import { maskJid, displayJid } from "../core/privacy.js";
 import {
   createGameRoom, joinGameRoom, resetGameRoomsForTests,
 } from "../core/gameRooms.js";
@@ -244,7 +245,9 @@ test("PF4: كش مات في غرفة شطرنج عبر /api/rooms يحدّث م�
     assert.equal(profB.streak, 1);
     assert.equal(profB.history[0].mode, "room");
     assert.equal(profB.history[0].reason, "checkmate");
-    assert.equal(profA.history[0].opponent, P2.slice(0, 24), "الخصم يُخزَّن مقصوصًا إلى 24 حرفاً");
+    assert.equal(profA.history[0].opponent, maskJid(P2), "الخصم يُعرض مقنّعًا — لا أرقام في الملف الشخصي");
+    assert.ok(!JSON.stringify(profA).includes(P2), "لا رقم كامل في ملف الشطرنج");
+    assert.ok(!JSON.stringify(profB).includes(P2), "لا رقم كامل في ملف الفائز");
   } finally {
     if (savedProxy === undefined) delete process.env.SITE_PROXY;
     else process.env.SITE_PROXY = savedProxy;
@@ -288,4 +291,32 @@ test("PF5: HTTP /api/manga/profile و reading_time و chapter_read", async () =>
   assert.ok(again.json.profile.hoursRead >= READING_MAX_CHUNK_SECONDS / 3600);
   assert.ok(again.json.profile.dayStreak >= 1);
   resetMangaProfilesForTests();
+});
+
+/* ── PF6: سياسة الخصوصية — لا أرقام هواتف في أي عرض ── */
+test("PF6: الخصوصية — رمز مقنّع للرقم واللقب أولاً في الغرفة والبنك والملف", async () => {
+  seedDb();
+  assert.equal(maskJid("966500000001@s.whatsapp.net"), "9665••••01");
+  assert.equal(maskJid(""), "عضو");
+  assert.equal(displayJid("966500000001@s.whatsapp.net"), "9665••••01");
+  assert.equal(displayJid("966500000001@s.whatsapp.net", "  ساموراي "), "ساموراي");
+
+  global.db.users[P1] = { name: "أسد" };
+  assert.equal(displayJid(P1, global.db.users[P1]?.name), "أسد", "اللقب المحفوظ يظهر بدل الرقم");
+  delete global.db.users[P1];
+
+  resetGameRoomsForTests();
+  const made = createGameRoom("xo", { jid: P1, name: "" });
+  assert.ok(made.ok);
+  assert.equal(made.room.players[0].name, "9665••••01", "غرفة بلا لقب → رمز مقنّع لا رقم");
+  assert.equal(made.room.players[0].jid, undefined, "الغرفة العامة لا تحمل معرّفات الهواتف إطلاقاً");
+  assert.ok(!JSON.stringify(made.room).includes(P1), "لا رقم في الغرفة العامة");
+  resetGameRoomsForTests();
+
+  resetChessProfilesForTests();
+  recordChessResult(P2, { mode: "room", result: "win", opponent: P1 });
+  const prof = getChessProfile(P2);
+  assert.equal(prof.history[0].opponent, "9665••••01", "خصم الشطرنج يظهر مقنّعًا");
+  assert.ok(!JSON.stringify(prof).includes(P1), "لا رقم للخصم في الملف الشطرنجي");
+  resetChessProfilesForTests();
 });

@@ -13,6 +13,7 @@
 import { withLock } from "./locks.js";
 import { pushBankLog, getBankLog, ensureBankAccount } from "../lib/bankWeb.js";
 import { takeCombinedPayment } from "./weapons.js";
+import { displayJid } from "./privacy.js";
 
 /* ═════════════ الثوابت ═════════════ */
 
@@ -343,8 +344,8 @@ export async function processDueScheduledTransfers({ now = Date.now() } = {}) {
           return { ok: false, error: pay.error, transfer: t };
         }
         toAcc.balance = Number(toAcc.balance || 0) + t.amount;
-        pushBankLog(from, { type: "transfer", amount: -t.amount, note: `حوالة مجدولة إلى ${t.to.split("@")[0]}` }, { now });
-        pushBankLog(t.to, { type: "transfer", amount: t.amount, note: `حوالة مجدولة من ${from.split("@")[0]}` }, { now });
+        pushBankLog(from, { type: "transfer", amount: -t.amount, note: `حوالة مجدولة إلى ${displayJid(t.to, global.db?.users?.[t.to]?.name)}` }, { now });
+        pushBankLog(t.to, { type: "transfer", amount: t.amount, note: `حوالة مجدولة من ${displayJid(from, global.db?.users?.[from]?.name)}` }, { now });
         if (t.repeat !== "once") {
           t.execAt = now + (TRANSFER_REPEATS[t.repeat] || 0);
           t.lastStatus = "نُفِّذت وأُعيدت الجدولة";
@@ -359,8 +360,8 @@ export async function processDueScheduledTransfers({ now = Date.now() } = {}) {
       results.push({ from, ...outcome });
       if (outcome.ok) {
         const { notifyWhatsapp } = await import("../lib/webNotify.js");
-        notifyWhatsapp(from, `💸 نُفِّذت حوالتك المجدولة: *${fmt(t.amount)}* كوكيز إلى @${t.to.split("@")[0]} (رسوم ${fmt(t.fee)}).`);
-        notifyWhatsapp(t.to, `💰 استلمت حوالة مجدولة بقيمة *${fmt(t.amount)}* كوكيز من @${from.split("@")[0]} — رصيد بنكك: *${fmt(outcome.toBalance)}*.`);
+        notifyWhatsapp(from, `💸 نُفِّذت حوالتك المجدولة: *${fmt(t.amount)}* كوكيز إلى ${displayJid(t.to, global.db?.users?.[t.to]?.name)} (رسوم ${fmt(t.fee)}).`);
+        notifyWhatsapp(t.to, `💰 استلمت حوالة مجدولة بقيمة *${fmt(t.amount)}* كوكيز من ${displayJid(from, global.db?.users?.[from]?.name)} — رصيد بنكك: *${fmt(outcome.toBalance)}*.`);
       } else {
         const { notifyWhatsapp } = await import("../lib/webNotify.js");
         notifyWhatsapp(from, `⚠️ فشلت حوالتك المجدولة (مبلغ ${fmt(t.amount)}) — ${outcome.error || "رصيد غير كافٍ"}.`);

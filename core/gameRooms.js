@@ -7,6 +7,7 @@
  * - الغرف في الذاكرة مع صلاحية 30 دقيقة وحد أقصى للعدد — لا يمس UltraDB البنيوي إطلاقًا.
  */
 
+import { displayJid } from "./privacy.js";
 import { newChessGame, chessPlayMove, chessStatus, chessBoard64, chessMovesAlgebraic } from "./chessEngine.js";
 
 export const ROOM_TTL_MS = 30 * 60 * 1000;
@@ -140,7 +141,7 @@ export function createGameRoom(game, { jid, name = "" } = {}, { now = Date.now()
     id,
     game,
     host: who,
-    players: [{ jid: who, name: cleanText(name, 24) || who.split("@")[0] || "لاعب" }],
+    players: [{ jid: who, name: cleanText(name, 24) || displayJid(who) }],
     state: baseInitState(game),
     status: game === "trivia" ? "playing" : "waiting",
     createdAt: now,
@@ -159,7 +160,7 @@ export function joinGameRoom(roomId, { jid, name = "" } = {}, { now = Date.now()
   const meta = ROOM_GAMES[room.game];
   if (room.players.some((p) => p.jid === who)) return { ok: true, room: publicRoom(room, who), rejoined: true };
   if (room.players.length >= meta.maxPlayers) return { ok: false, error: `الغرفة مكتملة (${meta.maxPlayers} لاعبين).` };
-  room.players.push({ jid: who, name: cleanText(name, 24) || who.split("@")[0] || "لاعب" });
+  room.players.push({ jid: who, name: cleanText(name, 24) || displayJid(who) });
   room.updatedAt = now;
   if (room.players.length >= meta.minPlayers && room.status === "waiting") room.status = "playing";
   return { ok: true, room: publicRoom(room, who) };
@@ -215,7 +216,7 @@ function publicRoom(room, viewer) {
     game: room.game,
     gameTitle: meta.title,
     icon: meta.icon,
-    host: room.host,
+    host: room.players[0]?.name || displayJid(room.host),
     status: room.status,
     players: room.players.map((p) => ({ name: p.name, me: p.jid === viewer })),
     myIndex: myIdx,
