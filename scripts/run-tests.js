@@ -87,6 +87,7 @@ const tasks = [
   "test/bank-goals.test.js",
   "test/bank-dev-panel.test.js",
   "test/manga-web.test.js",
+  "test/game-rooms.test.js",
   "test/arena-web.test.js",
   "test/web-ui.test.js",
     ],

@@ -65,6 +65,9 @@
     <div class="sechead">🎰 ألعاب الحظ (كازينو)</div>
     <div class="grid" id="casinoGrid"></div>
 
+    <div class="sechead">🌐 غرف أونلاين مفتوحة</div>
+    <div class="log" id="roomsList"><div class="glass entry" style="justify-content:center;color:var(--dim)">🔍 جاري البحث عن غرف...</div></div>
+
     <div class="sechead">📜 سجلّي الأخير</div>
     <div class="log" id="logList"></div>
   </div>
@@ -96,6 +99,9 @@
     ["snake", "🐍", "كلاسيك الثعبان"],
     ["memory", "🧠", "اختبار الذاكرة"],
     ["gacha", "🎴", "سحب شخصيات الأنمي"],
+    ["connect4", "🔴", "أربع على التوالي"],
+    ["rps", "✊", "حجر ورقة مقص"],
+    ["trivia", "🧠", "ترافيا جماعي حتى 8"],
   ];
   const SYSTEMS = [
     ["البنك", "/bank", "🏦", "وديعة · تحويل · قروض"],
@@ -141,6 +147,20 @@
     $("root").style.display = "none";
     $("app").style.display = "block";
     render();
+    loadRooms();
+  }
+
+  const GAME_TITLES = { xo: "❌ اكس او", connect4: "🔴 كونكت فور", rps: "✊ حجر ورقة مقص", trivia: "🧠 ترافيا" };
+  async function loadRooms() {
+    try {
+      const r = await fetch("/api/rooms");
+      const data = await r.json().catch(() => null);
+      const rooms = (data?.rooms || []).filter((x) => x.status === "waiting" || x.players < x.maxPlayers);
+      $("roomsList").innerHTML = rooms.length ? rooms.map((x) =>
+        '<div class="glass entry"><span>' + esc(GAME_TITLES[x.game] || x.game) + '<small>مضيف: ' + esc(x.host) + ' • ' + x.players + '/' + x.maxPlayers + '</small></span>' +
+        '<a class="res win" style="text-decoration:none;font-size:12px;padding:6px 14px;border:1px solid rgba(240,180,41,.4);border-radius:8px;color:var(--gold)" href="' + esc(link("/games/" + x.game + "&room=" + x.id)) + '">انضم</a></div>'
+      ).join("") : '<div class="glass entry" style="justify-content:center;color:var(--dim)">لا غرف مفتوحة — افتح أي لعبة جماعية وأنشئ غرفتك!</div>';
+    } catch {}
   }
 
   load().catch(() => {});
