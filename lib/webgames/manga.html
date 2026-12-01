@@ -3,280 +3,609 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>قارئ المانها MUSASHI</title>
+<title>مكتبة المانها MUSASHI</title>
 <style>
   :root {
-    --bg1:#07080f; --bg2:#0d1226; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.12);
-    --gold:#f0b429; --crimson:#e0455e; --violet:#8b5cf6; --ok:#4ade80; --txt:#eef1f8; --dim:rgba(238,241,248,.55);
+    --bg1:#08090f; --bg2:#101327; --card:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
+    --gold:#f0b429; --violet:#8b5cf6; --ok:#4ade80; --crimson:#e0455e; --txt:#eef1f8; --dim:rgba(238,241,248,.55);
   }
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body {
-    min-height:100vh; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt);
-    background:radial-gradient(1200px 600px at 80% -10%, rgba(139,92,246,.16), transparent 60%),
-               radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.10), transparent 55%),
-               linear-gradient(160deg, var(--bg1), var(--bg2));
-    padding:14px 12px 90px; max-width:560px; margin:0 auto;
+    min-height:100vh; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt); line-height:1.65;
+    background:radial-gradient(1100px 550px at 85% -10%, rgba(139,92,246,.14), transparent 60%),
+               radial-gradient(900px 500px at 5% 110%, rgba(240,180,41,.10), transparent 55%),
+               linear-gradient(165deg, var(--bg1), var(--bg2));
+    padding-bottom:80px;
   }
-  body.night .page img, body.night .item img { filter:brightness(.82) sepia(.12); }
-  .logo { text-align:center; padding:8px 0 4px; }
-  .logo h1 { font-size:20px; background:linear-gradient(90deg,var(--violet),#fff,var(--gold)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .logo p { font-size:11px; color:var(--dim); margin-top:2px; }
-  .glass { background:var(--card); border:1px solid var(--line); border-radius:18px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
-  .searchbar { display:flex; gap:8px; margin-top:12px; }
-  .field { flex:1; padding:11px 14px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--txt); font-family:inherit; font-size:13px; text-align:right; }
-  .btn { border:none; border-radius:12px; padding:10px 16px; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; transition:transform .12s; }
-  .btn:active { transform:scale(.95); }
-  .btn-gold { background:linear-gradient(135deg,var(--gold),#b97f10); color:#1b1403; }
-  .btn-violet { background:linear-gradient(135deg,var(--violet),#5b21b6); color:#fff; }
-  .btn-ghost { background:rgba(255,255,255,.08); color:var(--txt); border:1px solid var(--line); }
-  .tabs { display:flex; gap:8px; margin-top:12px; overflow-x:auto; padding-bottom:4px; }
-  .tab { padding:8px 14px; border-radius:99px; font-size:12px; font-weight:700; white-space:nowrap; border:1px solid var(--line); color:var(--dim); cursor:pointer; }
-  .tab.active { color:#1b1403; background:linear-gradient(135deg,var(--gold),#d99b14); border-color:transparent; }
-  .shelves { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
-  .shelf { padding:6px 12px; border-radius:99px; font-size:11px; border:1px dashed var(--line); color:var(--dim); cursor:pointer; }
-  .list { margin-top:12px; display:grid; gap:10px; }
-  .item { display:flex; gap:10px; padding:10px; cursor:pointer; align-items:center; }
-  .item img { width:52px; height:74px; border-radius:10px; object-fit:cover; background:#1a1f33; flex-shrink:0; }
-  .item .name { font-size:13px; font-weight:800; }
-  .item .sub { font-size:11px; color:var(--dim); margin-top:3px; }
-  .view { display:none; } .view.active { display:block; }
-  .topbar { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
-  .cover { width:110px; height:160px; border-radius:14px; object-fit:cover; background:#1a1f33; float:right; margin-left:12px; }
-  .meta { font-size:12px; color:var(--dim); margin-top:4px; }
-  .actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; clear:both; }
-  .chapter { padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; font-size:12px; cursor:pointer; }
-  .reader { position:fixed; inset:0; background:#000; z-index:40; display:none; overflow-y:auto; }
-  .reader.active { display:block; }
-  .reader .page { display:block; width:100%; min-height:10px; }
-  .reader .bar { position:sticky; top:0; background:rgba(0,0,0,.8); padding:10px 14px; display:flex; justify-content:space-between; align-items:center; z-index:2; backdrop-filter:blur(8px); }
-  .credit { position:fixed; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.35); z-index:5; }
-  .err { text-align:center; padding:40px 16px; color:var(--dim); }
-  .toast { position:fixed; top:14px; left:50%; transform:translateX(-50%); padding:10px 18px; border-radius:12px; font-size:13px; font-weight:700; z-index:50; display:none; }
-  .toast.ok { background:rgba(74,222,128,.15); border:1px solid rgba(74,222,128,.4); color:var(--ok); }
-  .toast.bad { background:rgba(224,69,94,.15); border:1px solid rgba(224,69,94,.4); color:var(--crimson); }
+  .wrap { max-width:560px; margin:0 auto; padding:12px 12px 40px; }
+  .topbar { display:flex; align-items:center; gap:8px; padding:10px 2px 4px; }
+  .topbar .brand { flex:1; }
+  .topbar .brand h1 {
+    font-size:19px; line-height:1.3;
+    background:linear-gradient(90deg,var(--violet),#fff,var(--gold));
+    -webkit-background-clip:text; background-clip:text; color:transparent; background-size:200% auto;
+  }
+  .topbar .brand p { font-size:10.5px; color:var(--dim); }
+  .icbtn {
+    width:38px; height:38px; border-radius:12px; border:1px solid var(--line); background:var(--card);
+    color:var(--txt); font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:transform .15s ease, border-color .2s ease, background .2s ease; backdrop-filter:blur(10px);
+  }
+  .icbtn:active { transform:scale(.92); }
+  .icbtn.on { color:var(--gold); border-color:rgba(240,180,41,.5); }
+  .searchbox { display:flex; gap:8px; margin:10px 0 4px; }
+  .searchbox input {
+    flex:1; background:var(--card); border:1px solid var(--line); border-radius:14px; color:var(--txt);
+    padding:11px 14px; font-family:inherit; font-size:13.5px; outline:none; transition:border-color .2s ease;
+  }
+  .searchbox input:focus { border-color:rgba(240,180,41,.55); }
+  .searchbox button {
+    border:none; border-radius:14px; padding:0 18px; font-family:inherit; font-weight:800; font-size:13px;
+    background:linear-gradient(135deg,#b8860b,var(--gold)); color:#151000; cursor:pointer;
+  }
+  .tabs { display:flex; gap:6px; margin:12px 0 2px; overflow-x:auto; scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab {
+    border:1px solid var(--line); background:var(--card); color:var(--dim); border-radius:99px;
+    padding:7px 14px; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;
+    transition:all .18s ease;
+  }
+  .tab.active { color:#151000; background:linear-gradient(135deg,#b8860b,var(--gold)); border-color:transparent; }
+  .hero {
+    margin-top:12px; border-radius:18px; border:1px solid rgba(240,180,41,.35); padding:12px; cursor:pointer;
+    background:linear-gradient(120deg, rgba(240,180,41,.12), rgba(139,92,246,.10)); position:relative; overflow:hidden;
+  }
+  .hero .hlabel { font-size:10.5px; color:var(--gold); font-weight:800; letter-spacing:.5px; }
+  .hero .htitle { font-size:15px; font-weight:800; margin-top:2px; }
+  .hero .hsub { font-size:11.5px; color:var(--dim); margin-top:2px; }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:12px; }
+  @media (max-width:360px) { .grid { grid-template-columns:repeat(2, 1fr); } }
+  .coverCard {
+    border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--card); cursor:pointer;
+    transition:transform .18s ease, box-shadow .2s ease; animation:mstFadeUp .45s ease both;
+  }
+  .coverCard:hover { transform:translateY(-3px); box-shadow:0 10px 24px rgba(0,0,0,.4); }
+  .coverCard .ph { aspect-ratio:2/3; background:linear-gradient(140deg,#1a1e33,#232849); display:flex; align-items:center; justify-content:center; font-size:26px; overflow:hidden; }
+  .coverCard .ph img { width:100%; height:100%; object-fit:cover; display:block; }
+  .coverCard .ct { font-size:11px; font-weight:700; padding:7px 8px 2px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:44px; }
+  .coverCard .cs { font-size:9.5px; color:var(--dim); padding:0 8px 8px; }
+  .sheetMask { position:fixed; inset:0; background:rgba(0,0,0,.6); backdrop-filter:blur(3px); z-index:40; opacity:0; pointer-events:none; transition:opacity .25s ease; }
+  .sheetMask.show { opacity:1; pointer-events:auto; }
+  .sheet {
+    position:fixed; left:0; right:0; bottom:0; z-index:41; max-width:560px; margin:0 auto;
+    background:#12152b; border:1px solid var(--line); border-bottom:none; border-radius:22px 22px 0 0;
+    padding:16px 16px 26px; transform:translateY(102%); transition:transform .3s cubic-bezier(.2,.8,.25,1);
+    max-height:82vh; overflow-y:auto;
+  }
+  .sheet.show { transform:translateY(0); }
+  .sheet .grab { width:44px; height:4px; border-radius:99px; background:rgba(255,255,255,.2); margin:0 auto 12px; }
+  .sheet h2 { font-size:15px; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
+  .sheet .close { margin-right:auto; }
+  .drow { display:flex; gap:12px; margin-top:10px; }
+  .drow .dcover { width:104px; border-radius:12px; overflow:hidden; flex-shrink:0; aspect-ratio:2/3; background:#1a1e33; display:flex; align-items:center; justify-content:center; font-size:24px; }
+  .drow .dcover img { width:100%; height:100%; object-fit:cover; }
+  .dmeta { flex:1; font-size:11.5px; color:var(--dim); }
+  .dmeta .dt { font-size:15px; font-weight:800; color:var(--txt); line-height:1.45; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+  .chip2 { font-size:9.5px; padding:2px 9px; border-radius:99px; border:1px solid var(--line); color:var(--dim); }
+  .chip2.gold { color:var(--gold); border-color:rgba(240,180,41,.45); }
+  .abtns { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .abtn {
+    border:1px solid var(--line); background:var(--card); color:var(--txt); border-radius:12px;
+    padding:9px 14px; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer; transition:all .18s ease;
+  }
+  .abtn.gold { background:linear-gradient(135deg,#b8860b,var(--gold)); color:#151000; border-color:transparent; }
+  .abtn.violet { background:linear-gradient(135deg,#6d28d9,var(--violet)); color:#fff; border-color:transparent; }
+  .abtn.on { color:var(--gold); border-color:rgba(240,180,41,.55); }
+  .abtn.danger { color:var(--crimson); border-color:rgba(224,69,94,.45); }
+  .chlist { margin-top:12px; }
+  .chrow {
+    display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; margin-top:7px;
+    border:1px solid var(--line); border-radius:12px; background:var(--card); cursor:pointer; font-size:12.5px;
+    transition:transform .15s ease;
+  }
+  .chrow:active { transform:scale(.98); }
+  .chrow .cnum { font-weight:800; color:var(--gold); }
+  .chrow .cmeta { font-size:10px; color:var(--dim); }
+  .addrow { display:flex; gap:8px; margin-top:10px; }
+  .addrow input {
+    flex:1; background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:12px; color:var(--txt);
+    padding:10px 12px; font-family:inherit; font-size:12.5px; outline:none;
+  }
+  .srcrow { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; margin-top:8px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  .srcrow .sn { font-size:12.5px; font-weight:800; word-break:break-all; }
+  .srcrow .ss { font-size:10px; color:var(--dim); }
+  .note { font-size:10.5px; color:var(--dim); margin-top:10px; line-height:1.8; }
+  #toast {
+    position:fixed; bottom:18px; left:50%; transform:translateX(-50%) translateY(80px); z-index:80;
+    background:rgba(18,21,43,.95); border:1px solid var(--line); color:var(--txt); border-radius:14px;
+    padding:10px 18px; font-size:12.5px; transition:transform .3s ease; max-width:88vw; text-align:center;
+  }
+  #toast.show { transform:translateX(-50%) translateY(0); }
+  #reader {
+    position:fixed; inset:0; z-index:50; background:#05060c; display:none; flex-direction:column;
+  }
+  #reader.show { display:flex; }
+  #rTop {
+    position:absolute; top:0; left:0; right:0; z-index:52; display:flex; align-items:center; gap:10px;
+    padding:10px 14px; background:linear-gradient(rgba(0,0,0,.85), transparent); transition:opacity .25s ease;
+  }
+  #rTop .rt { flex:1; font-size:12.5px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #rPages { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  #rPages img { width:100%; display:block; min-height:120px; background:#0d1020; }
+  #rPages .rlazy { color:var(--dim); text-align:center; padding:60px 0; font-size:12px; }
+  #rBottom {
+    position:absolute; bottom:0; left:0; right:0; z-index:52; padding:12px 16px 18px;
+    background:linear-gradient(transparent, rgba(0,0,0,.88)); transition:opacity .25s ease;
+  }
+  #rBottom input[type=range] { width:100%; accent-color:var(--gold); }
+  #rBottom .rmeta { display:flex; justify-content:space-between; font-size:11px; color:var(--dim); margin-top:4px; }
+  #rTapL, #rTapR { position:absolute; top:70px; bottom:90px; width:22%; z-index:51; }
+  #rTapL { left:0; } #rTapR { right:0; }
+  .hideChrome { opacity:0 !important; pointer-events:none; }
+  .empty { text-align:center; color:var(--dim); font-size:12.5px; padding:34px 10px; }
+  .loadmore { text-align:center; margin-top:14px; }
+  .credit { position:fixed; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.32); z-index:5; }
 </style>
 </head>
 <body>
-  <div class="logo">
-    <h1>📚 قارئ المانها MUSASHI</h1>
-    <p>مكتبتك — شائع · أحدث · بحث · متابعة — من عملية البوت مباشرة</p>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <h1>📚 مكتبة المانها MUSASHI</h1>
+      <p>اقرأ ما تشاء — مصادر متعددة + أرففك الخاصة</p>
+    </div>
+    <button class="icbtn" id="btnNight" title="الوضع الليلي">🌙</button>
+    <button class="icbtn" id="btnShelves" title="أرففي">🗂️</button>
+    <button class="icbtn" id="btnSources" title="المصادر">⚙️</button>
   </div>
 
-  <div id="root" class="err">⏳ جارٍ الاتصال بالخادم...</div>
-
-  <div id="app" style="display:none">
-    <div class="searchbar">
-      <input id="q" class="field" placeholder="ابحث عن مانها أو مانهوا…" />
-      <button class="btn btn-gold" onclick="M.search()">🔍</button>
-    </div>
-
-    <div class="tabs">
-      <div class="tab active" data-scope="popular">🔥 الأكثر شعبية</div>
-      <div class="tab" data-scope="latest">🆕 الأحدث</div>
-      <div class="tab" data-scope="lib">📚 مكتبتي</div>
-    </div>
-
-    <div class="shelves" id="shelves"></div>
-    <div id="v-list" class="view active"><div class="list" id="list"></div></div>
-
-    <div id="v-details" class="view">
-      <div class="topbar"><button class="btn btn-ghost" onclick="M.go(null)">← رجوع</button></div>
-      <div class="glass" style="padding:14px">
-        <img id="dCover" class="cover" alt="" />
-        <div id="dTitle" style="font-size:16px;font-weight:800"></div>
-        <div id="dMeta" class="meta"></div>
-        <div id="dDesc" class="meta" style="margin-top:8px;line-height:1.7"></div>
-        <div class="actions">
-          <button class="btn btn-gold" id="dFav" onclick="M.act('fav')">⭐ مفضلة</button>
-          <button class="btn btn-violet" id="dFollow" onclick="M.act('follow')">🔔 متابعة</button>
-        </div>
-      </div>
-      <div class="list" id="chapters" style="margin-top:12px"></div>
-    </div>
+  <div class="searchbox">
+    <input id="q" placeholder="ابحث عن مانها أو مانهوا..." enterkeyhint="search">
+    <button id="btnSearch">🔍 بحث</button>
   </div>
 
-  <div id="reader" class="reader">
-    <div class="bar">
-      <button class="btn btn-ghost" onclick="M.closeReader()">✕ إغلاق</button>
-      <span id="rLabel" style="font-size:12px"></span>
-      <button class="btn btn-ghost" onclick="M.nextChapter()">الفصل التالي ⏭</button>
-    </div>
-    <div id="rPages"></div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-scope="popular">🔥 شائع</button>
+    <button class="tab" data-scope="latest">🆕 أحدث</button>
+    <button class="tab" data-scope="library">📖 مكتبتي</button>
+    <button class="tab" data-scope="shelf">🗂️ أرففي</button>
   </div>
 
-  <div class="credit">MUSASHI BOT — قارئ المانها يعمل من عملية البوت مباشرة</div>
-  <div id="toast" class="toast"></div>
+  <div id="heroBox"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none"></div>
+</div>
 
+<div class="sheetMask" id="mask"></div>
+
+<div class="sheet" id="detailSheet">
+  <div class="grab"></div>
+  <h2><span id="dTitle">—</span><button class="icbtn close" data-close>✕</button></h2>
+  <div class="drow">
+    <div class="dcover" id="dCover">📁</div>
+    <div class="dmeta">
+      <div class="dt" id="dName"></div>
+      <div id="dMeta"></div>
+      <div class="chips" id="dTags"></div>
+    </div>
+  </div>
+  <p class="note" id="dDesc" style="max-height:110px; overflow-y:auto"></p>
+  <div class="abtns">
+    <button class="abtn" id="dFav">🤍 مفضلة</button>
+    <button class="abtn" id="dFollow">➕ متابعة</button>
+    <button class="abtn" id="dShelfAdd">🗂️ حفظ في رف</button>
+  </div>
+  <div class="chlist" id="dChapters"><div class="empty">⏳ جارٍ جلب الفصول...</div></div>
+</div>
+
+<div class="sheet" id="shelvesSheet">
+  <div class="grab"></div>
+  <h2>🗂️ أرففي الخاصة<button class="icbtn close" data-close>✕</button></h2>
+  <div class="addrow">
+    <input id="shelfName" placeholder="اسم الرف الجديد (مثال: مانهوا رومانسية)" maxlength="24">
+    <button class="abtn gold" id="btnShelfCreate">➕ أنشئ</button>
+  </div>
+  <div id="shelvesList"></div>
+  <p class="note">💡 الأرفف الشخصية ميزة فوق تاتشيومي: نظّم أعمالك كما تحب، وكل رف يظهر في تبويب «أرففي».</p>
+</div>
+
+<div class="sheet" id="sourcesSheet">
+  <div class="grab"></div>
+  <h2>⚙️ مصادري<button class="icbtn close" data-close>✕</button></h2>
+  <div id="sourcesList"></div>
+  <div class="addrow">
+    <input id="srcUrl" placeholder="https://mirror.example.com" dir="ltr" maxlength="120">
+    <button class="abtn gold" id="btnSrcAdd">➕ أضف</button>
+  </div>
+  <p class="note">📡 أضف مرآة متوافقة مع MangaDex API (تُختبر تلقائياً قبل الإضافة) — تظهر نتائجها في البحث فوراً بجانب المصادر الرسمية. الحد: 3 مصادر. لا ندعم تجاوز حماية أي موقع.</p>
+</div>
+
+<div id="reader">
+  <div id="rTop">
+    <button class="icbtn" id="rClose">✕</button>
+    <div class="rt" id="rTitle">—</div>
+  </div>
+  <div id="rTapL"></div>
+  <div id="rTapR"></div>
+  <div id="rPages"></div>
+  <div id="rBottom">
+    <input type="range" id="rSlider" min="1" max="1" value="1">
+    <div class="rmeta"><span id="rPos">1 / 1</span><span id="rChapter"></span></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="credit">© AHMED MAGDI — MUSASHI BOT</div>
+
+<script src="/ui/musashi-ui.js" defer></script>
 <script>
 (function () {
-  const $ = (id) => document.getElementById(id);
+  "use strict";
   const params = new URLSearchParams(location.search);
   const TOKEN = params.get("t") || "";
-  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const STATE = { scope: "popular", results: [], details: null, chapters: [], mangaId: null, curChapterIdx: -1, lib: null };
-  const SHELVES = ["ون بيس", "ناروتو", "هجوم العمالقة", "بليتش", "سولو ليفلنق", "كونان", "ديث نوت", "قصص الساموراي"];
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  let STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], shelves:[] };
+  let scope = "popular";
+  let cur = { details:null, chapters:[], mangaId:null };
+  let reader = { pages:[], idx:0, mangaId:null, title:"", chapter:"" };
 
-  function toast(msg, ok) {
-    const t = $("toast");
-    t.textContent = msg;
-    t.className = "toast " + (ok ? "ok" : "bad");
-    t.style.display = "block";
-    clearTimeout(t._x);
-    t._x = setTimeout(() => (t.style.display = "none"), 2200);
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
-  async function api(url, opts) {
-    const r = await fetch(url, opts);
-    return r.json();
+  async function api(path, body) {
+    const opts = body
+      ? { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ ...body, token:TOKEN }) }
+      : {};
+    const r = await fetch(path, opts);
+    const data = await r.json().catch(() => ({ ok:false, error:"رد غير صالح" }));
+    if (r.status === 401) { toast("⛔ " + (data.error || "جلسة منتهية — أعد إرسال .مانجا_ويب")); throw new Error("unauthorized"); }
+    return data;
   }
 
-  function resultItem(r) {
-    const id = esc(r.id || "");
-    const cover = r.coverUrl ? esc(r.coverUrl) : "";
-    return `<div class="glass item" onclick="M.open('${id}')">
-      <img src="${cover}" loading="lazy" alt="" />
-      <div><div class="name">${esc(r.title || r.titleEn || "بدون عنوان")}</div>
-      <div class="sub">🌐 ${esc(r.sourceLabel || "")} · ${esc(r.statusLabel || "")}${r.lastChapter ? ` · حتى الفصل ${esc(r.lastChapter)}` : ""}</div></div>
-    </div>`;
+  function refreshNight() {
+    document.body.classList.toggle("night", !!STATE.night);
+    $("btnNight").classList.toggle("on", !!STATE.night);
   }
 
-  function renderList() {
-    if (STATE.scope === "lib") { renderLib(); return; }
-    $("list").innerHTML = (STATE.results || []).map(resultItem).join("")
-      || `<div class="glass item" style="text-align:center;color:var(--dim)">لا نتائج — جرّب اسماً آخر</div>`;
+  async function loadState() {
+    if (!TOKEN) { STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], shelves:[] }; renderHero(); return; }
+    const r = await fetch("/api/manga/state?t=" + encodeURIComponent(TOKEN)).then((x) => x.json()).catch(() => null);
+    if (r?.ok) { STATE = r; refreshNight(); renderHero(); renderShelvesList(); renderSourcesList(); }
   }
 
-  function renderLib() {
-    const favs = (STATE.lib?.favorites || []).map((f) => ({ id: f.mangaId || f.id, title: f.title, coverUrl: f.coverUrl, sourceLabel: "مفضلة", statusLabel: "" }));
-    const follows = (STATE.lib?.following || []).map((f) => ({ id: f.mangaId || f.id, title: f.title, coverUrl: f.coverUrl, sourceLabel: "متابعة", statusLabel: f.lastChapter ? `حتى الفصل ${f.lastChapter}` : "" }));
-    const last = STATE.lib?.lastRead;
-    const lastItems = last && last.mangaId ? [{ id: last.mangaId, title: `آخر قراءة: ${last.title || ""}`, coverUrl: last.coverUrl, sourceLabel: "استكمال", statusLabel: last.chapter ? `الفصل ${last.chapter} · صفحة ${last.page || 0}` : "" }] : [];
-    const all = [...lastItems, ...favs, ...follows];
-    $("list").innerHTML = all.map(resultItem).join("")
-      || `<div class="glass item" style="text-align:center;color:var(--dim)">مكتبتك فارغة — أضف أعمالاً إلى المفضلة والمتابعة</div>`;
+  function renderHero() {
+    const lr = STATE.lastRead;
+    if (!lr?.id) { $("heroBox").innerHTML = ""; return; }
+    $("heroBox").innerHTML =
+      '<div class="hero" id="heroCard"><div class="hlabel">⏯️ متابعة القراءة</div>' +
+      '<div class="htitle">' + esc(lr.title || "بدون عنوان") + '</div>' +
+      '<div class="hsub">وصلت إلى الفصل ' + esc(lr.chapter || "؟") + ' — اضغط لكمل من حيث توقفت</div></div>';
+    $("heroCard").onclick = () => openDetails(lr.id, lr.title);
   }
 
-  function renderShelves() {
-    $("shelves").innerHTML = SHELVES.map((s) => `<span class="shelf" onclick="M.quick('${esc(s)}')">📕 ${esc(s)}</span>`).join("");
+  function coverHtml(item) {
+    const cov = item.coverUrl ? '<img loading="lazy" src="' + esc(item.coverUrl) + '" alt="">' : "📁";
+    return '<div class="ph">' + cov + "</div>";
   }
 
-  window.M = {
-    async search() {
-      const q = $("q").value.trim();
-      if (!q) return;
-      toast("جارٍ البحث في المصادر…", true);
-      const r = await api("/api/manga/browse?scope=search&q=" + encodeURIComponent(q));
-      if (!r.ok) return toast(r.error || "فشل البحث", false);
-      STATE.scope = "popular"; STATE.results = r.results || [];
-      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-      renderList(); window.M.go(null);
-    },
-    quick(name) {
-      $("q").value = name;
-      window.M.search();
-    },
-    async scope(s) {
-      if (s === "lib") {
-        STATE.scope = "lib"; renderList(); window.M.go(null); return;
+  function cardHtml(item, extra) {
+    const id = item.ref || item.id;
+    return '<div class="coverCard" data-id="' + esc(id) + '" data-t="' + esc(item.title || "") + '">' +
+      coverHtml(item) + '<div class="ct">' + esc(item.title || "بدون عنوان") + "</div>" +
+      '<div class="cs">' + esc(extra || item.sourceLabel || "") + "</div></div>";
+  }
+
+  function renderGrid(items, extraFn) {
+    $("grid").innerHTML = items.map((it, i) => cardHtml(it, extraFn ? extraFn(it) : null)).join("");
+    $("empty").style.display = items.length ? "none" : "block";
+    if (!items.length) $("empty").textContent = "لا توجد نتائج بعد.";
+    bindCards();
+  }
+
+  function bindCards() {
+    document.querySelectorAll(".coverCard").forEach((el) => {
+      el.onclick = () => openDetails(el.dataset.id, el.dataset.t);
+    });
+  }
+
+  async function browse() {
+    $("heroBox").innerHTML = "";
+    $("grid").innerHTML = "";
+    $("empty").style.display = "block";
+    $("empty").textContent = "⏳ جارٍ الجلب...";
+    try {
+      if (scope === "library") {
+        if (!TOKEN) { $("empty").textContent = "افتح الرابط من زر .مانجا_ويب لتفعيل مكتبتك."; return; }
+        renderGrid(STATE.favorites.map((f) => ({ ...f, ref:f.id })), () => "❤️ مفضلة");
+        return;
       }
-      STATE.scope = s;
-      const r = await api("/api/manga/browse?scope=" + s).catch(() => null);
-      if (!r || !r.ok) return toast((r && r.error) || "تعذّر الجلب من المصادر", false);
-      STATE.results = r.results || [];
-      renderList(); window.M.go(null);
-    },
-    async open(id) {
-      if (!id) return;
-      const d = await api("/api/manga/details?id=" + encodeURIComponent(id)).catch(() => null);
-      if (!d || !d.ok) return toast("تعذّر جلب التفاصيل", false);
-      STATE.details = d.details; STATE.mangaId = id;
-      $("dCover").src = d.details.coverUrl || "";
-      $("dTitle").textContent = d.details.title || "بدون عنوان";
-      $("dMeta").textContent = [d.details.sourceLabel, d.details.statusLabel, d.details.titleEn].filter(Boolean).join(" · ");
-      $("dDesc").textContent = (d.details.description || "").slice(0, 500) || "لا وصف متاح.";
-      const favIds = new Set((STATE.lib?.favorites || []).map((f) => f.mangaId || f.id));
-      const folIds = new Set((STATE.lib?.following || []).map((f) => f.mangaId || f.id));
-      $("dFav").textContent = favIds.has(id) ? "⭐ في المفضلة" : "☆ مفضلة";
-      $("dFollow").textContent = folIds.has(id) ? "🔔 تتم متابعته" : "🔔 متابعة";
-      const c = await api("/api/manga/chapters?id=" + encodeURIComponent(id)).catch(() => null);
-      STATE.chapters = c && c.ok ? c.chapters : [];
-      $("chapters").innerHTML = STATE.chapters.slice(0, 60).map((ch, i) =>
-        `<div class="glass chapter" onclick="M.read(${i})">
-          <span>📖 ${ch.chapter ? "الفصل " + esc(ch.chapter) : esc(ch.title || ch.id)}</span>
-          <span style="color:var(--dim)">${ch.pages ? ch.pages + " صفحة" : ""} ${esc(ch.lang || "")}</span>
-        </div>`).join("") || `<div class="glass chapter" style="color:var(--dim)">لا فصول متاحة</div>`;
-      window.M.go("details");
-      window.scrollTo(0, 0);
-    },
-    async act(op) {
-      const r = await api("/api/manga/action", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token: TOKEN, op, mangaId: STATE.mangaId,
-          title: STATE.details?.title || "", coverUrl: STATE.details?.coverUrl || "",
-        }),
-      });
-      if (!r || !r.ok) return toast((r && r.error) || "فشلت العملية", false);
-      if (op === "fav") { $("dFav").textContent = r.favorited ? "⭐ في المفضلة" : "☆ مفضلة"; toast(r.favorited ? "أُضيف إلى المفضلة" : "أُزيل من المفضلة", true); }
-      if (op === "follow") { $("dFollow").textContent = r.following ? "🔔 تتم متابعته" : "🔔 متابعة"; toast(r.following ? "ستُتابع هذا العمل" : "أُلغيت المتابعة", true); }
-      const st = await api("/api/manga/state?t=" + encodeURIComponent(TOKEN)).catch(() => null);
-      if (st && st.ok) STATE.lib = st;
-    },
-    async read(idx) {
-      const ch = STATE.chapters[idx];
-      if (!ch) return;
-      $("reader").classList.add("active");
-      $("rLabel").textContent = (ch.chapter ? "الفصل " + ch.chapter : "") + (ch.title ? " — " + ch.title : "");
-      $("rPages").innerHTML = `<div class="err">⏳ جارٍ تحميل صفحات الفصل…</div>`;
-      const p = await api("/api/manga/pages?chapterId=" + encodeURIComponent(ch.id)).catch(() => null);
-      if (!p || !p.ok) { $("rPages").innerHTML = `<div class="err">تعذّر جلب صفحات هذا الفصل</div>`; return; }
-      $("rPages").innerHTML = (p.pages || []).map((u, i) =>
-        `<img class="page" src="${esc(u)}" loading="lazy" alt="صفحة ${i + 1}" />`).join("");
-      api("/api/manga/action", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token: TOKEN, op: "progress", mangaId: STATE.mangaId,
-          chapter: ch.chapter || ch.title || "", page: 1,
-          totalPages: (p.pages || []).length, title: STATE.details?.title || "",
-        }),
-      });
-      STATE.curChapterIdx = idx;
-    },
-    nextChapter() {
-      if (STATE.curChapterIdx > 0) window.M.read(STATE.curChapterIdx - 1);
-      else toast("هذا أحدث فصل", false);
-    },
-    closeReader() { $("reader").classList.remove("active"); $("rPages").innerHTML = ""; },
-    go(view) {
-      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-      if (!view) { $("v-list").classList.add("active"); return; }
-      const el = $("v-" + view);
-      if (el) el.classList.add("active");
-    },
+      if (scope === "shelf") {
+        if (!STATE.shelves.length) { $("empty").textContent = "لا توجد أرفف بعد — أنشئ رفك من 🗂️."; return; }
+        renderGrid(STATE.shelves.flatMap((s) => (s.items || []).map((i) => ({ ...i, ref:i.id, sourceLabel:s.name }))), (it) => it.sourceLabel);
+        return;
+      }
+      const r = await fetch("/api/manga/browse?scope=" + scope + (scope === "search" ? "&q=" + encodeURIComponent($("q").value.trim()) : ""))
+        .then((x) => x.json());
+      if (!r?.ok) throw new Error(r?.error || "خطأ");
+      renderGrid(r.results || []);
+    } catch (e) {
+      $("empty").textContent = "⚠️ " + (e.message === "unauthorized" ? "جلسة منتهية" : "تعذّر الوصول إلى المصادر الآن.");
+    }
+  }
+
+  async function openDetails(id, title) {
+    openSheet("detailSheet");
+    cur = { details:null, chapters:[], mangaId:id };
+    $("dName").textContent = title || "...";
+    $("dCover").innerHTML = "📁";
+    $("dMeta").textContent = "";
+    $("dTags").innerHTML = "";
+    $("dDesc").textContent = "";
+    $("dChapters").innerHTML = '<div class="empty">⏳ جارٍ جلب الفصول...</div>';
+    syncDetailButtons();
+    const [d, chs] = await Promise.all([
+      fetch("/api/manga/details?id=" + encodeURIComponent(id)).then((x) => x.json()).catch(() => null),
+      fetch("/api/manga/chapters?id=" + encodeURIComponent(id)).then((x) => x.json()).catch(() => null),
+    ]);
+    if (d?.ok) {
+      cur.details = d.details;
+      $("dName").textContent = d.details.title || title || "—";
+      $("dCover").innerHTML = d.details.coverUrl ? '<img src="' + esc(d.details.coverUrl) + '" alt="">' : "📁";
+      const bits = [];
+      if (d.details.statusLabel) bits.push("📖 " + d.details.statusLabel);
+      if (d.details.year) bits.push("📅 " + d.details.year);
+      if (d.details.author) bits.push("✍️ " + d.details.author);
+      bits.push("🔗 " + (d.details.sourceLabel || "مصدر"));
+      $("dMeta").innerHTML = bits.map(esc).join(" · ");
+      $("dTags").innerHTML = (d.details.tags || []).map((t) => '<span class="chip2">' + esc(t) + "</span>").join("");
+      $("dDesc").textContent = d.details.description || "لا يوجد وصف.";
+    } else {
+      $("dMeta").textContent = "⚠️ تعذّر جلب التفاصيل من المصدر.";
+    }
+    if (chs?.ok) {
+      cur.chapters = chs.chapters || [];
+      renderChapters();
+    } else {
+      $("dChapters").innerHTML = '<div class="empty">هذا المصدر للبيانات فقط — افتح الفصول من مصدر القراءة.</div>';
+    }
+    syncDetailButtons();
+  }
+
+  function renderChapters() {
+    const fav = STATE.favorites.some((f) => f.id === cur.mangaId);
+    $("dChapters").innerHTML = cur.chapters.slice(0, 60).map((c) =>
+      '<div class="chrow" data-ch="' + esc(c.id) + '" data-cn="' + esc(c.chapter || "") + '">' +
+      '<span><span class="cnum">' + (c.chapter ? "فصل " + esc(c.chapter) : "فصل") + "</span>" +
+      (c.title ? " — " + esc(c.title.slice(0, 26)) : "") + "</span>" +
+      '<span class="cmeta">' + (c.pages ? c.pages + " صفحة · " : "") + esc((c.lang || "").toUpperCase()) + "</span></div>"
+    ).join("") || '<div class="empty">لا فصول متاحة.</div>';
+    document.querySelectorAll("#dChapters .chrow").forEach((el) => {
+      el.onclick = () => openReader(el.dataset.ch, el.dataset.cn);
+    });
+  }
+
+  function syncDetailButtons() {
+    const fav = STATE.favorites.some((f) => f.id === cur.mangaId);
+    const fol = STATE.following.some((f) => f.id === cur.mangaId);
+    $("dFav").textContent = fav ? "❤️ في المفضلة" : "🤍 مفضلة";
+    $("dFav").classList.toggle("on", fav);
+    $("dFollow").textContent = fol ? "✅ متابَع" : "➕ متابعة";
+    $("dFollow").classList.toggle("on", fol);
+  }
+
+  async function act(payload) {
+    if (!TOKEN) { toast("افتح الرابط من زر .مانجا_ويب لتفعيل الحفظ."); return null; }
+    try {
+      const r = await api("/api/manga/action", payload);
+      if (!r.ok) toast("⚠️ " + (r.error || "فشلت العملية"));
+      return r;
+    } catch { return null; }
+  }
+
+  $("dFav").onclick = async () => {
+    const r = await act({ op:"fav", mangaId:cur.mangaId, title:cur.details?.title || "", coverUrl:cur.details?.coverUrl || "" });
+    if (r?.ok) { if (STATE.favorites) STATE.favorites = r.favorited
+      ? [{ id:cur.mangaId, title:cur.details?.title || "", coverUrl:cur.details?.coverUrl || "" }, ...STATE.favorites]
+      : STATE.favorites.filter((f) => f.id !== cur.mangaId);
+      syncDetailButtons(); if (r.favorited && window.MusashiUI) MusashiUI.sfx.coin(); }
+  };
+  $("dFollow").onclick = async () => {
+    const r = await act({ op:"follow", mangaId:cur.mangaId, title:cur.details?.title || "" });
+    if (r?.ok) { STATE.following = r.following
+      ? [{ id:cur.mangaId, title:cur.details?.title || "" }, ...STATE.following]
+      : STATE.following.filter((f) => f.id !== cur.mangaId);
+      syncDetailButtons(); }
+  };
+  $("dShelfAdd").onclick = () => {
+    if (!TOKEN) { toast("افتح الرابط من زر .مانجا_ويب لتفعيل الحفظ."); return; }
+    if (!STATE.shelves.length) { toast("لا توجد أرفف — أنشئ رفاً من 🗂️ أولاً."); openSheet("shelvesSheet"); return; }
+    const names = STATE.shelves.map((s, i) => (i + 1) + ". " + s.name).join("\n");
+    const pick = prompt("اختر رقم الرف:\n" + names);
+    const idx = Number(pick) - 1;
+    if (!Number.isInteger(idx) || idx < 0 || idx >= STATE.shelves.length) return;
+    addToShelf(STATE.shelves[idx].id);
+  };
+  async function addToShelf(shelfId) {
+    const r = await act({ op:"shelf_add", shelfId, mangaId:cur.mangaId, title:cur.details?.title || "", coverUrl:cur.details?.coverUrl || "" });
+    if (r?.ok) { STATE.shelves = r.shelves; renderShelvesList(); toast("✅ حُفظ في الرف."); }
+  }
+
+  const SHEETS = ["detailSheet", "shelvesSheet", "sourcesSheet"];
+  function openSheet(id) {
+    SHEETS.forEach((s) => $(s).classList.toggle("show", s === id));
+    $("mask").classList.add("show");
+    if (id === "shelvesSheet") renderShelvesList();
+    if (id === "sourcesSheet") renderSourcesList();
+  }
+  function closeSheets() {
+    SHEETS.forEach((s) => $(s).classList.remove("show"));
+    $("mask").classList.remove("show");
+  }
+  $("mask").onclick = closeSheets;
+  document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeSheets));
+
+  function renderShelvesList() {
+    const el = $("shelvesList");
+    if (!STATE.shelves.length) { el.innerHTML = '<div class="empty">لا أرفف بعد.</div>'; return; }
+    el.innerHTML = STATE.shelves.map((s, i) =>
+      '<div class="srcrow"><div><div class="sn">' + esc(s.name) + "</div>" +
+      '<div class="ss">' + (s.items || []).length + ' عمل</div></div>' +
+      '<div style="display:flex;gap:6px"><button class="abtn" data-open="' + i + '">👁️</button>' +
+      '<button class="abtn danger" data-del="' + esc(s.id) + '">🗑️</button></div></div>'
+    ).join("");
+    el.querySelectorAll("[data-del]").forEach((b) => {
+      b.onclick = async () => {
+        const r = await act({ op:"shelf_delete", shelfId:b.dataset.del });
+        if (r?.ok) { STATE.shelves = r.shelves; renderShelvesList(); toast("🗑️ حُذف الرف."); }
+      };
+    });
+    el.querySelectorAll("[data-open]").forEach((b) => {
+      b.onclick = () => { closeSheets(); scope = "shelf"; setTab(); browse(); };
+    });
+  }
+
+  $("btnShelfCreate").onclick = async () => {
+    const name = $("shelfName").value.trim();
+    if (!name) return toast("اكتب اسم الرف.");
+    const r = await act({ op:"shelf_create", name });
+    if (r?.ok) { STATE.shelves = r.shelves; $("shelfName").value = ""; renderShelvesList(); toast("✅ أُنشئ الرف."); }
   };
 
-  document.addEventListener("click", (e) => {
-    const tab = e.target.closest(".tab");
-    if (tab) {
-      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-      tab.classList.add("active");
-      window.M.scope(tab.dataset.scope);
-    }
-  });
-  $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") window.M.search(); });
+  function renderSourcesList() {
+    const el = $("sourcesList");
+    if (!STATE.sources.length) { el.innerHTML = '<div class="empty">لا مصادر شخصية بعد — المصادر الرسمية تعمل دائماً.</div>'; return; }
+    el.innerHTML = STATE.sources.map((s) =>
+      '<div class="srcrow"><div><div class="sn">' + esc(s.label) + "</div>" +
+      '<div class="ss" dir="ltr">' + esc(s.baseUrl) + "</div></div>" +
+      '<button class="abtn danger" data-rm="' + esc(s.id) + '">🗑️</button></div>'
+    ).join("");
+    el.querySelectorAll("[data-rm]").forEach((b) => {
+      b.onclick = async () => {
+        const r = await act({ op:"src_remove", sourceId:b.dataset.rm });
+        if (r?.ok) { STATE.sources = r.sources; renderSourcesList(); toast("🗑️ أُزيل المصدر."); }
+      };
+    });
+  }
 
-  (async function load() {
-    const st = TOKEN ? await api("/api/manga/state?t=" + encodeURIComponent(TOKEN)).catch(() => null) : null;
-    $("root").style.display = "none";
-    $("app").style.display = "block";
-    if (st && st.ok) STATE.lib = st;
-    else if (!TOKEN) toast("وضع التصفح فقط — اطلب رابطك من البوت لمزامنة مكتبتك", false);
-    renderShelves();
-    window.M.scope("popular");
-  })();
+  $("btnSrcAdd").onclick = async () => {
+    const baseUrl = $("srcUrl").value.trim();
+    if (!baseUrl) return toast("الصق عنوان المرآة أولاً.");
+    toast("⏳ أختبر المصدر...");
+    const test = await act({ op:"src_test", baseUrl });
+    if (test && !test.ok && test.error) return;
+    const r = await act({ op:"src_add", baseUrl });
+    if (r?.ok) {
+      STATE.sources = r.sources;
+      $("srcUrl").value = "";
+      renderSourcesList();
+      toast("✅ أُضيف المصدر (" + (r.latencyMs || "?") + " مللي ثانية) — ظهر في البحث!");
+    }
+  };
+
+  async function openReader(chapterId, chapterNum) {
+    if (!chapterId) return;
+    $("reader").classList.add("show");
+    $("rTitle").textContent = (cur.details?.title || cur.mangaId) + (chapterNum ? " — فصل " + chapterNum : "");
+    $("rChapter").textContent = chapterNum ? "فصل " + chapterNum : "";
+    $("rPages").innerHTML = '<div class="rlazy">⏳ جلب الصفحات...</div>';
+    reader = { pages:[], idx:0, mangaId:cur.mangaId, title:cur.details?.title || "", chapter:chapterNum || "" };
+    const r = await fetch("/api/manga/pages?chapterId=" + encodeURIComponent(chapterId)).then((x) => x.json()).catch(() => null);
+    const urls = r?.ok ? (r.pages?.pages || []) : [];
+    if (!urls.length) {
+      $("rPages").innerHTML = '<div class="rlazy">تعذّر جلب صفحات هذا الفصل — جرّب مصدراً آخر.</div>';
+      $("rSlider").max = 1;
+      return;
+    }
+    reader.pages = urls;
+    $("rSlider").max = urls.length;
+    $("rPages").innerHTML = urls.map((u, i) =>
+      '<img loading="lazy" data-i="' + i + '" src="' + esc(u) + '" alt="">'
+    ).join("");
+    $("rPages").onscroll = onReaderScroll;
+  }
+
+  function onReaderScroll() {
+    const box = $("rPages");
+    const imgs = [...box.querySelectorAll("img")];
+    let idx = 0;
+    for (const img of imgs) {
+      if (img.getBoundingClientRect().bottom > box.getBoundingClientRect().top + 40) { idx = Number(img.dataset.i); break; }
+    }
+    reader.idx = idx;
+    $("rSlider").value = idx + 1;
+    $("rPos").textContent = (idx + 1) + " / " + reader.pages.length;
+    if (idx >= reader.pages.length - 2) {
+      if (window.MusashiUI) MusashiUI.victory();
+    }
+    saveProgress(idx);
+  }
+
+  let lastSave = 0;
+  async function saveProgress(idx) {
+    if (!TOKEN || !reader.mangaId) return;
+    const now = Date.now();
+    if (now - lastSave < 4000) return;
+    lastSave = now;
+    act({ op:"progress", mangaId:reader.mangaId, chapter:reader.chapter, page:idx, totalPages:reader.pages.length, title:reader.title }).catch(() => {});
+  }
+
+  function closeReader() {
+    $("reader").classList.remove("show");
+    $("rPages").innerHTML = "";
+    $("rPages").onscroll = null;
+  }
+  $("rClose").onclick = closeReader;
+  document.addEventListener("keydown", (e) => {
+    if (!$("reader").classList.contains("show")) return;
+    if (e.key === "Escape") closeReader();
+  });
+  $("rTapL").onclick = () => {
+    const box = $("rPages");
+    box.scrollBy({ top: box.clientHeight * 0.8, behavior:"smooth" });
+  };
+  $("rTapR").onclick = () => {
+    const box = $("rPages");
+    box.scrollBy({ top: -box.clientHeight * 0.8, behavior:"smooth" });
+  };
+  $("rSlider").oninput = () => {
+    const box = $("rPages");
+    const imgs = box.querySelectorAll("img");
+    const target = imgs[Number($("rSlider").value) - 1];
+    if (target) target.scrollIntoView({ behavior:"smooth" });
+  };
+  let chromeHidden = false;
+  $("rPages").addEventListener("click", (e) => {
+    if (e.target.tagName !== "IMG") return;
+    chromeHidden = !chromeHidden;
+    $("rTop").classList.toggle("hideChrome", chromeHidden);
+    $("rBottom").classList.toggle("hideChrome", chromeHidden);
+  });
+
+  function setTab() {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.scope === scope));
+  }
+  document.querySelectorAll(".tab").forEach((t) => {
+    t.onclick = () => { scope = t.dataset.scope; setTab(); browse(); };
+  });
+  $("btnSearch").onclick = () => { scope = "search"; setTab(); browse(); };
+  $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") { scope = "search"; setTab(); browse(); } });
+  $("btnNight").onclick = async () => {
+    if (!TOKEN) return toast("افتح الرابط من زر .مانجا_ويب لتفعيل الوضع الليلي.");
+    const r = await act({ op:"night" });
+    if (r?.ok) { STATE.night = r.night; refreshNight(); }
+  };
+  $("btnShelves").onclick = () => openSheet("shelvesSheet");
+  $("btnSources").onclick = () => openSheet("sourcesSheet");
+
+  loadState().then(browse);
 })();
 </script>
-  <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>

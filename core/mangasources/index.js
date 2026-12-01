@@ -74,6 +74,25 @@ const DEFAULT_ADAPTERS = [
 
 let ADAPTERS = DEFAULT_ADAPTERS;
 
+let CUSTOM_ADAPTERS = [];
+
+/** تسجيل مصدر شخصي ديناميكي (مرآة MangaDex متوافقة أضافها عضو) — إضافي ولا يمس المحوّلات الرسمية. */
+export function registerCustomAdapter(adapter) {
+  if (!adapter?.id || typeof adapter.search !== "function") throw new Error("ADAPTER_INVALID");
+  if (ADAPTERS.some((a) => a.id === adapter.id)) return false;
+  CUSTOM_ADAPTERS.push(adapter);
+  ADAPTERS = [...CUSTOM_ADAPTERS, ...DEFAULT_ADAPTERS];
+  refreshRefRe();
+  return true;
+}
+
+/** إزالة كل المُحوّلات الشخصية المسجلة (تُعاد بناؤها من UltraDB عند الحاجة). */
+export function clearCustomAdapters() {
+  CUSTOM_ADAPTERS = [];
+  ADAPTERS = DEFAULT_ADAPTERS;
+  refreshRefRe();
+}
+
 /** خطّاف للاختبارات فقط: يستبدل المحوّلات بمحاكيات محلية. */
 export function setAdaptersForTests(list) {
   if (!Array.isArray(list) || !list.length) throw new Error("ADAPTERS_LIST_REQUIRED");
@@ -85,6 +104,7 @@ export function setAdaptersForTests(list) {
 
 export function resetAdapters() {
   ADAPTERS = DEFAULT_ADAPTERS;
+  refreshRefRe();
 }
 
 export const SOURCES_INFO = [
@@ -135,7 +155,15 @@ export function resetHealth() {
   health.clear();
 }
 
-const REF_RE = /^(mdx|nato|mu|onma):[^\s]+$/;
+function buildRefRe() {
+  return new RegExp("^(" + ADAPTERS.map((a) => a.id).join("|") + "):[^\\s]+$");
+}
+
+let REF_RE = buildRefRe();
+
+function refreshRefRe() {
+  REF_RE = buildRefRe();
+}
 
 export function adapterFor(ref) {
   const raw = String(ref || "");
