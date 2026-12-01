@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { WEB_LINK_CARDS, webCardText, webCardThumb, sendWebLinkCard, webLinkCardKeys } from "../lib/webLinkCards.js";
+import { WEB_LINK_CARDS, webCardText, webCardThumb, webCardImage, sendWebLinkCard, webLinkCardKeys } from "../lib/webLinkCards.js";
 import { WEB_GAMES } from "../lib/gamesWeb.js";
 
 test("LC1) كل صفحات الويب الداخلية لها بطاقة رابط غنية", () => {
@@ -56,6 +56,23 @@ test("LC3) الصور المصغّرة PNG مولّدة خالصاً ≤45KB و�
   assert.equal(webCardThumb("unknown"), null);
 });
 
+test("LC3ب) صور البطاقات من صور موساشي الحقيقية — اختيار ثابت لكل صفحة", () => {
+  const seen = new Map();
+  for (const key of webLinkCardKeys()) {
+    const img = webCardImage(key);
+    assert.ok(typeof img === "string" || Buffer.isBuffer(img), `صورة ${key} موجودة`);
+    if (typeof img === "string") {
+      assert.ok(fs.existsSync(img), `صورة ${key} موجودة فعلاً على القرص`);
+      assert.ok(img.includes("assets/musashi"), `صورة ${key} من أصول موساشي`);
+    }
+    seen.set(key, img);
+  }
+  for (const key of webLinkCardKeys()) {
+    assert.equal(webCardImage(key), seen.get(key), `صورة ${key} ثابتة (نفس الهوية البصرية)`);
+  }
+  assert.equal(webCardImage("unknown"), null);
+});
+
 test("LC4) sendWebLinkCard يرسل عبر msgUrl {title, body, img, big:true} مع fallback آمن", async () => {
   const link = "https://games.example/games/xo?t=tok";
   const calls = [];
@@ -70,7 +87,10 @@ test("LC4) sendWebLinkCard يرسل عبر msgUrl {title, body, img, big:true} �
   assert.equal(calls[0].jid, "123@s.whatsapp.net");
   assert.ok(calls[0].text.includes(link));
   assert.equal(calls[0].opts.big, true, "renderLargerThumbnail مثل بطاقة دوم");
-  assert.ok(Buffer.isBuffer(calls[0].opts.img), "المصغّرة Buffer");
+  assert.ok(
+    Buffer.isBuffer(calls[0].opts.img) || (typeof calls[0].opts.img === "string" && fs.existsSync(calls[0].opts.img)),
+    "صورة البطاقة: Buffer مولّد أو مسار صورة موساشي موجود"
+  );
   assert.ok(calls[0].opts.title.includes("اكس"));
 
   const fallbacks = [];
