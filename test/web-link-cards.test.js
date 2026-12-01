@@ -1,0 +1,148 @@
+/**
+ * 🎴 MUSASHI BOT · test/web-link-cards.test.js
+ * بطاقات روابط الويب الغنية (نمط DOOM) + إصلاح سونيك:
+ * - LC1) كل صفحة ويب داخلية لها بطاقة (ألعاب + بوابات).
+ * - LC2) نص البطاقة عربي ويحوي الرابط صريحاً.
+ * - LC3) الصور المصغّرة PNG مولّدة خالصاً وبحجم يناسب externalAdReply (≤45KB).
+ * - LC4) الإرسال عبر conn.msgUrl مع {title, body, img, big:true} وfallback آمن.
+ * - LC5) سونيك: عدّاد المسافة والحلقات، بداية هادئة، فيزياء قفز قابلة للعب، وموسيقى/أصوات محميّة.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+import { WEB_LINK_CARDS, webCardText, webCardThumb, webCardImage, sendWebLinkCard, webLinkCardKeys } from "../lib/webLinkCards.js";
+import { WEB_GAMES } from "../lib/gamesWeb.js";
+
+test("LC1) كل صفحات الويب الداخلية لها بطاقة رابط غنية", () => {
+  const keys = new Set(webLinkCardKeys());
+  for (const game of Object.keys(WEB_GAMES)) {
+    assert.ok(keys.has(game), `اللعبة ${game} ليس لها بطاقة`);
+  }
+  for (const page of ["hub", "roulette", "mines", "weapons", "bank", "manga", "bankdev", "dev", "arena"]) {
+    assert.ok(keys.has(page), `الصفحة ${page} ليس لها بطاقة`);
+  }
+  for (const meta of Object.values(WEB_LINK_CARDS)) {
+    assert.ok(meta.title && meta.title.length <= 60, "عنوان البطاقة قصير مناسب لواتساب");
+    assert.ok(meta.body && meta.body.length >= 10, "وصف البطاقة عربي مفيد");
+    assert.equal(meta.colors.length, 2, "لونان للتدرّج");
+  }
+});
+
+test("LC2) نص البطاقة عربي ويحوي الرابط صريحاً — ويرفض المفاتيح غير المعروفة", () => {
+  const link = "https://games.example/games/doom?c=1&u=2&t=abc";
+  const text = webCardText("doom", link);
+  assert.ok(text.includes(link), "الرابط نص صريح في الرسالة");
+  assert.ok(text.includes("DOOM"), "عنوان اللعبة في النص");
+  assert.ok(text.includes("اضغط"), "دعوة للعب بالنص");
+  assert.equal(webCardText("unknown", link), null);
+  assert.equal(webCardText("doom", null), null);
+});
+
+test("LC3) الصور المصغّرة PNG مولّدة خالصاً ≤45KB ومناسبة لـ externalAdReply", () => {
+  const seen = new Map();
+  for (const key of webLinkCardKeys()) {
+    const buf = webCardThumb(key);
+    assert.ok(Buffer.isBuffer(buf), `مصغّرة ${key} Buffer`);
+    assert.equal(buf.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", `مصغّرة ${key} توقيع PNG صالح`);
+    assert.ok(buf.length <= 45_000, `مصغّرة ${key} ≤45KB (حالياً ${buf.length})`);
+    assert.ok(buf.length > 1000, `مصغّرة ${key} ليست فارغة`);
+    seen.set(key, buf);
+  }
+  for (const key of webLinkCardKeys()) {
+    assert.equal(webCardThumb(key), seen.get(key), `مصغّرة ${key} مُخزَّنة (نفس المرجع)`);
+  }
+  assert.equal(webCardThumb("unknown"), null);
+});
+
+test("LC3ب) صور البطاقات من صور موساشي الحقيقية — اختيار ثابت لكل صفحة", () => {
+  const seen = new Map();
+  for (const key of webLinkCardKeys()) {
+    const img = webCardImage(key);
+    assert.ok(typeof img === "string" || Buffer.isBuffer(img), `صورة ${key} موجودة`);
+    if (typeof img === "string") {
+      assert.ok(fs.existsSync(img), `صورة ${key} موجودة فعلاً على القرص`);
+      assert.ok(img.includes("assets/musashi"), `صورة ${key} من أصول موساشي`);
+    }
+    seen.set(key, img);
+  }
+  for (const key of webLinkCardKeys()) {
+    assert.equal(webCardImage(key), seen.get(key), `صورة ${key} ثابتة (نفس الهوية البصرية)`);
+  }
+  assert.equal(webCardImage("unknown"), null);
+});
+
+test("LC4) sendWebLinkCard يرسل عبر msgUrl {title, body, img, big:true} مع fallback آمن", async () => {
+  const link = "https://games.example/games/xo?t=tok";
+  const calls = [];
+  const conn = {
+    async msgUrl(jid, text, opts, quoted) {
+      calls.push({ jid, text, opts, quoted });
+    },
+  };
+  const sent = await sendWebLinkCard(conn, "123@s.whatsapp.net", "xo", link, { quoted: { id: "q" } });
+  assert.equal(sent, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].jid, "123@s.whatsapp.net");
+  assert.ok(calls[0].text.includes(link));
+  assert.equal(calls[0].opts.big, true, "renderLargerThumbnail مثل بطاقة دوم");
+  assert.ok(
+    Buffer.isBuffer(calls[0].opts.img) || (typeof calls[0].opts.img === "string" && fs.existsSync(calls[0].opts.img)),
+    "صورة البطاقة: Buffer مولّد أو مسار صورة موساشي موجود"
+  );
+  assert.ok(calls[0].opts.title.includes("اكس"));
+
+  const fallbacks = [];
+  const conn2 = { async sendMessage(jid, payload) { fallbacks.push({ jid, payload }); } };
+  assert.equal(await sendWebLinkCard(conn2, "123@s.whatsapp.net", "bank", "https://x/bank"), false);
+  assert.equal(fallbacks.length, 0, "لا fallback نصي — بدون msgUrl يتخطى البطاقة بصمت");
+
+  assert.equal(await sendWebLinkCard(null, "j", "xo", link), false);
+  assert.equal(await sendWebLinkCard(conn, "j", "xo", null), false);
+  assert.equal(await sendWebLinkCard(conn, "j", "unknown", link), false);
+  const broken = { msgUrl: async () => { throw new Error("boom"); } };
+  assert.equal(await sendWebLinkCard(broken, "j", "xo", "https://x/xo"), false);
+});
+
+test("LC5) سونيك: عدّاد وبداية هادئة وفيزياء قابلة للعب وأصوات/موسيقى محميّة", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "lib", "webgames", "sonic.html"), "utf8");
+  assert.ok(html.includes('id="rings"'), "عداد الحلقات في الشريط");
+  assert.ok(html.includes('id="dist"'), "عداد المسافة في الشريط");
+  assert.ok(html.includes('id="best"'), "عداد أفضل نتيجة");
+  assert.ok(html.includes("MusashiUI.sfx.lose()"), "خطاف الخسارة محفوظ (WU3)");
+  assert.ok(html.includes("MusashiUI.startMusic()"), "موسيقى هادئة عند البدء");
+  assert.ok(html.includes("MusashiUI.stopMusic()"), "توقف الموسيقى عند الخسارة");
+  assert.ok(html.includes("MusashiUI.sfx.coin()"), "صوت جمع الحلقات");
+  assert.ok(html.includes("MusashiUI.sfx.move()"), "صوت القفز");
+  assert.ok(!html.includes("H*.019"), "الفيزياء القديمة المكسورة أُزيلت");
+  assert.ok(html.includes("spawnT = 2.4"), "بداية هادئة — أول عقبة بعد مهلة");
+  const calls = html.match(/MusashiUI\.\S+\(/g) || [];
+  const guards = html.match(/typeof MusashiUI !== "undefined"/g) || [];
+  assert.equal(calls.length, guards.length, "كل استدعاء MusashiUI محميّ بفحص typeof");
+});
+
+test("LC6) كل وحدات إرسال الروابط موصولة ببطاقات (wiring ثابت)", () => {
+  const wiring = [
+    ["modules/games/doom.js", '"doom"'],
+    ["modules/games/xo.js", '"xo"'],
+    ["modules/games/snakes.js", '"snake"'],
+    ["modules/games/speed_games.js", '"sonic"'],
+    ["modules/gacha/gachaPortal.js", '"gacha"'],
+    ["modules/games/casino.js", '"roulette"'],
+    ["modules/games/casino.js", '"mines"'],
+    ["modules/games/hub.js", '"hub"'],
+    ["modules/bank/portal.js", '"bank"'],
+    ["modules/manga/manga_web.js", '"manga"'],
+    ["modules/duels/arena_web.js", '"arena"'],
+    ["modules/weapons/portal.js", '"weapons"'],
+    ["modules/owner/devpanel.js", '"dev"'],
+    ["modules/games/arcadePortal.js", '"doom"'],
+  ];
+  for (const [file, key] of wiring) {
+    const src = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    assert.ok(src.includes("sendWebLinkCard"), `${file}: يستدعي sendWebLinkCard`);
+    assert.ok(src.includes(`sendWebLinkCard(conn`), `${file}: يستدعي البطاقة مع conn`);
+    assert.ok(src.includes(key), `${file}: بطاقة ${key}`);
+  }
+});

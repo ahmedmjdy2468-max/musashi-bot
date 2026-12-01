@@ -8,6 +8,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { arenaLink } from "../../lib/arenaWeb.js";
+import { sendWebLinkCard } from "../../lib/webLinkCards.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
 const handler = async (m, { conn }) => {
@@ -28,6 +29,7 @@ const handler = async (m, { conn }) => {
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
   const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
+  if (url) void sendWebLinkCard(conn, targetJid, "arena", url, { quoted: isGroup ? null : m }).catch(() => {});
   try {
     await sendInteractiveCard(
       conn,

@@ -10,6 +10,7 @@ import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { MENU_BORDER, circled, creditLine } from "../../core/menuStyle.js";
 import { quickReplyButton, openWebviewButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { WEB_GAMES, gameLink } from "../../lib/gamesWeb.js";
+import { sendWebLinkCard } from "../../lib/webLinkCards.js";
 
 const QUICK_WEB_GAMES = ["gacha", "doom", "snake"];
 const TEXT_GAME_LINES = [
@@ -114,6 +115,10 @@ const handler = async (m, { conn, command }) => {
     await conn.sendMessage(m.chat, { text: groupBody }).catch(() => {});
     await conn.sendMessage(m.sender, { text: privateBody }).catch(() => {});
   }
+
+  const arcadeCardTarget = isGroup ? m.sender : m.chat;
+  if (links.doom) void sendWebLinkCard(conn, arcadeCardTarget, "doom", links.doom).catch(() => {});
+  if (links.gacha) void sendWebLinkCard(conn, arcadeCardTarget, "gacha", links.gacha).catch(() => {});
 
   if (isGroup) {
     return m.reply("📬 نسخ الألعاب الويب المتحركة وصلت في الخاص — افتحها من هناك 🎮");

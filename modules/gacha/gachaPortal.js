@@ -12,6 +12,7 @@ import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { MENU_BORDER, circled, creditLine } from "../../core/menuStyle.js";
 import { openWebviewButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { gameLink } from "../../lib/gamesWeb.js";
+import { sendWebLinkCard } from "../../lib/webLinkCards.js";
 import {
   GACHA_TIERS,
   LEGEND_PITY_HARD,
@@ -154,6 +155,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
     const body = portalBody({ banner, pity, cookies, webUrl });
     const isGroup = String(m.chat || "").endsWith("@g.us");
     const targetJid = isGroup ? m.sender : m.chat;
+    if (webUrl) void sendWebLinkCard(conn, targetJid, "gacha", webUrl, { quoted: isGroup ? null : m }).catch(() => {});
     try {
       await sendInteractiveCard(
         conn,

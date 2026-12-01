@@ -1,7 +1,8 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
-import { webPlayLine, wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
+import { webPlayLine, wasWebGameActiveRecently, gameLink } from "../../lib/gamesWeb.js";
+import { sendWebLinkCard } from "../../lib/webLinkCards.js";
 
 export const LADDERS = { 4: 14, 9: 31, 20: 38, 28: 84, 40: 59, 51: 67, 63: 81, 71: 91 };
 export const SNAKES = { 17: 7, 54: 34, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 99: 78 };
@@ -148,6 +149,9 @@ const handler = async (m, { conn, text = "" }) => {
       status: "waiting",
       waitingTimer,
     };
+    const snakeUrl = gameLink("snake", chatId, m.sender, m.pushName);
+    const snakeCardTarget = String(chatId || "").endsWith("@g.us") ? m.sender : chatId;
+    if (snakeUrl) void sendWebLinkCard(conn, snakeCardTarget, "snake", snakeUrl).catch(() => {});
     return conn.sendMessage(chatId, {
       text: `🐍🪜 *تم فتح غرفة لعبة السلم والثعبان!*\n\n👤 المنشئ: @${m.sender.split("@")[0]}\n📥 اكتب *.سلم* أو *.سلم انضمام* للانضمام (حتى 4 لاعبين)\n▶️ اكتب *.سلم ابدا* لبدء المباراة (تُلغى تلقائياً بعد دقيقتين)!${webPlayLine("snake", chatId, m.sender, m.pushName)}`,
       mentions: [m.sender],
