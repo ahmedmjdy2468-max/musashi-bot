@@ -7,6 +7,8 @@
  * - الغرف في الذاكرة مع صلاحية 30 دقيقة وحد أقصى للعدد — لا يمس UltraDB البنيوي إطلاقًا.
  */
 
+import { newChessGame, chessPlayMove, chessStatus, chessBoard64, chessMovesAlgebraic } from "./chessEngine.js";
+
 export const ROOM_TTL_MS = 30 * 60 * 1000;
 export const MAX_ROOMS = 40;
 export const TRIVIA_ROUNDS = 10;
@@ -17,6 +19,7 @@ export const ROOM_GAMES = {
   connect4: { title: "كونكت فور", icon: "🔴🟡", minPlayers: 2, maxPlayers: 2 },
   rps: { title: "حجر ورقة مقص", icon: "✊✋✌️", minPlayers: 2, maxPlayers: 2 },
   trivia: { title: "ترافيا جماعي", icon: "🧠", minPlayers: 1, maxPlayers: 8 },
+  chess: { title: "شطرنج", icon: "♟️", minPlayers: 2, maxPlayers: 2 },
 };
 
 const XO_LINES = [
@@ -112,6 +115,7 @@ function baseInitState(game) {
     const qs = pickTriviaRounds();
     return { qs, qi: 0, wrong: {}, revealed: null, finished: false, scores: {} };
   }
+  if (game === "chess") return { pos: newChessGame(), winner: null, reason: null, round: 1, scores: [0, 0] };
   return {};
 }
 
@@ -222,6 +226,7 @@ function publicRoom(room, viewer) {
 
 function turnOf(room) {
   if (room.game === "rps" || room.game === "trivia") return -1;
+  if (room.game === "chess") return room.state.pos.turn;
   return room.state.turn;
 }
 
@@ -247,6 +252,22 @@ function maskedState(room, myIdx) {
       wrong: s.wrong[s.qs[s.qi]] || [],
       scores: s.scores,
       question: q ? { q: q.q, c: q.c, a: s.revealed != null ? q.a : null } : null,
+    };
+  }
+  if (room.game === "chess") {
+    const st = chessStatus(s.pos);
+    return {
+      round: s.round,
+      scores: s.scores,
+      winner: s.winner,
+      reason: s.reason,
+      board: chessBoard64(s.pos),
+      turn: s.pos.turn,
+      check: st.check,
+      over: st.over,
+      lastSan: s.pos.sans[s.pos.sans.length - 1] || null,
+      history: s.pos.sans.slice(-30),
+      legal: st.over ? [] : chessMovesAlgebraic(s.pos),
     };
   }
   return s;
@@ -382,6 +403,29 @@ export function applyRoomMove(roomId, jid, move = {}, { now = Date.now() } = {})
     }
     if (s.revealed && s.qi + 1 >= s.qs.length) s.finished = true;
     return { ok: true, correct: answer === q.a, room: publicRoom(room, who) };
+  }
+
+  if (room.game === "chess") {
+    if (move.rematch && s.winner != null) {
+      s.pos = newChessGame();
+      s.winner = null;
+      s.reason = null;
+      s.round = s.round + 1;
+      room.status = "playing";
+      return { ok: true, room: publicRoom(room, who) };
+    }
+    if (s.winner != null) return { ok: false, error: "الجولة انتهت — اضغط إعادة المباراة." };
+    if (room.status !== "playing") return { ok: false, error: "في انتظار انضمام الخصم..." };
+    if (s.pos.turn !== myIdx) return { ok: false, error: "ليست دورك الآن." };
+    const played = chessPlayMove(s.pos, { from: move.from, to: move.to, promo: move.promo });
+    if (!played.ok) return { ok: false, error: played.error || "نقلة غير قانونية." };
+    if (played.status.over) {
+      s.winner = played.status.result === "draw" ? "draw" : (played.status.result === "w" ? 0 : 1);
+      s.reason = played.status.reason;
+      if (s.winner !== "draw") s.scores[s.winner] += 1;
+      room.status = "ended-round";
+    }
+    return { ok: true, room: publicRoom(room, who) };
   }
 
   return { ok: false, error: "نوع حركة غير معروف." };

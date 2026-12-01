@@ -102,6 +102,7 @@
     ["connect4", "🔴", "أربع على التوالي"],
     ["rps", "✊", "حجر ورقة مقص"],
     ["trivia", "🧠", "ترافيا جماعي حتى 8"],
+    ["chess", "♟️", "شطرنج — محرك قوانين كامل"],
   ];
   const SYSTEMS = [
     ["البنك", "/bank", "🏦", "وديعة · تحويل · قروض"],
@@ -150,7 +151,7 @@
     loadRooms();
   }
 
-  const GAME_TITLES = { xo: "❌ اكس او", connect4: "🔴 كونكت فور", rps: "✊ حجر ورقة مقص", trivia: "🧠 ترافيا" };
+  const GAME_TITLES = { xo: "❌ اكس او", connect4: "🔴 كونكت فور", rps: "✊ حجر ورقة مقص", trivia: "🧠 ترافيا", chess: "♟️ شطرنج" };
   async function loadRooms() {
     try {
       const r = await fetch("/api/rooms");

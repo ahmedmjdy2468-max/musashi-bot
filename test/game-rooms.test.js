@@ -267,7 +267,7 @@ test("GR5) تكامل handleGamesWebRequest — صفحات الألعاب الج
     const roomId = JSON.parse(res.body).roomId;
     assert.ok(roomId.startsWith("r"), "معرّف الغرفة عبر الـ API");
 
-    res = await call("POST", "/api/rooms", JSON.stringify({ op: "create", game: "chess", token: tokenA }));
+    res = await call("POST", "/api/rooms", JSON.stringify({ op: "create", game: "notagame", token: tokenA }));
     assert.equal(res.statusCode, 400, "لعبة غرف غير معروفة يجب أن تُرفض");
 
     res = await call("POST", "/api/rooms", JSON.stringify({ op: "create", game: "xo", token: "invalid.token" }));
