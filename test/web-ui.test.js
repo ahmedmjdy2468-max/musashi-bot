@@ -48,7 +48,7 @@ test("WU1) musashi-ui.js يُقدَّم من /ui/musashi-ui.js ويحوي الم
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers["Content-Type"], "text/javascript; charset=utf-8");
   const src = String(res.body);
-  for (const needle of ["victory", "confetti", "levelup", "MusashiUI", "AudioContext", "musashi_sfx"]) {
+  for (const needle of ["victory", "confetti", "levelup", "MusashiUI", "AudioContext", "musashi_sfx", "musashi_music", "vibrate", "startAmbient", "mst-flash"]) {
     assert.ok(src.includes(needle), `ينقص ${needle} من الواجهة الموحدة`);
   }
   for (const sfxName of ["click", "coin", "win", "lose", "levelup", "rare"]) {
@@ -80,6 +80,7 @@ test("WU3) خطافات الفوز/الخسارة موجودة ومحميّة ب
     "roulette.html": ["MusashiUI.victory()"],
     "gacha.html": ["MusashiUI.sfx.rare()", "MusashiUI.victory()"],
     "weapons.html": ["MusashiUI.sfx.coin()"],
+    "bank.html": ["MusashiUI.sfx.coin()"],
   };
   for (const [page, hooks] of Object.entries(expect)) {
     const html = fs.readFileSync(path.join(WEBGAMES_DIR, page), "utf8");

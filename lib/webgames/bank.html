@@ -191,6 +191,7 @@
       : {};
     const r = await fetch(path, opts);
     const data = await r.json().catch(() => ({ ok:false, error:"رد غير صالح" }));
+    if (data.ok && body && typeof MusashiUI !== "undefined") MusashiUI.sfx.coin();
     if (r.status === 401) {
       document.body.innerHTML = '<div class="err">⛔ ' + esc(data.error || "جلسة منتهية") + '<br><small>أعد إرسال .بنك في الدردشة لرابط جديد</small></div>';
       throw new Error(data.error || "unauthorized");
