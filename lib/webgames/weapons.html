@@ -134,7 +134,7 @@
 
   async function op(action, selector) {
     const res = await api("/api/weapons/" + action, { selector: String(selector ?? "") });
-    if (res.ok) toast(res.message || res.error || "تم ✅");
+    if (res.ok) { if (typeof MusashiUI !== "undefined") MusashiUI.sfx.coin(); toast(res.message || res.error || "تم ✅"); }
     else toast(res.error || "فشلت العملية");
     if (res.ok) await load();
     return res;
@@ -255,5 +255,6 @@
   load().catch(() => {});
 })();
 </script>
+  <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>

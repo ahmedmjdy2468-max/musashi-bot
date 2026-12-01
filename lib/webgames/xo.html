@@ -83,8 +83,8 @@
   }
   function end(w) {
     done = true;
-    if (w === "X") { wins++; st.textContent = "🏆 فزت! أحسنت يا بطل"; submit(100); }
-    else if (w === "O") { losses++; st.textContent = "😈 البوت فاز هذه الجولة!"; }
+    if (w === "X") { wins++; st.textContent = "🏆 فزت! أحسنت يا بطل"; if (typeof MusashiUI !== "undefined") MusashiUI.victory(); submit(100); }
+    else if (w === "O") { losses++; st.textContent = "😈 البوت فاز هذه الجولة!"; if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose(); }
     else st.textContent = "🤝 تعادل!";
     tally.textContent = `أنت ${wins} — ${losses} البوت`;
   }
@@ -96,5 +96,6 @@
   newGame();
 })();
 </script>
+  <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>

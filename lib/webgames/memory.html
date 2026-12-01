@@ -72,7 +72,7 @@
     done = true; clearInterval(timer);
     const secs = Math.floor((Date.now()-startTs)/1000);
     const score = Math.max(50, 1000 - moves*25 - secs*5);
-    result.textContent = `🏆 أكملت اللعبة! نقاطك: ${score}`;
+    if (typeof MusashiUI !== "undefined") MusashiUI.victory(); result.textContent = `🏆 أكملت اللعبة! نقاطك: ${score}`;
     fetch("/api/score", { method:"POST", headers:{ "Content-Type":"application/json" },
       body: JSON.stringify({ game:"memory", chat:CHAT, player:PLAYER, name:NAME, score, token:TOKEN }) }).catch(() => {});
   }
@@ -80,5 +80,6 @@
   newGame();
 })();
 </script>
+  <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>

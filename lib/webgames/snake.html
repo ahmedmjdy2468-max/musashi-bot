@@ -82,6 +82,7 @@
 
   function die() {
     playing = false; over = true;
+    if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose();
     document.getElementById("best").textContent = score;
     overlay.style.display = "flex";
     overlay.innerHTML = `<h1>💀 انتهت اللعبة</h1><div style="font-size:24px;color:#a3e635">نتيجتك: ${score}</div>
@@ -98,6 +99,7 @@
     if (head.x < 0 || head.y < 0 || head.x >= N || head.y >= N || snake.some(s => s.x === head.x && s.y === head.y)) return die();
     snake.unshift(head);
     if (head.x === food.x && head.y === food.y) {
+      if (typeof MusashiUI !== "undefined") MusashiUI.sfx.coin();
       score += 10;
       document.getElementById("sc").textContent = score;
       if (stepMs > 70) stepMs -= 3;
@@ -127,5 +129,6 @@
   }
 })();
 </script>
+  <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>

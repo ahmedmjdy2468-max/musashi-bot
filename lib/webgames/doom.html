@@ -218,13 +218,14 @@
   }
 
   function checkLevel() {
-    if (xp >= xpNext) { xp -= xpNext; lvl++; hp = Math.min(100, hp+25); }
-    if (monsters.every(mo => mo.hp <= 0)) { score += 250; lvl++; hp = Math.min(100, hp+30); startLevel(); }
+    if (xp >= xpNext) { xp -= xpNext; lvl++; hp = Math.min(100, hp+25); if (typeof MusashiUI !== "undefined") MusashiUI.sfx.levelup(); }
+    if (monsters.every(mo => mo.hp <= 0)) { score += 250; lvl++; hp = Math.min(100, hp+30); if (typeof MusashiUI !== "undefined") MusashiUI.sfx.levelup(); startLevel(); }
     hud();
   }
 
   function gameOver() {
     over = true; playing = false;
+    if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose();
     overlay.style.display = "flex";
     overlay.innerHTML = `<h1>💀 انتهت اللعبة</h1>
       <div class="big">نقاطك: ${score} • لفل ${lvl}</div>
@@ -375,5 +376,6 @@
   document.getElementById("start").addEventListener("click", startGame);
 })();
 </script>
+  <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>

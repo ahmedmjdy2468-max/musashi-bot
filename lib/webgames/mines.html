@@ -138,6 +138,7 @@
       $("cashBtn").disabled = true;
       $("amountBox").classList.add("show");
       if (explosion) {
+        if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose();
         $("mult").textContent = "💥";
         $("payout").textContent = "انفجرت الجولة — خسرت " + fmt(explosion.lost) + " كوكيز";
         $("grid").innerHTML = Array.from({ length: 25 }, (_, i) => {
@@ -181,6 +182,7 @@
   $("cashBtn").addEventListener("click", async () => {
     const res = await api("/api/casino/mines", { action: "cashout" });
     if (!res.ok) return toast(res.error || "فشل السحب");
+    if (typeof MusashiUI !== "undefined") MusashiUI.victory();
     $("result").innerHTML = '<span class="win">' + esc(res.message) + "</span>";
     await refreshState();
     renderStats({ cookies: res.remainingCookies, bank: res.remainingBank });
@@ -214,5 +216,6 @@
   load().catch(() => {});
 })();
 </script>
+  <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>

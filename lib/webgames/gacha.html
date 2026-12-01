@@ -160,6 +160,9 @@
       d.innerHTML = `<div class="stars">${p.stars || ""}${pityMark}</div><div class="cname">${p.name}</div><div class="canime">${p.anime}</div>${tag ? `<div class="tag">${tag}</div>` : ""}`;
       wish.appendChild(d);
     });
+    const best = pulls[bestIndex];
+    if (best && best.rarity === "أسطورية") if (typeof MusashiUI !== "undefined") MusashiUI.victory();
+    else if (best && best.rarity === "ملحمية") if (typeof MusashiUI !== "undefined") MusashiUI.sfx.rare();
   }
 
   async function doPull(count) {
@@ -246,5 +249,6 @@
   loadState();
 })();
 </script>
+  <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>

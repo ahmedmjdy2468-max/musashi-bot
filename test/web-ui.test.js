@@ -1,0 +1,105 @@
+/**
+ * 🎨 MUSASHI BOT · test/web-ui.test.js
+ * الواجهة الموحدة لصفحات الويب الداخلية (musashi-ui.js):
+ * - تُقدَّم من /ui/musashi-ui.js بنوع text/javascript وتحوي المؤثرات والقصاصات بلا روابط خارجية.
+ * - كل صفحات lib/webgames/*.html تُحمّل الواجهة قبل </body>.
+ * - خطافات الفوز/الخسارة في الألعاب محميّة بفحص typeof (لا تنكسر لو حُذف الملف).
+ * - مسار /ui غير معروف → 404.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { EventEmitter } from "node:events";
+
+import { handleGamesWebRequest } from "../lib/gamesWeb.js";
+
+const WEBGAMES_DIR = path.join(process.cwd(), "lib", "webgames");
+const UI_FILE = path.join(WEBGAMES_DIR, "musashi-ui.js");
+
+function fakeReq(method, url) {
+  const req = new EventEmitter();
+  req.method = method;
+  req.url = url;
+  req.pipe = () => {};
+  process.nextTick(() => req.emit("end"));
+  return req;
+}
+
+function fakeRes() {
+  return {
+    statusCode: null,
+    headers: null,
+    body: "",
+    writeHead(code, headers) { this.statusCode = code; this.headers = headers; },
+    end(chunk) { if (chunk) this.body += String(chunk); this.ended = true; },
+  };
+}
+
+async function call(method, url) {
+  const res = fakeRes();
+  await handleGamesWebRequest(fakeReq(method, url), res);
+  return res;
+}
+
+test("WU1) musashi-ui.js يُقدَّم من /ui/musashi-ui.js ويحوي المؤثرات بلا روابط خارجية", async () => {
+  assert.ok(fs.existsSync(UI_FILE), "ملف الواجهة الموحدة مفقود");
+  const res = await call("GET", "/ui/musashi-ui.js");
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers["Content-Type"], "text/javascript; charset=utf-8");
+  const src = String(res.body);
+  for (const needle of ["victory", "confetti", "levelup", "MusashiUI", "AudioContext", "musashi_sfx"]) {
+    assert.ok(src.includes(needle), `ينقص ${needle} من الواجهة الموحدة`);
+  }
+  for (const sfxName of ["click", "coin", "win", "lose", "levelup", "rare"]) {
+    assert.ok(src.includes(`${sfxName}:`), `ينقص المؤثر ${sfxName}`);
+  }
+  assert.doesNotMatch(src, /https?:\/\//u, "لا يجوز أي رابط خارجي في الواجهة الموحدة");
+});
+
+test("WU2) كل صفحات الويب الداخلية تُحمّل الواجهة الموحدة قبل نهاية body", () => {
+  const pages = fs.readdirSync(WEBGAMES_DIR).filter((f) => f.endsWith(".html"));
+  assert.ok(pages.length >= 15, `عدد الصفحات أقل من المتوقع: ${pages.length}`);
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(WEBGAMES_DIR, page), "utf8");
+    const idx = html.indexOf('<script src="/ui/musashi-ui.js" defer></script>');
+    assert.ok(idx > -1, `${page} لا تُحمّل الواجهة الموحدة`);
+    const bodyEnd = html.lastIndexOf("</body>");
+    assert.ok(idx < bodyEnd, `${page}: وسم السكربت بعد نهاية body`);
+  }
+});
+
+test("WU3) خطافات الفوز/الخسارة موجودة ومحميّة بفحص typeof في كل الألعاب", () => {
+  const expect = {
+    "xo.html": ["MusashiUI.victory()", "MusashiUI.sfx.lose()"],
+    "memory.html": ["MusashiUI.victory()"],
+    "snake.html": ["MusashiUI.sfx.lose()", "MusashiUI.sfx.coin()"],
+    "sonic.html": ["MusashiUI.sfx.lose()"],
+    "doom.html": ["MusashiUI.sfx.lose()", "MusashiUI.sfx.levelup()"],
+    "mines.html": ["MusashiUI.sfx.lose()", "MusashiUI.victory()"],
+    "roulette.html": ["MusashiUI.victory()"],
+    "gacha.html": ["MusashiUI.sfx.rare()", "MusashiUI.victory()"],
+    "weapons.html": ["MusashiUI.sfx.coin()"],
+  };
+  for (const [page, hooks] of Object.entries(expect)) {
+    const html = fs.readFileSync(path.join(WEBGAMES_DIR, page), "utf8");
+    for (const hook of hooks) {
+      assert.ok(html.includes(hook), `${page} ينقصه الخطاف ${hook}`);
+    }
+    const calls = html.match(/MusashiUI\.\S+\(/g) || [];
+    const guards = html.match(/typeof MusashiUI !== "undefined"/g) || [];
+    assert.equal(calls.length, guards.length, `${page}: استدعاء MusashiUI غير محميّ بفحص typeof`);
+  }
+});
+
+test("WU4) مسار /ui غير معروف → 404", async () => {
+  const savedProxy = process.env.SITE_PROXY;
+  process.env.SITE_PROXY = "0";
+  try {
+    const res = await call("GET", "/ui/unknown.js");
+    assert.equal(res.statusCode, 404);
+  } finally {
+    if (savedProxy === undefined) delete process.env.SITE_PROXY;
+    else process.env.SITE_PROXY = savedProxy;
+  }
+});

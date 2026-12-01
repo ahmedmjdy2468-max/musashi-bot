@@ -62,6 +62,7 @@
 
   function die() {
     over = true; running = false;
+    if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose();
     document.getElementById("best").textContent = Math.floor(dist);
     overlay.style.display = "flex";
     overlay.innerHTML = `<h1>💀 سقطت!</h1><div style="font-size:24px;color:#ffd166">المسافة: ${Math.floor(dist)} متر</div>
@@ -120,5 +121,6 @@
   }
 })();
 </script>
+  <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>

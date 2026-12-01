@@ -161,6 +161,8 @@
       }
       $("wheelNum").textContent = res.number;
       const cls = res.won ? "win" : "lose";
+      if (res.won) { if (typeof MusashiUI !== "undefined") MusashiUI.victory(); }
+      else { if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose(); }
       $("result").innerHTML = '<span class="' + cls + '">' + esc(res.message) + "</span>";
       renderStats({ cookies: res.remainingCookies, bank: res.remainingBank });
     } finally {
@@ -183,5 +185,6 @@
   load().catch(() => {});
 })();
 </script>
+  <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>
