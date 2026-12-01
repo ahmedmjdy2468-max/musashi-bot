@@ -92,6 +92,8 @@ const tasks = [
   "test/profiles.test.js",
   "test/board-sounds.test.js",
   "test/web-assistant.test.js",
+  "test/bank-webview.test.js",
+  "test/millionaire.test.js",
   "test/arena-web.test.js",
   "test/web-ui.test.js",
     ],
