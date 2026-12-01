@@ -146,6 +146,11 @@
   .empty { text-align:center; color:var(--dim); font-size:12.5px; padding:34px 10px; }
   .loadmore { text-align:center; margin-top:14px; }
   .credit { position:fixed; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.32); z-index:5; }
+  .reposhead{margin:14px 4px 6px;font-weight:800;font-size:15px;color:#f0b429;display:flex;align-items:center;gap:6px}
+  .reposhead::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(240,180,41,.4),transparent)}
+  .bbadge{display:inline-block;padding:1px 8px;border-radius:99px;background:rgba(240,180,41,.16);color:#f0b429;font-size:10px;font-weight:700;vertical-align:middle}
+  .bbadge.nsfw{background:rgba(239,68,68,.18);color:#f87171}
+  #repoLang{max-width:120px;border-radius:10px;padding:9px 10px;background:rgba(10,12,24,.7);color:#eef1f8;border:1px solid rgba(255,255,255,.14)}
 </style>
 </head>
 <body>
@@ -219,6 +224,27 @@
     <button class="abtn gold" id="btnSrcAdd">➕ أضف</button>
   </div>
   <p class="note">📡 أضف مرآة متوافقة مع MangaDex API (تُختبر تلقائياً قبل الإضافة) — تظهر نتائجها في البحث فوراً بجانب المصادر الرسمية. الحد: 3 مصادر. لا ندعم تجاوز حماية أي موقع.</p>
+  <div class="reposhead">📦 متاجر تاتشيومي</div>
+  <div id="reposList"></div>
+  <div class="addrow">
+    <input id="repoUrl" placeholder="https://raw.githubusercontent.com/.../v5" dir="ltr" maxlength="200">
+    <button class="abtn gold" id="btnRepoAdd">➕ أضف</button>
+  </div>
+  <div id="repoBrowse" style="display:none">
+    <div class="addrow">
+      <input id="repoQ" placeholder="ابحث في مصادر المستودع..." maxlength="60">
+      <select id="repoLang">
+        <option value="">كل اللغات</option>
+        <option value="ar">عربي</option>
+        <option value="en">إنجليزي</option>
+        <option value="all">متعدد</option>
+        <option value="ja">ياباني</option>
+        <option value="ko">كوري</option>
+      </select>
+    </div>
+    <div id="repoItems"></div>
+  </div>
+  <p class="note">📦 أضف أي مستودع إضافات تاتشيومي بنفس رابطه واستعرض مصادره، ثم فعّل أي مصدر متوافق مع MangaDex API ليعمل داخل البوت. المصادر الموسومة 18+ ممنوعة. الحد: 4 مستودعات و 8 مصادر مفعّلة.</p>
 </div>
 
 <div id="reader">
@@ -246,7 +272,7 @@
   const TOKEN = params.get("t") || "";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-  let STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], shelves:[] };
+  let STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], repoSources:[], repos:[], shelves:[] };
   let scope = "popular";
   let cur = { details:null, chapters:[], mangaId:null };
   let reader = { pages:[], idx:0, mangaId:null, title:"", chapter:"" };
@@ -275,9 +301,9 @@
   }
 
   async function loadState() {
-    if (!TOKEN) { STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], shelves:[] }; renderHero(); return; }
+    if (!TOKEN) { STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], repoSources:[], repos:[], shelves:[] }; renderHero(); return; }
     const r = await fetch("/api/manga/state?t=" + encodeURIComponent(TOKEN)).then((x) => x.json()).catch(() => null);
-    if (r?.ok) { STATE = r; refreshNight(); renderHero(); renderShelvesList(); renderSourcesList(); }
+    if (r?.ok) { STATE = r; refreshNight(); renderHero(); renderShelvesList(); renderSourcesList(); renderReposList(); }
   }
 
   function renderHero() {
@@ -442,7 +468,7 @@
     SHEETS.forEach((s) => $(s).classList.toggle("show", s === id));
     $("mask").classList.add("show");
     if (id === "shelvesSheet") renderShelvesList();
-    if (id === "sourcesSheet") renderSourcesList();
+    if (id === "sourcesSheet") { renderSourcesList(); renderReposList(); }
   }
   function closeSheets() {
     SHEETS.forEach((s) => $(s).classList.remove("show"));
@@ -480,19 +506,110 @@
 
   function renderSourcesList() {
     const el = $("sourcesList");
-    if (!STATE.sources.length) { el.innerHTML = '<div class="empty">لا مصادر شخصية بعد — المصادر الرسمية تعمل دائماً.</div>'; return; }
-    el.innerHTML = STATE.sources.map((s) =>
-      '<div class="srcrow"><div><div class="sn">' + esc(s.label) + "</div>" +
-      '<div class="ss" dir="ltr">' + esc(s.baseUrl) + "</div></div>" +
+    const mine = STATE.sources || [];
+    const enabled = STATE.repoSources || [];
+    if (!mine.length && !enabled.length) { el.innerHTML = '<div class="empty">لا مصادر شخصية بعد — المصادر الرسمية تعمل دائمًا.</div>'; return; }
+    const rows = mine.map((s) =>
+      '<div class="srcrow"><div><div class="sn">' + esc(s.label) + '</div>' +
+      '<div class="ss" dir="ltr">' + esc(s.baseUrl) + '</div></div>' +
       '<button class="abtn danger" data-rm="' + esc(s.id) + '">🗑️</button></div>'
-    ).join("");
+    ).concat(enabled.map((s) =>
+      '<div class="srcrow"><div><div class="sn">' + esc(s.label || s.baseUrl) + ' <span class="bbadge">' + esc(s.lang || "") + '</span></div>' +
+      '<div class="ss" dir="ltr">' + esc(s.baseUrl) + ' — من مستودع</div></div>' +
+      '<button class="abtn danger" data-rmen="' + esc(s.id) + '">⏹️</button></div>'
+    ));
+    el.innerHTML = rows.join("");
     el.querySelectorAll("[data-rm]").forEach((b) => {
       b.onclick = async () => {
         const r = await act({ op:"src_remove", sourceId:b.dataset.rm });
         if (r?.ok) { STATE.sources = r.sources; renderSourcesList(); toast("🗑️ أُزيل المصدر."); }
       };
     });
+    el.querySelectorAll("[data-rmen]").forEach((b) => {
+      b.onclick = async () => {
+        const r = await act({ op:"repo_disable", sourceId:b.dataset.rmen });
+        if (r?.ok) { STATE.repoSources = r.repoSources; renderSourcesList(); renderRepoItems(); toast("⏹️ عُطّل المصدر."); }
+      };
+    });
   }
+
+  let browseState = { repoId:null, items:[] };
+
+  function renderReposList() {
+    const el = $("reposList");
+    const repos = STATE.repos || [];
+    if (!repos.length) { el.innerHTML = '<div class="empty">لا مستودعات بعد.</div>'; return; }
+    el.innerHTML = repos.map((r) =>
+      '<div class="srcrow"><div><div class="sn">' + esc(r.name) + (r.builtin ? ' <span class="bbadge">جاهز</span>' : '') + '</div>' +
+      '<div class="ss" dir="ltr">' + esc(r.url) + '</div></div>' +
+      '<div style="display:flex;gap:6px">' +
+      '<button class="abtn" data-browse="' + esc(r.id) + '">📂 استعراض</button>' +
+      (r.builtin ? '' : '<button class="abtn danger" data-rmrepo="' + esc(r.id) + '">🗑️</button>') +
+      '</div></div>'
+    ).join("");
+    el.querySelectorAll("[data-browse]").forEach((b) => { b.onclick = () => browseRepo(b.dataset.browse); });
+    el.querySelectorAll("[data-rmrepo]").forEach((b) => {
+      b.onclick = async () => {
+        const r = await act({ op:"repo_remove", repoId:b.dataset.rmrepo });
+        if (r?.ok) { STATE.repos = r.repos; renderReposList(); toast("🗑️ أُزيل المستودع."); }
+      };
+    });
+  }
+
+  async function browseRepo(repoId) {
+    $("repoBrowse").style.display = "block";
+    toast("⏳ أجلب فهرس المستودع...");
+    const r = await act({ op:"repo_browse", repoId, q:"", lang:$("repoLang").value || "" });
+    if (!r?.ok) return;
+    browseState = { repoId:(r.repo && r.repo.id) || repoId, items:r.items || [] };
+    renderRepoItems();
+    toast("📦 " + r.total + ' مصدرًا — فعّل المتوافق مع MangaDex API فقط.');
+  }
+
+  function renderRepoItems() {
+    const el = $("repoItems");
+    const q = $("repoQ").value.trim().toLowerCase();
+    const visible = browseState.items.filter((it) => !q || it.label.toLowerCase().includes(q) || it.extName.toLowerCase().includes(q));
+    if (!visible.length) { el.innerHTML = '<div class="empty">لا نتائج — جرّب كلمة أو لغة أخرى.</div>'; return; }
+    el.innerHTML = visible.map((it) => {
+      const on = (STATE.repoSources || []).some((s) => s.baseUrl === it.baseUrl);
+      return '<div class="srcrow"><div><div class="sn">' + esc(it.label) +
+        ' <span class="bbadge">' + esc(it.langName) + '</span>' +
+        (it.nsfw ? ' <span class="bbadge nsfw">18+ ممنوع</span>' : '') + '</div>' +
+        '<div class="ss" dir="ltr">' + esc(it.baseUrl) + '</div></div>' +
+        (it.nsfw ? '' :
+          '<button class="abtn ' + (on ? "danger" : "gold") + '" data-en="' + esc(it.baseUrl) + '" data-lb="' + esc(it.label) + '">' +
+          (on ? "⏹️ تعطيل" : "⚡ تفعيل") + '</button>') +
+        '</div>';
+    }).join("");
+    el.querySelectorAll("[data-en]").forEach((b) => {
+      b.onclick = async () => {
+        const baseUrl = b.dataset.en;
+        const label = b.dataset.lb;
+        const on = (STATE.repoSources || []).some((s) => s.baseUrl === baseUrl);
+        if (on) {
+          const cur = STATE.repoSources.find((s) => s.baseUrl === baseUrl);
+          const r = await act({ op:"repo_disable", sourceId:cur.id });
+          if (r?.ok) { STATE.repoSources = r.repoSources; renderSourcesList(); renderRepoItems(); toast("⏹️ عُطّل المصدر."); }
+        } else {
+          toast("⏳ أختبر توافق المصدر...");
+          const r = await act({ op:"repo_enable", repoId:browseState.repoId, baseUrl, label });
+          if (r?.ok) { STATE.repoSources = r.repoSources; renderSourcesList(); renderRepoItems(); toast("⚡ مُفعّل! ظهر في البحث (" + (r.latencyMs || "?") + " ms)."); }
+        }
+      };
+    });
+  }
+
+  $("repoLang").onchange = () => { if (browseState.repoId) browseRepo(browseState.repoId); };
+  $("repoQ").addEventListener("input", renderRepoItems);
+
+  $("btnRepoAdd").onclick = async () => {
+    const url = $("repoUrl").value.trim();
+    if (!url) return toast("الصق رابط المستودع أولًا.");
+    toast("⏳ أضيف المستودع...");
+    const r = await act({ op:"repo_add", url });
+    if (r?.ok) { STATE.repos = r.repos; $("repoUrl").value = ""; renderReposList(); toast("✅ أُضيف المستودع — استعرضه وفعّل مصادرك."); }
+  };
 
   $("btnSrcAdd").onclick = async () => {
     const baseUrl = $("srcUrl").value.trim();

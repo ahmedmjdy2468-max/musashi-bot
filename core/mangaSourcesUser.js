@@ -11,6 +11,7 @@ import { parseManga } from "./mangadex.js";
 import { registerCustomAdapter, clearCustomAdapters } from "./mangasources/index.js";
 
 export const USER_SOURCES_MAX = 3;
+export const REPO_SOURCES_MAX = 8;
 const BASE_MAX_LEN = 120;
 const TEST_TIMEOUT_MS = 8000;
 
@@ -63,6 +64,47 @@ export function addUserSource(jid, rawBaseUrl, { now = Date.now() } = {}) {
   store[jid] = arr;
   global.db.touch?.();
   return { ok: true, source: { ...entry }, sources: arr.map((s) => ({ ...s })) };
+}
+
+function repoSourcesRoot() {
+  if (!global.db) global.db = {};
+  if (!global.db.manga || typeof global.db.manga !== "object") global.db.manga = {};
+  if (!global.db.manga.repoSources || typeof global.db.manga.repoSources !== "object") {
+    global.db.manga.repoSources = {};
+  }
+  return global.db.manga.repoSources;
+}
+
+export function listRepoSources(jid) {
+  const arr = repoSourcesRoot()[jid];
+  return Array.isArray(arr) ? arr.map((s) => ({ ...s })) : [];
+}
+
+export function addRepoSource(jid, rawBaseUrl, { label = "", lang = "all", repoUrl = "", now = Date.now() } = {}) {
+  const base = normalizeSourceBase(rawBaseUrl);
+  if (!base) return { ok: false, error: "عنوان المصدر غير صالح — يجب أن يكون HTTPS." };
+  const store = repoSourcesRoot();
+  const arr = Array.isArray(store[jid]) ? store[jid] : [];
+  if (arr.some((s) => s.baseUrl === base)) return { ok: false, error: "هذا المصدر مفعّل عندك بالفعل." };
+  if (arr.length >= REPO_SOURCES_MAX) {
+    return { ok: false, error: `الحد الأقصى ${REPO_SOURCES_MAX} مصادر من المستودعات — عطّل واحدًا أولًا.` };
+  }
+  const entry = { id: hashSourceId(base), baseUrl: base, label, lang, repoUrl, addedAt: now };
+  arr.push(entry);
+  store[jid] = arr;
+  global.db.touch?.();
+  return { ok: true, source: { ...entry }, repoSources: arr.map((s) => ({ ...s })) };
+}
+
+export function removeRepoSource(jid, sourceId) {
+  const store = repoSourcesRoot();
+  const arr = Array.isArray(store[jid]) ? store[jid] : [];
+  const idx = arr.findIndex((s) => s.id === String(sourceId || ""));
+  if (idx < 0) return { ok: false, error: "لم أجد هذا المصدر المفعّل في قائمتك." };
+  const [removed] = arr.splice(idx, 1);
+  store[jid] = arr;
+  global.db.touch?.();
+  return { ok: true, removed: { ...removed }, repoSources: arr.map((s) => ({ ...s })) };
 }
 
 export function removeUserSource(jid, sourceId) {
@@ -204,8 +246,9 @@ const registered = new Map();
 /** يسجّل مُحوّلات كل المصادر الشخصية المحفوظة في UltraDB (يُستدعى قبل أي بحث). */
 export function syncUserAdapters() {
   const store = sourcesRoot();
+  const repoStore = repoSourcesRoot();
   let added = 0;
-  for (const arr of Object.values(store)) {
+  for (const arr of [...Object.values(store), ...Object.values(repoStore)]) {
     if (!Array.isArray(arr)) continue;
     for (const s of arr) {
       if (!s?.baseUrl || registered.has(s.id)) continue;
@@ -226,5 +269,8 @@ export function unregisterCustomAdapters() {
 
 export function resetMangaSourcesUserForTests() {
   unregisterCustomAdapters();
-  if (global.db?.manga) delete global.db.manga.userSources;
+  if (global.db?.manga) {
+    delete global.db.manga.userSources;
+    delete global.db.manga.repoSources;
+  }
 }
