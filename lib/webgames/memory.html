@@ -57,12 +57,14 @@
   }
   function flip(i) {
     if (done || open.includes(i) || matched.has(i) || open.length >= 2) return;
+    if (typeof MusashiUI !== "undefined") MusashiUI.sfx.move();
     open.push(i); render();
     if (open.length === 2) {
       moves++;
       const [a, b] = open;
       if (deck[a] === deck[b]) {
         matched.add(a); matched.add(b); open = []; render();
+        if (typeof MusashiUI !== "undefined") MusashiUI.sfx.coin();
         if (matched.size === deck.length) finish();
       } else setTimeout(() => { open = []; render(); }, 650);
       movesEl.textContent = moves;

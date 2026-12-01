@@ -53,3 +53,22 @@ test("BS4) لا صوت رقعة عند نهاية اللعبة أو الحركا
   assert.ok(chess.includes("MusashiUI.sfx.lose()"), "صوت الخسارة القديم يجب ألا يُمس");
   assert.ok(!chess.includes("boardSfx(moved.move.captured, moved.status.check);\n        if (moved)"), "لا ازدواج تشغيل");
 });
+
+test("BS5) أصوات أحداث باقي الألعاب — ذاكرة، دوم، سونيك، مناجم، ترافيا", () => {
+  assert.ok(ui.includes("boom: function ()"), "sfx.boom غير معرّف");
+  const read = (g) => readFileSync(path.join(ROOT, `lib/webgames/${g}.html`), "utf8");
+  const memory = read("memory");
+  assert.ok(memory.includes("MusashiUI.sfx.move()"), "الذاكرة: قلب البطاقة بلا صوت");
+  assert.ok(memory.includes("MusashiUI.sfx.coin()"), "الذاكرة: تطابق البطاقات بلا صوت");
+  const doom = read("doom");
+  assert.ok(doom.includes("MusashiUI.sfx.coin()"), "دوم: قتل الوحش بلا صوت");
+  assert.ok(doom.includes("MusashiUI.sfx.capture()"), "دوم: تلقّي الضرر بلا صوت");
+  const sonic = read("sonic");
+  assert.ok(sonic.includes("MusashiUI.sfx.move()"), "سونيك: القفز بلا صوت");
+  const mines = read("mines");
+  assert.ok(mines.includes("MusashiUI.sfx.coin()"), "المناجم: كشف جوهرة آمنة بلا صوت");
+  assert.ok(mines.includes("MusashiUI.sfx.boom()"), "المناجم: الانفجار بلا صوت boom");
+  const trivia = read("trivia");
+  assert.ok(trivia.includes("revealedQi"), "ترافيا: حارس التكرار غير موجود");
+  assert.ok(trivia.includes("MusashiUI.sfx.coin()"), "ترافيا: الإجابة الصحيحة بلا صوت");
+});

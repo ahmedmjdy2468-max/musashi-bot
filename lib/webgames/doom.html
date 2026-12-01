@@ -203,7 +203,7 @@
       const g = document.getElementById("gun");
       g.style.transform = "translateX(-50%) scale(1.25)";
       setTimeout(() => g.style.transform = "translateX(-50%)", 90);
-      if (best.hp <= 0) { score += 100; xp += 20; checkLevel(); }
+      if (best.hp <= 0) { score += 100; xp += 20; if (typeof MusashiUI !== "undefined") MusashiUI.sfx.coin(); checkLevel(); }
     }
     hud();
   }
@@ -239,6 +239,7 @@
   function damagePlayer(d) {
     if (over) return;
     hp -= d; 
+    if (typeof MusashiUI !== "undefined") MusashiUI.sfx.capture();
     const f = document.getElementById("flash"); f.style.opacity = 1;
     setTimeout(() => f.style.opacity = 0, 120);
     if (hp <= 0) gameOver();

@@ -138,7 +138,7 @@
       $("cashBtn").disabled = true;
       $("amountBox").classList.add("show");
       if (explosion) {
-        if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose();
+        if (typeof MusashiUI !== "undefined") { MusashiUI.sfx.boom(); setTimeout(() => { if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose(); }, 400); }
         $("mult").textContent = "💥";
         $("payout").textContent = "انفجرت الجولة — خسرت " + fmt(explosion.lost) + " كوكيز";
         $("grid").innerHTML = Array.from({ length: 25 }, (_, i) => {
@@ -164,6 +164,7 @@
       const st = await refreshState();
       paint({ lost: res.lost, mines: (st && st.lastMines) || [], tileIdx: res.tile - 1 });
     } else {
+      if (typeof MusashiUI !== "undefined") MusashiUI.sfx.coin();
       if (res.autoCashout) $("result").innerHTML = '<span class="win">' + esc(res.message) + "</span>";
       else $("result").innerHTML = "";
       await refreshState();

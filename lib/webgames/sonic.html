@@ -51,7 +51,7 @@
 
   function jump() {
     if (!running || over) return;
-    if (jumps < 2) { vy = -H*.019 - (jumps ? H*.004 : 0); jumps++; }
+    if (jumps < 2) { vy = -H*.019 - (jumps ? H*.004 : 0); jumps++; if (typeof MusashiUI !== "undefined") MusashiUI.sfx.move(); }
   }
   document.getElementById("jump").addEventListener("touchstart", e => { e.preventDefault(); jump(); }, { passive:false });
   document.getElementById("jump").addEventListener("mousedown", jump);
