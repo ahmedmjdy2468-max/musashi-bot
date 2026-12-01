@@ -445,6 +445,13 @@ export function nextTriviaQuestion(roomId, jid, { now = Date.now() } = {}) {
   return { ok: true, room: publicRoom(room, String(jid || "")) };
 }
 
+/** معرّفات جيد للاعبي الغرفة — للاستخدام الداخلي من الخادم (تسجيل النتائج). */
+export function roomPlayers(roomId) {
+  const room = roomsRoot().get(String(roomId || ""));
+  if (!room) return [];
+  return room.players.map((p) => p.jid);
+}
+
 export function resetGameRoomsForTests() {
   roomsRoot().clear();
 }

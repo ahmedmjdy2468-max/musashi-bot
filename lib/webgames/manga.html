@@ -151,6 +151,15 @@
   .bbadge{display:inline-block;padding:1px 8px;border-radius:99px;background:rgba(240,180,41,.16);color:#f0b429;font-size:10px;font-weight:700;vertical-align:middle}
   .bbadge.nsfw{background:rgba(239,68,68,.18);color:#f87171}
   #repoLang{max-width:120px;border-radius:10px;padding:9px 10px;background:rgba(10,12,24,.7);color:#eef1f8;border:1px solid rgba(255,255,255,.14)}
+  .prGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%}
+  .prGrid.c4{grid-template-columns:repeat(4,1fr)}
+  .pcard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 8px;text-align:center}
+  .pcard b{display:block;font-size:20px;color:#f0b429}
+  .pcard span{font-size:11px;color:rgba(255,255,255,.6)}
+  .pbars{display:flex;align-items:flex-end;gap:4px;height:70px;width:100%;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:14px}
+  .pbar{flex:1;background:linear-gradient(180deg,#f0b429,#c98a12);border-radius:4px 4px 0 0;min-height:2px}
+  .prow{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 12px;font-size:12px;width:100%}
+  .prank{text-align:center;font-size:14px;color:#f0b429;font-weight:800}
 </style>
 </head>
 <body>
@@ -175,6 +184,7 @@
     <button class="tab" data-scope="latest">🆕 أحدث</button>
     <button class="tab" data-scope="library">📖 مكتبتي</button>
     <button class="tab" data-scope="shelf">🗂️ أرففي</button>
+    <button class="tab" data-scope="profile">📊 ملفي</button>
   </div>
 
   <div id="heroBox"></div>
@@ -347,6 +357,7 @@
     $("empty").style.display = "block";
     $("empty").textContent = "⏳ جارٍ الجلب...";
     try {
+      if (scope === "profile") { renderProfileTab(); return; }
       if (scope === "library") {
         if (!TOKEN) { $("empty").textContent = "افتح الرابط من زر .مانجا_ويب لتفعيل مكتبتك."; return; }
         renderGrid(STATE.favorites.map((f) => ({ ...f, ref:f.id })), () => "❤️ مفضلة");
@@ -633,6 +644,7 @@
     $("rChapter").textContent = chapterNum ? "فصل " + chapterNum : "";
     $("rPages").innerHTML = '<div class="rlazy">⏳ جلب الصفحات...</div>';
     reader = { pages:[], idx:0, mangaId:cur.mangaId, title:cur.details?.title || "", chapter:chapterNum || "" };
+    act({ op:"chapter_read", mangaId:reader.mangaId, chapter:reader.chapter }).catch(() => {});
     const r = await fetch("/api/manga/pages?chapterId=" + encodeURIComponent(chapterId)).then((x) => x.json()).catch(() => null);
     const urls = r?.ok ? (r.pages?.pages || []) : [];
     if (!urls.length) {
@@ -705,6 +717,38 @@
     $("rBottom").classList.toggle("hideChrome", chromeHidden);
   });
 
+  /* ── الملف الشخصي للقارئ ── */
+  async function renderProfileTab() {
+    $("empty").style.display = "none";
+    if (!TOKEN) { $("grid").innerHTML = '<div class="empty">افتح الرابط من زر .مانجا_ويب لعرض ملفك.</div>'; return; }
+    $("grid").innerHTML = '<div class="empty">⏳ جارٍ جلب إحصائائك...</div>';
+    const r = await fetch("/api/manga/profile?t=" + encodeURIComponent(TOKEN)).then((x) => x.json()).catch(() => null);
+    if (!r?.ok) { $("grid").innerHTML = '<div class="empty">⚠️ تعذّر تحميل الملف الشخصي.</div>'; return; }
+    const p = r.profile;
+    const cards = [
+      ["⏱️", p.hoursRead + " ساعة", "إجمالي القراءة"],
+      ["📖", p.chaptersRead, "فصل مقروء"],
+      ["⏰", p.minutesToday + " دقيقة", "قراءة اليوم"],
+      ["🔥", p.dayStreak + " يوم", "سلسلة الأيام"],
+      ["❤️", p.favorites, "مفضلة"],
+      ["🔔", p.following, "متابعات"],
+      ["📚", p.worksStarted, "أعمال مبدوءة"],
+      ["🗂️", p.shelves, "رفوف"],
+    ];
+    const maxSec = Math.max(60, ...(p.days || []).map((d) => d.seconds));
+    const bars = (p.days || []).map((d) =>
+      '<div class="pbar" style="height:' + Math.max(4, Math.round((d.seconds / maxSec) * 58)) + 'px" title="' + d.day + ' — ' + Math.round(d.seconds / 60) + ' دقيقة"></div>'
+    ).join("");
+    const recent = (p.recent || []).map((h) =>
+      '<div class="prow"><span>📖 ' + esc(h.title || "بدون عنوان") + '</span><span class="cmeta">فصل ' + esc(h.chapter || "?") + '</span></div>'
+    ).join("") || '<div class="empty">لا سجل قراءة بعد — ابدأ الآن!</div>';
+    $("grid").innerHTML =
+      '<div class="prGrid" style="grid-template-columns:1fr"><div class="pcard"><div class="prank">' + esc(p.rank) + '</div></div></div>' +
+      '<div class="prGrid c4">' + cards.map(([i, v, l]) => '<div class="pcard"><b>' + i + " " + v + '</b><span>' + l + '</span></div>').join("") + '</div>' +
+      '<div class="prGrid" style="grid-template-columns:1fr"><div class="prow" style="justify-content:center">📈 قراءتك خلال آخر 14 يوم</div><div class="pbars">' + bars + '</div></div>' +
+      '<div class="prGrid" style="grid-template-columns:1fr">' + recent + '</div>';
+  }
+
   function setTab() {
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.scope === scope));
   }
@@ -720,6 +764,12 @@
   };
   $("btnShelves").onclick = () => openSheet("shelvesSheet");
   $("btnSources").onclick = () => openSheet("sourcesSheet");
+
+  setInterval(() => {
+    if (!TOKEN) return;
+    if (!$("reader").classList.contains("show")) return;
+    act({ op:"reading_time", seconds:60 }).catch(() => {});
+  }, 60000);
 
   loadState().then(browse);
 })();

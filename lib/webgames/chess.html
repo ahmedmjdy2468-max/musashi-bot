@@ -47,6 +47,15 @@
   #promoBox .cards { display:flex; gap:10px; }
   #promoBox button { width:64px; height:64px; font-size:38px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.09); color:#fff; cursor:pointer; }
   #thinking { font-size:13px; color:var(--gold); min-height:18px; }
+  .prCards { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .prCard { background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:12px; padding:10px 6px; text-align:center; }
+  .prCard b { display:block; font-size:17px; color:var(--gold); }
+  .prCard span { font-size:11px; color:rgba(255,255,255,.6); }
+  #prBig { text-align:center; margin-bottom:6px; }
+  #prBig .pts { font-size:34px; font-weight:900; color:var(--gold); }
+  #prHist { max-height:190px; overflow:auto; display:flex; flex-direction:column; gap:6px; }
+  .prRow { display:flex; justify-content:space-between; align-items:center; gap:6px; background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:10px; padding:7px 10px; font-size:12px; }
+  .win { color:#4ade80; } .loss { color:#f87171; } .draw { color:#facc15; }
   .credit { position:fixed; bottom:8px; left:0; right:0; text-align:center; font-size:11px; color:rgba(255,255,255,.4); }
 </style>
 </head>
@@ -62,6 +71,7 @@
   <button class="modebtn" id="mBot">🤖 ضد البوت</button>
   <button class="modebtn alt" id="mHot">👥 نفس الجهاز — صديق</button>
   <button class="modebtn alt" id="mOnline">🌐 غرف أونلاين</button>
+  <button class="modebtn alt" id="mProfile">📊 ملفي الشطرنجي</button>
   <div class="hint">محرك قوانين كامل: تبييت، تمرير، ترقية، كش مات، جمود، وقاعدة الخمسينية.<br>اضغط قطعتك ثم المربع الهدف.</div>
 </div>
 
@@ -87,6 +97,14 @@
     <button class="go alt" id="flip">🔃 قلب اللوح</button>
     <button class="go alt" id="exit">🚪 خروج للقائمة</button>
   </div>
+</div>
+
+<div id="profileScreen" class="glass" style="display:none">
+  <div id="prBig"></div>
+  <div class="prCards" id="prCards"></div>
+  <div class="hint" style="margin-top:8px">آخر المباريات</div>
+  <div id="prHist"></div>
+  <button class="modebtn alt" id="backFromProfile">↩︎ رجوع</button>
 </div>
 
 <div id="promoBox">
@@ -122,7 +140,7 @@
   }
 
   function show(id) {
-    for (const s of ["modeScreen", "roomScreen", "gameScreen"]) $(s).style.display = s === id ? "flex" : "none";
+    for (const s of ["modeScreen", "roomScreen", "gameScreen", "profileScreen"]) $(s).style.display = s === id ? "flex" : "none";
   }
 
   function loadEngine() {
@@ -216,6 +234,7 @@
       over = true;
       const winTxt = st.result === "draw" ? "" : (st.result === "w" ? "الأبيض يفوز" : "الأسود يفوز");
       $("st").textContent = statusText(true, st.result, st.reason) + (winTxt ? " — " + winTxt : "");
+      if (mode === "bot") recordBotResult(st);
       if (typeof MusashiUI !== "undefined") {
         if (mode === "bot" && st.result !== "draw" && st.result === "b") MusashiUI.victory();
         else if (mode === "bot" && st.result !== "draw") MusashiUI.sfx.lose();
@@ -271,6 +290,55 @@
     return Promise.resolve(run(null));
   }
 
+  /* ── الملف الشخصي ── */
+  $("backFromProfile").onclick = () => { if (typeof MusashiUI !== "undefined") MusashiUI.sfx.click(); show("modeScreen"); };
+  $("mProfile").onclick = () => { if (typeof MusashiUI !== "undefined") MusashiUI.sfx.click(); openProfile(); };
+
+  function openProfile() {
+    if (!TOKEN) {
+      $("prBig").innerHTML = `<div class="pts">⚠️</div><div class="hint">افتح اللعبة من زر البوت لتسجيل نقاطك.</div>`;
+      $("prCards").innerHTML = ""; $("prHist").innerHTML = "";
+      show("profileScreen");
+      return;
+    }
+    fetch(`/api/chess/profile?t=${encodeURIComponent(TOKEN)}`).then((r) => r.json()).then((d) => {
+      if (!d || !d.ok) { $("prBig").innerHTML = `<div class="hint">${String((d && d.error) || "خطأ").replace(/</g, "&lt;")}</div>`; show("profileScreen"); return; }
+      renderProfile(d.profile);
+    }).catch(() => {});
+  }
+
+  function renderProfile(p) {
+    const wr = typeof p.winRate === "number" ? p.winRate : 0;
+    const bar = `<div style="display:flex;height:8px;border-radius:99px;overflow:hidden;margin:8px 0"><div style="flex:${p.wins};background:#4ade80"></div><div style="flex:${p.draws};background:#facc15"></div><div style="flex:${p.losses};background:#f87171"></div></div>`;
+    $("prBig").innerHTML = `<div class="pts">${p.points}</div><div style="font-size:13px;color:var(--gold)">${p.rank}</div>` + bar;
+    const cards = [
+      ["🎮", p.games, "مباريات"], ["✅", p.wins, "فوز"], ["❌", p.losses, "خسارة"],
+      ["🤝", p.draws, "تعادل"], ["📈", wr + "%", "نسبة الفوز"], ["🔥", p.streak, "سلسلة حالية"],
+      ["🏆", p.bestStreak, "أطول سلسلة"], ["♚", p.checkmates, "كش مات"], ["🤖", `${p.vsBot.wins}/${p.vsBot.losses}/${p.vsBot.draws}`, "ضد البوت ف/خ/ت"],
+    ];
+    $("prCards").innerHTML = cards.map(([i, v, l]) => `<div class="prCard"><b>${i} ${v}</b><span>${l}</span></div>`).join("");
+    $("prHist").innerHTML = (p.history || []).map((h) => {
+      const cls = h.result === "win" ? "win" : h.result === "loss" ? "loss" : "draw";
+      const name = h.mode === "bot" ? `🤖 بوت ${LEVELS[h.level] || ""}` : "🌍 أونلاين";
+      const delta = h.delta >= 0 ? "+" + h.delta : String(h.delta);
+      const res = h.result === "win" ? "فوز" : h.result === "loss" ? "خسارة" : "تعادل";
+      return `<div class="prRow"><span class="${cls}">${res} ${delta}</span><span>${name} • ${h.moves || 0} نقلة</span><span class="${cls}">${h.points} نقطة</span></div>`;
+    }).join("") || `<div class="hint">لا مباريات بعد — العب أول مباراة!</div>`;
+    show("profileScreen");
+  }
+
+  let recordedEnd = false;
+
+  function recordBotResult(st) {
+    if (recordedEnd || !TOKEN) return;
+    recordedEnd = true;
+    const result = st.result === "draw" ? "draw" : (st.result === "w" ? "win" : "loss");
+    try {
+      fetch("/api/chess/result", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: TOKEN, result, level: lvl, moves: pos.sans.length, reason: st.reason || "", checkmate: st.reason === "checkmate" }) }).catch(() => {});
+    } catch {}
+  }
+
   async function botTurn() {
     if (over || pos.turn !== 1) return;
     thinking = true;
@@ -291,7 +359,7 @@
     ready.then(() => {
       if (!engine) return;
       show("gameScreen");
-      over = false; selected = null; lastLocal = null; flipped = false;
+      over = false; selected = null; lastLocal = null; flipped = false; recordedEnd = false;
       pos = engine.newChessGame();
       initViewers();
       $("rematch").style.display = "none";
