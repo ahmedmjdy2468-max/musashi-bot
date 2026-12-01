@@ -7,24 +7,46 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
   body { min-height:100vh; background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226); color:#fff; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; overflow:hidden; }
-  #hud { position:fixed; top:10px; right:12px; left:12px; display:flex; justify-content:space-between; font-weight:800; font-size:16px; z-index:5; text-shadow:0 2px 6px rgba(0,0,0,.6); }
+  #hud { position:fixed; top:10px; right:12px; left:12px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; z-index:5; }
+  .chip { background:rgba(10,14,30,.78); border:1px solid rgba(56,189,248,.35); border-radius:12px; padding:5px 12px; display:flex; align-items:center; gap:7px; box-shadow:0 2px 10px rgba(0,0,0,.45); }
+  .chip small { display:block; font-size:9px; color:rgba(255,255,255,.55); font-weight:700; letter-spacing:.4px; }
+  .chip b { font-size:15px; color:#7dd3fc; }
+  .chip.rings b { color:#ffd166; }
+  .chip.best b { color:#fca5a5; }
   #cv { display:block; width:100vw; height:100vh; }
   #jump { position:fixed; bottom:calc(env(safe-area-inset-bottom,10px) + 16px); left:50%; transform:translateX(-50%); width:min(70vw,260px); height:74px; background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.4); color:#fff; font-size:22px; font-weight:800; border-radius:999px; backdrop-filter:blur(4px); z-index:6; }
   #jump:active { background:rgba(255,255,255,.3); }
-  #overlay { position:fixed; inset:0; background:rgba(0,0,0,.85); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; z-index:20; padding:24px; }
-  #overlay h1 { color:#ffd166; font-size:28px; }
-  .go { background:linear-gradient(90deg,#00c6ff,#0072ff); border:none; color:#fff; font-size:19px; font-weight:800; padding:14px 42px; border-radius:999px; }
+  #overlay { position:fixed; inset:0; background:radial-gradient(900px 500px at 50% 0%, rgba(56,189,248,.14), transparent 60%), rgba(4,6,14,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; z-index:20; padding:24px; }
+  #overlay h1 { color:#38bdf8; font-size:30px; font-weight:900; text-shadow:0 0 18px rgba(56,189,248,.65), 0 0 44px rgba(56,189,248,.3); letter-spacing:.5px; }
+  #overlay .chips { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  #overlay .tips { font-size:13px; line-height:1.9; color:rgba(255,255,255,.82); }
+  #overlay .tips b { color:#ffd166; }
+  .go { background:linear-gradient(90deg,#00c6ff,#0072ff); border:none; color:#fff; font-size:20px; font-weight:900; padding:15px 52px; border-radius:999px; box-shadow:0 0 24px rgba(0,150,255,.45), inset 0 1px 0 rgba(255,255,255,.35); cursor:pointer; }
+  .go:active { transform:scale(.97); }
   .credit { position:fixed; bottom:2px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.5); z-index:7; }
 </style>
 </head>
 <body>
-<div id="hud"><div>💨 المسافة: <span id="dist">0</span> م</div><div>🏆 أفضل: <span id="best">0</span></div></div>
+<div id="hud">
+  <div class="chip"><small>المسافة</small><b><span id="dist">0</span> م</b></div>
+  <div class="chip rings"><small>الحلقات</small><b><span id="rings">0</span> 💍</b></div>
+  <div class="chip best"><small>أفضل</small><b><span id="best">0</span></b></div>
+</div>
 <canvas id="cv"></canvas>
 <button id="jump">⬆ اقفز (نقرة مزدوجة = قفزة هوائية)</button>
 <div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
 <div id="overlay">
   <h1>💨 سونيك العدّاء 💨</h1>
-  <p>اجرِ واقفز فوق العقبات — السرعة تزيد كل ثانية!<br>اضغط زر القفز أو انقر الشاشة</p>
+  <div class="chips">
+    <div class="chip"><small>المسافة</small><b>0 م</b></div>
+    <div class="chip rings"><small>الحلقات</small><b>0 💍</b></div>
+    <div class="chip best"><small>أفضل</small><b>0</b></div>
+  </div>
+  <p class="tips">
+    🏃 اجرِ واجمع <b>الحلقات</b> واقفز فوق العقبات — البداية هادئة والسرعة تزيد تدريجياً!<br>
+    ⬆️ اضغط <b>زر القفز</b> أو انقر الشاشة • نقرة أثناء الطيران = <b>قفزة هوائية ثانية</b><br>
+    💍 كل حلقة = <b>10 نقاط</b> إضافية في العدّاد
+  </p>
   <button class="go" id="start">▶ ابدأ الجري</button>
   <p style="font-size:11px;opacity:.6">© AHMED MAGDI — MUSASHI BOT</p>
 </div>
@@ -36,22 +58,34 @@
   const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
   const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
   const overlay = document.getElementById("overlay");
+  const hudDist = document.getElementById("dist"), hudRings = document.getElementById("rings"), hudBest = document.getElementById("best");
   let W, H, groundY;
   function resize() { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; groundY = H*.78; }
   addEventListener("resize", resize); resize();
 
-  let running = false, over = false, dist, speed, y, vy, jumps, obstacles, lastT, spawnT, clouds;
+  let running = false, over = false, dist, rings, speed, y, vy, jumps, obstacles, ringItems, lastT, spawnT, ringT, graceLeft;
+  let bestScore = Number(localStorage.getItem("sonic_best") || 0);
+  hudBest.textContent = Math.floor(bestScore);
+
+  function hud() {
+    hudDist.textContent = Math.floor(dist);
+    hudRings.textContent = rings;
+  }
 
   function start() {
-    running = true; over = false; dist = 0; speed = W*.045; y = 0; vy = 0; jumps = 0;
-    obstacles = []; spawnT = 0; clouds = Array.from({length:5}, () => ({ x:Math.random()*W, y:H*(.08+Math.random()*.25), s:.5+Math.random() }));
+    running = true; over = false; dist = 0; rings = 0;
+    speed = W*.40; y = 0; vy = 0; jumps = 0;
+    obstacles = []; ringItems = []; spawnT = 2.4; ringT = 1.2; graceLeft = 1;
+    clouds = Array.from({length:5}, () => ({ x:Math.random()*W, y:H*(.08+Math.random()*.25), s:.5+Math.random() }));
     overlay.style.display = "none"; lastT = performance.now();
+    if (typeof MusashiUI !== "undefined") MusashiUI.startMusic();
+    hud();
     requestAnimationFrame(loop);
   }
 
   function jump() {
     if (!running || over) return;
-    if (jumps < 2) { vy = -H*.019 - (jumps ? H*.004 : 0); jumps++; if (typeof MusashiUI !== "undefined") MusashiUI.sfx.move(); }
+    if (jumps < 2) { vy = -(jumps ? H*.80 : H*.95); jumps++; if (typeof MusashiUI !== "undefined") MusashiUI.sfx.move(); }
   }
   document.getElementById("jump").addEventListener("touchstart", e => { e.preventDefault(); jump(); }, { passive:false });
   document.getElementById("jump").addEventListener("mousedown", jump);
@@ -63,34 +97,58 @@
   function die() {
     over = true; running = false;
     if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose();
-    document.getElementById("best").textContent = Math.floor(dist);
-    overlay.style.display = "flex";
-    overlay.innerHTML = `<h1>💀 سقطت!</h1><div style="font-size:24px;color:#ffd166">المسافة: ${Math.floor(dist)} متر</div>
-      <p>أُرسلت نتيجتك للوحة نقاط المجموعة 🏆</p>
+    const score = Math.floor(dist) + rings * 10;
+    if (score > bestScore) { bestScore = score; try { localStorage.setItem("sonic_best", String(bestScore)); } catch {} }
+    hudBest.textContent = Math.floor(bestScore);
+    overlay.innerHTML = `<h1>💀 سقطت!</h1><div class="chips">
+        <div class="chip"><small>المسافة</small><b>${Math.floor(dist)} متر</b></div>
+        <div class="chip rings"><small>الحلقات</small><b>${rings} 💍</b></div>
+        <div class="chip best"><small>العدّاد</small><b>${score}</b></div>
+      </div>
+      <p class="tips">أُرسلت نتيجتك للوحة نقاط المجموعة 🏆</p>
       <button class="go" onclick="location.reload()">🔄 العب مرة أخرى</button>
       <p style="font-size:11px;opacity:.6">© AHMED MAGDI — MUSASHI BOT</p>`;
+    overlay.style.display = "flex";
+    if (typeof MusashiUI !== "undefined") MusashiUI.stopMusic();
     fetch("/api/score", { method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ game:"sonic", chat:CHAT, player:PLAYER, name:NAME, score:Math.floor(dist), token:TOKEN }) }).catch(() => {});
+      body: JSON.stringify({ game:"sonic", chat:CHAT, player:PLAYER, name:NAME, score, token:TOKEN }) }).catch(() => {});
   }
 
   function loop(t) {
     if (!running) return;
     const dt = Math.min(.04, (t-lastT)/1000); lastT = t;
-    speed += W*.004*dt;
+    speed = Math.min(W*.72, speed + W*.008*dt);
     dist += speed*dt*(40/W);
-    vy += H*.05*dt; y += vy;
+    vy += H*2.4*dt; y += vy;
     if (y > 0) { y = 0; vy = 0; jumps = 0; }
     spawnT -= dt;
     if (spawnT <= 0) {
-      spawnT = .9 + Math.random()*1.1;
-      const tall = Math.random() < .3;
-      obstacles.push({ x:W+40, w:W*.035, h:tall ? H*.11 : H*.06, tall });
+      spawnT = Math.max(.8, 1.15 + Math.random()*1.0 - (speed/W)*.35);
+      const gentle = dist < 120 && graceLeft > 0;
+      if (!gentle) graceLeft = 0;
+      const tall = !gentle && Math.random() < .3;
+      obstacles.push({ x:W+40, w:Math.max(W*.024, W*.03), h:tall ? H*.10 : H*(.05 + Math.random()*.02), tall });
+    }
+    ringT -= dt;
+    if (ringT <= 0) {
+      ringT = 1.4 + Math.random()*1.4;
+      const arcH = groundY - H*(.12 + Math.random()*.16);
+      const n = 3 + Math.floor(Math.random()*3);
+      for (let i = 0; i < n; i++) ringItems.push({ x:W+40 + i*W*.045, y:arcH - Math.sin(i/(n-1||1)*Math.PI)*H*.06, got:false });
     }
     for (const o of obstacles) o.x -= speed;
     obstacles = obstacles.filter(o => o.x > -100);
+    for (const r of ringItems) r.x -= speed;
+    ringItems = ringItems.filter(r => r.x > -60 && !r.got);
+    const px = W*.18, pw = W*.045, pb = groundY+y, pr = W*.035, py = groundY+y-pr*2;
     for (const o of obstacles) {
-      const px = W*.18, pw = W*.045, pyTop = groundY+y-H*.1, pb = groundY+y;
       if (o.x < px+pw && o.x+o.w > px && pb > groundY-o.h) return die();
+    }
+    for (const r of ringItems) {
+      if (!r.got && Math.abs(r.x - px) < pw && Math.abs(r.y - py) < H*.07) {
+        r.got = true; rings++;
+        if (typeof MusashiUI !== "undefined") MusashiUI.sfx.coin();
+      }
     }
     ctx.clearRect(0, 0, W, H);
     const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#0b1e3a"); sky.addColorStop(.6, "#164a80"); sky.addColorStop(1, "#1f6f43");
@@ -103,20 +161,27 @@
     ctx.fillStyle = "rgba(255,255,255,.25)";
     const off = (dist*8) % 60;
     for (let x = -off; x < W; x += 60) ctx.fillRect(x, groundY+8, 26, 3);
+    for (const r of ringItems) {
+      if (r.got) continue;
+      ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(dist*.08);
+      ctx.strokeStyle = "#ffd166"; ctx.lineWidth = Math.max(3, W*.008);
+      ctx.shadowColor = "rgba(255,209,102,.8)"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(0, 0, W*.014, 0, 7); ctx.stroke();
+      ctx.restore();
+    }
     for (const o of obstacles) {
       ctx.fillStyle = o.tall ? "#7a3b12" : "#3f7d20";
       ctx.fillRect(o.x, groundY-o.h, o.w, o.h);
       ctx.fillStyle = "#22c55e";
       ctx.fillRect(o.x-3, groundY-o.h-6, o.w+6, 10);
     }
-    const px = W*.18, pr = W*.035, py = groundY+y-pr*2;
     ctx.save(); ctx.translate(px+pr, py);
     ctx.rotate(dist*.05);
     ctx.fillStyle = "#1d4ed8"; ctx.beginPath(); ctx.arc(0, 0, pr, 0, 7); ctx.fill();
     ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(0, 0, pr*.62, 0, 7); ctx.fill();
     ctx.fillStyle = "#1d4ed8"; ctx.beginPath(); ctx.arc(0, -pr*.1, pr*.34, 0, 7); ctx.fill();
     ctx.restore();
-    document.getElementById("dist").textContent = Math.floor(dist);
+    hud();
     requestAnimationFrame(loop);
   }
 })();

@@ -12,6 +12,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { casinoLink } from "../../lib/gamesWeb.js";
+import { sendWebLinkCard } from "../../lib/webLinkCards.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
 import {
   rouletteSpinShared,
@@ -64,6 +65,7 @@ function rouletteCard(m, conn, isGroup) {
   ].join("\n");
   const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
   const targetJid = isGroup ? m.sender : m.chat;
+  if (url) void sendWebLinkCard(conn, targetJid, "roulette", url, { quoted: isGroup ? null : m }).catch(() => {});
   try {
     return sendInteractiveCard(
       conn,
@@ -112,6 +114,7 @@ function minesCard(m, conn, isGroup) {
   ].join("\n");
   const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
   const targetJid = isGroup ? m.sender : m.chat;
+  if (url) void sendWebLinkCard(conn, targetJid, "mines", url, { quoted: isGroup ? null : m }).catch(() => {});
   try {
     return sendInteractiveCard(
       conn,

@@ -8,6 +8,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { hubLink } from "../../lib/gamesWeb.js";
+import { sendWebLinkCard } from "../../lib/webLinkCards.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
 import { getGameHistory } from "../../core/casino.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
@@ -73,6 +74,7 @@ async function sendHub(m, conn) {
     if (!isGroup) return m.reply(body);
     await conn.sendMessage(m.sender, { text: body }).catch(() => {});
   }
+  if (url) void sendWebLinkCard(conn, isGroup ? m.sender : m.chat, "hub", url, { quoted: isGroup ? null : m }).catch(() => {});
   if (isGroup) return m.reply("📩 أرسلت لك هاب MUSASHI في الخاص — افتحه من هناك 🕹️");
 }
 

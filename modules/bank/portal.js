@@ -6,6 +6,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { bankLink, ensureBankAccount, getBankLog, weeklySummary, savingsInfo } from "../../lib/bankWeb.js";
+import { sendWebLinkCard } from "../../lib/webLinkCards.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
 const handler = async (m, { conn, bot }) => {
@@ -56,6 +57,7 @@ const handler = async (m, { conn, bot }) => {
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
   const bodyWithLink = url ? `${bodyText}\n> 🔗 ${url}` : bodyText;
+  if (url) void sendWebLinkCard(conn, targetJid, "bank", url, { quoted: isGroup ? null : m }).catch(() => {});
   try {
     await sendInteractiveCard(
       conn,

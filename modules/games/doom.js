@@ -6,6 +6,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, sendInteractiveCard } from "./../../lib/interactive.js";
 import { gameLink, getWebLeaderboard } from "./../../lib/gamesWeb.js";
+import { sendWebLinkCard } from "./../../lib/webLinkCards.js";
 import {
   startSession,
   getSession,
@@ -129,6 +130,9 @@ async function sendDoomGameCard(m, conn) {
     );
   } catch {
     await m.reply(body);
+  }
+  if (link && !String(m.chat || "").endsWith("@g.us")) {
+    void sendWebLinkCard(conn, m.chat, "doom", link, { quoted: m }).catch(() => {});
   }
 }
 
