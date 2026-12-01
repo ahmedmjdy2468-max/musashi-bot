@@ -1,4 +1,5 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
 export const triviaQuestions = [
@@ -75,6 +76,7 @@ handler.before = async (m, { conn }) => {
         source: "game:trivia",
     });
     recordQuestProgress(m.sender, "game", 1);
+    recordGameResult(m.chat, m.sender, "trivia");
 
     await conn.sendMessage(m.chat, {
         text: `🎉 إجابة صحيحة يا @${m.sender.split("@")[0]}!\n⭐ +${grant.xpAdded} XP  |  🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,

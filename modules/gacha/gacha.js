@@ -2,7 +2,7 @@
  * 🔱 MUSASHI BOT · modules/gacha/gacha.js
  * أوامر عالم الشخصيات والتطوير والمنافسة (نظام AAA مستلهم من Genshin Impact · Honkai: Star Rail · Solo Leveling):
  * - البنر المميز الأسبوعي (.بنر) + السحب الفردي (.سحب) + السحب العشري (.سحب_عشري بخصم 10%)
- * - عداد الرحمة والضمان 50/50 (.الرحمة) + سجل السحبات (.سجل_السحب) + متجر غبار النجوم (.متجر_النجوم / .استبدال_النجوم)
+ * - نظام القدر — SHUKUMEI (宿命): عداد القدر والضمان 50/50 (.القدر، و.الرحمة اسم بديل قديم متوافق) + سجل السحبات (.سجل_السحب) + متجر غبار النجوم (.متجر_النجوم / .استبدال_النجوم)
  * - الأبراج الستة C1–C6 (.الابراج) + الفريق القتالي والتناغم العنصري (.فريقي / .تشكيل_فريق)
  * - زنزانة القطع الأثرية (.زنزانة / .اثاري / .تجهيز_اثر / .تطوير_اثر / .فك_اثر)
  * - جميع الأوامر السابقة: شخصياتي · معلومات_شخصية · تفضيل_شخصية · تطوير_شخصية · تدريب_شخصية · جمع_مواد · بيع · تبادل · لوحة_اللاعب · الترتيب.
@@ -48,6 +48,8 @@ import {
   getTopCharacters,
 } from "../../core/gacha.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { quickReplyButton, openWebviewButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { gameLink } from "../../lib/gamesWeb.js";
 
 function formatBannersMessage() {
   const banner = getCurrentFeaturedBanner();
@@ -67,12 +69,12 @@ function formatBannersMessage() {
     `╭─━─┈─┈─⟞ 🎴 بوابات استدعاء الشخصيات ⟝─┈─┈─━─╮`,
     `┃ 🌟 *البنر الأسبوعي الآن:* ${banner.title}`,
     `┃ 👑 الشخصية المميزة: *${banner.featuredChar.name}* (50/50 + ضمان مؤكد)`,
-    `┃ 🛡️ نظام الرحمة: ملحمي+ كل *${EPIC_PITY_HARD}* · رحمة ناعمة *${LEGEND_PITY_SOFT}* · مضمون 5★ عند *${LEGEND_PITY_HARD}*`,
+    `┃ 🛡️ نظام القدر — SHUKUMEI (宿命): ملحمي+ كل *${EPIC_PITY_HARD}* · قدر ناعم *${LEGEND_PITY_SOFT}* · مضمون 5★ عند *${LEGEND_PITY_HARD}*`,
     `┃`,
     ...blocks,
     `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
     `💡 النسخ المكررة تفتح *الأبراج (C1→C6)* + خبرة + مواد + غبار نجوم + استرداد كوكيز!`,
-    `📌 عرض البنر والرحمة: *.بنر* · *.الرحمة* · *.سجل_السحب* · *.متجر_النجوم*`,
+    `📌 عرض البنر والقدر: *.بنر* · *.القدر* · *.سجل_السحب* · *.متجر_النجوم*`,
     `> *${IDENTITY.signature}*`,
   ].join("\n");
 }
@@ -113,6 +115,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
   const cmd = normalizeCommandKey(command || "");
   const arg = String(text || "").trim();
   const pushName = m.pushName || m.sender.split("@")[0];
+  const isGroupChat = String(m.chat || "").endsWith("@g.us");
 
   // 0) .بوابات_السحب
   if (
@@ -139,7 +142,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
       `┃   ${epicNames}`,
       `┃`,
       `┃ 📊 *حالتك على البنر:*`,
-      `┃   • عداد الرحمة 5★: *${st.legendPity}/${st.legendHardPity}*${st.inSoftPity ? " 🔥 (الرحمة الناعمة نشطة!)" : ""}`,
+      `┃   • عداد القدر (宿命) 5★: *${st.legendPity}/${st.legendHardPity}*${st.inSoftPity ? " 🔥 (القدر الناعم نشط!)" : ""}`,
       `┃   • عداد 4★+: *${st.epicPity}/${st.epicHardPity}*`,
       `┃   • حالة 50/50: *${st.guaranteedFeatured ? "✅ مضمون 100% الشخصية المميزة القادمة!" : "🎲 50/50 (إن خسرت تضمن القادمة 100%)"}*`,
       ...(st.radianceReady ? [`┃   • ✨ *إشعاع القدر جاهز لمساعدتك!*`] : []),
@@ -150,18 +153,18 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
     ].join("\n"));
   }
 
-  // 0.6) .الرحمة / .حالة_السحب
-  if (cmd === "الرحمه" || cmd === "حاله_السحب") {
+  // 0.6) .القدر (SHUKUMEI — الاسم الرسمي، و.الرحمة اسم بديل قديم متوافق) / .حالة_السحب
+  if (cmd === "القدر" || cmd === "قدر" || cmd === "الرحمه" || cmd === "حاله_السحب") {
     const st = getPityStatus(m.sender);
     const barFill = Math.round((st.legendPity / st.legendHardPity) * 10);
     const bar = `${"🟨".repeat(Math.min(10, barFill))}${"⬛".repeat(Math.max(0, 10 - barFill))}`;
     return m.reply([
-      `╭─━─┈─┈─⟞ 🎲 عداد الرحمة وحالة السحب ⟝─┈─┈─━─╮`,
+      `╭─━─┈─┈─⟞ 🎲 عداد القدر — SHUKUMEI (宿命) وحالة السحب ⟝─┈─┈─━─╮`,
       `┃ 📊 إجمالي سحباتك: *${st.totalPulls}*`,
-      `┃ 🟡 رحمة 5★ (الأسطورية/السرية): *${st.legendPity}/${st.legendHardPity}*`,
+      `┃ 🟡 القدر 5★ (الأسطورية/السرية): *${st.legendPity}/${st.legendHardPity}*`,
       `┃    ${bar}`,
-      `┃    ${st.inSoftPity ? "🔥 *أنت الآن داخل الرحمة الناعمة (Soft Pity)! فرصتك ترتفع كل سحبة!*" : `📌 الرحمة الناعمة تبدأ عند ${st.legendSoftPity} والمضمونة عند ${st.legendHardPity}`}`,
-      `┃ 🟣 رحمة 4★+ (الملحمية): *${st.epicPity}/${st.epicHardPity}*`,
+      `┃    ${st.inSoftPity ? "🔥 *أنت الآن داخل القدر الناعم (Soft Pity)! فرصتك ترتفع كل سحبة!*" : `📌 القدر الناعم يبدأ عند ${st.legendSoftPity} والمضمون عند ${st.legendHardPity}`}`,
+      `┃ 🟣 القدر 4★+ (الملحمي): *${st.epicPity}/${st.epicHardPity}*`,
       `┃ ⚖️ حالة البنر المميز: *${st.guaranteedFeatured ? "✅ مضمون 100% المميزة" : "🎲 50/50"}*`,
       `┃ ✨ رصيد غبار النجوم: *${st.starDust}* (*.متجر_النجوم*)`,
       `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
@@ -208,7 +211,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
       `┃`,
       `┃ 🍪 التكلفة (خصم 10%): *${res.totalCost}*${res.totalRefund ? ` · استرداد مكررات: *+${res.totalRefund}*` : ""}`,
       `┃ ✨ غبار نجوم مكتسب: *+${res.totalDustGained}* (الإجمالي: *${res.totalStarDust}*)`,
-      `┃ 🎲 الرحمة الآن: *${res.pityCounter}/${LEGEND_PITY_HARD}* · 50/50: *${res.guaranteedFeatured ? "مضمون ✅" : "50/50"}*`,
+      `┃ 🎲 القدر — SHUKUMEI الآن: *${res.pityCounter}/${LEGEND_PITY_HARD}* · 50/50: *${res.guaranteedFeatured ? "مضمون ✅" : "50/50"}*`,
       `┃ 🍪 رصيدك المتبقي: *${res.remainingCookies}*`,
       `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
     ].join("\n");
@@ -247,10 +250,10 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
     const bannerBadge = formatBannerResultBadge(res.bannerResult);
     const extraLines = [
       ...(bannerBadge ? [`┃ ${bannerBadge}`] : []),
-      ...(res.hitHardPity ? [`┃ 🔥 *تم تفعيل الرحمة القصوى (Hard Pity)!*`] : res.hitSoftPity ? [`┃ ✨ *تم تفعيل الرحمة الناعمة (Soft Pity)!*`] : []),
+      ...(res.hitHardPity ? [`┃ 🔥 *تم تفعيل القدر الأقصى (Hard Pity)!*`] : res.hitSoftPity ? [`┃ ✨ *تم تفعيل القدر الناعم (Soft Pity)!*`] : []),
       `┃ 🔢 رقمها في مجموعتك: *#${res.index}* · ✨ غبار نجوم: *+${res.starDustGained}*`,
       `┃ 🍪 التكلفة: *${res.cost}* · المتبقي: *${res.remainingCookies}*`,
-      ...(res.tier.pityEligible ? [`┃ 🎲 الرحمة: *${res.pityCounter}/${LEGEND_PITY_HARD}* · 50/50: *${res.guaranteedFeatured ? "مضمون ✅" : "50/50"}*`] : []),
+      ...(res.tier.pityEligible ? [`┃ 🎲 القدر: *${res.pityCounter}/${LEGEND_PITY_HARD}* · 50/50: *${res.guaranteedFeatured ? "مضمون ✅" : "50/50"}*`] : []),
     ];
 
     if (res.isDuplicate && res.duplicateReward) {
@@ -497,19 +500,39 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
         `*${c.index}.* ${c.isFavorite ? "⭐ " : ""}${c.isReceptionStarter ? "🎭 " : ""}${c.rarityMeta.badge} *${c.name}* (Lv.${c.level} ${c.constellationLevel}) — ⚡ ${c.power} | 💨 ${c.spd}`
     );
 
+    const collectionText = [
+      `🎴 *شخصيات الأنمي* — @${target.split("@")[0]} (${col.characters.length} شخصية)`,
+      `📄 الصفحة *${page}/${totalPages}* · السحبات: ${col.totalPulls} · 🎲 القدر: ${col.pityCounter}/${LEGEND_PITY_HARD} · ✨ النجوم: ${col.starDust}`,
+      ``,
+      ...lines,
+      ``,
+      `> • التفاصيل والأبراج: *.معلومات شخصية <رقم>* · *.الابراج <رقم>*`,
+      `> • الفريق والآثار: *.فريقي* · *.تشكيل_فريق 1 2 3* · *.اثاري* · *.زنزانة*`,
+      `> • التطوير: *.تطوير شخصية <رقم>* · *.تدريب شخصية <رقم>* · *.لوحة اللاعب*`,
+    ].join("\n");
+
+    if (!isGroupChat) {
+      const webUrl = gameLink("gacha", m.chat, target, pushName);
+      const buttons = [
+        ...(webUrl ? [openWebviewButton("🏯 مجموعتي المتحركة", webUrl)] : []),
+        quickReplyButton("🎁 سحب_مجاني", ".سحب_مجاني"),
+        quickReplyButton("📜 البانر", ".بانر"),
+      ];
+      try {
+        await sendInteractiveCard(
+          conn,
+          m.chat,
+          { title: "🎴 شخصيات الأنمي", body: collectionText, footer: IDENTITY.signature, buttons },
+          m
+        );
+        return;
+      } catch {}
+    }
+
     return conn.sendMessage(
       m.chat,
       {
-        text: [
-          `🎴 *شخصيات الأنمي* — @${target.split("@")[0]} (${col.characters.length} شخصية)`,
-          `📄 الصفحة *${page}/${totalPages}* · السحبات: ${col.totalPulls} · 🎲 الرحمة: ${col.pityCounter}/${LEGEND_PITY_HARD} · ✨ النجوم: ${col.starDust}`,
-          ``,
-          ...lines,
-          ``,
-          `> • التفاصيل والأبراج: *.معلومات شخصية <رقم>* · *.الابراج <رقم>*`,
-          `> • الفريق والآثار: *.فريقي* · *.تشكيل_فريق 1 2 3* · *.اثاري* · *.زنزانة*`,
-          `> • التطوير: *.تطوير شخصية <رقم>* · *.تدريب شخصية <رقم>* · *.لوحة اللاعب*`,
-        ].join("\n"),
+        text: collectionText,
         mentions: [target],
       },
       { quoted: m }
@@ -603,7 +626,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
           `┃ 🏆 الترتيب العام: *${d.leaderboardRank ? `#${d.leaderboardRank} من ${d.leaderboardTotal}` : "غير مصنّف"}*`,
           `┃ 🍪 الكوكيز: *${d.cookies}* · ✨ غبار النجوم: *${d.starDust}* · 🎒 الحقيبة: *${d.bagItemsCount}*`,
           `┃ 🎴 الشخصيات: *${d.charactersCount}* · إجمالي القوة: *${d.totalPower}*`,
-          `┃ 🎲 الرحمة: *${d.pityCounter}/${LEGEND_PITY_HARD}* · 50/50: *${d.guaranteedFeatured ? "مضمون ✅" : "50/50"}*`,
+          `┃ 🎲 القدر: *${d.pityCounter}/${LEGEND_PITY_HARD}* · 50/50: *${d.guaranteedFeatured ? "مضمون ✅" : "50/50"}*`,
           `┃ 🛡️ الفريق: *${d.team.members.length}/3*${d.team.resonance ? ` (${d.team.resonance.icon} ${d.team.resonance.name})` : ""}`,
           `┃ 👑 الآثار المجهّزة: *${d.artifactSummary.equippedCount}/4* (أطقم مفعّلة: ${d.artifactSummary.activeSets.length})`,
           `┃ ⚔️ المبارزات: *${d.wins}* فوز / ${d.losses} خسارة · 🏅 الإنجازات: *${d.achievementsCount}*`,
@@ -747,6 +770,8 @@ handler.command = [
   "بوابات_السحب",
   "بنر",
   "البنر",
+  "القدر",
+  "قدر",
   "الرحمة",
   "حالة_السحب",
   "سجل_السحب",
@@ -781,7 +806,7 @@ handler.usage = [
   "سحب_شخصية [برونزي|فضي|مميز|ذهبي|اسطوري]",
   "سحب_عشري [مميز|ذهبي|فضي|برونزي]",
   "بنر",
-  "الرحمة",
+  "القدر",
   "سجل_السحب",
   "بوابات_السحب",
   "شخصياتي [صفحة]",
@@ -810,6 +835,6 @@ handler.usage = [
   "ترتيب_الشخصيات",
 ];
 handler.category = "gacha";
-handler.desc = "عالم شخصيات الأنمي (نظام ألعاب عالمي): بنر 50/50، رحمة ناعمة وقصوى، سحب عشري، أبراج C1-C6، فريق وتناغم عنصري، آثار وزنزانة، وغبار النجوم";
+handler.desc = "عالم شخصيات الأنمي (نظام ألعاب عالمي): بنر 50/50، القدر — SHUKUMEI (宿命) ناعم وأقصى، سحب عشري، أبراج C1-C6، فريق وتناغم عنصري، آثار وزنزانة، وغبار النجوم";
 
 export default handler;

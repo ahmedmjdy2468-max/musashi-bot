@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>كونكت فور — MUSASHI BOT</title>
+<style>
+  :root { --gold:#f0b429; --red:#ff5d6c; --yellow:#ffd166; --txt:#eef1f8; --dim:rgba(238,241,248,.55); --line:rgba(255,255,255,.12); --card:rgba(255,255,255,.055); }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  body { min-height:100vh; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt);
+    background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226);
+    display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px 12px 70px; }
+  h1 { font-size:24px; color:var(--gold); text-shadow:0 0 14px rgba(240,180,41,.35); }
+  .glass { background:var(--card); border:1px solid var(--line); border-radius:18px; backdrop-filter:blur(12px); }
+  #modeScreen, #roomScreen { display:flex; flex-direction:column; gap:10px; width:min(92vw,420px); padding:18px; }
+  .modebtn { background:linear-gradient(90deg,#f7971e,#ffd200); border:none; color:#111; font-size:16px; font-weight:800; padding:14px; border-radius:14px; cursor:pointer; font-family:inherit; }
+  .modebtn.alt { background:rgba(255,255,255,.08); color:var(--txt); border:1px solid var(--line); }
+  #roomScreen input { background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:12px; color:#fff; padding:12px; font-size:15px; text-align:center; font-family:inherit; direction:ltr; }
+  .hint { font-size:12px; color:var(--dim); text-align:center; line-height:1.8; }
+  #gameScreen { display:none; flex-direction:column; align-items:center; gap:10px; }
+  #st { font-size:16px; min-height:22px; color:#9fd8ff; }
+  #tally { font-size:13px; color:var(--dim); }
+  #boardWrap { background:rgba(30,64,175,.25); border:1px solid var(--line); border-radius:14px; padding:8px; }
+  #board { display:grid; grid-template-columns:repeat(7, min(11.5vw, 52px)); gap:5px; direction:ltr; }
+  .cell { aspect-ratio:1; border-radius:50%; background:rgba(7,8,15,.85); border:1px solid rgba(255,255,255,.14); cursor:pointer; transition:background .15s; }
+  .cell.p1 { background:var(--red); box-shadow:0 0 10px rgba(255,93,108,.5); }
+  .cell.p2 { background:var(--yellow); box-shadow:0 0 10px rgba(255,209,102,.5); }
+  .cell.line { outline:3px solid #fff; outline-offset:-3px; }
+  .rowbtns { display:grid; grid-template-columns:repeat(7, min(11.5vw, 52px)); gap:5px; direction:ltr; }
+  .rowbtns button { background:rgba(255,255,255,.07); border:1px solid var(--line); color:var(--txt); border-radius:8px; font-size:16px; padding:6px 0; cursor:pointer; font-family:inherit; }
+  .btnrow { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  button.go { background:linear-gradient(90deg,#f7971e,#ffd200); border:none; color:#111; font-size:15px; font-weight:800; padding:10px 22px; border-radius:999px; cursor:pointer; font-family:inherit; }
+  button.go.alt { background:rgba(255,255,255,.08); color:var(--txt); border:1px solid var(--line); }
+  #roomCode { font-size:13px; color:var(--gold); direction:ltr; background:rgba(240,180,41,.08); border:1px dashed rgba(240,180,41,.4); padding:6px 14px; border-radius:10px; }
+  .credit { position:fixed; bottom:8px; left:0; right:0; text-align:center; font-size:11px; color:rgba(255,255,255,.4); }
+</style>
+</head>
+<body>
+<h1>🔴 كونكت فور 🟡</h1>
+
+<div id="modeScreen" class="glass">
+  <button class="modebtn" id="mBot">🤖 ضد البوت</button>
+  <button class="modebtn alt" id="mHot">👥 نفس الجهاز — صديق</button>
+  <button class="modebtn alt" id="mOnline">🌐 غرفة أونلاين</button>
+  <div class="hint">اصنع صفًّا أو عمودًا أو قطرًا من 4 أقراص قبل خصمك!</div>
+</div>
+
+<div id="roomScreen" class="glass" style="display:none">
+  <button class="modebtn" id="createRoom">✨ إنشاء غرفة جديدة</button>
+  <input id="joinId" placeholder="معرّف الغرفة (r...)">
+  <button class="modebtn alt" id="joinRoom">🚪 انضم للغرفة</button>
+  <div class="hint" id="roomMsg">أنشئ غرفة وشارك معرّفها مع صديقك، أو انضم لغرفة موجودة.</div>
+  <button class="modebtn alt" id="backFromRoom">↩︎ رجوع</button>
+</div>
+
+<div id="gameScreen">
+  <div id="st">—</div>
+  <div id="tally"></div>
+  <div id="roomCode" style="display:none"></div>
+  <div id="boardWrap"><div id="board"></div></div>
+  <div class="btnrow">
+    <button class="go" id="rematch" style="display:none">🔄 جولة جديدة</button>
+    <button class="go alt" id="exit">🚪 خروج للقائمة</button>
+  </div>
+</div>
+
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<script>
+(() => {
+  const qs = new URLSearchParams(location.search);
+  const TOKEN = qs.get("t") || "";
+  const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
+  if (TOKEN) setInterval(() => { try { fetch("/api/games/heartbeat", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ game:"connect4", token:TOKEN }) }).catch(() => {}); } catch {} }, 60000);
+  const $ = (id) => document.getElementById(id);
+  const ROWS = 6, COLS = 7;
+  let mode = "", board, cur, over, scores = [0, 0], round = 1;
+  let roomId = "", pollTimer = null, lastWinLine = null;
+
+  async function api(payload) {
+    const r = await fetch("/api/rooms", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ token: TOKEN, name: NAME, ...payload }) }).catch(() => null);
+    if (!r) return { ok:false, error:"تعذّر الاتصال بالسيرفر" };
+    return r.json().catch(() => ({ ok:false, error:"رد غير صالح" }));
+  }
+
+  function show(id) {
+    for (const s of ["modeScreen", "roomScreen", "gameScreen"]) $(s).style.display = s === id ? (s === "gameScreen" ? "flex" : "flex") : "none";
+  }
+
+  function dropRow(b, col) { for (let r = ROWS - 1; r >= 0; r--) if (!b[r * COLS + col]) return r; return -1; }
+  function findWin(b) {
+    const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+    const at = (r, c) => (r >= 0 && r < ROWS && c >= 0 && c < COLS ? b[r * COLS + c] : 0);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const v = at(r, c); if (!v) continue;
+      for (const [dr, dc] of dirs) {
+        const cells = [[r, c]];
+        for (let k = 1; k < 4; k++) cells.push([r + dr * k, c + dc * k]);
+        if (cells.every(([rr, cc]) => at(rr, cc) === v)) return { p: v, line: cells.map(([rr, cc]) => rr * COLS + cc) };
+      }
+    }
+    return b.every(Boolean) ? { p: 0, line: null } : null;
+  }
+
+  function initLocal() {
+    board = Array(ROWS * COLS).fill(0); cur = 1; over = false; lastWinLine = null;
+    $("st").textContent = mode === "bot" ? "أنت 🔴 — دورك" : "اللاعب 🔴 — دورك";
+    render();
+  }
+  function render(b = board, winLine = lastWinLine) {
+    $("board").innerHTML = "";
+    for (let i = 0; i < ROWS * COLS; i++) {
+      const d = document.createElement("div");
+      d.className = "cell" + (b[i] ? " p" + b[i] : "") + (winLine && winLine.includes(i) ? " line" : "");
+      $("board").appendChild(d);
+    }
+  }
+  function renderRowBtns() {
+    const old = document.querySelector(".rowbtns");
+    if (old) old.remove();
+    if (mode === "online") return;
+    const w = document.createElement("div");
+    w.className = "rowbtns";
+    for (let c = 0; c < COLS; c++) {
+      const btn = document.createElement("button");
+      btn.textContent = "⬇";
+      btn.onclick = () => localDrop(c);
+      w.appendChild(btn);
+    }
+    $("boardWrap").prepend(w);
+  }
+  function endLocal(winner) {
+    over = true;
+    if (winner === 0) { $("st").textContent = "🤝 تعادل — اللوحة امتلأت!"; }
+    else {
+      scores[winner - 1]++;
+      const iWon = mode !== "bot" || winner === 1;
+      $("st").textContent = (winner === 1 ? "🔴" : "🟡") + " فاز بالجولة!";
+      if (iWon) { if (typeof MusashiUI !== "undefined") MusashiUI.victory(); }
+      else if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose();
+    }
+    $("tally").textContent = `🔴 ${scores[0]} — ${scores[1]} 🟡`;
+    $("rematch").style.display = "inline-block";
+  }
+  function localDrop(col) {
+    if (over) return;
+    if (mode === "bot" && cur !== 1) return;
+    const row = dropRow(board, col);
+    if (row < 0) return;
+    board[row * COLS + col] = cur;
+    if (typeof MusashiUI !== "undefined") MusashiUI.sfx.click();
+    const w = findWin(board);
+    if (w) { lastWinLine = w.line; render(); return endLocal(w.p); }
+    cur = 3 - cur;
+    render();
+    $("st").textContent = mode === "bot" ? (cur === 1 ? "أنت 🔴 — دورك" : "البوت يفكر...") : (cur === 1 ? "اللاعب 🔴 — دورك" : "اللاعب 🟡 — دورك");
+    if (mode === "bot" && cur === 2) setTimeout(botMove, 450);
+  }
+  function botMove() {
+    if (over) return;
+    const empty = [];
+    for (let c = 0; c < COLS; c++) if (dropRow(board, c) >= 0) empty.push(c);
+    let move = null;
+    for (const c of empty) { const t = [...board]; t[dropRow(t, c) * COLS + c] = 2; if (findWin(t)?.p === 2) { move = c; break; } }
+    if (move === null) for (const c of empty) { const t = [...board]; t[dropRow(t, c) * COLS + c] = 1; if (findWin(t)?.p === 1) { move = c; break; } }
+    if (move === null && empty.includes(3)) move = 3;
+    if (move === null) move = empty[Math.floor(Math.random() * empty.length)];
+    board[dropRow(board, move) * COLS + move] = 2;
+    if (typeof MusashiUI !== "undefined") MusashiUI.sfx.click();
+    const w = findWin(board);
+    if (w) { lastWinLine = w.line; render(); return endLocal(w.p); }
+    cur = 1; render();
+    $("st").textContent = "أنت 🔴 — دورك";
+  }
+
+  function renderOnline(room) {
+    const s = room.state;
+    scores = s.scores || scores;
+    const winLine = s.winLine;
+    render(s.board, winLine);
+    $("tally").textContent = `أنت ${scores[room.myIndex] ?? 0} — ${scores[1 - (room.myIndex ?? 0)] ?? 0} الخصم`;
+    if (room.status === "waiting") { $("st").textContent = "⏳ في انتظار انضمام الخصم..."; return; }
+    if (s.winner != null) {
+      if (s.winner === "draw") $("st").textContent = "🤝 تعادل!";
+      else if (s.winner === room.myIndex + 1) { $("st").textContent = "🏆 فزت! أنت الأسطورة"; if (typeof MusashiUI !== "undefined") MusashiUI.victory(); }
+      else { $("st").textContent = "😈 الخصم فاز بالجولة!"; if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose(); }
+      $("rematch").style.display = "inline-block";
+    } else {
+      $("st").textContent = room.myTurn ? "دورك — اختر عمودًا ⬇" : "دور الخصم...";
+    }
+  }
+  async function poll() {
+    if (!roomId) return;
+    const r = await fetch(`/api/rooms/${encodeURIComponent(roomId)}?t=${encodeURIComponent(TOKEN)}`).catch(() => null);
+    if (!r) return;
+    const data = await r.json().catch(() => null);
+    if (data?.ok) renderOnline(data.room);
+    else { stopPoll(); roomId = ""; show("modeScreen"); }
+  }
+  function stopPoll() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+
+  function startOnline(room) {
+    roomId = room.id;
+    $("roomCode").style.display = "block";
+    $("roomCode").textContent = "🆔 " + room.id;
+    show("gameScreen");
+    renderRowBtns();
+    renderOnline(room);
+    stopPoll();
+    pollTimer = setInterval(poll, 1500);
+  }
+
+  $("mBot").onclick = () => { mode = "bot"; scores = [0, 0]; enterLocal(); };
+  $("mHot").onclick = () => { mode = "hot"; scores = [0, 0]; enterLocal(); };
+  function enterLocal() {
+    stopPoll(); roomId = "";
+    $("roomCode").style.display = "none";
+    show("gameScreen");
+    initLocal();
+    renderRowBtns();
+    $("rematch").style.display = "none";
+    $("tally").textContent = `🔴 ${scores[0]} — ${scores[1]} 🟡`;
+  }
+  $("mOnline").onclick = () => { show("roomScreen"); $("roomMsg").textContent = "أنشئ غرفة وشارك معرّفها مع صديقك، أو انضم لغرفة موجودة."; };
+  $("backFromRoom").onclick = () => show("modeScreen");
+  $("createRoom").onclick = async () => {
+    const res = await api({ op: "create", game: "connect4" });
+    if (!res.ok) { $("roomMsg").textContent = "⛔ " + (res.error || "خطأ غير معروف"); return; }
+    startOnline(res.room);
+  };
+  $("joinRoom").onclick = async () => {
+    const id = $("joinId").value.trim();
+    if (!id) { $("roomMsg").textContent = "✏️ اكتب معرّف الغرفة أولاً"; return; }
+    const res = await api({ op: "join", roomId: id });
+    if (!res.ok) { $("roomMsg").textContent = "⛔ " + (res.error || "خطأ غير معروف"); return; }
+    startOnline(res.room);
+  };
+  $("rematch").onclick = async () => {
+    if (mode === "online") {
+      const res = await api({ op: "move", roomId, move: { rematch: true } });
+      if (res.ok) { $("rematch").style.display = "none"; renderOnline(res.room); }
+      return;
+    }
+    $("rematch").style.display = "none";
+    initLocal();
+  };
+  $("exit").onclick = () => { stopPoll(); roomId = ""; $("rematch").style.display = "none"; show("modeScreen"); };
+
+
+  const PREJOIN = qs.get("room") || "";
+  if (PREJOIN && TOKEN) api({ op: "join", roomId: PREJOIN }).then((res) => { if (res.ok) startOnline(res.room); });
+  $("board").onclick = (e) => {
+    if (mode !== "online" || over) return;
+    const cells = [...$("board").children];
+    const idx = cells.indexOf(e.target);
+    if (idx < 0) return;
+    api({ op: "move", roomId, move: { col: idx % COLS } }).then((res) => { if (res.ok) renderOnline(res.room); });
+  };
+})();
+</script>
+  <script src="/ui/musashi-ui.js" defer></script>
+</body>
+</html>

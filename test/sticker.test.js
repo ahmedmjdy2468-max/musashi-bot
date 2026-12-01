@@ -19,7 +19,7 @@ test("sticker command guides user when called without quoted media and handles m
     { conn, bot: { config: { info: { copyright: { pack: "MUSASHI", author: "Test" } } } } }
   );
   assert.equal(replies.length, 1);
-  assert.match(replies[0], /ردّ على \*صورة\* أو \*فيديو\*/u);
+  assert.match(replies[0], /رد على \*?صورة\*? أو \*?فيديو\*?/u);
 
   // إذا كانت مكتبة sharp متوفرة في البيئة، نختبر إنشاء ملصق WebP فعلياً
   let sharp = null;

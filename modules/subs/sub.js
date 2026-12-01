@@ -1,7 +1,9 @@
 import { bindInstanceOwnerOnReady } from "../../core/config.js";
 import { IDENTITY, getThemeImage, createAdReplyContext } from "../../core/theme.js";
 import { collectMessageSenderAliases, preferredUserJid } from "../../core/identity.js";
+import { buildSubOwnerMenuText } from "./sub_owner.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 function cleanPhoneDigits(val) {
   return String(val || "").split("@")[0].replace(/\D/g, "");
 }
@@ -151,8 +153,7 @@ run.usage = ["تنصيب"];
 run.category = "sub";
 
 run.desc = "تنصيب بوت فرعي عبر كود الاقتران";
-export default run;
-
+export default withPrimaryGuard(run, "sub");
 export async function sendInstallConfirmation(conn, num, m, img, installerJid) {
     const ownerName = global.db?.subConfigs?.[num]?.ownerName || m.pushName || num;
     const message = {
@@ -178,6 +179,17 @@ export async function sendInstallConfirmation(conn, num, m, img, installerJid) {
       : (m.chat || m.sender || installerJid);
     const sent = await conn.sendMessage(destination, message, m.isGroup ? {} : { quoted: m });
     if (!sent?.key?.id) throw new Error("لم يؤكد واتساب إرسال رسالة نجاح التنصيب");
+    // الرسالة الثانية: قائمة أوامر صاحب البوت الفرعي
+    const menuMessage = {
+      text: buildSubOwnerMenuText(),
+      contextInfo: createAdReplyContext(m.sender, { img }),
+    };
+    try {
+      await conn.sendMessage(destination, menuMessage, m.isGroup ? {} : { quoted: sent });
+    } catch (menuError) {
+      console.error("[MUSASHI] Failed to send sub-owner commands menu:", menuError?.message || menuError);
+    }
+
     try { await m.react?.("✅"); } catch {}
     return sent;
 }

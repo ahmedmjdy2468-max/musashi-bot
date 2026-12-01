@@ -32,7 +32,7 @@ const handler = async (m, { conn, text, command }) => {
         }
     };
 
-    const action = actions[command];
+    const action = actions[command] || actions[`جروب_${command}`];
     if (!action) return;
 
     try {
@@ -45,8 +45,8 @@ const handler = async (m, { conn, text, command }) => {
     }
 };
 
-handler.command = ["جروب_اسم", "جروب_وصف", "جروب_صوره"];
-handler.usage = ["جروب_اسم", "جروب_وصف", "جروب_صوره"];
+handler.command = ["جروب_اسم", "جروب_وصف", "جروب_صوره", "وصف", "اسم"];
+handler.usage = ["وصف <النص>", "اسم <النص>", "جروب_صوره"];
 handler.category = "admin";
 handler.group = true;
 handler.admin = true;

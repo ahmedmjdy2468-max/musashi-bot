@@ -1,5 +1,10 @@
 /**
- * MUSASHI BOT — تطبيع النصوص والأوامر العربية والبادئات المرنة واقتراح الأوامر المشابهة
+ * MUSASHI BOT — تطبيع النصوص والأوامر العربية والبادئة الرسمية الوحيدة (.) واقتراح الأوامر المشابهة
+ *
+ * V6 — Command Prefix Security:
+ * النقطة الإنجليزية "." هي البادئة الرسمية والوحيدة للأوامر في البوت الأساسي والفرعية معاً.
+ * الرسائل التي تبدأ بـ "?" أو "!" أو "#" أو "/" أو أي رمز آخر لا تُعامل كأوامر أبداً،
+ * ولا يُستخرج أمر من رسالة عادية تحتوي اسم أمر أو تنتهي بعلامة ترقيم.
  */
 
 const DIRECTIONAL_AND_INVISIBLE_RE = /[\u200E\u200F\u202A-\u202E\u2066-\u2069\u200B-\u200D\uFEFF\u061C]/g;
@@ -23,7 +28,7 @@ export function normalizeArabic(input) {
         .trim();
 }
 
-export const DEFAULT_PREFIXES = [".", "/", "!", "#"];
+export const DEFAULT_PREFIXES = ["."];
 
 /** علامات الترقيم التي قد تُلحق بالأمر بالخطأ */
 const TRAILING_PUNCT_RE = /[.\u06D4؟?!،,;؛:…]+$/;
@@ -34,7 +39,9 @@ function stripTrailingPunct(word) {
 }
 
 /**
- * تحليل مرن للرسائل لاستخراج البادئة والأمر والمعاملات
+ * تحليل الرسالة لاستخراج الأمر والمعاملات — البادئة الرسمية والوحيدة هي النقطة "."
+ * أي بادئات مُمرَّرة من الإعدادات (حتى من بوت فرعي) تُتجاهل؛ القاعدة مفروضة على مستوى المصدر.
+ * لا يُقبل أي أمر لا يبدأ بالنقطة، ولا يُستخرج أمر من رسالة عادية بلا بادئة.
  */
 export function parseFlexibleCommand(rawText, configuredPrefixes = DEFAULT_PREFIXES) {
     if (typeof rawText !== "string") return null;
@@ -42,38 +49,17 @@ export function parseFlexibleCommand(rawText, configuredPrefixes = DEFAULT_PREFI
     const cleanedText = stripDirectionalMarks(rawText).trim();
     if (!cleanedText) return null;
 
-    const customList = Array.isArray(configuredPrefixes)
-        ? configuredPrefixes
-        : configuredPrefixes
-        ? [configuredPrefixes]
-        : [];
+    if (!cleanedText.startsWith(".")) return null;
 
-    const prefixes = [...new Set([...customList, ...DEFAULT_PREFIXES])]
-        .filter((p) => typeof p === "string" && p.length > 0)
-        .sort((a, b) => b.length - a.length);
+    const rest = cleanedText.slice(1).trim();
+    if (!rest) return null;
 
-    for (const prefix of prefixes) {
-        if (cleanedText.startsWith(prefix)) {
-            const rest = cleanedText.slice(prefix.length).trim();
-            if (!rest) return null;
-            const [firstWord, ...args] = rest.split(/\s+/);
-            const rawCommand = stripTrailingPunct(firstWord);
-            const normalized = normalizeArabic(rawCommand);
-            if (!normalized || /^[./!#]+$/.test(normalized)) return null;
-            return { prefix, command: normalized, rawCommand, args };
-        }
-    }
+    const [firstWord, ...args] = rest.split(/\s+/);
+    const rawCommand = stripTrailingPunct(firstWord);
+    const normalized = normalizeArabic(rawCommand);
+    if (!normalized || /^[./!#]/.test(rawCommand) || /^[./!#]+$/.test(normalized)) return null;
 
-    const [firstToken, ...args] = cleanedText.split(/\s+/);
-    if (firstToken && TRAILING_PUNCT_RE.test(firstToken) && firstToken.length > 1) {
-        const rawCommand = stripTrailingPunct(firstToken);
-        const normalized = normalizeArabic(rawCommand);
-        if (normalized && !/^[./!#]+$/.test(normalized)) {
-            return { prefix: ".", command: normalized, rawCommand, args };
-        }
-    }
-
-    return null;
+    return { prefix: ".", command: normalized, rawCommand, args };
 }
 
 export function levenshteinDistance(a, b) {

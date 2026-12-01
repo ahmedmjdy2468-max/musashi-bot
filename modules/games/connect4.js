@@ -1,6 +1,8 @@
 import { IDENTITY } from "../../core/theme.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
 
 const ROWS = 6;
 const COLS = 7;
@@ -115,15 +117,20 @@ const handler = async (m, { conn, text = "" }) => {
   }
 
   const chatId = m.chat;
-  const waitingTimer = setTimeout(async () => {
-    if (global.c4Games?.[chatId]?.status === "waiting") {
-      delete global.c4Games[chatId];
-      try {
-        await conn.sendMessage(chatId, {
-          text: "⏰ تم إلغاء لعبة Connect 4 تلقائياً لعدم انضمام خصم خلال دقيقتين.",
-        });
-      } catch {}
+  // فحص دوري كل دقيقتين — نشاط الويب (نفس الغرفة/الجلسة) يمنع الإلغاء ويُبقي الغرفة
+  const waitingTimer = setInterval(async () => {
+    if (global.c4Games?.[chatId]?.status !== "waiting") {
+      clearInterval(waitingTimer);
+      return;
     }
+    if (wasWebGameActiveRecently("connect4", chatId)) return;
+    clearInterval(waitingTimer);
+    delete global.c4Games[chatId];
+    try {
+      await conn.sendMessage(chatId, {
+        text: "⏰ تم إلغاء لعبة Connect 4 تلقائياً لعدم انضمام خصم خلال دقيقتين.",
+      });
+    } catch {}
   }, C4_WAITING_TIMEOUT_MS);
 
   global.c4Games[chatId] = {
@@ -172,6 +179,7 @@ handler.before = async (m, { conn }) => {
       const winJid = winner === "R" ? game.player1 : game.player2;
       const grant = grantReward(winJid, { xp: 600, cookies: 12, isGameWin: true, source: "game:connect4" });
       recordQuestProgress(winJid, "game", 1);
+      recordGameResult(m.chat, winJid, "connect4");
       msg = [
         renderConnect4Board(game.board),
         ``,

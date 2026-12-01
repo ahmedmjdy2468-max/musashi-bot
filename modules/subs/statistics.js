@@ -1,3 +1,4 @@
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const run = async (m, { conn, bot }) => {
   const sub = global.subBots;
   if (!sub) return m.reply([
@@ -32,4 +33,4 @@ run.command = ["احصائيات_البوتات"];
 run.noSub = true;
 run.usage =  ["احصائيات_البوتات"];
 run.category = "sub";
-export default run;
+export default withPrimaryGuard(run, "statistics");

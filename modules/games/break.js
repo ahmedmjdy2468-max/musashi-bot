@@ -1,5 +1,6 @@
 import { fetchWithRetry } from "../../lib/apiHelper.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
 const FALLBACK_BREAK = [
@@ -39,6 +40,7 @@ handler.before = async (m, { conn }) => {
 
     const grant = grantReward(winner, { xp: 500, cookies: 10, isGameWin: true, source: "game:break" });
     recordQuestProgress(winner, "game", 1);
+    recordGameResult(m.chat, winner, "break");
 
     await conn.sendMessage(m.chat, {
       text: `🏆 *الفائزون في التفكيك*\n\n${sorted.join("\n")}\n\n🏅 @${winner.split("@")[0]} حصل على +${grant.xpAdded} XP و 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,

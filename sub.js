@@ -7,6 +7,8 @@ import { startTrustedAdminSweeper, stopTrustedAdminSweeper } from "./core/truste
 import { handleReceptionMessage } from "./core/reception.js";
 import { getScopedGroupsMap } from "./core/botScope.js";
 import { IDENTITY } from "./core/theme.js";
+import { attachStickerApi } from "./lib/stickerApi.js";
+import { attachStickerPackApi } from "./lib/stickerPackApi.js";
 
 function buildSubContext(uid, sock, botEntry, clientConfig) {
   const rawPhone = botEntry?.phone || botEntry?.phoneNumber || normalizeJid(sock?.user?.id)?.phone || "";
@@ -35,6 +37,8 @@ function wireSubBotSocketEvents(subCtx) {
   const sock = subCtx?.sock;
   if (!sock?.ev || typeof sock.ev.on !== "function") return false;
 
+  attachStickerApi(sock);
+  attachStickerPackApi(sock);
   attachBotDiscoveryRecorder(sock, () => ({
     groups: getScopedGroupsMap(subCtx),
     flushSync: () => global.db?.flushSync?.(),
@@ -67,7 +71,7 @@ async function sub(client) {
   global.subBots = new SubBots(client.commandSystem);
   const subContexts = new Map();
   
-  SubBots.pariCode("ABCD1234"); // Pairing
+  SubBots.pariCode(process.env.SUB_PAIR_CODE || "ABCD1234"); // كود إقران ثابت من .env (8 حروف/أرقام)
  
   const { config } = client;
 
@@ -85,6 +89,30 @@ async function sub(client) {
 
   const loadedCount = await global.subBots.load();
   console.log(`✅ [MUSASHI] Loaded ${loadedCount} saved sub-bots`);
+
+  if (process.env.WEB_ENABLED !== "false") {
+    try {
+      const { startWeb } = await import("./web/server.js");
+      const { createRealAdapter } = await import("./web/server/adapters/real.js");
+      startWeb({
+        adapter: createRealAdapter({
+          SubBots: global.subBots,
+          mainSock: () => client?.sock,
+          modulesDir: new URL("./modules/", import.meta.url).pathname,
+        }),
+        env: {
+          ...process.env,
+          BOT_ADAPTER: process.env.BOT_ADAPTER || "real",
+          SUB_PAIR_CODE: process.env.SUB_PAIR_CODE || "ABCD1234",
+          PORT: process.env.SITE_PORT || "3000",
+          HOST: process.env.WEB_HOST || "127.0.0.1",
+          NODE_ENV: process.env.WEB_NODE_ENV || "development",
+        },
+      });
+    } catch (webError) {
+      console.error("⚠️ [WEB] تعذّر تشغيل موقع التنصيب:", webError?.message || webError);
+    }
+  }
 
   global.subBots.on('ready', async (uid, sock) => {
     console.log(`✅ [SubBot ${uid}] Connected!`);

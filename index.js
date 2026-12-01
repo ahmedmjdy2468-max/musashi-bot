@@ -19,8 +19,14 @@ import { trackError, recordCommandError } from "./core/analytics.js";
 import { restorePendingReminders } from "./modules/tools/daily_utilities.js";
 import { restoreScheduledMessages } from "./core/groupTools.js";
 import { startOptionalDashboard } from "./core/webDashboard.js";
+import { startWebBridge } from "./core/webBridge.js";
+import { startGamesWebServer } from "./lib/gamesWeb.js";
+import { attachStickerApi } from "./lib/stickerApi.js";
+import { attachStickerPackApi } from "./lib/stickerPackApi.js";
 import { startAntiBotVerificationSweeper } from "./core/antiBot.js";
 import { startTrustedAdminSweeper } from "./core/trustedAdmins.js";
+import { startErrorWatcher } from "./lib/errorWatcher.js";
+import { installMediaQueue } from "./lib/mediaQueue.js";
 
 // ميزات Al-Jin و ChisatoBOT السلبية (الشبح · الكشف التلقائي · مراقبة الحالات · مضاد المكالمات)
 import { handleGhostMessage } from "./modules/stealth/ghost.js";
@@ -206,11 +212,15 @@ const bindWhatsAppEvents = () => {
 
   bindInstanceOwnerOnReady({ sock, bot: client, isSubBot: false });
   installSendGuard(client);
+  attachStickerApi(sock);
+  attachStickerPackApi(sock);
   attachBotDiscoveryRecorder(sock, () => global.db);
   try { restorePendingReminders(sock); } catch {}
   try { restoreScheduledMessages(sock); } catch {}
   try { startAntiBotVerificationSweeper(sock, client); } catch {}
   try { startTrustedAdminSweeper(sock, client); } catch {}
+  try { startErrorWatcher(); } catch {}
+  try { installMediaQueue(); } catch {}
 
   if (!sock.ev.__musashiJoinRequestHandler) {
     const joinRequestHandler = (request) => {
@@ -222,14 +232,16 @@ const bindWhatsAppEvents = () => {
 
   // ربط ميزات Al-Jin (Ghost / Peek / Lurk) بأحداث الرسائل الواردة
   if (!sock.ev.__musashiStealthHandler) {
-    const stealthHandler = async ({ messages }) => {
+    const stealthHandler = async ({ messages, type } = {}) => {
       if (!Array.isArray(messages)) return;
+      // رسائل المزامنة القديمة (append) لا تُعالَج حتى لا يُعيد الشبح الإبلاغ عن حذف/تعديل قديم
+      const isReplay = type === "append";
       for (const msg of messages) {
         if (!msg?.key) continue;
         if (msg.key.remoteJid === "status@broadcast") {
           void handleLurkStatus(sock, msg, client);
         } else {
-          void handleGhostMessage(sock, msg, client);
+          void handleGhostMessage(sock, msg, client, { replay: isReplay });
           void handlePeekMessage(sock, msg, client);
         }
       }
@@ -282,6 +294,54 @@ Promise.resolve(startPromise)
       startOptionalDashboard({ bot: client, conn: client.sock });
     } catch (error) {
       logError("DASHBOARD", error);
+    }
+    try {
+      startWebBridge({ bot: client, conn: client.sock });
+    } catch (error) {
+      logError("BRIDGE", error);
+    }
+    try {
+      const games = startGamesWebServer();
+      logInfo("GAMES", `🌐 خادم ألعاب الويب يعمل على المنفذ ${games.port}`);
+    } catch (error) {
+      logError("GAMES", error);
+    }
+    try {
+      // حقن قناة إشعارات واتساب لعمليات الويب (أسلحة/بنك/غاتشا) — تلخيص العملية في الخاص
+      global.__mstNotify = (jid, text) => {
+        try {
+          const sock = client?.sock;
+          if (!sock || !jid || !text) return;
+          Promise.resolve(sock.sendMessage(jid, { text: String(text).slice(0, 600) })).catch(() => {});
+        } catch {}
+      };
+    } catch (error) {
+      logError("NOTIFY", error);
+    }
+    try {
+      if (process.env.WEB_ENABLED !== "false") {
+        const { startWeb } = await import("./web/server.js");
+        const { createRealAdapter } = await import("./web/server/adapters/real.js");
+        startWeb({
+          adapter: createRealAdapter({
+            SubBots: global.subBots,
+            mainSock: () => client?.sock,
+            modulesDir: new URL("./modules/", import.meta.url).pathname,
+          }),
+          env: {
+            ...process.env,
+            BOT_ADAPTER: process.env.BOT_ADAPTER || "real",
+            SUB_PAIR_CODE: process.env.SUB_PAIR_CODE || "ABCD1234",
+            PORT: process.env.SITE_PORT || "3000",
+            HOST: process.env.WEB_HOST || "127.0.0.1",
+            NODE_ENV: process.env.WEB_NODE_ENV || "development",
+            DIST_DIR: process.env.DIST_DIR || "./web/dist",
+          },
+        });
+        logInfo("SITE", "🌐 موقع التنصيب المدمج يعمل من نفس العملية (بلا اعتماد على sub)");
+      }
+    } catch (error) {
+      logError("SITE", error);
     }
     const loadedModules = typeof client.getAllCommands === "function" ? client.getAllCommands().length : 0;
     const usersCount = Object.keys(global.db?.users || {}).length;

@@ -1,5 +1,7 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
 
 export const FOX_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
 
@@ -108,6 +110,7 @@ const handler = async (m, { conn, text = "" }) => {
         if (p !== game.fox) {
           const grant = grantReward(p, { xp: 300, cookies: 6, isGameWin: true, source: "game:fox" });
           recordQuestProgress(p, "game", 1);
+          recordGameResult(m.chat, p, "fox");
           winnerLines.push(`• @${p.split("@")[0]}: +${grant.xpAdded} XP · 🍪 +${grant.cookiesAdded}${formatRewardBadges(grant)}`);
         }
       }
@@ -115,6 +118,7 @@ const handler = async (m, { conn, text = "" }) => {
     } else {
       const grant = grantReward(game.fox, { xp: 600, cookies: 12, isGameWin: true, source: "game:fox" });
       recordQuestProgress(game.fox, "game", 1);
+      recordGameResult(m.chat, game.fox, "fox");
       rewardSummary = `🔥 *خدعكم الثعلب الماكر وفاز بالجولة!* (+${grant.xpAdded} XP · 🍪 +${grant.cookiesAdded}${formatRewardBadges(grant)})`;
     }
 
@@ -134,15 +138,20 @@ const handler = async (m, { conn, text = "" }) => {
 
   if (!game) {
     const chatId = m.chat;
-    const waitingTimer = setTimeout(async () => {
-      if (global.foxGames?.[chatId]?.status === "waiting") {
-        delete global.foxGames[chatId];
-        try {
-          await conn.sendMessage(chatId, {
-            text: "⏰ تم إلغاء غرفة الثعلب الماكر تلقائياً لعدم بدء اللعبة خلال دقيقتين.",
-          });
-        } catch {}
+    // فحص دوري كل دقيقتين — نشاط الويب (نفس الغرفة/الجلسة) يمنع الإلغاء ويُبقي الغرفة
+    const waitingTimer = setInterval(async () => {
+      if (global.foxGames?.[chatId]?.status !== "waiting") {
+        clearInterval(waitingTimer);
+        return;
       }
+      if (wasWebGameActiveRecently("fox", chatId)) return;
+      clearInterval(waitingTimer);
+      delete global.foxGames[chatId];
+      try {
+        await conn.sendMessage(chatId, {
+          text: "⏰ تم إلغاء غرفة الثعلب الماكر تلقائياً لعدم بدء اللعبة خلال دقيقتين.",
+        });
+      } catch {}
     }, FOX_WAITING_TIMEOUT_MS);
 
     global.foxGames[chatId] = {

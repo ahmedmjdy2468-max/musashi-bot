@@ -1,5 +1,6 @@
 import { IDENTITY } from "../../core/theme.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
 export const RIDDLES = [
@@ -191,6 +192,7 @@ handler.before = async (m, { conn }) => {
             delete global.challengeGames[m.chat];
             const grant = grantReward(m.sender, { xp: 250, cookies: 5, isGameWin: true, source: "game:number" });
             recordQuestProgress(m.sender, "game", 1);
+            recordGameResult(m.chat, m.sender, "number");
             await conn.sendMessage(m.chat, {
                 text: `🎉 *إجابة عبقرية يا @${m.sender.split("@")[0]}!*\nالرقم الصحيح هو *${game.answer}* (من المحاولة ${game.attempts})\n🏆 +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,
                 mentions: [m.sender]
@@ -218,6 +220,7 @@ handler.before = async (m, { conn }) => {
             delete global.challengeGames[m.chat];
             const grant = grantReward(m.sender, { xp: 200, cookies: 4, isGameWin: true, source: "game:memory" });
             recordQuestProgress(m.sender, "game", 1);
+            recordGameResult(m.chat, m.sender, "memory");
             await conn.sendMessage(m.chat, {
                 text: `🧠 *ذاكرة حديدية يا @${m.sender.split("@")[0]}!*\nالترتيب الصحيح: ${game.rawAnswer}\n🏆 +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,
                 mentions: [m.sender]
@@ -235,6 +238,7 @@ handler.before = async (m, { conn }) => {
         delete global.challengeGames[m.chat];
         const grant = grantReward(m.sender, { xp: 150, cookies: 3, isGameWin: true, source: "game:challenge" });
         recordQuestProgress(m.sender, "game", 1);
+        recordGameResult(m.chat, m.sender, "challenge");
         await conn.sendMessage(m.chat, {
             text: `🎉 *إجابة صحيحة يا @${m.sender.split("@")[0]}!*\n✅ الجواب: *${game.answer}*\n🏆 +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,
             mentions: [m.sender]

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>DOOM MAZE 3D — MUSASHI BOT</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+  html,body { width:100%; height:100%; background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226); overflow:hidden; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:#fff; }
+  #game { position:fixed; inset:0; width:100%; height:100%; display:block; background:#111; }
+  .hud { position:fixed; top:env(safe-area-inset-top,6px); right:8px; left:8px; display:flex; justify-content:space-between; gap:6px; z-index:5; pointer-events:none; font-weight:700; }
+  .chip { background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.25); border-radius:10px; padding:5px 9px; font-size:13px; line-height:1.35; text-align:center; backdrop-filter:blur(3px); }
+  .chip small { display:block; font-size:9px; color:#ffd166; letter-spacing:1px; }
+  #hpFill,#xpFill { height:4px; border-radius:4px; margin-top:3px; }
+  #hpFill { background:linear-gradient(90deg,#ff3b3b,#ff8c00); width:100%; }
+  #xpFill { background:linear-gradient(90deg,#37d67a,#00c2ff); width:0%; }
+  #minimap { position:fixed; top:calc(env(safe-area-inset-top,6px) + 58px); left:8px; width:92px; height:92px; opacity:.75; z-index:5; border-radius:8px; border:1px solid rgba(255,255,255,.2); }
+  #gun { position:fixed; bottom:150px; left:50%; transform:translateX(-50%); font-size:64px; z-index:2; pointer-events:none; transition:transform .05s; filter:drop-shadow(0 4px 10px rgba(0,0,0,.7)); }
+  .pad { position:fixed; bottom:calc(env(safe-area-inset-bottom,8px) + 10px); z-index:6; display:grid; gap:8px; }
+  #dpad { right:14px; grid-template-columns:repeat(3,56px); grid-template-rows:repeat(3,56px); }
+  #actions { left:14px; grid-template-columns:repeat(2,64px); }
+  .btn { background:rgba(20,20,20,.65); border:1px solid rgba(255,255,255,.3); color:#fff; border-radius:14px; font-size:22px; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px); }
+  .btn:active { background:rgba(255,255,255,.25); transform:scale(.94); }
+  #fire { background:rgba(180,30,20,.75); border-color:#ff6b57; font-size:26px; }
+  .wsel { display:flex; gap:6px; position:fixed; bottom:calc(env(safe-area-inset-bottom,8px) + 146px); left:14px; z-index:6; }
+  .wbtn { background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.3); color:#fff; border-radius:10px; padding:6px 10px; font-size:16px; }
+  .wbtn.sel { border-color:#ffd166; color:#ffd166; box-shadow:0 0 8px rgba(255,209,102,.5); }
+  #overlay { position:fixed; inset:0; background:rgba(0,0,0,.88); z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; gap:10px; }
+  #overlay h1 { color:#ff3b3b; text-shadow:0 0 18px rgba(255,59,59,.6); font-size:30px; }
+  #overlay p { color:#ccc; font-size:14px; max-width:340px; line-height:1.7; }
+  #overlay .big { font-size:24px; color:#ffd166; }
+  .go { background:linear-gradient(90deg,#ff512f,#dd2476); border:none; color:#fff; font-size:19px; font-weight:800; padding:14px 42px; border-radius:999px; margin-top:8px; }
+  #flash { position:fixed; inset:0; background:rgba(255,40,20,.35); opacity:0; pointer-events:none; z-index:8; transition:opacity .25s; }
+  .credit { position:fixed; bottom:2px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.45); z-index:4; letter-spacing:1px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud">
+  <div class="chip">🧡 الصحة <span id="hp">100</span><div id="hpFill"></div></div>
+  <div class="chip">🔥 نقاط <span id="score">0</span></div>
+  <div class="chip">🔫 ذخيرة <span id="ammo">12/12</span></div>
+  <div class="chip">⭐ لفل <span id="lvl">1</span> · XP <span id="xp">0/100</span><div id="xpFill"></div></div>
+</div>
+<canvas id="minimap" width="92" height="92"></canvas>
+<div id="gun">🔫</div>
+<div class="wsel">
+  <button class="wbtn sel" data-w="0">🔫 مسمار</button>
+  <button class="wbtn" data-w="1">💥 رشاش</button>
+  <button class="wbtn" data-w="2">🚀 صاروخ</button>
+</div>
+<div class="pad" id="dpad">
+  <span></span><button class="btn" data-a="fwd">▲</button><span></span>
+  <button class="btn" data-a="tl">◀</button><button class="btn" data-a="back">▼</button><button class="btn" data-a="tr">▶</button>
+</div>
+<div class="pad" id="actions">
+  <button class="btn" id="fire">🔥 أطلق</button>
+  <button class="btn" id="reload">🔄 تعبئة</button>
+</div>
+<div id="flash"></div>
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<div id="overlay">
+  <h1>🔥 DOOM MAZE 3D 🔥</h1>
+  <p>انجُ من المتاهة، اقتل كل الوحوش لتنتقل للفل التالي!<br>الحركة: الأسهم • الإطلاق: زر 🔥<br>3 أسلحة: مسمار • رشاش • صاروخ</p>
+  <button class="go" id="start">▶ ابدأ المعركة</button>
+  <p style="font-size:11px;opacity:.6">© AHMED MAGDI — MUSASHI BOT</p>
+</div>
+<script>
+(() => {
+  const qs = new URLSearchParams(location.search);
+  const TOKEN = qs.get("t") || "";
+  if (TOKEN) setInterval(() => { try { fetch("/api/games/heartbeat", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ game:"doom", token:TOKEN }) }).catch(() => {}); } catch {} }, 60000); // نبض الجلسة: يمنع إلغاء الغرفة في المحادثة أثناء اللعب من الويب
+  const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
+
+  const cv = document.getElementById("game"), ctx = cv.getContext("2d");
+  const mm = document.getElementById("minimap"), mctx = mm.getContext("2d");
+  let W = 0, H = 0;
+  function resize() { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; }
+  addEventListener("resize", resize); resize();
+
+  const WEAPONS = [
+    { icon:"🔫", name:"مسمار", mag:12, dmg:40, rate:.38, spread:.015 },
+    { icon:"💥", name:"رشاش",  mag:8,  dmg:80, rate:.7,  spread:.03  },
+    { icon:"🚀", name:"صاروخ", mag:3,  dmg:170,rate:1.1, spread:0    },
+  ];
+  const MAZE_N = 15;
+
+  let map, px, py, ang, monsters, hp, score, lvl, xp, xpNext, weapon, ammoIn, reloading, reloadT, lastShot, over, playing = false, lastT = 0, monsterTimer = 0;
+
+  function genMaze(n) {
+    const g = Array.from({ length:n }, () => Array(n).fill(1));
+    const stack = [[1,1]]; g[1][1] = 0;
+    while (stack.length) {
+      const [y,x] = stack[stack.length-1];
+      const dirs = [[0,2],[0,-2],[2,0],[-2,0]].sort(() => Math.random()-.5);
+      let moved = false;
+      for (const [dy,dx] of dirs) {
+        const ny = y+dy, nx = x+dx;
+        if (ny>0 && ny<n-1 && nx>0 && nx<n-1 && g[ny][nx] === 1) {
+          g[y+dy/2][x+dx/2] = 0; g[ny][nx] = 0; stack.push([ny,nx]); moved = true; break;
+        }
+      }
+      if (!moved) stack.pop();
+    }
+    for (let i = 0; i < n*n*0.06; i++) {
+      const y = 1+Math.floor(Math.random()*(n-2)), x = 1+Math.floor(Math.random()*(n-2));
+      if (g[y][x] === 0 && !(y===1&&x===1)) g[y][x] = 1;
+    }
+    return g;
+  }
+
+  function freeCell() {
+    for (let t = 0; t < 500; t++) {
+      const y = 1+Math.floor(Math.random()*(MAZE_N-2)), x = 1+Math.floor(Math.random()*(MAZE_N-2));
+      if (map[y][x] === 0 && Math.hypot(x+.5-px, y+.5-py) > 3) return { x:x+.5, y:y+.5 };
+    }
+    return { x:1.5, y:1.5 };
+  }
+
+  function startLevel() {
+    map = genMaze(MAZE_N);
+    px = 1.5; py = 1.5; ang = .6;
+    const count = 2 + lvl;
+    monsters = Array.from({ length:count }, () => { const c = freeCell(); return { ...c, hp:60+lvl*25, max:60+lvl*25, cd:0, bob:Math.random()*6 }; });
+    xpNext = 100 + (lvl-1)*50;
+  }
+
+  function startGame() {
+    hp = 100; score = 0; lvl = 1; xp = 0; weapon = 0; ammoIn = WEAPONS[0].mag;
+    reloading = false; reloadT = 0; lastShot = 0; over = false; playing = true;
+    startLevel(); hud(); overlay.style.display = "none"; lastT = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function hud() {
+    const w = WEAPONS[weapon];
+    document.getElementById("hp").textContent = Math.max(0, Math.round(hp));
+    document.getElementById("hpFill").style.width = Math.max(0, hp) + "%";
+    document.getElementById("score").textContent = score;
+    document.getElementById("ammo").textContent = reloading ? "..." : `${ammoIn}/${w.mag}`;
+    document.getElementById("lvl").textContent = lvl;
+    document.getElementById("xp").textContent = `${xp}/${xpNext}`;
+    document.getElementById("xpFill").style.width = Math.min(100, xp/xpNext*100) + "%";
+    document.getElementById("gun").textContent = reloading ? "🔄" : w.icon;
+  }
+
+  const overlay = document.getElementById("overlay");
+
+  function isWall(x, y) { return map[Math.floor(y)]?.[Math.floor(x)] !== 0; }
+  function walkable(x, y) { return !isWall(x, y) && !isWall(x+.22, y) && !isWall(x-.22, y) && !isWall(x, y+.22) && !isWall(x, y-.22); }
+
+  const keys = { fwd:false, back:false, tl:false, tr:false };
+  document.querySelectorAll("#dpad .btn").forEach(b => {
+    const a = b.dataset.a;
+    const on = e => { e.preventDefault(); keys[a] = true; }, off = e => { e.preventDefault(); keys[a] = false; };
+    b.addEventListener("touchstart", on, { passive:false }); b.addEventListener("touchend", off);
+    b.addEventListener("mousedown", on); b.addEventListener("mouseup", off); b.addEventListener("mouseleave", off);
+  });
+  addEventListener("keydown", e => {
+    if (e.key === "ArrowUp" || e.key === "w") keys.fwd = true;
+    if (e.key === "ArrowDown" || e.key === "s") keys.back = true;
+    if (e.key === "ArrowLeft") keys.tl = true;
+    if (e.key === "ArrowRight") keys.tr = true;
+    if (e.key === " ") fire();
+    if (e.key.toLowerCase() === "r") reload();
+  });
+  addEventListener("keyup", e => {
+    if (e.key === "ArrowUp" || e.key === "w") keys.fwd = false;
+    if (e.key === "ArrowDown" || e.key === "s") keys.back = false;
+    if (e.key === "ArrowLeft") keys.tl = false;
+    if (e.key === "ArrowRight") keys.tr = false;
+  });
+  document.getElementById("fire").addEventListener("touchstart", e => { e.preventDefault(); fire(); }, { passive:false });
+  document.getElementById("fire").addEventListener("mousedown", fire);
+  document.getElementById("reload").addEventListener("touchstart", e => { e.preventDefault(); reload(); }, { passive:false });
+  document.getElementById("reload").addEventListener("mousedown", reload);
+  document.querySelectorAll(".wbtn").forEach(b => b.addEventListener("click", () => {
+    weapon = +b.dataset.w; ammoIn = Math.min(ammoIn, WEAPONS[weapon].mag);
+    document.querySelectorAll(".wbtn").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); hud();
+  }));
+
+  function reload() {
+    if (reloading || ammoIn === WEAPONS[weapon].mag || !playing) return;
+    reloading = true; reloadT = .9; hud();
+  }
+
+  function fire() {
+    if (!playing || over || reloading) return;
+    const w = WEAPONS[weapon], now = performance.now()/1000;
+    if (now - lastShot < w.rate) return;
+    if (ammoIn <= 0) { reload(); return; }
+    ammoIn--; lastShot = now;
+    let best = null, bestD = 1e9;
+    for (const mo of monsters) {
+      if (mo.hp <= 0) continue;
+      const dx = mo.x-px, dy = mo.y-py, dist = Math.hypot(dx, dy);
+      let da = Math.atan2(dy, dx) - ang;
+      while (da > Math.PI) da -= 2*Math.PI; while (da < -Math.PI) da += 2*Math.PI;
+      if (Math.abs(da) < Math.max(w.spread+.09, .11/Math.max(dist,.6)) && dist < bestD && dist < 12 && hasLos(px, py, mo.x, mo.y)) { best = mo; bestD = dist; }
+    }
+    if (best) {
+      best.hp -= w.dmg;
+      const g = document.getElementById("gun");
+      g.style.transform = "translateX(-50%) scale(1.25)";
+      setTimeout(() => g.style.transform = "translateX(-50%)", 90);
+      if (best.hp <= 0) { score += 100; xp += 20; if (typeof MusashiUI !== "undefined") MusashiUI.sfx.coin(); checkLevel(); }
+    }
+    hud();
+  }
+
+  function hasLos(x0, y0, x1, y1) {
+    const steps = Math.ceil(Math.hypot(x1-x0, y1-y0)*6);
+    for (let i = 1; i < steps; i++) {
+      const t = i/steps;
+      if (isWall(x0+(x1-x0)*t, y0+(y1-y0)*t)) return false;
+    }
+    return true;
+  }
+
+  function checkLevel() {
+    if (xp >= xpNext) { xp -= xpNext; lvl++; hp = Math.min(100, hp+25); if (typeof MusashiUI !== "undefined") MusashiUI.sfx.levelup(); }
+    if (monsters.every(mo => mo.hp <= 0)) { score += 250; lvl++; hp = Math.min(100, hp+30); if (typeof MusashiUI !== "undefined") MusashiUI.sfx.levelup(); startLevel(); }
+    hud();
+  }
+
+  function gameOver() {
+    over = true; playing = false;
+    if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose();
+    overlay.style.display = "flex";
+    overlay.innerHTML = `<h1>💀 انتهت اللعبة</h1>
+      <div class="big">نقاطك: ${score} • لفل ${lvl}</div>
+      <p>أُرسلت نتيجتك للوحة نقاط المجموعة 🏆</p>
+      <button class="go" onclick="location.reload()">🔄 العب مرة أخرى</button>
+      <p style="font-size:11px;opacity:.6">© AHMED MAGDI — MUSASHI BOT</p>`;
+    fetch("/api/score", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ game:"doom", chat:CHAT, player:PLAYER, name:NAME, score, token:TOKEN }) }).catch(() => {});
+  }
+
+  function damagePlayer(d) {
+    if (over) return;
+    hp -= d; 
+    if (typeof MusashiUI !== "undefined") MusashiUI.sfx.capture();
+    const f = document.getElementById("flash"); f.style.opacity = 1;
+    setTimeout(() => f.style.opacity = 0, 120);
+    if (hp <= 0) gameOver();
+    hud();
+  }
+
+  function castWalls() {
+    const fovScale = 1.0;
+    const dirX = Math.cos(ang), dirY = Math.sin(ang);
+    const planeX = -dirY*fovScale, planeY = dirX*fovScale;
+    const zbuf = new Float32Array(Math.ceil(W));
+    const numCols = Math.min(Math.ceil(W), 720);
+    const colW = W/numCols;
+    for (let col = 0; col < numCols; col++) {
+      const camX = 2*col/numCols - 1;
+      const rdx = dirX + planeX*camX, rdy = dirY + planeY*camX;
+      let mapX = Math.floor(px), mapY = Math.floor(py);
+      const ddx = Math.abs(1/(rdx||1e-9)), ddy = Math.abs(1/(rdy||1e-9));
+      let stepX, stepY, sdx, sdy;
+      if (rdx < 0) { stepX = -1; sdx = (px-mapX)*ddx; } else { stepX = 1; sdx = (mapX+1-px)*ddx; }
+      if (rdy < 0) { stepY = -1; sdy = (py-mapY)*ddy; } else { stepY = 1; sdy = (mapY+1-py)*ddy; }
+      let side = 0, hit = 0, guard = 0;
+      while (!hit && guard++ < 64) {
+        if (sdx < sdy) { sdx += ddx; mapX += stepX; side = 0; } else { sdy += ddy; mapY += stepY; side = 1; }
+        if (map[mapY]?.[mapX] === 1) hit = 1;
+      }
+      const dist = Math.max(.01, side === 0 ? sdx-ddx : sdy-ddy);
+      const h = Math.min(H, H/(dist*1.2));
+      const shade = Math.max(.12, 1-dist/11) * (side ? .7 : 1);
+      const r = Math.floor(150*shade), g = Math.floor(60*shade), b = Math.floor(45*shade);
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(col*colW, (H-h)/2, colW+.6, h);
+      for (let k = Math.floor(col*colW); k < col*colW+colW && k < zbuf.length; k++) zbuf[k] = dist;
+    }
+    return { zbuf, dirX, dirY, planeX, planeY };
+  }
+
+  function drawMonsters(cam) {
+    const { zbuf, dirX, dirY, planeX, planeY } = cam;
+    const invDet = 1/(planeX*dirY - dirX*planeY);
+    const list = monsters.filter(mo => mo.hp > 0)
+      .map(mo => ({ mo, d:Math.hypot(mo.x-px, mo.y-py) }))
+      .sort((a, b) => b.d - a.d);
+    for (const { mo, d } of list) {
+      const sx = mo.x-px, sy = mo.y-py;
+      const tx = invDet*(dirY*sx - dirX*sy);
+      const ty = invDet*(-planeY*sx + planeX*sy);
+      if (ty <= .1) continue;
+      const screenX = (W/2)*(1 + tx/ty);
+      const size = Math.abs(H/ty)*.8;
+      const zb = zbuf[Math.max(0, Math.min(zbuf.length-1, Math.floor(screenX)))];
+      if (zb < d) continue;
+      const y0 = H/2 + size*.18, r = size*.26;
+      const hpRatio = mo.hp/mo.max;
+      ctx.save();
+      ctx.translate(screenX, y0 - r - size*.02 + Math.sin(mo.bob)*size*.02);
+      ctx.fillStyle = hpRatio > .5 ? "#8b1a1a" : "#5e0f0f";
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+      ctx.fillStyle = "#ffd166";
+      ctx.beginPath(); ctx.arc(-r*.35, -r*.15, r*.12, 0, 7); ctx.arc(r*.35, -r*.15, r*.12, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#3a0a0a"; ctx.lineWidth = r*.18;
+      ctx.beginPath(); ctx.moveTo(-r*.7, -r*.85); ctx.lineTo(-r*.35, -r*.5); ctx.moveTo(r*.7, -r*.85); ctx.lineTo(r*.35, -r*.5); ctx.stroke();
+      ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(-r, -r*1.5, r*2, r*.18);
+      ctx.fillStyle = hpRatio > .5 ? "#37d67a" : "#ff3b3b"; ctx.fillRect(-r, -r*1.5, r*2*hpRatio, r*.18);
+      ctx.restore();
+    }
+  }
+
+  function drawWeapon() {
+    const now = performance.now()/1000;
+    const recoil = Math.max(0, 1-(now-lastShot)/.2);
+    const gw = W*.22, gh = H*.3;
+    const gx = W/2-gw/2, gy = H-gh - H*.02 + recoil*H*.05;
+    ctx.save();
+    ctx.translate(gx+gw/2, gy+gh/2); ctx.rotate(-.12); ctx.translate(-(gx+gw/2), -(gy+gh/2));
+    ctx.fillStyle = "#222"; ctx.fillRect(gx+gw*.35, gy, gw*.3, gh*.55);
+    ctx.fillStyle = "#444"; ctx.fillRect(gx+gw*.2, gy+gh*.5, gw*.6, gh*.5);
+    ctx.fillStyle = "#ffd166"; ctx.fillRect(gx+gw*.25, gy+gh*.62, gw*.5, gh*.08);
+    ctx.restore();
+  }
+
+  function drawMinimap() {
+    mctx.clearRect(0, 0, 92, 92);
+    const s = 92/MAZE_N;
+    for (let y = 0; y < MAZE_N; y++) for (let x = 0; x < MAZE_N; x++) {
+      mctx.fillStyle = map[y][x] ? "rgba(255,255,255,.35)" : "rgba(0,0,0,.5)";
+      mctx.fillRect(x*s, y*s, s, s);
+    }
+    for (const mo of monsters) {
+      if (mo.hp <= 0) continue;
+      mctx.fillStyle = "#ff3b3b";
+      mctx.beginPath(); mctx.arc(mo.x*s, mo.y*s, 2.4, 0, 7); mctx.fill();
+    }
+    mctx.fillStyle = "#37d67a";
+    mctx.beginPath(); mctx.arc(px*s, py*s, 3, 0, 7); mctx.fill();
+    mctx.strokeStyle = "#37d67a";
+    mctx.beginPath(); mctx.moveTo(px*s, py*s); mctx.lineTo(px*s+Math.cos(ang)*8, py*s+Math.sin(ang)*8); mctx.stroke();
+  }
+
+  function loop(t) {
+    if (!playing) return;
+    const dt = Math.min(.05, (t-lastT)/1000); lastT = t;
+    const speed = 2.6*dt, rot = 2.4*dt;
+    if (keys.fwd) { const nx = px+Math.cos(ang)*speed, ny = py+Math.sin(ang)*speed; if (walkable(nx, ny)) { px = nx; py = ny; } }
+    if (keys.back) { const nx = px-Math.cos(ang)*speed, ny = py-Math.sin(ang)*speed; if (walkable(nx, ny)) { px = nx; py = ny; } }
+    if (keys.tl) ang -= rot;
+    if (keys.tr) ang += rot;
+    if (reloading) { reloadT -= dt; if (reloadT <= 0) { reloading = false; ammoIn = WEAPONS[weapon].mag; } }
+    monsterTimer += dt;
+    if (monsterTimer > .35) {
+      monsterTimer = 0;
+      for (const mo of monsters) {
+        if (mo.hp <= 0) continue;
+        const dx = px-mo.x, dy = py-mo.y, d = Math.hypot(dx, dy);
+        if (d < .75) { if ((mo.cd -= .35) <= 0) { damagePlayer(7+lvl*2); mo.cd = 1.2; } continue; }
+        if (d < 9) {
+          const sp = (.55+lvl*.06)*.35;
+          const nx = mo.x+dx/d*sp, ny = mo.y+dy/d*sp;
+          if (!isWall(nx, mo.y)) mo.x = nx;
+          if (!isWall(mo.x, ny)) mo.y = ny;
+        }
+        mo.bob += .4;
+      }
+    }
+    ctx.fillStyle = "#0b0b0f"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#1a1a24"; ctx.fillRect(0, 0, W, H/2);
+    const cam = castWalls();
+    drawMonsters(cam);
+    drawWeapon();
+    drawMinimap();
+    hud();
+    if (!over) requestAnimationFrame(loop);
+  }
+
+  document.getElementById("start").addEventListener("click", startGame);
+})();
+</script>
+  <script src="/ui/musashi-ui.js" defer></script>
+</body>
+</html>

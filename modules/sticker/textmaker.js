@@ -1,4 +1,9 @@
 import sharp from "sharp";
+import { exec } from "node:child_process";
+import { promisify } from "node:util";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
 import { createSticker } from "../../core/utils.js";
 import { IDENTITY } from "../../core/theme.js";
 
@@ -12,6 +17,8 @@ import { IDENTITY } from "../../core/theme.js";
  *
  * الميزة: يعمل دائماً حتى لو تعطّلت كل واجهات التصميم الخارجية.
  */
+
+const execAsync = promisify(exec);
 
 const SIZE = 512;
 
@@ -128,12 +135,57 @@ export async function renderTextSticker(text, { variant = "brat", author = "" } 
   });
 }
 
+/** ملصق برات متحرك: إطارات بألوان برات تتحول مع الاهتزاز */
+export async function renderBratVideo(text, { frames = 10 } = {}) {
+  const cleaned = String(text || "").replace(/\s+/g, " ").trim();
+  if (!cleaned) throw new Error("❌ لا يوجد نص لتحويله إلى ملصق.");
+
+  const lines = wrapText(cleaned);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "musashi-brat-"));
+  try {
+    for (let i = 0; i < frames; i++) {
+      const t = i / frames;
+      const jitter = i % 2 === 0 ? 0 : 2;
+      const green = Math.round(200 - t * 40);
+      const tspans = lines
+        .map((line, i) => `<tspan x="${256 + jitter}" dy="${i === 0 ? 0 : "1.25em"}">${esc(line)}</tspan>`)
+        .join("");
+      const svg = `
+<svg width="${SIZE}" height="${SIZE}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${SIZE}" height="${SIZE}" fill="rgb(${Math.round(green * 0.6)}, ${green}, ${Math.round(green * 0.1)})"/>
+  <text x="${256 + jitter}" y="50%" text-anchor="middle" dominant-baseline="central"
+        font-family="sans-serif" font-size="${fitFontSize(lines)}" font-weight="600"
+        fill="#0a0a0a" opacity="${(0.92 + t * 0.08).toFixed(2)}">${tspans}</text>
+</svg>`;
+      fs.writeFileSync(path.join(tmp, `f${String(i).padStart(2, "0")}.png`), await sharp(Buffer.from(svg)).png().toBuffer());
+    }
+
+    const mp4Path = path.join(tmp, "brat.mp4");
+    await execAsync(
+      `ffmpeg -framerate 5 -i "${tmp}/f%02d.png" -c:v libx264 -pix_fmt yuv420p -movflags faststart "${mp4Path}" -y`,
+      { timeout: 120000 }
+    );
+    const mp4 = fs.readFileSync(mp4Path);
+
+    return createSticker(mp4, {
+      pack: IDENTITY.botName,
+      author: IDENTITY.developerName,
+      mime: "video/mp4",
+    });
+  } finally {
+    try {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    } catch {}
+  }
+}
+
 const handler = async (m, { conn, command, text }) => {
   const cmd = String(command || "").toLowerCase();
   const displayCommand = cmd === "qc" ? "ملصق_اقتباس" : command;
   const input = String(text || "").trim() || m.quoted?.text?.trim() || "";
 
   const variants = {
+    برات_فيديو: "brat_video",
     برات: "brat",
     brat: "brat",
     ستيكر_نص: "attp",
@@ -167,7 +219,10 @@ const handler = async (m, { conn, command, text }) => {
       author = (who || "").trim();
     }
 
-    const sticker = await renderTextSticker(body, { variant, author });
+    const sticker =
+      variant === "brat_video"
+        ? await renderBratVideo(body)
+        : await renderTextSticker(body, { variant, author });
 
     await conn.sendMessage(m.chat, { sticker }, { quoted: m });
     await m.react?.("✅");
@@ -180,9 +235,9 @@ const handler = async (m, { conn, command, text }) => {
   }
 };
 
-handler.usage = ["برات", "ستيكر_نص", "ملصق_اقتباس"];
+handler.usage = ["برات", "برات_فيديو <نص>", "ستيكر_نص", "ملصق_اقتباس"];
 handler.category = "sticker";
-handler.command = ["برات", "ستيكر_نص", "ملصق_اقتباس"];
+handler.command = ["برات", "برات_فيديو", "ستيكر_نص", "ملصق_اقتباس"];
 
 
 handler.desc = "إنشاء ملصق نصي بأسلوب Brat";

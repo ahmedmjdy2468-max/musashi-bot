@@ -1,0 +1,108 @@
+/**
+ * 🏦 MUSASHI BOT · test/bank-webview.test.js
+ * فتح البنك من داخل واتساب:
+ * - زر open_webview بمعيار in_app_webview: true
+ * - زر cta_url احتياطي للمتصفح
+ * - بطاقة .بنك تصل للخاص مع الرابط الكامل وتعمل عبر GAMES_URL
+ * - التحقق من التوكين HMAC للرابط
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { openWebviewButton, ctaUrlButton } from "../lib/interactive.js";
+import { bankLink, signWebToken, verifyWebToken } from "../lib/bankWeb.js";
+import portal from "../modules/bank/portal.js";
+
+const CHAT = "120363000000000888@g.us";
+const USER = "966500000012@s.whatsapp.net";
+
+function setupDb() {
+  global.db = {
+    users: {},
+    groups: {},
+    settings: {},
+    subConfigs: {},
+    bank: { accounts: {}, stats: { transfers: 0, transferred: 0 } },
+    touch: () => {},
+    flushSync: () => {},
+  };
+}
+
+test("زر open_webview يُبنى بالمعيار الصحيح in_app_webview: true", () => {
+  const btn = openWebviewButton("🏦 افتح البنك", "https://musashi.spcfy.eu/bank?x=1");
+  assert.equal(btn.name, "open_webview");
+  const params = JSON.parse(btn.buttonParamsJson);
+  assert.equal(params.title, "🏦 افتح البنك");
+  assert.equal(params.link.in_app_webview, true);
+  assert.equal(params.link.url, "https://musashi.spcfy.eu/bank?x=1");
+});
+
+test("زر cta_url الاحتياطي يُبنى بنفس الرابط", () => {
+  const btn = ctaUrlButton("🌐 فتح في المتصفح", "https://musashi.spcfy.eu/bank?x=1");
+  assert.equal(btn.name, "cta_url");
+  const params = JSON.parse(btn.buttonParamsJson);
+  assert.equal(params.url, "https://musashi.spcfy.eu/bank?x=1");
+  assert.equal(params.merchant_url, params.url);
+});
+
+test("bankLink يبني رابط HTTPS عام من GAMES_URL بتوكين HMAC صالح", () => {
+  process.env.GAMES_URL = "https://musashi.spcfy.eu";
+  const url = bankLink(CHAT, USER, "Art");
+  assert.ok(url.startsWith("https://musashi.spcfy.eu/bank?"));
+  const params = new URL(url).searchParams;
+  assert.equal(params.get("u"), USER);
+  assert.equal(params.get("c"), CHAT);
+  const token = params.get("t");
+  assert.equal(verifyWebToken(token, { u: USER, c: CHAT }).ok, true);
+  assert.equal(verifyWebToken(token, { u: "attacker@s.whatsapp.net", c: CHAT }).ok, false);
+  delete process.env.GAMES_URL;
+});
+
+test("bankLink يرجع null بدون GAMES_URL (لا روابط IP داخلية)", () => {
+  delete process.env.GAMES_URL;
+  delete process.env.PUBLIC_WEB_URL;
+  assert.equal(bankLink(CHAT, USER, "Art"), null);
+});
+
+test(".بنك في مجموعة: تصل البطاقة للخاص مع الرابط والأزرار عبر fallback", async () => {
+  setupDb();
+  process.env.GAMES_URL = "https://musashi.spcfy.eu";
+  const sent = [];
+  const conn = { sendMessage: async (jid, payload) => (sent.push({ jid, payload }), { key: { id: "m1" } }) };
+  const replies = [];
+  const m = {
+    chat: CHAT,
+    sender: USER,
+    pushName: "Art",
+    isGroup: true,
+    reply: async (t) => replies.push(t),
+  };
+  await portal(m, { conn });
+  const toPrivate = sent.find((s) => s.jid === USER);
+  assert.ok(toPrivate, "لم تُرسل البطاقة للخاص");
+  const text = toPrivate.payload.text || "";
+  assert.ok(text.includes("بنك MUSASHI"));
+  assert.ok(text.includes("https://musashi.spcfy.eu/bank?"));
+  assert.ok(text.includes("🔗"));
+  assert.ok(replies.join(" ").includes("الخاص"));
+  delete process.env.GAMES_URL;
+});
+
+test(".بنك في الخاص: يرد مباشرة على نفس المحادثة", async () => {
+  setupDb();
+  process.env.GAMES_URL = "https://musashi.spcfy.eu";
+  const sent = [];
+  const conn = { sendMessage: async (jid, payload) => (sent.push({ jid, payload }), { key: { id: "m2" } }) };
+  const m = {
+    chat: USER,
+    sender: USER,
+    pushName: "Art",
+    isGroup: false,
+    reply: async () => {},
+  };
+  await portal(m, { conn });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].jid, USER);
+  assert.ok((sent[0].payload.text || "").includes("بنك MUSASHI"));
+  delete process.env.GAMES_URL;
+});

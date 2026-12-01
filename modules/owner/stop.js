@@ -1,6 +1,7 @@
 import { IDENTITY, getThemeImage } from "../../core/theme.js";
 import settingsHandler from "../admin/settings.js";
 
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const test = async (m, ctx) => {
   const { conn, bot, args = [], text = "" } = ctx || {};
   // حماية مزدوجة: إذا كتب المستخدم معاملات بعد .إيقاف (مثل ".إيقاف الاستقبال") نحوّلها لنظام إيقاف الميزات ولا نوقف البوت أبداً!
@@ -25,7 +26,7 @@ const test = async (m, ctx) => {
 
 test.usage = ["ايقاف"];
 test.category = "owner";
-test.command = ["ايقاف"];
+test.command = ["ايقاف", "ايقاف_تنصيب"];
 test.owner = true;
 test.noSub = true;
-export default test;
+export default withPrimaryGuard(test, "stop");

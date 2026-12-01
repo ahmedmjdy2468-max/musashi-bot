@@ -1,3 +1,4 @@
+import { withPrimaryGuard } from "../../core/primaryGuard.js";
 const run = async (m, { conn, bot }) => {
   const sub = global.subBots;
   if (!sub) return m.reply([
@@ -63,4 +64,4 @@ run.usage =  ["اذاعة_فرعي"];
 run.category = "sub";
 run.noSub = true;
 run.owner = true;
-export default run;
+export default withPrimaryGuard(run, "azi3a");

@@ -9,6 +9,7 @@ import { getSamuraiProfile } from "../../core/samurai.js";
 import { getUserMaterials } from "../../core/gacha.js";
 import {
   SHOP_ITEMS,
+  getShopCatalog,
   TRANSFER_TAX_RATE,
   getUserBag,
   buyShopItem,
@@ -48,9 +49,11 @@ const handler = async (m, { conn, command, text = "" }) => {
   // 2) .المتجر
   if (cmd === normalizeArabic("المتجر")) {
     const balance = Number(global.db?.users?.[m.sender]?.cookies || 0);
-    const rows = SHOP_ITEMS.map(
+    const catalog = getShopCatalog();
+    const trendIcon = (t) => (t === "up" ? "📈" : t === "down" ? "📉" : "➖");
+    const rows = catalog.map(
       (it) =>
-        `┃ *${it.index}.* ${it.name}\n┃    🍪 السعر: *${it.price}*${it.minLevel > 0 ? ` · 🔒 *Lv.${it.minLevel}+*` : ""}\n┃    > ${it.desc}`
+        `┃ *${it.index}.* ${it.name}\n┃    🍪 السعر اليوم: *${it.price}* كوكيز ${trendIcon(it.trend)} (${it.changePercent >= 0 ? "+" : ""}${it.changePercent}% من الأساسي ${it.basePrice})${it.minLevel > 0 ? ` · 🔒 *Lv.${it.minLevel}+*` : ""}\n┃    > ${it.desc}`
     );
     return m.reply([
       `╭─┈─┈─⟞ 🏪 متجر إمبراطورية MUSASHI ⟝─┈─┈─╮`,

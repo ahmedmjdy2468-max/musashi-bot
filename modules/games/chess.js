@@ -1,6 +1,8 @@
 import { IDENTITY } from "../../core/theme.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
 
 export const CHESS_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
 
@@ -130,6 +132,7 @@ const handler = async (m, { conn, text = "" }) => {
     if (target === "♚" || target === "♔") {
       const grant = grantReward(currentJid, { xp: 1000, cookies: 20, isGameWin: true, source: "game:chess" });
       recordQuestProgress(currentJid, "game", 1);
+      recordGameResult(m.chat, currentJid, "chess");
       clearTimeout(game.waitingTimer);
       delete global.chessGames[m.chat];
       return conn.sendMessage(m.chat, {
@@ -186,15 +189,20 @@ const handler = async (m, { conn, text = "" }) => {
   }
 
   const chatId = m.chat;
-  const waitingTimer = setTimeout(async () => {
-    if (global.chessGames?.[chatId]?.status === "waiting") {
-      delete global.chessGames[chatId];
-      try {
-        await conn.sendMessage(chatId, {
-          text: "⏰ تم إلغاء طاولة الشطرنج تلقائياً لعدم انضمام خصم خلال دقيقتين.",
-        });
-      } catch {}
+  // فحص دوري كل دقيقتين — نشاط الويب (نفس الغرفة/الجلسة) يمنع الإلغاء ويُبقي الطاولة
+  const waitingTimer = setInterval(async () => {
+    if (global.chessGames?.[chatId]?.status !== "waiting") {
+      clearInterval(waitingTimer);
+      return;
     }
+    if (wasWebGameActiveRecently("chess", chatId)) return;
+    clearInterval(waitingTimer);
+    delete global.chessGames[chatId];
+    try {
+      await conn.sendMessage(chatId, {
+        text: "⏰ تم إلغاء طاولة الشطرنج تلقائياً لعدم انضمام خصم خلال دقيقتين.",
+      });
+    } catch {}
   }, CHESS_WAITING_TIMEOUT_MS);
 
   global.chessGames[chatId] = {

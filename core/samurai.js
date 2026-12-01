@@ -3,6 +3,7 @@
  * نظام الساموراي والعشائر المتكامل — مرتبط بالكامل بالاقتصاد الحالي (cookies / xp / level).
  */
 import { withLock } from "./locks.js";
+import { recordTransaction } from "./transactions.js";
 import { normalizeArabic } from "./normalizeArabic.js";
 
 export const SAMURAI_RANKS = Object.freeze([
@@ -44,6 +45,8 @@ export const ACHIEVEMENTS = Object.freeze({
   boss_slayer:     { title: "قاتل الزعماء",    icon: "🐉", desc: "المشاركة في هزيمة زعيم في غارة المجموعة" },
   elite_vip:       { title: "نخبة الشوغون",    icon: "👑", desc: "امتلاك وسام النخبة الذهبي من المتجر" },
   tournament_champion: { title: "بطل الدوجو",   icon: "🥇", desc: "الفوز بالمركز الأول في بطولة المجموعة" },
+  weekly_champion: { title: "بطل الأسبوع", icon: "👑", desc: "المركز الأول في التصنيف الأسبوعي لموسم كامل" },
+  weekly_runner: { title: "وصيف الأسبوع", icon: "🥈", desc: "المركز الثاني أو الثالث في التصنيف الأسبوعي" },
 });
 
 export const CLAN_CREATE_COST = 3000;
@@ -287,6 +290,16 @@ export function grantReward(
   const prevLevel = Number(user.level || 0);
   if (grantXp > 0) user.xp = (Number(user.xp) || 0) + grantXp;
   if (grantCookies > 0) user.cookies = (Number(user.cookies) || 0) + grantCookies;
+
+  if (grantCookies > 0) {
+    recordTransaction(jid, {
+      type: source,
+      direction: "in",
+      amount: grantCookies,
+      note: eventId ? `event:${String(eventId).slice(0, 30)}` : "",
+      at: now,
+    });
+  }
 
   if (isGameWin) {
     user.samurai.gamesWon = (Number(user.samurai.gamesWon) || 0) + 1;
@@ -532,7 +545,8 @@ export async function competeClanWar(jid, { now = Date.now() } = {}) {
     const level = Number(user.level || 0);
     const wins = Number(user.samurai.wins || 0);
     const tacticalBonus = Math.floor(Math.random() * 15) + 10; // 10..24
-    const pointsGained = 20 + Math.min(30, level * 2) + Math.min(20, wins) + tacticalBonus;
+    const clanLevelBuff = Math.min(30, Math.max(0, (Number(clan.level || 1) - 1)) * 3);
+    let pointsGained = 20 + Math.min(30, level * 2) + Math.min(20, wins) + tacticalBonus + clanLevelBuff;
     const rewardXp = 45 + Math.min(35, level * 2);
     const rewardCookies = 60 + Math.min(60, Math.floor(pointsGained / 2));
 
@@ -548,6 +562,16 @@ export async function competeClanWar(jid, { now = Date.now() } = {}) {
       now,
     });
     unlockAchievement(jid, "clan_warrior");
+    clan.warHistory ??= [];
+    clan.warHistory.push({
+      at: now,
+      by: jid,
+      byName: String(user.name || user.samurai?.displayName || "").slice(0, 32) || jid.split("@")[0],
+      pointsGained,
+      totalPoints: Number(clan.points),
+      icon: "⚔️",
+    });
+    if (clan.warHistory.length > 50) clan.warHistory = clan.warHistory.slice(-50);
     global.db?.touch?.();
 
     return {

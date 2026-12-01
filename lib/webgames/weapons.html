@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>متجر أسلحة MUSASHI</title>
+<style>
+  :root {
+    --bg1:#07080f; --bg2:#0d1226; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.12);
+    --gold:#f0b429; --crimson:#e0455e; --violet:#8b5cf6; --txt:#eef1f8; --dim:rgba(238,241,248,.55);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    min-height:100vh; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt);
+    background:radial-gradient(1200px 600px at 80% -10%, rgba(139,92,246,.18), transparent 60%),
+               radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.10), transparent 55%),
+               linear-gradient(160deg, var(--bg1), var(--bg2));
+    padding:16px 14px 90px; max-width:560px; margin:0 auto;
+  }
+  .logo { text-align:center; padding:10px 0 4px; }
+  .logo .mark { font-size:34px; }
+  .logo h1 { font-size:22px; letter-spacing:1px; background:linear-gradient(90deg,var(--violet),#fff,var(--gold)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .logo p { font-size:11px; color:var(--dim); margin-top:2px; }
+  .glass { background:var(--card); border:1px solid var(--line); border-radius:18px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+  .stats { display:flex; gap:10px; margin-top:12px; }
+  .stat { flex:1; padding:10px 6px; text-align:center; }
+  .stat b { display:block; font-size:15px; color:var(--gold); }
+  .stat span { font-size:10px; color:var(--dim); }
+  .banner { padding:16px 14px; margin-top:12px; position:relative; overflow:hidden;
+    background:linear-gradient(135deg, rgba(139,92,246,.22), rgba(255,255,255,.05) 45%, rgba(240,180,41,.16)); }
+  .banner::after { content:"🎴"; position:absolute; left:-10px; bottom:-16px; font-size:88px; opacity:.08; }
+  .banner .btitle { font-weight:800; font-size:16px; }
+  .banner .bsub { font-size:11px; color:var(--dim); margin-top:4px; line-height:1.7; }
+  .bar { height:8px; background:rgba(255,255,255,.08); border-radius:99px; overflow:hidden; margin-top:8px; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg,var(--violet),var(--gold)); border-radius:99px; }
+  .secbtns { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:12px; }
+  .tile { padding:14px 12px; text-align:center; cursor:pointer; transition:transform .12s; }
+  .tile:active { transform:scale(.96); }
+  .tile .ic { font-size:22px; }
+  .tile b { display:block; font-size:20px; margin-top:2px; }
+  .tile span { font-size:11px; color:var(--dim); }
+  .view { display:none; margin-top:14px; }
+  .view.active { display:block; }
+  .vhead { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .back { background:rgba(255,255,255,.08); border:1px solid var(--line); color:var(--txt); border-radius:12px; padding:8px 14px; font-size:14px; cursor:pointer; }
+  .vhead h2 { font-size:18px; }
+  .item { padding:12px; margin-bottom:10px; }
+  .item.glow { border-color:rgba(240,180,41,.55); box-shadow:0 0 18px rgba(240,180,41,.18); }
+  .item .top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .item .name { font-weight:700; font-size:14px; }
+  .item .sub { font-size:11px; color:var(--dim); margin-top:3px; line-height:1.7; }
+  .tag { display:inline-block; font-size:10px; padding:2px 8px; border-radius:99px; border:1px solid var(--line); background:rgba(0,0,0,.25); color:var(--dim); margin-inline-start:6px; }
+  .tag.r5 { color:var(--gold); border-color:rgba(240,180,41,.5); }
+  .pct { font-size:11px; color:var(--gold); }
+  .actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .btn { flex:1; border:none; border-radius:12px; padding:10px 6px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit; }
+  .btn.gold { background:linear-gradient(90deg,#b8860b,var(--gold)); color:#151000; }
+  .btn.violet { background:linear-gradient(90deg,#6d28d9,var(--violet)); color:#fff; }
+  .btn.gray { background:rgba(255,255,255,.10); border:1px solid var(--line); color:var(--txt); }
+  .btn.sm { flex:none; padding:7px 14px; font-size:12px; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:rgba(10,10,16,.92); border:1px solid var(--line); color:var(--txt); padding:11px 18px; border-radius:14px; font-size:13px; z-index:50; max-width:88vw; text-align:center; display:none; }
+  .credit { position:fixed; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.35); z-index:5; }
+  .err { text-align:center; padding:40px 16px; color:var(--dim); }
+</style>
+</head>
+<body>
+  <div class="logo">
+    <div class="mark">⚔️</div>
+    <h1>متجر أسلحة MUSASHI</h1>
+    <p>ترقية · صقل بجَوهر الروح · سلاح التوقيع — كل عملية موقّعة وآمنة</p>
+  </div>
+
+  <div id="root" class="err">⏳ جاري فتح قناة آمنة مع السقّي...</div>
+
+  <div id="app" style="display:none">
+    <div class="stats glass" id="stats"></div>
+
+    <div class="glass banner" id="banner"></div>
+
+    <div class="secbtns">
+      <div class="glass tile" data-go="mine"><div class="ic">🎒</div><b id="cntMine">0</b><span>أسلحتي</span></div>
+      <div class="glass tile" data-go="shop"><div class="ic">🛒</div><b id="cntShop">0</b><span>المتجر</span></div>
+      <div class="glass tile" data-go="log" style="grid-column:1/3"><div class="ic">📜</div><span>آخر عملياتي</span></div>
+    </div>
+
+    <div class="view" id="v-mine">
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>🎒 أسلحتي</h2></div>
+      <div id="mineList"></div>
+    </div>
+
+    <div class="view" id="v-shop">
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>🛒 متجر الأسلحة</h2></div>
+      <div id="shopList"></div>
+    </div>
+
+    <div class="view" id="v-log">
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>📜 آخر عملياتي</h2></div>
+      <div id="logList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+
+<script>
+(() => {
+  const qs = new URLSearchParams(location.search);
+  const TOKEN = qs.get("t") || "";
+  let STATE = null;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>\"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt = (n) => Number(n || 0).toLocaleString("ar-EG");
+
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.display = "none"; }, 3400);
+  }
+
+  async function api(path, body) {
+    const opts = body
+      ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, token: TOKEN }) }
+      : {};
+    const r = await fetch(path, opts);
+    const data = await r.json().catch(() => ({ ok:false, error:"رد غير صالح" }));
+    if (r.status === 401) {
+      document.body.innerHTML = '<div class="err">⛔ ' + esc(data.error || "جلسة منتهية") + '<br><small>أعد إرسال .متجر_الاسلحة في الدردشة لرابط جديد</small></div>';
+      throw new Error(data.error || "unauthorized");
+    }
+    return data;
+  }
+
+  async function op(action, selector) {
+    const res = await api("/api/weapons/" + action, { selector: String(selector ?? "") });
+    if (res.ok) { if (typeof MusashiUI !== "undefined") MusashiUI.sfx.coin(); toast(res.message || res.error || "تم ✅"); }
+    else toast(res.error || "فشلت العملية");
+    if (res.ok) await load();
+    return res;
+  }
+
+  // تكلفة الترقية المشتركة: upgradeBase × 1.35^(level-1)
+  // (الخادم يرسل upgradeCost خطّي من computeWeaponStats = upgradeBase × level — نستنتج upgradeBase منه)
+  function costOf(w) {
+    if (!w || w.isMax) return 0;
+    const base = w.upgradeBase ?? (w.level ? (Number(w.upgradeCost) || 0) / w.level : 200);
+    return Math.round(base * Math.pow(1.35, Math.max(0, w.level - 1)));
+  }
+  function enhanceCost(w) { return (STATE.rules.enhanceStones || [2,4,8,16])[Math.max(0, (w?.refinement || 1) - 1)]; }
+  function enhanceRate(w) {
+    const r = (STATE.rules.enhanceRates || [1,0.75,0.5,0.35])[Math.max(0, (w?.refinement || 1) - 1)];
+    return Math.round(r * 100) + "%";
+  }
+  function opLabel(op) { return { buy:"شراء", upgrade:"ترقية", enhance:"تطوير" }[op] || op; }
+
+  function renderStats() {
+    const u = STATE.user;
+    $("stats").innerHTML =
+      '<div class="stat"><b>' + fmt(u.cookies) + '</b><span>👛 المحفظة</span></div>' +
+      '<div class="stat"><b>' + fmt(u.bank) + '</b><span>🏦 البنك</span></div>' +
+      '<div class="stat"><b>💎 ' + fmt(STATE.stones) + '</b><span>حجر الروح</span></div>';
+  }
+
+  function renderBanner() {
+    const b = STATE.banner || {};
+    const feat = (b.featured || []).map(w => esc(w.name)).join(" · ") || "—";
+    const pct = b.hardPity ? Math.min(100, Math.round((b.pityCounter || 0) / b.hardPity * 100)) : 0;
+    $("banner").innerHTML =
+      '<div class="btitle">🎴 ' + esc(b.title || "بنر الأسلحة") + '</div>' +
+      '<div class="bsub">⭐ المطرقة المميّزة: ' + feat +
+      (b.chartedWeapon ? ' · 🎯 المسار المصيري: ' + esc(b.chartedWeapon) : '') +
+      ' · النقاط المصيرية: ' + (b.fatePoints ?? 0) + '/' + (b.maxFatePoints ?? 2) + '</div>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="bsub">Pity ' + (b.pityCounter || 0) + '/' + (b.hardPity || 20) +
+      (b.inSoftPity ? " · 🌟 في الـ Soft Pity" : "") + '</div>';
+  }
+
+  function renderMine() {
+    const list = STATE.weapons || [];
+    $("cntMine").textContent = fmt(list.length);
+    $("mineList").innerHTML = list.map(w => {
+      const cost = costOf(w);
+      const ecost = enhanceCost(w);
+      const maxed = w.isMax, rmax = w.isMaxRefined;
+      return '<div class="glass item' + (w.refinement >= 5 ? " glow" : "") + '">' +
+        '<div class="top"><span class="name">' + w.icon + ' ' + esc(w.name) +
+          '<span class="tag' + (w.refinement >= 5 ? " r5" : "") + '">' + esc(w.refinementLabel) + (w.refinement >= 5 ? " ✨" : "") + '</span>' +
+          (w.uid === STATE.equippedUid ? '<span class="tag" style="color:var(--gold);border-color:rgba(240,180,41,.5)">مجهّز</span>' : "") +
+        '</span><span class="pct">Lv.' + w.level + '/' + (STATE.rules.maxLevel || 10) + '</span></div>' +
+        '<div class="bar"><i style="width:' + Math.round(w.level / (STATE.rules.maxLevel || 10) * 100) + '%"></i></div>' +
+        '<div class="sub">🗡️ هجوم +' + fmt(w.atkBonus) + ' · 🛡️ دفاع +' + fmt(w.defBonus) +
+        (w.subStat ? ' · ' + esc(w.subStat.label) + ' ' + w.subStat.value : "") +
+        (w.passiveName ? '<br>✨ ' + esc(w.passiveName) + ' — ' + esc(w.passiveDesc || "") : "") + '</div>' +
+        '<div class="actions">' +
+          (maxed ? '<button class="btn gray sm" disabled style="opacity:.5">✨ أقصى مستوى</button>'
+                 : '<button class="btn gold sm" onclick="W.op(\'upgrade\',\'' + esc(w.uid) + '\')">⬆️ ترقية (' + fmt(cost) + ' 🍪)</button>') +
+          (rmax ? '<button class="btn gray sm" disabled style="opacity:.5">💎 أقصى صقل</button>'
+                : '<button class="btn violet sm" onclick="W.op(\'enhance\',\'' + esc(w.uid) + '\')">💎 تطوير → ' + esc(w.refinementLabel ? "R" + (w.refinement + 1) : "") + ' (' + ecost + ' حجر · ' + enhanceRate(w) + ')</button>') +
+        '</div></div>';
+    }).join("") || '<div class="glass item" style="text-align:center;color:var(--dim)">لا تملك أسلحة بعد — ابدأ من المتجر!</div>';
+  }
+
+  function renderShop() {
+    const owned = new Set((STATE.weapons || []).map(w => w.id));
+    $("cntShop").textContent = fmt((STATE.shop || []).length);
+    $("shopList").innerHTML = (STATE.shop || []).map(w => {
+      const isStarter = w.price === 0;
+      return '<div class="glass item"><div class="top"><span class="name">' + w.icon + ' ' + esc(w.name) +
+        '<span class="tag">' + esc(w.rarity) + '</span>' + (owned.has(w.id) ? '<span class="tag" style="color:var(--gold)">مُقدَّر في مخزونك</span>' : "") + '</span>' +
+        '<span class="pct">' + (isStarter ? "سلاح البداية" : fmt(w.price) + " 🍪") + '</span></div>' +
+        '<div class="sub">' + esc(w.desc || "") + '<br>🗡️ +' + fmt(w.baseAtk) + ' · 🛡️ +' + fmt(w.baseDef) +
+        (w.subStat ? ' · ' + esc(w.subStat) : "") +
+        (w.passiveName ? ' · ✨ ' + esc(w.passiveName) : "") +
+        (w.minLevel ? ' · يطلب Lv.' + w.minLevel : "") + '</div>' +
+        (isStarter || owned.has(w.id) ? "" :
+          '<div class="actions"><button class="btn gold sm" onclick="W.op(\'buy\',' + w.index + ')">🛒 شراء</button></div>') +
+        '</div>';
+    }).join("");
+  }
+
+  function renderLog() {
+    const rows = STATE.log || [];
+    $("logList").innerHTML = rows.map(e =>
+      '<div class="glass item"><div class="top"><span class="name">' + opLabel(e.op) + ' — ' + esc(e.weapon || "") +
+      (e.failed ? '<span class="tag" style="color:var(--crimson)">فشل</span>' : "") + '</span>' +
+      '<span class="pct">' + (e.cost ? fmt(e.cost) + " 🍪" : e.stones ? e.stones + " 💎" : "") + '</span></div>' +
+      '<div class="sub">' + new Date(e.at).toLocaleString("ar-EG") + '</div></div>').join("")
+      || '<div class="glass item" style="text-align:center;color:var(--dim)">لا عمليات بعد</div>';
+  }
+
+  function go(view) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    if (!view) return;
+    const el = $("v-" + view);
+    if (el) { el.classList.add("active"); window.scrollTo(0, 0); }
+  }
+
+  async function load() {
+    STATE = await api("/api/weapons/state?token=" + encodeURIComponent(TOKEN));
+    if (!STATE.ok) return;
+    $("root").style.display = "none";
+    $("app").style.display = "block";
+    renderStats(); renderBanner(); renderMine(); renderShop(); renderLog();
+  }
+
+  window.W = { op };
+
+  document.addEventListener("click", (e) => {
+    const tile = e.target.closest("[data-go]");
+    if (tile) { go(tile.dataset.go); return; }
+    if (e.target.closest("[data-back]")) go(null);
+  });
+
+  load().catch(() => {});
+})();
+</script>
+  <script src="/ui/musashi-ui.js" defer></script>
+</body>
+</html>

@@ -7,7 +7,7 @@ import { IDENTITY } from "../../core/theme.js";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
 
-async function searchNexray(query) {
+async function searchNexrayList(query) {
   const base = (process.env.NEXRAY_API_BASE || "https://api.nexray.web.id").replace(/\/+$/, "");
   const res = await fetch(`${base}/search/tiktok?q=${encodeURIComponent(query)}`, {
     headers: { "user-agent": UA },
@@ -16,39 +16,65 @@ async function searchNexray(query) {
   if (!res.ok) throw new Error(`Nexray HTTP ${res.status}`);
   const json = await res.json();
   const list = Array.isArray(json?.result) ? json.result : Array.isArray(json?.data) ? json.data : [];
-  if (!list.length) return null;
+  if (!list.length) return [];
 
-  const pick = list.find((v) => v?.data || v?.play || v?.no_watermark || v?.video) || list[0];
-  const videoUrl = pick?.data || pick?.play || pick?.no_watermark || pick?.video;
-  if (!videoUrl || typeof videoUrl !== "string") return null;
-
-  return {
-    videoUrl,
-    title: pick.title || query,
-    author: pick.author?.nickname || pick.author?.fullname || pick.author?.unique_id || (typeof pick.author === "string" ? pick.author : "TikTok"),
-    duration: pick.duration || "",
-    views: pick.stats?.views || pick.play_count || 0,
-    likes: pick.stats?.likes || pick.digg_count || 0,
-  };
+  const hits = [];
+  for (const pick of list) {
+    const videoUrl = pick?.data || pick?.play || pick?.no_watermark || pick?.video;
+    if (!videoUrl || typeof videoUrl !== "string") continue;
+    hits.push({
+      videoUrl,
+      title: pick.title || query,
+      author: pick.author?.nickname || pick.author?.fullname || pick.author?.unique_id || (typeof pick.author === "string" ? pick.author : "TikTok"),
+      duration: pick.duration || "",
+      views: pick.stats?.views || pick.play_count || 0,
+      likes: pick.stats?.likes || pick.digg_count || 0,
+    });
+  }
+  return hits;
 }
 
-async function searchEmamFallback(query) {
+async function searchNexray(query) {
+  return (await searchNexrayList(query))[0] || null;
+}
+
+async function searchEmamList(query) {
   const res = await fetch(
     `https://www.emam-api.web.id/home/sections/Search/api/tiktok/videos?q=${encodeURIComponent(query)}`,
     { headers: { "user-agent": UA }, signal: AbortSignal.timeout(12000) }
   );
-  if (!res.ok) return null;
+  if (!res.ok) return [];
   const json = await res.json();
-  const first = Array.isArray(json?.data) ? json.data[0] : null;
-  if (!first?.no_watermark) return null;
-  return {
-    videoUrl: first.no_watermark,
-    title: first.title || query,
-    author: first.author || "TikTok",
-    duration: "",
-    views: 0,
-    likes: 0,
-  };
+  const list = Array.isArray(json?.data) ? json.data : [];
+  return list
+    .filter((v) => v?.no_watermark)
+    .map((v) => ({
+      videoUrl: v.no_watermark,
+      title: v.title || query,
+      author: v.author || "TikTok",
+      duration: "",
+      views: 0,
+      likes: 0,
+    }));
+}
+
+export async function searchTiktokVideos(query, count = 1) {
+  const max = Math.max(1, Math.min(10, Number(count) || 1));
+  let hits = [];
+  try {
+    hits = await searchNexrayList(query);
+  } catch {}
+  if (!hits.length) {
+    try {
+      hits = await searchEmamList(query);
+    } catch {}
+  }
+  const seen = new Set();
+  return hits.filter((h) => {
+    if (!h?.videoUrl || seen.has(h.videoUrl)) return false;
+    seen.add(h.videoUrl);
+    return true;
+  }).slice(0, max);
 }
 
 const handler = async (m, { conn, text }) => {
@@ -65,7 +91,7 @@ const handler = async (m, { conn, text }) => {
     } catch {}
     if (!hit) {
       try {
-        hit = await searchEmamFallback(q);
+        hit = (await searchEmamList(q))[0] || null;
       } catch {}
     }
 

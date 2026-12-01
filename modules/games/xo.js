@@ -1,5 +1,7 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { webPlayLine, wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
 
 export const XO_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
 
@@ -66,15 +68,21 @@ async function handler(m, { command, text = "", conn, bot }) {
   // Create a new waiting room
   const chatId = m.chat;
   const creator = m.sender;
-  const waitingTimer = setTimeout(async () => {
-    if (global.xoGames?.[chatId]?.status === "waiting") {
-      delete global.xoGames[chatId];
-      try {
-        await conn.sendMessage(chatId, {
-          text: "⏰ تم إلغاء لعبة XO تلقائياً لعدم انضمام خصم خلال دقيقتين.",
-        });
-      } catch {}
+  // فحص دوري كل دقيقتين: يتحقق من نشاط الويب (نفس الغرفة/الجلسة) قبل أي إلغاء —
+  // ما دامت جلسة الويب حيّة تبقى الغرفة متاحة، وعند انطفائها يُلغى
+  const waitingTimer = setInterval(async () => {
+    if (global.xoGames?.[chatId]?.status !== "waiting") {
+      clearInterval(waitingTimer);
+      return;
     }
+    if (wasWebGameActiveRecently("xo", chatId)) return;
+    clearInterval(waitingTimer);
+    delete global.xoGames[chatId];
+    try {
+      await conn.sendMessage(chatId, {
+        text: "⏰ تم إلغاء لعبة XO تلقائياً لعدم انضمام خصم خلال دقيقتين.",
+      });
+    } catch {}
   }, XO_WAITING_TIMEOUT_MS);
 
   global.xoGames[chatId] = {
@@ -87,7 +95,7 @@ async function handler(m, { command, text = "", conn, bot }) {
   };
 
   return conn.sendMessage(chatId, {
-    text: `🎮 تم إنشاء لعبة XO!\n\n👤 @${creator.split("@")[0]} ينتظر خصماً.\n📥 اكتب *.اكس* أو *.اكس انضمام* للانضمام (تُلغى تلقائياً بعد دقيقتين).`,
+    text: `🎮 تم إنشاء لعبة XO!\n\n👤 @${creator.split("@")[0]} ينتظر خصماً.\n📥 اكتب *.اكس* أو *.اكس انضمام* للانضمام (تُلغى تلقائياً بعد دقيقتين).${webPlayLine("xo", chatId, creator, m.pushName)}`,
     mentions: [creator],
   });
 }
@@ -122,6 +130,7 @@ handler.before = async (m, { conn }) => {
       winnerJid = winner === "X" ? game.player1 : game.player2;
       const grant = grantReward(winnerJid, { xp: 500, cookies: 10, isGameWin: true, source: "game:xo" });
       recordQuestProgress(winnerJid, "game", 1);
+      recordGameResult(m.chat, winnerJid, "xo");
       text = `${drawBoard(game.board)}\n\n🎉 @${winnerJid.split("@")[0]} فاز!\n\n🏆 +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`;
     } else {
       text = `${drawBoard(game.board)}\n\n🤝 تعادل!`;
@@ -145,6 +154,7 @@ handler.before = async (m, { conn }) => {
 handler.usage = ["اكس"];
 handler.category = "games";
 handler.command = ["اكس"];
+handler.aliases = ["xo"];
 handler.usePrefix = true;
 export default handler;
 

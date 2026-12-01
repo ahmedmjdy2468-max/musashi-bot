@@ -1,4 +1,14 @@
-const ff = async (m, { conn, text, command }) => {
+import { isInstanceOwner, resolveInstanceOwner } from "../../core/config.js";
+import { recordSecurityEvent } from "../../core/securityLog.js";
+
+function phoneOf(jid) {
+    return String(jid || "").split("@")[0].split(":")[0].replace(/\D/g, "");
+}
+
+const ff = async (m, { conn, bot, text, command }) => {
+    const allowed = Boolean(m?.isOwner || isInstanceOwner(m?.sender, { bot, conn }));
+    if (!allowed) return m.reply("👑 هذا الأمر خاص بصاحب البوت فقط.");
+
     let target = m.mentionedJid?.[0] || m.quoted?.sender;
 
     if (!target && text?.includes("@")) {
@@ -13,10 +23,44 @@ const ff = async (m, { conn, text, command }) => {
     const jid = typeof m.lid2jid === "function" ? await m.lid2jid(target) : target;
     if (!global.db) global.db = {};
     if (!global.db.users) global.db.users = {};
-    global.db.users[jid] ||= {};
-    const user = global.db.users[jid];
-
+    if (!global.db.subConfigs) global.db.subConfigs = {};
+    const digits = phoneOf(jid);
+    const instance = resolveInstanceOwner({ bot, conn });
     const isUnban = command === "فك_حظر" || command === "الغاء_الحظر";
+
+    if (instance.isSubBot) {
+        const cfg = (global.db.subConfigs[instance.instanceId] ||= {});
+        if (!Array.isArray(cfg.blockedJids)) cfg.blockedJids = [];
+        const already = cfg.blockedJids.some((b) => phoneOf(b) === digits);
+        if (isUnban) {
+            if (!already) return m.reply("❌ هذا المستخدم ليس محظوراً في نسختك.");
+            global.db.subConfigs[instance.instanceId].blockedJids = cfg.blockedJids.filter((b) => phoneOf(b) !== digits);
+            global.db?.touch?.();
+            recordSecurityEvent({ chatId: m.chat, sender: m.sender, type: "instance_unban", reason: `sub:${instance.instanceId}:${digits}`, action: "unban" });
+            return conn.sendMessage(
+                m.chat,
+                {
+                    text: `✅ تم فك حظر @${digits} في نسختك فقط.\n> لا يؤثر ذلك على البوت الأساسي أو النسخ الأخرى.`,
+                    mentions: [jid],
+                },
+                { quoted: m }
+            );
+        }
+        if (already) return m.reply(`⚠️ @${digits} محظور مسبقًا في نسختك.`);
+        cfg.blockedJids.push(`${digits}@s.whatsapp.net`);
+        global.db?.touch?.();
+        recordSecurityEvent({ chatId: m.chat, sender: m.sender, type: "instance_ban", reason: `sub:${instance.instanceId}:${digits}`, action: "ban" });
+        return conn.sendMessage(
+            m.chat,
+            {
+                text: `🚫 تم حظر @${digits} من استخدام نسختك من البوت.\n> الحظر خاص بنسختك ولا يؤثر على البوت الأساسي أو النسخ الأخرى.`,
+                mentions: [jid],
+            },
+            { quoted: m }
+        );
+    }
+
+    const user = global.db.users[jid] ||= {};
 
     if (isUnban) {
         if (user.banned) {
@@ -48,11 +92,9 @@ const ff = async (m, { conn, text, command }) => {
     );
 };
 
-ff.usage = ["حظر", "فك_حظر"];
+ff.usage = ["حظر", "بلوك <@عضو/رقم>", "فك_حظر"];
 ff.category = "owner";
-ff.command = ["حظر", "فك_حظر", "الغاء_الحظر"];
-ff.owner = true;
-ff.noSub = true;
+ff.command = ["حظر", "بلوك", "فك_حظر", "الغاء_الحظر"];
 ff.desc = "حظر مستخدم من استخدام أوامر البوت أو فك الحظر عنه";
 
 export default ff;

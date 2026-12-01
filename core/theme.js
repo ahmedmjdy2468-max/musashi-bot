@@ -276,7 +276,7 @@ export const BOT = Object.freeze({
 });
 
 export const CURRENT_INSTANCE_OWNER = Object.freeze({
-    name: "Art",
+    name: "Ahmed Magdi",
     phone: "96892800531",
     jid: "96892800531@s.whatsapp.net",
     lid: "278430365020405@lid",
@@ -293,12 +293,12 @@ export const CURRENT_INSTANCE_OWNER = Object.freeze({
 const _developerPhone =
     String(process.env.DEVELOPER_PHONE || CURRENT_INSTANCE_OWNER.phone).replace(/\D/g, "") ||
     CURRENT_INSTANCE_OWNER.phone;
-const _developerName = String(process.env.DEVELOPER_NAME || "Ahmed Magdy").trim() || "Ahmed Magdy";
+const _developerName = String(process.env.DEVELOPER_NAME || "AHMED MAGDI").trim() || "AHMED MAGDI";
 const _developerLid = String(process.env.DEVELOPER_LID || "").trim();
 
 export const DEVELOPER = Object.freeze({
     name: _developerName,
-    displayName: "𝑴𝒖𝒔𝒂𝒔𝒉𝒊",
+    displayName: "𝐀𝐇𝐌𝐄𝐃 𝐌𝐀𝐆𝐃𝐈",
     phone: _developerPhone,
     formattedPhone: `+${_developerPhone}`,
     whatsappUrl: `https://wa.me/${_developerPhone}`,
@@ -310,6 +310,16 @@ export const OFFICIAL_CHANNEL = Object.freeze({
     name: "MUSASHI",
     inviteUrl: "https://whatsapp.com/channel/0029Vb92AZxK0IBcXxUWEl3L",
     jid: "120363432546133683@newsletter",
+});
+
+const _officialSiteUrl = (() => {
+    const raw = String(process.env.SITE_PUBLIC_URL || "").trim().replace(/\/+$/, "");
+    return /^https:\/\/[^\s/$.?#].[^\s]*$/i.test(raw) ? raw : "https://musashi.cc.cd";
+})();
+
+export const OFFICIAL_SITE = Object.freeze({
+    name: "MUSASHI Official Site",
+    url: _officialSiteUrl,
 });
 
 export const IDENTITY = Object.freeze({
@@ -327,8 +337,9 @@ export const IDENTITY = Object.freeze({
     channelName: OFFICIAL_CHANNEL.name,
     channelInviteUrl: OFFICIAL_CHANNEL.inviteUrl,
     channelJid: OFFICIAL_CHANNEL.jid,
-    signature: "موساشي • Ahmed Magdy",
-    creditsFooter: `🔱 MUSASHI BOT 🔱\nالمطور: Ahmed Magdy\nالقناة الرسمية: ${OFFICIAL_CHANNEL.inviteUrl}`,
+    siteUrl: OFFICIAL_SITE.url,
+    signature: `موساشي • ${DEVELOPER.name}`,
+    creditsFooter: `🔱 MUSASHI BOT 🔱\nالمطور: ${DEVELOPER.name}\nالقناة الرسمية: ${OFFICIAL_CHANNEL.inviteUrl}`,
     themeStyle: "Samurai • Anime • Tech • Purple & Gold",
     colors: {
         primary: "#7B2CBF",   // Royal Samurai Purple

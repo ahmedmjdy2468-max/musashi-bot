@@ -138,7 +138,7 @@ function resolveTargetChat(st, chat, bot) {
 /**
  * استدعِ هذه الدالة على كل رسالة واردة من sock.ev.on("messages.upsert")
  */
-export async function handleGhostMessage(sock, msg, bot) {
+export async function handleGhostMessage(sock, msg, bot, { replay = false } = {}) {
   try {
     if (!msg?.message || !msg?.key?.id) return;
     const chat = msg.key.remoteJid;
@@ -146,6 +146,7 @@ export async function handleGhostMessage(sock, msg, bot) {
 
     const st = readState();
     if (!st.on && !st.edit) return;
+    if (replay) return;
 
     const unwrapped = unwrapMessage(msg.message);
     const pm = unwrapped?.protocolMessage;

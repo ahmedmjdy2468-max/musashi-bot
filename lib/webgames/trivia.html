@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ترافيا جماعي — MUSASHI BOT</title>
+<style>
+  :root { --gold:#f0b429; --red:#ff5d6c; --green:#4ade80; --txt:#eef1f8; --dim:rgba(238,241,248,.55); --line:rgba(255,255,255,.12); --card:rgba(255,255,255,.055); }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  body { min-height:100vh; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt);
+    background:radial-gradient(1200px 600px at 80% -10%, rgba(74,222,128,.10), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226);
+    display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px 12px 70px; }
+  h1 { font-size:24px; color:var(--gold); text-shadow:0 0 14px rgba(240,180,41,.35); }
+  .glass { background:var(--card); border:1px solid var(--line); border-radius:18px; backdrop-filter:blur(12px); }
+  #modeScreen, #roomScreen { display:flex; flex-direction:column; gap:10px; width:min(92vw,440px); padding:18px; }
+  .modebtn { background:linear-gradient(90deg,#f7971e,#ffd200); border:none; color:#111; font-size:16px; font-weight:800; padding:14px; border-radius:14px; cursor:pointer; font-family:inherit; }
+  .modebtn.alt { background:rgba(255,255,255,.08); color:var(--txt); border:1px solid var(--line); }
+  #roomScreen input { background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:12px; color:#fff; padding:12px; font-size:15px; text-align:center; font-family:inherit; direction:ltr; }
+  .hint { font-size:12px; color:var(--dim); text-align:center; line-height:1.8; }
+  #lobby { display:flex; flex-direction:column; gap:6px; margin-top:4px; }
+  .lobbyitem { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid var(--line); font-size:12px; }
+  .lobbyitem button { background:rgba(74,222,128,.18); border:1px solid rgba(74,222,128,.4); color:var(--green); border-radius:8px; padding:5px 12px; cursor:pointer; font-family:inherit; font-size:12px; }
+  #gameScreen { display:none; flex-direction:column; align-items:center; gap:10px; width:min(94vw,520px); }
+  #meta { font-size:12px; color:var(--dim); }
+  #roomCode { font-size:13px; color:var(--gold); direction:ltr; background:rgba(240,180,41,.08); border:1px dashed rgba(240,180,41,.4); padding:6px 14px; border-radius:10px; }
+  #qcard { width:100%; padding:18px 14px; text-align:center; }
+  #qtext { font-size:17px; font-weight:700; line-height:1.7; }
+  #choices { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; }
+  .choice { background:var(--card); border:1px solid var(--line); color:var(--txt); font-size:14px; padding:14px 10px; border-radius:14px; cursor:pointer; font-family:inherit; line-height:1.5; transition:transform .1s; }
+  .choice:active { transform:scale(.96); }
+  .choice.mine-wrong { border-color:var(--red); color:var(--red); opacity:.6; }
+  .choice.correct { border-color:var(--green); color:var(--green); background:rgba(74,222,128,.1); }
+  .choice:disabled { cursor:default; }
+  #standings { width:100%; padding:10px 14px; font-size:13px; line-height:2; }
+  #standings b { color:var(--gold); }
+  #st { font-size:15px; min-height:20px; color:#9fd8ff; text-align:center; }
+  .btnrow { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  button.go { background:linear-gradient(90deg,#f7971e,#ffd200); border:none; color:#111; font-size:15px; font-weight:800; padding:10px 22px; border-radius:999px; cursor:pointer; font-family:inherit; }
+  button.go.alt { background:rgba(255,255,255,.08); color:var(--txt); border:1px solid var(--line); }
+  .credit { position:fixed; bottom:8px; left:0; right:0; text-align:center; font-size:11px; color:rgba(255,255,255,.4); }
+</style>
+</head>
+<body>
+<h1>🧠 ترافيا جماعي</h1>
+
+<div id="modeScreen" class="glass">
+  <button class="modebtn" id="mSolo">🎯 لعب فردي — 10 أسئلة</button>
+  <button class="modebtn alt" id="mOnline">👥 غرفة جماعية — حتى 8 لاعبين</button>
+  <div class="hint">10 جولات × 10 نقاط — أول إجابة صحيحة تأخذ النقاط!</div>
+</div>
+
+<div id="roomScreen" class="glass" style="display:none">
+  <button class="modebtn" id="createRoom">✨ إنشاء غرفة وابدأ فورًا</button>
+  <input id="joinId" placeholder="معرّف الغرفة (r...)">
+  <button class="modebtn alt" id="joinRoom">🚪 انضم بمعرّف الغرفة</button>
+  <div class="hint" id="roomMsg">الغرف العامة تظهر هنا — انضم لأي واحدة:</div>
+  <div id="lobby"></div>
+  <button class="modebtn alt" id="backFromRoom">↩︎ رجوع</button>
+</div>
+
+<div id="gameScreen">
+  <div id="meta">—</div>
+  <div id="roomCode" style="display:none"></div>
+  <div id="qcard" class="glass"><div id="qtext">⏳ جارٍ التحميل...</div></div>
+  <div id="choices"></div>
+  <div id="st">—</div>
+  <div id="standings" class="glass">—</div>
+  <div class="btnrow">
+    <button class="go" id="nextBtn" style="display:none">⏭ السؤال التالي</button>
+    <button class="go alt" id="exit">🚪 خروج للقائمة</button>
+  </div>
+</div>
+
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<script>
+(() => {
+  const qs = new URLSearchParams(location.search);
+  const TOKEN = qs.get("t") || "";
+  const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
+  if (TOKEN) setInterval(() => { try { fetch("/api/games/heartbeat", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ game:"trivia", token:TOKEN }) }).catch(() => {}); } catch {} }, 60000);
+  const $ = (id) => document.getElementById(id);
+  let roomId = "", pollTimer = null, lastState = null, myIndex = -1, finishedShown = false, revealedQi = -1;
+
+  async function api(payload) {
+    const r = await fetch("/api/rooms", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ token: TOKEN, name: NAME, ...payload }) }).catch(() => null);
+    if (!r) return { ok:false, error:"تعذّر الاتصال بالسيرفر" };
+    return r.json().catch(() => ({ ok:false, error:"رد غير صالح" }));
+  }
+  function show(id) {
+    for (const s of ["modeScreen", "roomScreen", "gameScreen"]) $(s).style.display = s === id ? "flex" : "none";
+  }
+
+  function renderStandings(players, scores) {
+    const rows = players.map((p, i) => ({ name: p.name, me: p.me, score: scores[i] || 0 }))
+      .sort((a, b) => b.score - a.score);
+    $("standings").innerHTML = rows.map((r, i) =>
+      `<div>${["🥇","🥈","🥉"][i] || "▫️"} ${r.me ? "⬅ " : ""}${r.name} — <b>${r.score}</b> نقطة</div>`).join("");
+  }
+
+  function render(room) {
+    myIndex = room.myIndex;
+    const s = room.state;
+    if (!s || !s.question) { $("qtext").textContent = "⏳ ..."; return; }
+    $("meta").textContent = `السؤال ${s.qi + 1} من ${s.total} • ${room.players.length} لاعبين`;
+    renderStandings(room.players, s.scores);
+    const q = s.question;
+    $("qtext").textContent = q.q;
+    const wrongMine = s.wrong || [];
+    const revealed = s.revealed != null;
+    const myWrong = wrongMine.includes(myIndex);
+    $("choices").innerHTML = "";
+    q.c.forEach((opt, i) => {
+      const b = document.createElement("button");
+      b.className = "choice";
+      b.textContent = ["أ","ب","ج","د"][i] + ") " + opt;
+      if (revealed && q.a != null && i === q.a) b.classList.add("correct");
+      else if (revealed && myWrong) b.classList.add("mine-wrong");
+      b.disabled = revealed || myWrong || room.status !== "playing";
+      b.onclick = () => answer(i);
+      $("choices").appendChild(b);
+    });
+    if (s.finished) {
+      if (!finishedShown) {
+        finishedShown = true;
+        const top = room.players.map((p, i) => ({ name: p.name, me: p.me, score: s.scores[i] || 0 })).sort((a, b) => b.score - a.score)[0];
+        if (top?.me && top.score > 0) { $("st").textContent = "🏆 انتهت الأسئلة — أنت بطل الترافيا!"; if (typeof MusashiUI !== "undefined") MusashiUI.victory(); }
+        else if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose();
+        $("st").textContent = "🏁 انتهت الأسئلة — النتائج النهائية بالأسفل!";
+      }
+      $("nextBtn").style.display = "none";
+      return;
+    }
+    finishedShown = false;
+    if (revealed) {
+      if (s.qi !== revealedQi) {
+        revealedQi = s.qi;
+        if (s.revealed.correct >= 0 && typeof MusashiUI !== "undefined") MusashiUI.sfx.coin();
+      }
+      $("st").textContent = s.revealed.correct >= 0 ? `✅ إجابة صحيحة لـ ${room.players[s.revealed.correct]?.name || "لاعب"} (+10)` : "❌ أخطأ الجميع — هذه هي الإجابة الصحيحة";
+      $("nextBtn").style.display = "inline-block";
+    } else if (myWrong) {
+      $("st").textContent = "❌ جوابك خاطئ — انتظر بقية اللاعبين...";
+      $("nextBtn").style.display = "none";
+    } else {
+      $("st").textContent = "اختر الإجابة الصحيحة بسرعة!";
+      $("nextBtn").style.display = "none";
+    }
+  }
+  async function answer(i) {
+    const res = await api({ op: "move", roomId, move: { answer: i } });
+    if (!res.ok) { $("st").textContent = "⛔ " + (res.error || "خطأ"); return; }
+    if (res.correct === false && typeof MusashiUI !== "undefined") MusashiUI.sfx.lose();
+    render(res.room);
+  }
+  async function poll() {
+    if (!roomId) return;
+    const r = await fetch(`/api/rooms/${encodeURIComponent(roomId)}?t=${encodeURIComponent(TOKEN)}`).catch(() => null);
+    if (!r) return;
+    const data = await r.json().catch(() => null);
+    if (data?.ok) render(data.room);
+    else { stopPoll(); roomId = ""; show("modeScreen"); }
+  }
+  function stopPoll() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+  function start(room) {
+    roomId = room.id;
+    finishedShown = false;
+    $("roomCode").style.display = room.players.length > 1 || room.status === "playing" ? "block" : "block";
+    $("roomCode").textContent = "🆔 " + room.id + " — شاركه مع أصدقائك";
+    show("gameScreen");
+    render(room);
+    stopPoll();
+    pollTimer = setInterval(poll, 1500);
+  }
+
+
+  const PREJOIN = qs.get("room") || "";
+  if (PREJOIN && TOKEN) api({ op: "join", roomId: PREJOIN }).then((res) => { if (res.ok) start(res.room); });
+  $("mSolo").onclick = async () => {
+    const res = await api({ op: "create", game: "trivia" });
+    if (!res.ok) return;
+    start(res.room);
+  };
+  $("mOnline").onclick = async () => {
+    show("roomScreen");
+    $("roomMsg").textContent = "الغرف العامة تظهر هنا — انضم لأي واحدة:";
+    await loadLobby();
+  };
+  async function loadLobby() {
+    const r = await fetch("/api/rooms?game=trivia").catch(() => null);
+    if (!r) return;
+    const data = await r.json().catch(() => null);
+    const rooms = (data?.rooms || []).filter((x) => x.status === "waiting" || x.players < x.maxPlayers);
+    $("lobby").innerHTML = rooms.length ? rooms.map((x) =>
+      `<div class="lobbyitem"><span>${x.host} • ${x.players}/${x.maxPlayers}</span><button data-id="${x.id}">انضم</button></div>`).join("")
+      : '<div class="hint">لا غرف مفتوحة الآن — أنشئ واحدة!</div>';
+    $("lobby").querySelectorAll("button").forEach((b) => {
+      b.onclick = async () => {
+        const res = await api({ op: "join", roomId: b.dataset.id });
+        if (res.ok) start(res.room);
+        else $("roomMsg").textContent = "⛔ " + (res.error || "خطأ");
+      };
+    });
+  }
+  $("backFromRoom").onclick = () => show("modeScreen");
+  $("createRoom").onclick = async () => {
+    const res = await api({ op: "create", game: "trivia" });
+    if (!res.ok) { $("roomMsg").textContent = "⛔ " + (res.error || "خطأ غير معروف"); return; }
+    start(res.room);
+  };
+  $("joinRoom").onclick = async () => {
+    const id = $("joinId").value.trim();
+    if (!id) { $("roomMsg").textContent = "✏️ اكتب معرّف الغرفة أولاً"; return; }
+    const res = await api({ op: "join", roomId: id });
+    if (!res.ok) { $("roomMsg").textContent = "⛔ " + (res.error || "خطأ غير معروف"); return; }
+    start(res.room);
+  };
+  $("nextBtn").onclick = async () => {
+    const res = await api({ op: "next", roomId });
+    if (res.ok) render(res.room);
+  };
+  $("exit").onclick = () => {
+    if (roomId) api({ op: "leave", roomId });
+    stopPoll(); roomId = ""; show("modeScreen");
+  };
+})();
+</script>
+  <script src="/ui/musashi-ui.js" defer></script>
+</body>
+</html>

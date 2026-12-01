@@ -5,6 +5,9 @@ import { assertFeatureOrReply } from "../../core/features.js";
 import { getGroupNickname } from "../../core/groupNicknames.js";
 import { getSamuraiProfile } from "../../core/samurai.js";
 import { getWarningCount } from "../../core/warningSystem.js";
+import { getUserGameSummary, GAME_NAMES } from "../../core/gamestats.js";
+import { getLoanStatus } from "./loans.js";
+import { JOBS } from "./jobs.js";
 
 function formatRegistrationDate(ts) {
     if (!ts) return "اليوم";
@@ -52,6 +55,14 @@ async function handler(m, { conn, bot }) {
     const xpProgress = nextLevelXp > 0 ? Math.min(100, Math.floor((xp / nextLevelXp) * 100)) : 100;
     const status = banned ? "🚫 محظور" : premium ? "👑 نخبة الساموراي" : "🟢 محارب نشط";
 
+    const xpRemaining = Math.max(0, Number(nextLevelXp) - xp);
+    const job = JOBS.find((j) => j.id === user.job) || null;
+    const loan = getLoanStatus(target);
+    const gameSummary = getUserGameSummary(m.chat, target);
+    const gameWins = gameSummary.reduce((sum, g) => sum + g.wins, 0);
+    const gamePlays = gameSummary.reduce((sum, g) => sum + g.plays, 0);
+    const topGame = gameSummary[0] || null;
+
     let profilePic;
     try {
         profilePic = await conn.profilePictureUrl?.(target, "image");
@@ -72,12 +83,22 @@ async function handler(m, { conn, bot }) {
             `⛩️ الرتبة: *${nameLevel}*`,
             `📊 المستوى: *${level}*`,
             `⭐ XP: ${xp} / ${nextLevelXp}`,
+            `⏳ المتبقي للترقية: *${xpRemaining}* XP`,
             `📈 ${progressBar(xpProgress)}`,
             `🏯 العشيرة: *${sam.clanName}*`,
             `🎴 الشخصية المفضلة: *${sam.favoriteCharacter}*`,
             `⚔️ انتصارات المبارزات: *${sam.wins}* (خسائر: ${sam.losses})`,
             `🏅 الإنجازات المفتوحة: *${sam.achievementsCount}*`,
             `🍪 الكوكيز: *${cookies}*`,
+            job
+                ? `💼 الوظيفة: *${job.icon} ${job.name}* — 🍪 ${job.salary}/يوم`
+                : `💼 الوظيفة: غير معيَّنة (اكتب *${m.prefix || "."}وظائف*)`,
+            loan.active
+                ? `🏦 القرض: دين متبقٍ *${loan.debt}* كوكيز (اكتب *${m.prefix || "."}سداد الكل*)`
+                : `🏦 القرض: لا يوجد — سجلك نظيف`,
+            gamePlays > 0
+                ? `🎮 ألعاب هذه المحادثة: 🏆 *${gameWins}* فوز من ${gamePlays} جولة${topGame ? ` (الأفضل: ${GAME_NAMES[topGame.game] || topGame.game})` : ""}`
+                : `🎮 ألعاب هذه المحادثة: لم تلعب هنا بعد`,
             `📆 تاريخ التسجيل: ${registeredDate}`,
             `⚠️ التحذيرات: ${warnings}`,
             `🛡️ الحالة: ${status}`,

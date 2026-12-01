@@ -8,6 +8,7 @@ import { parseFlexibleCommand } from "../../core/normalizeArabic.js";
 import { trackMessageActivity, trackCommandUsage } from "../../core/analytics.js";
 import { recordGenuineActivity } from "../../core/quests.js";
 import { isFeatureEnabled } from "../../core/features.js";
+import { noteGroupActivity } from "../../core/groupWeeklyStats.js";
 
 export default async function before(m) {
   if (!m || m.isBaileys || m.fromMe) return false;
@@ -19,6 +20,10 @@ export default async function before(m) {
     sender: m.sender || "",
     isGroup: Boolean(m.isGroup),
   });
+
+  if (m.isGroup) {
+    noteGroupActivity(m.chat, { sender: m.sender, isCommand: false });
+  }
 
   const parsed = parseFlexibleCommand(text);
   if (parsed?.command) {

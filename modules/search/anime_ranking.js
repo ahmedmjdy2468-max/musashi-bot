@@ -11,7 +11,7 @@ const TTL = 30 * 60 * 1000;
 async function fetchFromJikan(kind, type) {
   const url = `https://api.jikan.moe/v4/top/${kind}?type=${encodeURIComponent(type)}&limit=10`;
   const res = await fetch(url, {
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(7000),
     headers: { "User-Agent": "MusashiBot/5.0" },
   });
   if (!res.ok) throw new Error(`Jikan HTTP ${res.status}`);
@@ -77,11 +77,11 @@ async function fetchTop(kind, type) {
 
   let list = [];
   try {
-    list = await fetchFromJikan(kind, type);
+    list = await fetchFromAniList(kind, type);
   } catch {}
   if (!list.length) {
     try {
-      list = await fetchFromAniList(kind, type);
+      list = await fetchFromJikan(kind, type);
     } catch {}
   }
   if (list.length) cache.set(key, { data: list, exp: Date.now() + TTL });

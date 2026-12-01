@@ -1,5 +1,6 @@
 import { fetchWithRetry } from "../../lib/apiHelper.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
 export const FALLBACK_COUNTRIES = [
@@ -82,6 +83,7 @@ handler.before = async (m, { conn }) => {
 
     const grant = grantReward(m.sender, { xp: 100, cookies: 2, isGameWin: true, source: "game:country" });
     recordQuestProgress(m.sender, "game", 1);
+    recordGameResult(m.chat, m.sender, "country");
 
     await conn.sendMessage(m.chat, {
       image: { url: game.image },

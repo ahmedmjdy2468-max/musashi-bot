@@ -1,6 +1,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { renderLeaderboardCard } from "../../core/design/cards.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult, consumeGamePlay } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
 /**
@@ -144,10 +145,18 @@ const handler = async (m, { conn, command, text }) => {
       session.answered = true;
       clearTimeout(session.timer);
 
+      const quota = consumeGamePlay(m.sender, "quiz");
+      if (!quota.allowed) {
+        return m.reply(
+          `🎲 وصلت حدّ اليوم في سؤال وجواب (${quota.maxPerDay} مكافأة/يوم).\nعد غدًا لمواصلة كسب الكوكيز، ويمكنك اللعب في الألعاب الأخرى الآن.`
+        );
+      }
+
       const user = getUser(m);
       if (user) user.quizPoints = (Number(user.quizPoints) || 0) + 1;
       const bonus = grantReward(m.sender, { xp: 25, cookies: 30, isGameWin: true, source: "game:quiz" });
       recordQuestProgress(m.sender, "game", 1);
+      recordGameResult(chat, m.sender, "quiz");
 
       sessions.delete(chat);
 

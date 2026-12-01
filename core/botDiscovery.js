@@ -28,33 +28,94 @@ export function participantJids(participant) {
     }).filter(Boolean))];
 }
 
+const patternRegexCache = new Map();
+
+function compileRuleRegex(source) {
+    if (patternRegexCache.has(source)) return patternRegexCache.get(source);
+    let compiled = null;
+    try {
+        compiled = new RegExp(source, "u");
+    } catch {
+        compiled = null;
+    }
+    patternRegexCache.set(source, compiled);
+    return compiled;
+}
+
+function isValidRule(rule) {
+    if (!rule || typeof rule.id !== "string" || !rule.id.trim()) return false;
+    if (typeof rule.reason !== "string" || !rule.reason.trim()) return false;
+    return Boolean(
+        (typeof rule.prefix === "string" && rule.prefix.length > 0) ||
+        (typeof rule.contains === "string" && rule.contains.length > 0) ||
+        (Number.isInteger(rule.length) && rule.length > 0) ||
+        (Number.isInteger(rule.minLength) && rule.minLength > 0) ||
+        (typeof rule.regex === "string" && rule.regex.length > 0 && compileRuleRegex(rule.regex))
+    );
+}
+
 export function loadBotPatterns() {
     try {
         const parsed = JSON.parse(fs.readFileSync(PATTERNS_FILE, "utf8"));
         if (!Array.isArray(parsed?.rules)) throw new Error("الحقل rules غير موجود");
-        const rules = parsed.rules.filter(rule =>
+        const rules = parsed.rules.filter(isValidRule);
+        const nameRules = (Array.isArray(parsed?.nameRules) ? parsed.nameRules : []).filter(rule =>
             rule && typeof rule.id === "string" && rule.id.trim() &&
             typeof rule.reason === "string" && rule.reason.trim() &&
-            ((typeof rule.prefix === "string" && rule.prefix.length > 0) ||
-                (typeof rule.contains === "string" && rule.contains.length > 0) ||
-                (Number.isInteger(rule.length) && rule.length > 0))
+            ((typeof rule.contains === "string" && rule.contains.trim()) ||
+                (typeof rule.word === "string" && rule.word.trim()))
         );
-        return { rules, error: rules.length ? null : "لا توجد قواعد صالحة في bot-patterns.json" };
+        return { rules, nameRules, error: rules.length ? null : "لا توجد قواعد صالحة في bot-patterns.json" };
     } catch (error) {
         console.error("[bot-discovery] تعذرت قراءة bot-patterns.json:", error?.message || error);
-        return { rules: [], error: "تعذرت قراءة قواعد الكشف من bot-patterns.json" };
+        return { rules: [], nameRules: [], error: "تعذرت قراءة قواعد الكشف من bot-patterns.json" };
     }
 }
 
-export function matchBotPatterns(messageId, rules) {
+export function matchBotPatternRules(messageId, rules) {
     const id = String(messageId || "");
     const upperId = id.toUpperCase();
     return (Array.isArray(rules) ? rules : []).filter(rule => {
         if (typeof rule.prefix === "string" && !upperId.startsWith(rule.prefix.toUpperCase())) return false;
         if (typeof rule.contains === "string" && !id.includes(rule.contains)) return false;
         if (Number.isInteger(rule.length) && id.length !== rule.length) return false;
+        if (Number.isInteger(rule.minLength) && id.length < rule.minLength) return false;
+        if (Number.isInteger(rule.maxLength) && id.length > rule.maxLength) return false;
+        if (typeof rule.regex === "string") {
+            const compiled = compileRuleRegex(rule.regex);
+            if (!compiled || !compiled.test(id)) return false;
+        }
         return true;
-    }).map(rule => rule.reason);
+    });
+}
+
+export function matchBotPatterns(messageId, rules) {
+    return matchBotPatternRules(messageId, rules).map(rule => rule.reason);
+}
+
+export function matchBotNameRules(pushName, nameRules) {
+    const name = String(pushName || "").trim().toLowerCase();
+    if (!name) return [];
+    const reasons = [];
+    for (const rule of (Array.isArray(nameRules) ? nameRules : [])) {
+        let matched = false;
+        if (typeof rule.word === "string" && rule.word.trim()) {
+            const words = [rule.word, ...(Array.isArray(rule.also) ? rule.also : [])].filter(Boolean);
+            for (const word of words) {
+                const pattern = word.replace(/[-_]/g, "[-_ ]?");
+                try {
+                    if (new RegExp("(^|[^\\p{L}\\p{N}])" + pattern + "s?([^\\p{L}\\p{N}]|$)", "iu").test(name)) {
+                        matched = true;
+                        break;
+                    }
+                } catch {}
+            }
+        } else if (typeof rule.contains === "string" && rule.contains.trim() && name.includes(rule.contains.toLowerCase())) {
+            matched = true;
+        }
+        if (matched) reasons.push(rule.reason);
+    }
+    return reasons;
 }
 
 // يسجّل أول معرّف رسالة فقط لكل عضو ومجموعة، ويحفظ معرفات PN/LID البديلة دون نص الرسالة.
@@ -100,6 +161,11 @@ export function recordGroupMessages(messages, db = global.db) {
                         changed = true;
                     }
                 }
+                const pushName = String(message.pushName || "").trim();
+                if (pushName && record.pushName !== pushName) {
+                    record.pushName = pushName.slice(0, 64);
+                    changed = true;
+                }
                 continue;
             }
 
@@ -111,6 +177,7 @@ export function recordGroupMessages(messages, db = global.db) {
                 jid: senderJid,
                 aliases,
                 firstMessageId: String(key.id),
+                pushName: String(message.pushName || "").trim().slice(0, 64) || undefined,
                 firstSeenAt,
             };
             changed = true;

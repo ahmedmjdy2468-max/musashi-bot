@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ساحة القتال MUSASHI</title>
+<style>
+  :root {
+    --bg1:#07080f; --bg2:#0d1226; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.12);
+    --gold:#f0b429; --crimson:#e0455e; --violet:#8b5cf6; --ok:#4ade80; --txt:#eef1f8; --dim:rgba(238,241,248,.55);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    min-height:100vh; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt);
+    background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%),
+               radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.10), transparent 55%),
+               linear-gradient(160deg, var(--bg1), var(--bg2));
+    padding:14px 12px 90px; max-width:560px; margin:0 auto;
+  }
+  .logo { text-align:center; padding:8px 0 4px; }
+  .logo h1 { font-size:20px; background:linear-gradient(90deg,var(--crimson),#fff,var(--gold)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .logo p { font-size:11px; color:var(--dim); margin-top:2px; }
+  .glass { background:var(--card); border:1px solid var(--line); border-radius:18px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .stat { padding:10px 6px; text-align:center; }
+  .stat b { display:block; font-size:15px; color:var(--gold); }
+  .stat span { font-size:10px; color:var(--dim); }
+  .sechead { margin-top:18px; font-size:12px; color:var(--dim); display:flex; align-items:center; gap:8px; }
+  .sechead::after { content:""; flex:1; height:1px; background:var(--line); }
+  .item { padding:10px 12px; margin-top:10px; font-size:12px; }
+  .item .top { display:flex; justify-content:space-between; align-items:center; }
+  .item .name { font-size:13px; font-weight:800; }
+  .item .sub { color:var(--dim); margin-top:3px; font-size:11px; }
+  .tag { font-size:10px; padding:2px 8px; border-radius:99px; border:1px solid var(--line); color:var(--dim); }
+  .tag.win { color:var(--ok); border-color:rgba(74,222,128,.4); }
+  .tag.loss { color:var(--crimson); border-color:rgba(224,69,94,.4); }
+  .btn { border:none; border-radius:12px; padding:10px 16px; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; }
+  .btn-ghost { background:rgba(255,255,255,.08); color:var(--txt); border:1px solid var(--line); }
+  .credit { position:fixed; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.35); z-index:5; }
+  .err { text-align:center; padding:40px 16px; color:var(--dim); }
+</style>
+</head>
+<body>
+  <div class="logo">
+    <div class="mark" style="font-size:32px">⚔️</div>
+    <h1>ساحة القتال MUSASHI</h1>
+    <p>ملفك القتالي — المتصدرون · سجل مبارزاتك · بانر الأسلحة</p>
+  </div>
+
+  <div id="root" class="err">⏳ جارٍ الاتصال بالخادم...</div>
+
+  <div id="app" style="display:none">
+    <div class="grid2">
+      <div class="glass stat"><b id="pHp">—</b><span>❤️ الصحة</span></div>
+      <div class="glass stat"><b id="pAtk">—</b><span>💥 الهجوم</span></div>
+      <div class="glass stat"><b id="pDef">—</b><span>🛡️ الدفاع</span></div>
+      <div class="glass stat"><b id="pSpd">—</b><span>💨 السرعة</span></div>
+      <div class="glass stat"><b id="pCrit">—</b><span>🎯 نسبة الحرجة</span></div>
+      <div class="glass stat"><b id="pLevel">—</b><span>🥋 مستوى الساموراي</span></div>
+    </div>
+
+    <div class="glass item">
+      <div class="top"><span class="name" id="pChar">—</span><span class="tag" id="pCharRarity"></span></div>
+      <div class="sub" id="pWeaponName">—</div>
+    </div>
+
+    <div class="glass item" id="activeBox" style="display:none">
+      <div class="top"><span class="name">⚔️ مبارزة نشطة!</span><span class="tag" id="aPhase"></span></div>
+      <div class="sub" id="aInfo"></div>
+    </div>
+
+    <div class="sechead">🏆 متصدرو المبارزات</div>
+    <div id="board"></div>
+
+    <div class="sechead">📜 سجل مبارزاتك</div>
+    <div id="history"></div>
+
+    <div class="sechead">🎴 بانر الأسلحة الحالي</div>
+    <div class="glass item"><div class="top"><span class="name" id="bTitle">—</span><span class="tag" id="bEnds"></span></div>
+      <div class="sub" id="bFeatured"></div></div>
+
+    <div style="text-align:center;margin-top:16px">
+      <button class="btn btn-ghost" onclick="load()">🔄 تحديث</button>
+    </div>
+  </div>
+
+  <div class="credit">⚔️ المبارزات نفسها تُنفَّذ داخل واتساب — هذه الصفحة ملفك القتالي المباشر</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const TOKEN = params.get("t") || "";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt = (n) => Number(n || 0).toLocaleString("ar-EG");
+
+  async function load() {
+    if (!TOKEN) {
+      $("root").textContent = "🔒 اطلب رابط ساحة القتال من البوت أولاً (وضع القراءة العام غير متاح لملفك القتالي).";
+      return;
+    }
+    const st = await fetch("/api/arena/state?t=" + encodeURIComponent(TOKEN)).then((r) => r.json()).catch(() => null);
+    if (!st || !st.ok) {
+      $("root").textContent = (st && st.error) || "تعذّر تحميل ملفك القتالي.";
+      return;
+    }
+    $("root").style.display = "none";
+    $("app").style.display = "block";
+    $("pHp").textContent = fmt(st.profile.hp);
+    $("pAtk").textContent = fmt(st.profile.atk);
+    $("pDef").textContent = fmt(st.profile.def);
+    $("pSpd").textContent = fmt(st.profile.spd);
+    $("pCrit").textContent = (st.profile.crit || 0) + "%";
+    $("pLevel").textContent = st.profile.samuraiLevel || 0;
+    $("pChar").textContent = st.profile.character || "مدرّب الساموراي";
+    $("pCharRarity").textContent = st.profile.charRarity || "";
+    $("pWeaponName").textContent = "🗡️ " + (st.profile.weaponName || st.weapon.name);
+
+    if (st.active) {
+      $("activeBox").style.display = "block";
+      $("aPhase").textContent = st.active.phase === "active" ? "جارية الآن" : "تنتظر القبول";
+      $("aInfo").textContent = `${st.active.challenger} ضد ${st.active.target}` +
+        (st.active.bet ? ` · الرهان ${fmt(st.active.bet)} كوكي` : "") +
+        (st.active.remainingMs ? ` · تنتهي بعد ${Math.ceil(st.active.remainingMs / 60000)} دقيقة` : "");
+    }
+
+    $("board").innerHTML = (st.leaderboard || []).map((e, i) =>
+      `<div class="glass item"><div class="top"><span class="name">${["🥇", "🥈", "🥉"][i] || (i + 1) + "."} ${esc(e.name)}</span>
+        <span class="tag">${e.wins} فوز · ${e.losses} خسارة</span></div>
+        <div class="sub">أفضل سلسلة: ${e.bestStreak}</div></div>`).join("")
+      || `<div class="glass item" style="color:var(--dim)">لا مبارزات بعد — كن أول مقاتل!</div>`;
+
+    $("history").innerHTML = (st.history || []).map((h) =>
+      `<div class="glass item"><div class="top"><span class="name">${esc(h.opponentName || h.opponent)}</span>
+        <span class="tag ${h.result === "فوز" ? "win" : "loss"}">${h.result}${h.practice ? " (تدريب)" : ""}</span></div>
+        <div class="sub">${h.rounds ? h.rounds + " جولة · " : ""}${h.at ? new Date(h.at).toLocaleString("ar-EG") : ""}</div></div>`).join("")
+      || `<div class="glass item" style="color:var(--dim)">لا سجل بعد — ابدأ أول مبارزة من واتساب: .مبارزة @عضو</div>`;
+
+    if (st.banner) {
+      $("bTitle").textContent = st.banner.title || "—";
+      $("bEnds").textContent = "يتجدد بعد " + Math.ceil((st.banner.endsInMs || 0) / 86400000) + " يوم";
+      $("bFeatured").textContent = "⭐ " + (st.banner.featured || []).join(" · ");
+    }
+  }
+
+  load();
+})();
+</script>
+  <script src="/ui/musashi-ui.js" defer></script>
+</body>
+</html>

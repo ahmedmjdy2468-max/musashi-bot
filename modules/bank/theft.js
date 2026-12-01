@@ -1,27 +1,13 @@
 import { consumeShieldIfAvailable } from "../../core/shop.js";
 import { ensureUserRecord, syncUserRank } from "../../core/samurai.js";
+import { withLock } from "../../core/locks.js";
+import { insuranceCoverTheftLoss } from "../../core/bankAdvanced.js";
 
 const cooldown = new Map();
 
-const handler = async (m, { conn }) => {
-    const quotedJid = m.quoted?.sender
-        ? (typeof m.lid2jid === "function" ? await m.lid2jid(m.quoted.sender) : m.quoted.sender)
-        : null;
-    const target = quotedJid || m.mentionedJid?.[0];
-    
-    if (!target) return m.reply(`*🕊️ رد على رسالة العضو أو منشن العضو*\nمثال: .سرقة @user`);
-    if (target === m.sender) return m.reply(`*❌ لا يمكنك سرقة نفسك*`);
-    
+const runSteal = async (m, conn, target, now) => {
     const userTarget = global.db?.users[target];
-    if (!userTarget?.xp) return m.reply(`*❌ هذا العضو ليس لديه نقاط*`);
-    if (userTarget.xp < 50) return m.reply(`*🤲 حرام ده فقير! عنده بس ${userTarget.xp} نقطة*\n> خليه يجمع شوية الأول`);
-    
-    const now = Date.now();
-    const lastSteal = cooldown.get(m.sender) || 0;
-    if (now - lastSteal < 3600000) {
-        const remaining = Math.ceil((3600000 - (now - lastSteal)) / 60000);
-        return m.reply(`*⏳ انتظر ${remaining} دقيقة قبل السرقة مرة أخرى*`);
-    }
+    if (!userTarget) return null;
 
     // التحقق من درع الحماية من السرقة المشترى من المتجر
     const shield = consumeShieldIfAvailable(target);
@@ -104,6 +90,16 @@ const handler = async (m, { conn }) => {
     syncUserRank(userSender);
     syncUserRank(userTarget);
     global.db?.touch?.();
+
+    // 🛡️ تأمين MUSASHI: تعويض الضحية تلقائياً إذا كان مؤمَّناً (80% من الخسارة)
+    let insuranceNote = "";
+    try {
+        const cover = insuranceCoverTheftLoss(target, stealAmount);
+        if (cover?.covered) {
+            insuranceNote = `\n\n🛡️ @${target.split('@')[0]} مؤمَّن في بنك MUSASHI — عُوِّض تلقائياً *${cover.amount}* نقطة!`;
+            conn.sendMessage(target, { text: `🛡️ *تأمين MUSASHI يعمل*\n\n🔑 تعرّضت لسرقة خسرت فيها *${stealAmount}* نقطة، لكن تأمينك عوّضك *${cover.amount}* نقطة فوراً.\n> التحصيل مسجَّل في كشف حسابك: *.كشف_حساب*` }).catch(() => {});
+        }
+    } catch {}
     
     const pic = await conn.profilePictureUrl(m.sender, 'image').catch(() => 'https://s4.anilist.co/file/anilistcdn/character/large/b6194-HOyr8E7FCFHJ.png');
     await conn.sendMessage(m.chat, {
@@ -114,14 +110,40 @@ const handler = async (m, { conn }) => {
 
 ┃ @${m.sender.split('@')[0]}
 ┃ سرقت من @${target.split('@')[0]}
-┃ 💰 +${stealAmount} نقطة
+┃ 💰 +${stealAmount} نقطة${insuranceNote}
 
 ╭─┈─┈─⟞🔱⟝─┈─┈─╮
 ┃ *اسـتـمـر ولا تـتـوقـف* 🔥
 ╰─┈─┈─⟞⚔️⟝─┈─┈─╯`,
         contextInfo: { mentionedJid: [m.sender, target] }
     }, { quoted: m });
+    return null;
 };
+
+const handler = async (m, { conn }) => {
+    const quotedJid = m.quoted?.sender
+        ? (typeof m.lid2jid === "function" ? await m.lid2jid(m.quoted.sender) : m.quoted.sender)
+        : null;
+    const target = quotedJid || m.mentionedJid?.[0];
+    
+    if (!target) return m.reply(`*🕊️ رد على رسالة العضو أو منشن العضو*\nمثال: .سرقة @user`);
+    if (target === m.sender) return m.reply(`*❌ لا يمكنك سرقة نفسك*`);
+    
+    const userTarget = global.db?.users[target];
+    if (!userTarget?.xp) return m.reply(`*❌ هذا العضو ليس لديه نقاط*`);
+    if (userTarget.xp < 50) return m.reply(`*🤲 حرام ده فقير! عنده بس ${userTarget.xp} نقطة*\n> خليه يجمع شوية الأول`);
+    
+    const now = Date.now();
+    const lastSteal = cooldown.get(m.sender) || 0;
+    if (now - lastSteal < 3600000) {
+        const remaining = Math.ceil((3600000 - (now - lastSteal)) / 60000);
+        return m.reply(`*⏳ انتظر ${remaining} دقيقة قبل السرقة مرة أخرى*`);
+    }
+
+    const { locked, result } = await withLock(`theft:${m.sender}`, () => runSteal(m, conn, target, now));
+    return locked ? m.reply(`*⏳ جاري تنفيذ محاولة سرقة سابقة، انتظر لحظة*`) : result;
+};
+
 
 handler.usage = ["سرقة"];
 handler.category = "bank";

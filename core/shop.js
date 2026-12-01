@@ -3,6 +3,7 @@
  * المتجر العام + الحقيبة + تفعيل العناصر + التحويل الآمن للكوكيز بضريبة 5% وحد يومي.
  */
 import { withLock } from "./locks.js";
+import { recordTransaction } from "./transactions.js";
 import { ensureUserRecord, syncUserRank, getUserClan, unlockAchievement } from "./samurai.js";
 import { pullCharacter, grantMaterials } from "./gacha.js";
 import { normalizeArabic } from "./normalizeArabic.js";
@@ -10,6 +11,9 @@ import { normalizeArabic } from "./normalizeArabic.js";
 export const TRANSFER_TAX_RATE = 0.05;
 export const TRANSFER_MIN_AMOUNT = 50;
 export const TRANSFER_DAILY_LIMIT = 5000;
+
+export const PRICE_VARIATION = 0.2;
+export const PRICE_FLOOR = 50;
 
 export const SHOP_ITEMS = Object.freeze([
   {
@@ -93,6 +97,43 @@ function todayKey(now = Date.now()) {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 }
 
+function hashSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * الأسعار الديناميكية: مضاعف يومي ثابت لكل عنصر (±20%) مشتق حتمياً من التاريخ + id العنصر،
+ * فتتغير أسعار المتجر كل يوم للجميع بالتساوي دون عشوائية قابلة للتلاعب.
+ */
+export function dailyPriceMultiplier(itemId, now = Date.now()) {
+  const seed = hashSeed(`${todayKey(now)}::${String(itemId)}`);
+  const spread = (seed % 1000) / 1000;
+  return 1 - PRICE_VARIATION + spread * 2 * PRICE_VARIATION;
+}
+
+export function getItemPrice(item, now = Date.now()) {
+  if (!item) return 0;
+  return Math.max(PRICE_FLOOR, Math.round(Number(item.price || 0) * dailyPriceMultiplier(item.id, now)));
+}
+
+export function getShopCatalog(now = Date.now()) {
+  return SHOP_ITEMS.map((item) => {
+    const price = getItemPrice(item, now);
+    return {
+      ...item,
+      basePrice: Number(item.price || 0),
+      price,
+      trend: price > item.price ? "up" : price < item.price ? "down" : "stable",
+      changePercent: Math.round((dailyPriceMultiplier(item.id, now) - 1) * 100),
+    };
+  });
+}
+
 function parseSlot(raw) {
   const ascii = String(raw || "")
     .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
@@ -132,7 +173,7 @@ export function consumeShieldIfAvailable(jid) {
   return { shielded: true, remaining: user.buffs.shieldCharges };
 }
 
-export async function buyShopItem(jid, selector) {
+export async function buyShopItem(jid, selector, { now = Date.now() } = {}) {
   const raw = String(selector || "").trim();
   if (!raw) return { ok: false, error: "اكتب رقم العنصر من *.المتجر*. مثال: *.شراء 1*" };
 
@@ -161,20 +202,28 @@ export async function buyShopItem(jid, selector) {
       };
     }
 
+    const price = getItemPrice(tpl, now);
     const balance = Number(user.cookies || 0);
-    if (balance < tpl.price) {
+    if (balance < price) {
       return {
         ok: false,
-        error: `🍪 رصيدك غير كافٍ لشراء *${tpl.name}*!\nالسعر: *${tpl.price}* كوكيز · رصيدك: *${balance}* كوكيز.`,
+        error: `🍪 رصيدك غير كافٍ لشراء *${tpl.name}*!\nالسعر اليوم: *${price}* كوكيز · رصيدك: *${balance}* كوكيز.`,
       };
     }
 
-    user.cookies = balance - tpl.price;
+    user.cookies = balance - price;
     inventory[tpl.id] = (Number(inventory[tpl.id]) || 0) + 1;
+    recordTransaction(jid, {
+      type: "shop_buy",
+      direction: "out",
+      amount: price,
+      note: tpl.name,
+    });
     global.db?.touch?.();
     return {
       ok: true,
       item: tpl,
+      price,
       quantity: inventory[tpl.id],
       remainingCookies: user.cookies || 0,
     };
@@ -317,6 +366,25 @@ export async function transferCookies(fromJid, toJid, rawAmount, { now = Date.no
     sender.cookies = balance - amount;
     receiver.cookies = (Number(receiver.cookies) || 0) + net;
     sender.samurai.transferredToday = usedToday + amount;
+    recordTransaction(fromJid, {
+      type: "transfer_out",
+      direction: "out",
+      amount,
+      counterparty: toJid,
+      note: `ضريبة ${tax}`,
+    });
+    recordTransaction(toJid, {
+      type: "transfer_in",
+      direction: "in",
+      amount: net,
+      counterparty: fromJid,
+    });
+    try {
+      global.db.bank ??= { accounts: {}, stats: { transfers: 0, transferred: 0 } };
+      global.db.bank.stats ??= { transfers: 0, transferred: 0 };
+      global.db.bank.stats.transfers = Number(global.db.bank.stats.transfers || 0) + 1;
+      global.db.bank.stats.transferred = Number(global.db.bank.stats.transferred || 0) + amount;
+    } catch {}
     global.db?.touch?.();
 
     return {

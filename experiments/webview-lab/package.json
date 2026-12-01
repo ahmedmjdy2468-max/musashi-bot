@@ -1,0 +1,15 @@
+{
+  "name": "musashi-webview-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "مختبر مستقل للتحقق من دعم WhatsApp In-App WebView (open_webview / cta_webview) خارج بوت MUSASHI الأساسي",
+  "type": "module",
+  "scripts": {
+    "verify": "node lab.mjs verify",
+    "lab": "node lab.mjs"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.0.0-rc.9",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

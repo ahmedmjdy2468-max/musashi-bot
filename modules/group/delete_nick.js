@@ -1,5 +1,7 @@
-const handler = async (m, { text }) => {
-    const g = global.db?.groups?.[m.chat];
+import { getScopedGroup } from "../../core/botScope.js";
+
+const handler = async (m, { text, bot }) => {
+    const g = getScopedGroup(m.chat, bot, { create: false });
     if (!g) return m.reply([
       `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
       `┃ لا توجد ألقاب مسجلة في هذه المجموعة`,

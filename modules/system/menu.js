@@ -3,14 +3,29 @@
  * قائمة أوامر احترافية منظمة بأسلوب Al-Jin:
  * - كل أمر يظهر منفرداً وتحته شرح واضح وشفاف (اقتباس واتساب `> ...`) يشرح بالتفصيل ماذا يفعل الأمر وكيف يُستخدم.
  */
-import { IDENTITY, OFFICIAL_CHANNEL, getThemeImage, createAdReplyContext } from "../../core/theme.js";
+import { IDENTITY, OFFICIAL_CHANNEL, OFFICIAL_SITE, getThemeImage, createAdReplyContext } from "../../core/theme.js";
+import { MENU_BORDER, commandLine, footerBar, menuCreditFooter, creditLine } from "../../core/menuStyle.js";
 import { resolveInstanceOwner, isInstanceOwner, isDeveloper } from "../../core/config.js";
 import { getCommandDoc } from "../../core/commandDocs.js";
 import { renderMenuBannerCard } from "../../core/design/cards.js";
 import { sendSectionMenu } from "../../lib/interactive.js";
+import { navViewId } from "../../core/navigation.js";
+import { errorBox } from "../../core/errors.js";
+import { readFileSync } from "node:fs";
+
+let _buildLabel = null;
+function buildLabel() {
+  if (_buildLabel !== null) return _buildLabel;
+  try {
+    _buildLabel = readFileSync(new URL("../../BUILD_INFO", import.meta.url), "utf8").trim();
+  } catch {
+    _buildLabel = "";
+  }
+  return _buildLabel;
+}
 
 export const CATEGORIES = [
-  { id: 1,  key: "info",      icon: "⚡", name: "النظام والمعلومات",     aliases: ["info", "system", "general"] },
+  { id: 1,  key: "info",      icon: "ℹ️", name: "معلومات البوت",     aliases: ["info", "system", "general"] },
   { id: 2,  key: "stealth",   icon: "👻", name: "الشبح والمراقبة",       aliases: ["stealth", "ghost", "peek", "lurk"] },
   { id: 3,  key: "downloads", icon: "📥", name: "التحميلات والوسائط",    aliases: ["downloads", "download", "media"] },
   { id: 4,  key: "movies",    icon: "🎬", name: "الأفلام والترجمة",      aliases: ["movies", "movie", "subtitle"] },
@@ -18,7 +33,7 @@ export const CATEGORIES = [
   { id: 6,  key: "documents", icon: "📊", name: "المستندات والعروض",     aliases: ["documents", "docs", "ppt", "pdf"] },
   { id: 7,  key: "tools",     icon: "🛠️", name: "الأدوات والخدمات",      aliases: ["tools", "tool", "utility"] },
   { id: 8,  key: "sticker",   icon: "🎨", name: "الملصقات والشعارات",    aliases: ["sticker", "stickers", "logos"] },
-  { id: 9,  key: "voices",    icon: "🎙️", name: "الصوتيات والمؤثرات",    aliases: ["voices", "voice", "audio"] },
+  { id: 9,  key: "voices",    icon: "🎙️", name: "تغيير الاصوات",    aliases: ["voices", "voice", "audio"] },
   { id: 10, key: "islamic",   icon: "🕌", name: "الإسلاميات",            aliases: ["islamic", "quran", "hadith"] },
   { id: 11, key: "admin",     icon: "🛡️", name: "إدارة وحماية المجموعة", aliases: ["admin", "admins", "settings", "protection"] },
   { id: 12, key: "group",     icon: "👥", name: "المجموعات والألقاب",    aliases: ["group", "groups", "nicknames", "guild"] },
@@ -31,11 +46,12 @@ export const CATEGORIES = [
   { id: 19, key: "search",    icon: "🌐", name: "البحث",                 aliases: ["search", "web"] },
   { id: 20, key: "sub",       icon: "🟢", name: "البوتات الفرعية",       aliases: ["sub", "subs"] },
   { id: 21, key: "owner",     icon: "👑", name: "أوامر المالك",          aliases: ["owner"] },
+  { id: 22, key: "manga",     icon: "📖", name: "مكتبة المانجا",        aliases: ["manga", "manhwa"] },
 ];
 
 export const MENU_GROUPS = [
   { title: "🛡️ إدارة المجموعة", keys: ["admin", "group", "stealth", "sub"] },
-  { title: "🤖 الذكاء والوسائط", keys: ["ai", "downloads", "movies", "documents", "sticker", "voices"] },
+  { title: "🤖 الذكاء والوسائط", keys: ["ai", "downloads", "movies", "documents", "sticker", "voices", "manga"] },
   { title: "🎮 الألعاب والتطوير", keys: ["games", "samurai", "gacha", "duels", "quests", "bank"] },
   { title: "🧭 الأدوات والمعرفة", keys: ["tools", "search", "islamic"] },
   { title: "⚡ النظام والمالك", keys: ["info", "owner"] },
@@ -116,8 +132,9 @@ function collectCommandsByCategory(bot, { isOwnerUser = false, isAdminUser = fal
   return grouped;
 }
 
-export function formatCommandBlock(item, prefix = ".") {
+export function formatCommandBlock(item, prefix = ".", index = 0) {
   const tag = item.ownerOnly ? " 👑" : item.adminOnly ? " 🛡️" : "";
+  if (index > 0) return `${commandLine(index, item.usage, prefix)}${tag}`;
   return `🔹 *${prefix}${item.usage}*${tag}\n> ${item.desc}`;
 }
 
@@ -141,48 +158,87 @@ function formatMainMenu(grouped, { prefix, ownerName, isOwnerUser, totalCmds }) 
   const categoriesCount = [...grouped.values()].filter((items) => items.length > 0).length;
 
   const lines = [
-    `╭─┈─┈─⟞ 🔱 ${IDENTITY.botName} ⟝─┈─┈─╮`,
-    `┃ 👑 المالك: *${ownerName}*`,
-    `┃ ⚔️ *${totalCmds}* أمر · *${categoriesCount}* أقسام`,
-    `┃ 🔎 ابحث مباشرةً: *${prefix}بحث_امر <كلمة>*`,
-    `╰─┈─┈─⟞ 📂 الأقسام ⟝─┈─┈─╯`,
+    MENU_BORDER,
+    `┃⌯🎐︙ 〘 ${IDENTITY.botName} 〙`,
+    MENU_BORDER,
+    `> 👑 المالك: *${ownerName}*`,
+    `> ⚔️ *${totalCmds}* أمر · *${categoriesCount}* أقسام`,
+    `> 🔎 ابحث مباشرةً: *${prefix}بحث_امر <كلمة>*`,
+    ``,
+    MENU_BORDER,
+    `┃⌯📂︙ 〘 الأقسام 〙`,
+    MENU_BORDER,
     ``,
   ];
 
+  let row = 0;
   for (const menuGroup of MENU_GROUPS) {
     const categories = menuGroup.keys
       .map((key) => CATEGORIES.find((cat) => cat.key === key))
       .filter((cat) => cat && (cat.key !== "owner" || isOwnerUser))
       .filter((cat) => (grouped.get(cat.key) || []).length > 0);
     if (!categories.length) continue;
-    lines.push(`*${menuGroup.title}*`);
     for (const cat of categories) {
       const count = grouped.get(cat.key).length;
-      lines.push(`${cat.id}. ${cat.icon} *${cat.name}* (${count})`);
+      row += 1;
+      lines.push(`> *${circled(row)} ➥/${prefix}${cat.id}* ${cat.icon} *${cat.name}* (${count})`);
     }
   }
 
   lines.push(
     ``,
-    `╭─┈─┈─⟞ 💡 طريقة التصفح ⟝─┈─┈─╮`,
-    `┃ • اختر قسماً من القائمة التفاعلية أو اكتب *${prefix}اوامر <رقم القسم>*`,
-    `┃ • ابحث باسم الأمر أو وظيفته عبر *${prefix}بحث_امر <كلمة>*`,
-    `┃ • اعرض القائمة الكاملة عبر *${prefix}اوامر الكل*`,
-    `┃ • اكتب *${prefix}مساعدة <اسم الأمر>* لشرح الاستخدام والمثال`,
-    `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    `> *${IDENTITY.signature}*`
+    MENU_BORDER,
+    `┃⌯💡︙ 〘 طريقة التصفح 〙`,
+    MENU_BORDER,
+    `> • اختر قسماً من القائمة التفاعلية أو اكتب *${prefix}اوامر <رقم القسم>*`,
+    `> • ابحث باسم الأمر أو وظيفته عبر *${prefix}بحث_امر <كلمة>*`,
+    `> • اعرض القائمة الكاملة عبر *${prefix}اوامر الكل*`,
+    `> • اكتب *${prefix}مساعدة <اسم الأمر>* لشرح الاستخدام والمثال`,
+    ``,
+    `> *${creditLine()}*`,
+    ...(buildLabel() ? [`> \ud83c\udff7\ufe0f \u0625\u0635\u062f\u0627\u0631 \u0627\u0644\u0646\u0633\u062e\u0629: ${buildLabel()}`] : [])
   );
   return lines.join("\n");
 }
 
 export function formatCategoryChunks(cat, items, prefix = ".") {
-  const header = `╭─┈─┈─⟞ ${cat.icon} ${cat.name} (${items.length} أمر) ⟝─┈─┈─╮`;
-  const blocks = items.map((item) => formatCommandBlock(item, prefix));
+  const frame = "❖━═━━━═╊⊰❄️⊱╉═━━━═━❖";
+  const header = [
+    frame,
+    `┃ ⌯${cat.icon}\ufe0e︙ *${cat.name}* (${items.length} أمر)`,
+    frame,
+    "",
+  ].join("\n");
+  const blocks = items.map((item, idx) => {
+    const tag = item.ownerOnly ? " \ud83d\udc51" : item.adminOnly ? " \ud83d\udee1\ufe0f" : "";
+    return `┃ ⌯${circled(idx + 1)}\ufe0e︙ *${prefix}${item.usage}*${tag}\n> ${item.desc}`;
+  });
   const footer = [
-    `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    `> 💡 لشرح ومثال أي أمر: *${prefix}مساعدة <الأمر>* · للعودة للأقسام: *${prefix}اوامر*`,
+    frame,
+    `> \ud83d\udca1 \u0644\u0634\u0631\u062d \u0648\u0645\u062b\u0627\u0644 \u0623\u064a \u0623\u0645\u0631: *${prefix}\u0645\u0633\u0627\u0639\u062f\u0629 <\u0627\u0644\u0623\u0645\u0631>* \u00b7 \u0644\u0644\u0639\u0648\u062f\u0629 \u0644\u0644\u0623\u0642\u0633\u0627\u0645: *${prefix}\u0627\u0648\u0627\u0645\u0631*`,
+    frame,
+    `> *${monoSignature("BY")}\u2507${monoSignature(IDENTITY.developerName)}*`,
   ].join("\n");
   return chunkBlocks(header, blocks, footer);
+}
+
+const CIRCLED = ["\u2460", "\u2461", "\u2462", "\u2463", "\u2464", "\u2465", "\u2466", "\u2467", "\u2468", "\u2469", "\u246a", "\u246b", "\u246c", "\u246d", "\u246e", "\u246f", "\u2470", "\u2471", "\u2472", "\u2473"];
+const _MONO = (() => {
+  const map = new Map();
+  for (let i = 0; i < 26; i++) {
+    map.set(String.fromCharCode(97 + i), String.fromCodePoint(0x1d68a + i));
+    map.set(String.fromCharCode(65 + i), String.fromCodePoint(0x1d670 + i));
+  }
+  for (let i = 0; i < 10; i++) map.set(String(i), String.fromCodePoint(0x1d7f6 + i));
+  return map;
+})();
+
+function circled(n) {
+  return CIRCLED[n - 1] || String(n);
+}
+
+function monoSignature(text) {
+  return String(text || "").split("").map((ch) => _MONO.get(ch) ?? ch).join("");
 }
 
 function formatAllChunks(grouped, { prefix, isOwnerUser }) {
@@ -193,7 +249,7 @@ function formatAllChunks(grouped, { prefix, isOwnerUser }) {
     if (!items.length) continue;
     const header = `${cat.icon} *${cat.name} (${items.length})*`;
     const blocks = items.map((item) => formatCommandBlock(item, prefix));
-    allChunks.push(...chunkBlocks(header, blocks, `> *${IDENTITY.signature}*`, 3500));
+    allChunks.push(...chunkBlocks(header, blocks, menuCreditFooter(), 3500));
   }
   return allChunks;
 }
@@ -210,6 +266,36 @@ export function buildMenuSections(visibleCats, grouped, prefix = ".") {
     {
       title: "✨ ابدأ هنا",
       rows: [
+        {
+          title: "💰 البنك والمحفظة",
+          description: "رصيدك، المتجر، التحويلات",
+          id: navViewId("bank"),
+        },
+        {
+          title: "🎴 الغاتشا",
+          description: "سحب الشخصيات والضمانات",
+          id: navViewId("gacha"),
+        },
+        {
+          title: "🎮 الألعاب",
+          description: "ألعاب ومسابقات بجوائز",
+          id: navViewId("games"),
+        },
+        {
+          title: "📖 المانجا",
+          description: "بحث وقراءة وتحميل المانجا",
+          id: navViewId("manga"),
+        },
+        {
+          title: "📜 المهام اليومية",
+          description: "مهامك ومكافآتها",
+          id: navViewId("quests"),
+        },
+        {
+          title: "👤 الملف الشخصي",
+          description: "بطاقتك وإنجازاتك",
+          id: navViewId("profile"),
+        },
         {
           title: "🔎 ابحث عن أمر",
           description: "اكتب اسم الأمر أو وظيفته",
@@ -278,10 +364,24 @@ const handler = async (m, { conn, bot, text = "", prefix = "." }) => {
       );
 
     if (!cat) {
-      return m.reply(`❌ القسم *${arg}* غير موجود. اكتب \`${prefix}اوامر\` لعرض الأقسام.`);
+      return m.reply(
+        errorBox({
+          title: `القسم «${arg}» غير موجود`,
+          reason: "الرقم أو الاسم المكتوب لا يطابق أي قسم من أقسام البوت.",
+          fix: `اكتب *${prefix}اوامر* لعرض قائمة الأقسام المرقمّة ثم اختر رقماً.`,
+          example: `${prefix}اوامر 14`,
+        })
+      );
     }
     if (cat.key === "owner" && !isOwnerUser) {
-      return m.reply("⛔ قسم أوامر المالك متاح للمالك فقط.");
+      return m.reply(
+        errorBox({
+          title: "صلاحيات غير كافية",
+          reason: "قسم اوامر المالك متاح للمالك فقط، وصلاحياتك الحالية لا تسمح بذلك.",
+          fix: "استخدم بقية الأقسام المتاحة لك.",
+          example: `${prefix}اوامر`,
+        })
+      );
     }
     const items = grouped.get(cat.key) || [];
     if (!items.length) {
@@ -323,6 +423,28 @@ const handler = async (m, { conn, bot, text = "", prefix = "." }) => {
     },
   ];
 
+  // أزرار القائمة الرئيسية — نفس نمط بوت التلجرام المرجعي: قائمة أقسام + قناة + موقع رسمي
+  const mainMenuButtons = [
+    {
+      name: "single_select",
+      params: { title: "📂 اختر قسمًا", sections },
+    },
+    {
+      name: "cta_url",
+      params: {
+        display_text: "📢 القناة الرسمية",
+        url: channelUrl,
+      },
+    },
+    {
+      name: "cta_url",
+      params: {
+        display_text: "🌐 موقع البوت الرسمي",
+        url: OFFICIAL_SITE.url,
+      },
+    },
+  ];
+
   const img = getThemeImage(bot);
 
   // القائمة الرئيسية: بانر Cyber-Samurai + الأزرار الثلاثة المتتالية عبر conn.sendButtonNormal المجرّبة في البوت القديم
@@ -344,7 +466,7 @@ const handler = async (m, { conn, bot, text = "", prefix = "." }) => {
             mediaType: "image",
             caption: messages[0],
             footer: IDENTITY.signature,
-            buttons: stackedThreeButtons,
+            buttons: mainMenuButtons,
             mentions: [m.sender].filter(Boolean),
           },
           m

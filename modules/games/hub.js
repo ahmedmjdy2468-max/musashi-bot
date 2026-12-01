@@ -1,0 +1,88 @@
+/**
+ * 🕹️ MUSASHI BOT · modules/games/hub.js
+ * بوابة هاب الألعاب الموحَّد:
+ * - .هاب / .المركز → بطاقة تفاعلية تفتح الهاب في الويب (open_webview داخل واتساب + cta_url للمتصفح)
+ *   مع أزرار سريعة للبنك ومتجر الأسلحة، وإحصائيات اللاعب وسجل آخر جولاته.
+ * في المجموعات: الرابط في الخاص فقط + إشعار نصي بلا روابط (نمط بوابات الأسلحة/البنك حرفياً).
+ */
+import { IDENTITY } from "../../core/theme.js";
+import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { hubLink } from "../../lib/gamesWeb.js";
+import { ensureBankAccount } from "../../lib/bankWeb.js";
+import { getGameHistory } from "../../core/casino.js";
+import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
+
+const HUB_COMMANDS = ["هاب", "المركز"];
+
+function winsFromHistory(history) {
+  return history.filter((h) => h?.result === "فوز").length;
+}
+
+async function sendHub(m, conn) {
+  const isGroup = String(m.chat || "").endsWith("@g.us");
+  const acc = ensureBankAccount(m.sender);
+  if (!acc) return m.reply("⚠️ تعذّر فتح حسابك.");
+  const user = global.db?.users?.[m.sender] || {};
+  const wallet = Number(user.cookies || 0);
+  const bank = Number(acc.balance || 0);
+  const history = getGameHistory(m.sender, 20);
+  const wins = winsFromHistory(history);
+  const url = hubLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
+
+  const lastLine = history.length
+    ? `> 🕓 آخر جولة: ${history[0]?.game || "—"} — ${history[0]?.result || "—"} (${history[0]?.delta >= 0 ? "+" : ""}${history[0]?.delta ?? 0})`
+    : "> 🕓 لم تلعب أي جولة بعد — ابدأ الآن!";
+
+  const body = [
+    MENU_BORDER,
+    "┃🕹️ ❄️ 【 هاب MUSASHI — كل شيء بمكان واحد 】",
+    MENU_BORDER,
+    `> 👤 *${user.name || m.sender.split("@")[0]}*`,
+    `> 👛 المحفظة: *${wallet}* كوكيز · 🏦 البنك: *${bank}* كوكيز`,
+    `> 🎮 جولاتك: *${history.length}* · انتصاراتك: *${wins}*`,
+    lastLine,
+    "",
+    "> 🎲 *ألعاب:* دووم · XO · سونيك · ثعبان · ذاكرة",
+    "> 🏦 *أنظمة:* البنك · متجر الأسلحة · الغاتشا",
+    "> 🎰 *كازينو:* روليت · ألغام",
+    url ? "> ⏳ الرابط يعمل 30 دقيقة ثم يطلب تجديداً" : "> ⚙️ خدمة ويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
+    MENU_BORDER,
+    `> *${creditLine()}*`,
+  ].join("\n");
+
+  const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
+  const targetJid = isGroup ? m.sender : m.chat;
+  try {
+    await sendInteractiveCard(
+      conn,
+      targetJid,
+      {
+        title: "🕹️ هاب MUSASHI",
+        body: bodyWithLink,
+        footer: IDENTITY.signature,
+        buttons: [
+          ...(url ? [openWebviewButton("🕹️ افتح الهاب", url)] : []),
+          ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
+          quickReplyButton("🏦 البنك", ".بنك"),
+          quickReplyButton("⚔️ الأسلحة", ".الاسلحة"),
+        ],
+      },
+      isGroup ? null : m
+    );
+  } catch {
+    if (!isGroup) return m.reply(body);
+    await conn.sendMessage(m.sender, { text: body }).catch(() => {});
+  }
+  if (isGroup) return m.reply("📩 أرسلت لك هاب MUSASHI في الخاص — افتحه من هناك 🕹️");
+}
+
+const handler = async (m, { conn }) => sendHub(m, conn);
+
+handler.command = ["هاب", "المركز"];
+handler.usage = ["هاب", "المركز"];
+handler.example = ".هاب";
+handler.category = "games";
+handler.desc = "هاب الألعاب الموحَّد — كل ألعاب البوت والبنك ومتجر الأسلحة والغاتشا والكازينو (روليت وألغام) في صفحة ويب واحدة تُفتح داخل واتساب، مع إحصائياتك وسجل جولاتك.";
+handler.usePrefix = true;
+
+export default handler;

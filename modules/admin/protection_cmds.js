@@ -13,6 +13,7 @@ import { isFeatureEnabled, setFeatureEnabled } from "../../core/features.js";
 import { getScopedGroup, getScopeKey, isUnscopedSubBot } from "../../core/botScope.js";
 import { isAntiBotExempt } from "../../core/antiBot.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
+import { getThemeImage } from "../../core/theme.js";
 import {
     canonicalJid,
     findMemberRecord,
@@ -22,6 +23,7 @@ import {
     jidDigits,
     loadBotPatterns,
     matchBotPatterns,
+    matchBotNameRules,
     participantJids,
     participantMatches,
 } from "../../core/botDiscovery.js";
@@ -157,30 +159,70 @@ const handler = async (m, { command, conn, bot, args }) => {
 
     // ── حالة الحماية ─────────────────────────────────────────
     if (["الحماية", "حماية_سريعة", "حاله_الحماية"].includes(cmd)) {
-        const on = (v) => (v ? "✅ مفعّل" : "❌ متوقف");
-        return m.reply(
-            `🛡️ *حالة حماية المجموعة*\n\n` +
-                `🔗 منع الروابط: ${on(isFeatureEnabled("antilink", { chatId, isGroup: true, bot }))}\n` +
-                `🤬 منع السب: ${on(isFeatureEnabled("antibad", { chatId, isGroup: true, bot }))}\n` +
-                `🚫 مضاد الإزعاج والتكرار: ${on(isFeatureEnabled("antispam", { chatId, isGroup: true, bot }))}\n` +
-                `📢 مضاد إغراق المنشن: ${on(isFeatureEnabled("antimention", { chatId, isGroup: true, bot }))}\n` +
-                `🧱 مضاد الرسائل التخريبية: ${on(isFeatureEnabled("antilong", { chatId, isGroup: true, bot }))}\n` +
-                `🖼️ مضاد تكرار الوسائط: ${on(isFeatureEnabled("antimedia_spam", { chatId, isGroup: true, bot }))}\n` +
-                `🚨 مضاد الدخول والخروج المتكرر: ${on(isFeatureEnabled("antiraid", { chatId, isGroup: true, bot }))}\n` +
-                `🤖 مضاد البوتات: ${on(isFeatureEnabled("antibot", { chatId, isGroup: true, bot }))}\n` +
-                `📊 حد التحذيرات: ${getLimit()}\n\n` +
-                `أوامر سريعة:\n` +
-                `• .تفعيل_الروابط / .تعطيل_الروابط\n` +
-                `• .تفعيل_السب / .تعطيل_السب\n` +
-                `• .تفعيل <اسم الحماية> / .تعطيل <اسم الحماية>\n` +
-                `• .عقوبة_الحماية <النوع> <تحذير|كتم|طرد>\n` +
-                `• .سجل_الحماية\n` +
-                `• .تحذيرات @منشن`
-        );
+        if (!isAdmin) return m.reply("هذا الأمر للمشرفين في المجموعة فقط.");
+        const on = (v) => (v ? "✅" : "❌");
+        const mode = global.db?.ownerOnly || global.db?.settings?.mode === "private" ? "خاص 🔒" : "عام 👥";
+        const welcomeOn = isFeatureEnabled("welcome", { chatId, isGroup: true, bot });
+        const adminModeOn = isFeatureEnabled("admin_only", { chatId, isGroup: true, bot });
+        const statusText = [
+            "🛡️ *لوحة الحماية والتحكم*",
+            "",
+            `🎯 الجروب : ${on(g?.antiLink || g?.antiSpam || g?.antiBadwords || isFeatureEnabled("antilink", { chatId, isGroup: true, bot }))}`,
+            `👥 حالة الرد للجميع : ${mode}`,
+            `👑 وضع المشرفين : ${adminModeOn ? "👑 مفعّل" : "👥 متوقف"}`,
+            `👋 الترحيب : ${on(welcomeOn)}`,
+            `🤬 مضاد الشتم: ${on(isFeatureEnabled("antibad", { chatId, isGroup: true, bot }))}`,
+            `🔗 مضاد الروابط: ${on(isFeatureEnabled("antilink", { chatId, isGroup: true, bot }))}`,
+            `📇 مضاد جهات الاتصال: ${on(isFeatureEnabled("anticontact", { chatId, isGroup: true, bot }))}`,
+            `🤖 مضاد البوتات: ${on(isFeatureEnabled("antibot", { chatId, isGroup: true, bot }))}`,
+            `🧪 التحقق البشري: ${on(isFeatureEnabled("antibot_verify", { chatId, isGroup: true, bot }))}`,
+            `📢 مضاد السبام: ${on(isFeatureEnabled("antispam", { chatId, isGroup: true, bot }))}`,
+            `📊 حد التحذيرات: ${getLimit()}`,
+            "",
+            "لتغيير أي مفتاح: افتح *قائمة التحكم* بالأسفل، أو اكتب .تفعيل <اسم الحماية>",
+        ].join("\n");
+
+        const keys = [
+            ["welcome", "الترحيب"],
+            ["antibad", "مضاد الشتائم"],
+            ["antilink", "مضاد الروابط"],
+            ["anticontact", "مضاد جهات الاتصال"],
+            ["antibot", "مضاد البوتات"],
+            ["antibot_verify", "تحقق البوتات"],
+            ["antispam", "مضاد السبام"],
+            ["admin_only", "وضع الأدمن"],
+        ];
+        const rows = keys.map(([key, label]) => {
+            const enabled = isFeatureEnabled(key, { chatId, isGroup: true, bot });
+            return {
+                title: `${enabled ? "🟢" : "🔴"} ${label}`.slice(0, 24),
+                description: enabled ? "مفعّل — اضغط للإيقاف" : "متوقف — اضغط للتفعيل",
+                id: `.${enabled ? "إيقاف" : "تفعيل"} ${label}`,
+            };
+        });
+
+        try {
+            if (typeof conn.sendButtonNormal === "function") {
+                await conn.sendButtonNormal(m.chat, {
+                    media: { url: getThemeImage(bot) },
+                    mediaType: "image",
+                    caption: statusText,
+                    buttons: [
+                        { name: "single_select", params: { title: "🎛️ قائمة التحكم", sections: [{ title: "مفاتيح الحماية — اضغط للتبديل", rows }] } },
+                        { name: "quick_reply", params: { display_text: "🔄 تحديث", id: ".الحماية" } },
+                    ],
+                    mentions: [m.sender].filter(Boolean),
+                }, m);
+                return;
+            }
+        } catch (error) {
+            console.error("[MUSASHI] protection panel buttons failed:", error?.message || error);
+        }
+        return m.reply(statusText);
     }
 
     // ── كشف البوتات اعتماداً على أول معرّف رسالة ───────────
-    if (["كشف_البوتات", "اكتشاف_البوتات"].includes(cmd)) {
+    if (["كشف_البوتات", "كشف_بوتات", "اكتشاف_البوتات"].includes(cmd)) {
         if (!m.isAdmin) return m.reply("هذا الأمر للمشرفين في المجموعة فقط.");
         if (!isFeatureEnabled("antibot", { chatId, isGroup: true, bot })) {
             return m.reply("مضاد البوتات متوقف في هذه المجموعة؛ شغّله بالأمر .تفعيل تشغيل_مضاد_البوتات.");
@@ -214,6 +256,9 @@ const handler = async (m, { command, conn, bot, args }) => {
             if (!record) unchecked++;
             if (isAdminParticipant(participant) || isWhitelisted(discovery, participant)) continue;
             const reasons = record ? matchBotPatterns(record.firstMessageId, patternResult.rules) : [];
+            if (record?.pushName && Array.isArray(patternResult.nameRules)) {
+                reasons.push(...matchBotNameRules(record.pushName, patternResult.nameRules).map(r => r + ` ("${record.pushName}")`));
+            }
             const manuallyBlocked = participantJids(participant).some(jid => blockedDigits.has(jidDigits(jid)));
             if (manuallyBlocked) reasons.push("أُضيف يدوياً إلى قائمة حظر البوتات");
             if (!reasons.length) continue;
@@ -433,9 +478,9 @@ handler.before = async (m, { conn, bot } = {}) => {
     }, { quoted: m });
 };
 
-handler.command = ["الحماية", "كشف_البوتات", "اكتشاف_البوتات", "استثناء", "إلغاء_الاستثناء", "الغاء_الاستثناء", "تأكيد_الطرد", "حماية_سريعة", "حاله_الحماية", "تفعيل_الروابط", "تفعيل-الروابط", "تشغيل_الروابط", "تعطيل_الروابط", "تعطيل-الروابط", "ايقاف_الروابط", "إيقاف_الروابط", "تفعيل_السب", "تفعيل-السب", "تشغيل_السب", "تفعيل_الشتائم", "تعطيل_السب", "تعطيل-السب", "ايقاف_السب", "إيقاف_السب", "تعطيل_الشتائم", "تحذيرات", "تحذيرات_عضو", "تصفير_تحذيرات", "تصفير-تحذيرات", "مسح_تحذيرات", "تصفير_تحذيرات_الكل", "تصفير-تحذيرات-الكل", "مسح_تحذيرات_الكل", "قائمة_التحذيرات", "التحذيرات"];
+handler.command = ["الحماية", "كشف_البوتات", "كشف_بوتات", "اكتشاف_البوتات", "استثناء", "إلغاء_الاستثناء", "الغاء_الاستثناء", "تأكيد_الطرد", "حماية_سريعة", "حاله_الحماية", "تفعيل_الروابط", "تفعيل-الروابط", "تشغيل_الروابط", "تعطيل_الروابط", "تعطيل-الروابط", "ايقاف_الروابط", "إيقاف_الروابط", "تفعيل_السب", "تفعيل-السب", "تشغيل_السب", "تفعيل_الشتائم", "تعطيل_السب", "تعطيل-السب", "ايقاف_السب", "إيقاف_السب", "تعطيل_الشتائم", "تحذيرات", "تحذيرات_عضو", "تصفير_تحذيرات", "تصفير-تحذيرات", "مسح_تحذيرات", "تصفير_تحذيرات_الكل", "تصفير-تحذيرات-الكل", "مسح_تحذيرات_الكل", "قائمة_التحذيرات", "التحذيرات"];
 handler.category = "admin";
-handler.usage = ["كشف_البوتات", "استثناء @عضو", "إلغاء_الاستثناء @عضو", "تأكيد_الطرد", "تفعيل_الروابط", "تعطيل_الروابط", "تفعيل_السب", "تعطيل_السب", "تحذيرات @منشن", "تصفير_تحذيرات @منشن", "تصفير_تحذيرات_الكل"];
+handler.usage = ["كشف_البوتات", "كشف_بوتات", "استثناء @عضو", "إلغاء_الاستثناء @عضو", "تأكيد_الطرد", "تفعيل_الروابط", "تعطيل_الروابط", "تفعيل_السب", "تعطيل_السب", "تحذيرات @منشن", "تصفير_تحذيرات @منشن", "تصفير_تحذيرات_الكل"];
 
 
 handler.desc = "عرض حالة وسائل الحماية في المجموعة";

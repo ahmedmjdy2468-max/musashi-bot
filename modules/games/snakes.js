@@ -1,5 +1,7 @@
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
+import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { webPlayLine, wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
 
 export const LADDERS = { 4: 14, 9: 31, 20: 38, 28: 84, 40: 59, 51: 67, 63: 81, 71: 91 };
 export const SNAKES = { 17: 7, 54: 34, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 99: 78 };
@@ -62,6 +64,7 @@ const handler = async (m, { conn, text = "" }) => {
     if (newPos === 100) {
       const grant = grantReward(currentJid, { xp: 700, cookies: 15, isGameWin: true, source: "game:snakes" });
       recordQuestProgress(currentJid, "game", 1);
+      recordGameResult(m.chat, currentJid, "snakes");
       clearTimeout(game.waitingTimer);
       delete global.snakesGames[m.chat];
       return conn.sendMessage(m.chat, {
@@ -122,15 +125,20 @@ const handler = async (m, { conn, text = "" }) => {
   // Create or join waiting room
   if (!game) {
     const chatId = m.chat;
-    const waitingTimer = setTimeout(async () => {
-      if (global.snakesGames?.[chatId]?.status === "waiting") {
-        delete global.snakesGames[chatId];
-        try {
-          await conn.sendMessage(chatId, {
-            text: "⏰ تم إلغاء غرفة السلم والثعبان تلقائياً لعدم بدء اللعبة خلال دقيقتين.",
-          });
-        } catch {}
+    // فحص دوري كل دقيقتين — نشاط الويب (نفس الغرفة/الجلسة) يمنع الإلغاء ويُبقي الغرفة
+    const waitingTimer = setInterval(async () => {
+      if (global.snakesGames?.[chatId]?.status !== "waiting") {
+        clearInterval(waitingTimer);
+        return;
       }
+      if (wasWebGameActiveRecently("snake", chatId)) return;
+      clearInterval(waitingTimer);
+      delete global.snakesGames[chatId];
+      try {
+        await conn.sendMessage(chatId, {
+          text: "⏰ تم إلغاء غرفة السلم والثعبان تلقائياً لعدم بدء اللعبة خلال دقيقتين.",
+        });
+      } catch {}
     }, SNAKES_WAITING_TIMEOUT_MS);
 
     global.snakesGames[chatId] = {
@@ -141,7 +149,7 @@ const handler = async (m, { conn, text = "" }) => {
       waitingTimer,
     };
     return conn.sendMessage(chatId, {
-      text: `🐍🪜 *تم فتح غرفة لعبة السلم والثعبان!*\n\n👤 المنشئ: @${m.sender.split("@")[0]}\n📥 اكتب *.سلم* أو *.سلم انضمام* للانضمام (حتى 4 لاعبين)\n▶️ اكتب *.سلم ابدا* لبدء المباراة (تُلغى تلقائياً بعد دقيقتين)!`,
+      text: `🐍🪜 *تم فتح غرفة لعبة السلم والثعبان!*\n\n👤 المنشئ: @${m.sender.split("@")[0]}\n📥 اكتب *.سلم* أو *.سلم انضمام* للانضمام (حتى 4 لاعبين)\n▶️ اكتب *.سلم ابدا* لبدء المباراة (تُلغى تلقائياً بعد دقيقتين)!${webPlayLine("snake", chatId, m.sender, m.pushName)}`,
       mentions: [m.sender],
     });
   }
