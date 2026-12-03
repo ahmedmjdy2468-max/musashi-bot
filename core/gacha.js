@@ -178,6 +178,10 @@ export const RARITIES = Object.freeze({
   ملحمية:  { key: "ملحمية",  rank: 3, starTier: "4★+", weight: 13.0, stars: "★★★",   badge: "🟣 ملحمية",  color: "#A855F7", sellBase: 850,  statMult: 1.38, baseSpd: 32, dust: 30 },
   أسطورية: { key: "أسطورية", rank: 4, starTier: "5★",  weight: 5.5,  stars: "★★★★",  badge: "🟡 أسطورية", color: "#F5C542", sellBase: 2200, statMult: 1.62, baseSpd: 42, dust: 80 },
   سرية:    { key: "سرية",    rank: 5, starTier: "5★+", weight: 1.5,  stars: "★★★★★", badge: "🔴 سرية",    color: "#F43F5E", sellBase: 5000, statMult: 1.90, baseSpd: 52, dust: 150 },
+  // 🌟 ندرة سادسة محجوزة (RPG Overhaul — اعتمد المستخدم): لا تُسحب من البانرات إطلاقاً
+  // (weight 0 + لا توجد شخصيات بها في CHARACTER_POOL) — تُمنح فقط من أكواد الجوائز
+  // والفعاليات الحصرية عبر منح شخصية محددة برمجياً.
+  متجاوزة:  { key: "متجاوزة",  rank: 6, starTier: "6★",  weight: 0,    stars: "★★★★★★", badge: "🌟 متجاوزة", color: "#7C3AED", sellBase: 12000, statMult: 2.30, baseSpd: 62, dust: 400 },
 });
 
 const ELEMENT_SPD_BONUS = Object.freeze({
@@ -193,49 +197,121 @@ const ELEMENT_SPD_BONUS = Object.freeze({
 export const CHARACTER_POOL = Object.freeze([
   // ─── عادية (3★ Common) ───
   { id: "tanjiro",  name: "تانجيرو كامادو",    anime: "قاتل الشياطين", rarity: "عادية",   element: "ماء",  role: "مهاجم",     hp: 110, atk: 24, def: 16, spd: 20, critRate: 0.12, critDmg: 1.50, signatureWeaponId: "steel_katana",            skill: "رقصة إله النار",        bio: "صياد شياطين طيب القلب يجمع بين تنفس الماء والشمس." },
-  { id: "zenitsu",  name: "زينيتسو أغاتسوما",  anime: "قاتل الشياطين", rarity: "عادية",   element: "برق",  role: "قاتل",      hp: 100, atk: 27, def: 13, spd: 28, critRate: 0.18, critDmg: 1.60, signatureWeaponId: "kunai_blade",             skill: "وميض الرعد الأول",      bio: "سريع كالبرق حين يغمض عينيه ويطلق تقنية الرعد." },
+  { id: "zenitsu",  name: "زينيتسو أغاتسوما",  anime: "قاتل الشياطين", rarity: "عادية",   element: "برق",  role: "قاتل",      hp: 100, atk: 27, def: 13, spd: 28, critRate: 0.18, critDmg: 1.60, signatureWeaponId: "steel_katana",             skill: "وميض الرعد الأول",      bio: "سريع كالبرق حين يغمض عينيه ويطلق تقنية الرعد." },
   { id: "inosuke",  name: "إينوسكي هاشيبيرا",  anime: "قاتل الشياطين", rarity: "عادية",   element: "ريح",  role: "كاسر_دروع", hp: 115, atk: 26, def: 15, spd: 23, critRate: 0.14, critDmg: 1.55, signatureWeaponId: "steel_katana",            skill: "ناب الوحش المزدوج",     bio: "محارب بري شرس يقاتل بنصلين مسنّنين بروح لا تعرف الاستسلام." },
-  { id: "deku",     name: "إيزوكو ميدوريا",    anime: "أكاديمية بطلي", rarity: "عادية",   element: "ريح",  role: "مهاجم",     hp: 112, atk: 25, def: 16, spd: 24, critRate: 0.13, critDmg: 1.52, signatureWeaponId: "kunai_blade",             skill: "لكمة ديترويت الساحقة",  bio: "وريث القوة العظيمة الذي لا يتردد في إنقاذ الآخرين." },
-  { id: "yuji",     name: "يوجي إيتادوري",     anime: "جوجوتسو كايسن", rarity: "عادية",   element: "نار",  role: "كاسر_دروع", hp: 118, atk: 26, def: 15, spd: 22, critRate: 0.16, critDmg: 1.60, signatureWeaponId: "crimson_naginata",        skill: "الوميض الأسود",         bio: "مقاتل بقوة جسدية خارقة وروح صلبة أمام اللعنات." },
-  { id: "megumi",   name: "ميغومي فوشيغورو",   anime: "جوجوتسو كايسن", rarity: "عادية",   element: "ظل",   role: "داعم",      hp: 105, atk: 25, def: 17, spd: 21, critRate: 0.12, critDmg: 1.50, signatureWeaponId: "shadow_blade",            skill: "ظلال العشرة المقدسة",   bio: "مستدعي الظلال الهادئ وصاحب التخطيط التكتيكي الدقيق." },
+  { id: "deku",     name: "إيزوكو ميدوريا",    anime: "أكاديمية بطلي", rarity: "عادية",   element: "ريح",  role: "مهاجم",     hp: 112, atk: 25, def: 16, spd: 24, critRate: 0.13, critDmg: 1.52, signatureWeaponId: null,             skill: "لكمة ديترويت الساحقة",  bio: "وريث القوة العظيمة الذي لا يتردد في إنقاذ الآخرين." },
+  { id: "yuji",     name: "يوجي إيتادوري",     anime: "جوجوتسو كايسن", rarity: "عادية",   element: "نار",  role: "كاسر_دروع", hp: 118, atk: 26, def: 15, spd: 22, critRate: 0.16, critDmg: 1.60, signatureWeaponId: null,        skill: "الوميض الأسود",         bio: "مقاتل بقوة جسدية خارقة وروح صلبة أمام اللعنات." },
+  { id: "megumi",   name: "ميغومي فوشيغورو",   anime: "جوجوتسو كايسن", rarity: "عادية",   element: "ظل",   role: "داعم",      hp: 105, atk: 25, def: 17, spd: 21, critRate: 0.12, critDmg: 1.50, signatureWeaponId: null,            skill: "ظلال العشرة المقدسة",   bio: "مستدعي الظلال الهادئ وصاحب التخطيط التكتيكي الدقيق." },
   { id: "asta",     name: "أستا",               anime: "البرسيم الأسود", rarity: "عادية",   element: "ظل",   role: "كاسر_دروع", hp: 120, atk: 27, def: 15, spd: 22, critRate: 0.14, critDmg: 1.55, signatureWeaponId: "dragonslayer_greatsword", skill: "قاطع السحر الأسود",     bio: "فارس بلا سحر يحمل سيفاً يلغي كل القوى الخارقة." },
-  { id: "denji",    name: "دينجي",              anime: "رجل المنشار",   rarity: "عادية",   element: "نار",  role: "مهاجم",     hp: 116, atk: 28, def: 13, spd: 21, critRate: 0.15, critDmg: 1.58, signatureWeaponId: "crimson_naginata",        skill: "زئير المنشار القرمزي",  bio: "مقاتل جامح لا يخشى المعارك القريبة والجنونية." },
-  { id: "nezuko",   name: "نيزوكو كامادو",      anime: "قاتل الشياطين", rarity: "عادية",   element: "نار",  role: "داعم",      hp: 122, atk: 23, def: 18, spd: 23, critRate: 0.11, critDmg: 1.50, signatureWeaponId: "kunai_blade",             skill: "انفجار دم اللهب الوردي", bio: "تحمي رفاقها بنيران شيطانية نقية تشفي وتطهر اللعنات." },
-  { id: "nobara",   name: "نوبارا كوغيساكي",    anime: "جوجوتسو كايسن", rarity: "عادية",   element: "نور",  role: "كاسر_دروع", hp: 108, atk: 26, def: 15, spd: 23, critRate: 0.15, critDmg: 1.55, signatureWeaponId: "kunai_blade",             skill: "تقنية الرنين المسماري",  bio: "ساحرة جريئة تخترق دفاعات الخصم برنين المسامير الملعونة." },
+  { id: "denji",    name: "دينجي",              anime: "رجل المنشار",   rarity: "عادية",   element: "نار",  role: "مهاجم",     hp: 116, atk: 28, def: 13, spd: 21, critRate: 0.15, critDmg: 1.58, signatureWeaponId: null,        skill: "زئير المنشار القرمزي",  bio: "مقاتل جامح لا يخشى المعارك القريبة والجنونية." },
+  { id: "nezuko",   name: "نيزوكو كامادو",      anime: "قاتل الشياطين", rarity: "عادية",   element: "نار",  role: "داعم",      hp: 122, atk: 23, def: 18, spd: 23, critRate: 0.11, critDmg: 1.50, signatureWeaponId: null,             skill: "انفجار دم اللهب الوردي", bio: "تحمي رفاقها بنيران شيطانية نقية تشفي وتطهر اللعنات." },
+  { id: "nobara",   name: "نوبارا كوغيساكي",    anime: "جوجوتسو كايسن", rarity: "عادية",   element: "نور",  role: "كاسر_دروع", hp: 108, atk: 26, def: 15, spd: 23, critRate: 0.15, critDmg: 1.55, signatureWeaponId: null,             skill: "تقنية الرنين المسماري",  bio: "ساحرة جريئة تخترق دفاعات الخصم برنين المسامير الملعونة." },
 
   // ─── نادرة (4★ Rare) ───
   { id: "zoro",     name: "رورونوا زورو",      anime: "ون بيس",         rarity: "نادرة",   element: "ريح",  role: "مهاجم",     hp: 135, atk: 34, def: 21, spd: 28, critRate: 0.18, critDmg: 1.68, signatureWeaponId: "enma_katana",             skill: "أسلوب السيوف الثلاثة",  bio: "سياف طاقم قبعة القش الساعي للقب أعظم سياف في العالم." },
   { id: "killua",   name: "كيلوا زولديك",       anime: "القناص",         rarity: "نادرة",   element: "برق",  role: "قاتل",      hp: 122, atk: 36, def: 18, spd: 36, critRate: 0.22, critDmg: 1.70, signatureWeaponId: "kunai_blade",             skill: "سرعة الإله الصاعقة",    bio: "وريث عائلة الزولديك المتحكم بالكهرباء وسرعة البرق." },
   { id: "mikasa",   name: "ميكاسا أكرمان",      anime: "هجوم العمالقة",  rarity: "نادرة",   element: "ريح",  role: "قاتل",      hp: 128, atk: 35, def: 20, spd: 33, critRate: 0.20, critDmg: 1.65, signatureWeaponId: "steel_katana",            skill: "رقصة النصلين الفولاذية", bio: "مقاتلة استثنائية بمهارة قتالية تفوق مائة جندي." },
   { id: "kakashi",  name: "كاكاشي هاتاكي",     anime: "ناروتو",         rarity: "نادرة",   element: "برق",  role: "داعم",      hp: 130, atk: 33, def: 22, spd: 32, critRate: 0.17, critDmg: 1.62, signatureWeaponId: "kunai_blade",             skill: "رايكيري قاطع البرق",    bio: "النينجا الناسخ الذي أتقن أكثر من ألف تقنية." },
-  { id: "rengoku",  name: "كيوجورو رينغوكو",   anime: "قاتل الشياطين",  rarity: "نادرة",   element: "نار",  role: "مهاجم",     hp: 138, atk: 35, def: 20, spd: 29, critRate: 0.17, critDmg: 1.65, signatureWeaponId: "muramasa_flame",          skill: "التنفس التاسع: رينغوكو", bio: "هاشيرا اللهب صاحب القلب المتقد والإرادة التي لا تنكسر." },
-  { id: "sanji",    name: "فينسموك سانجي",     anime: "ون بيس",         rarity: "نادرة",   element: "نار",  role: "قاتل",      hp: 132, atk: 34, def: 21, spd: 34, critRate: 0.19, critDmg: 1.65, signatureWeaponId: "crimson_naginata",        skill: "ساق الإيفريت الملتهبة", bio: "طاهي البحر ومقاتل الركلات النارية الخارقة." },
+  { id: "rengoku",  name: "كيوجورو رينغوكو",   anime: "قاتل الشياطين",  rarity: "نادرة",   element: "نار",  role: "مهاجم",     hp: 138, atk: 35, def: 20, spd: 29, critRate: 0.17, critDmg: 1.65, signatureWeaponId: "steel_katana",          skill: "التنفس التاسع: رينغوكو", bio: "هاشيرا اللهب صاحب القلب المتقد والإرادة التي لا تنكسر." },
+  { id: "sanji",    name: "فينسموك سانجي",     anime: "ون بيس",         rarity: "نادرة",   element: "نار",  role: "قاتل",      hp: 132, atk: 34, def: 21, spd: 34, critRate: 0.19, critDmg: 1.65, signatureWeaponId: null,        skill: "ساق الإيفريت الملتهبة", bio: "طاهي البحر ومقاتل الركلات النارية الخارقة." },
   { id: "giyu",     name: "غيو توميوكا",        anime: "قاتل الشياطين",  rarity: "نادرة",   element: "ماء",  role: "مدافع",     hp: 144, atk: 31, def: 26, spd: 30, critRate: 0.14, critDmg: 1.58, signatureWeaponId: "steel_katana",            skill: "التنفس الحادي عشر: السكون", bio: "هاشيرا الماء الهادئ الذي يصد أعنف الهجمات بهدوء تام." },
-  { id: "law",      name: "ترافالغار لاو",      anime: "ون بيس",         rarity: "نادرة",   element: "نور",  role: "داعم",      hp: 134, atk: 34, def: 22, spd: 31, critRate: 0.18, critDmg: 1.64, signatureWeaponId: "enma_katana",             skill: "غرفة الجراحة: كروم",     bio: "جراح الموت المتحكم بالمجال المكاني واختراق الدفاعات." },
-  { id: "todoroki", name: "شوتو تودوروكي",      anime: "أكاديمية بطلي",  rarity: "نادرة",   element: "ماء",  role: "كاسر_دروع", hp: 136, atk: 35, def: 21, spd: 28, critRate: 0.16, critDmg: 1.62, signatureWeaponId: "muramasa_flame",          skill: "موجة الجليد واللهب",     bio: "يجمع بين الجليد القارس واللهب المتقد لتجميد وحرق الخصوم." },
+  { id: "law",      name: "ترافالغار لاو",      anime: "ون بيس",         rarity: "نادرة",   element: "نور",  role: "داعم",      hp: 134, atk: 34, def: 22, spd: 31, critRate: 0.18, critDmg: 1.64, signatureWeaponId: null,             skill: "غرفة الجراحة: كروم",     bio: "جراح الموت المتحكم بالمجال المكاني واختراق الدفاعات." },
+  { id: "todoroki", name: "شوتو تودوروكي",      anime: "أكاديمية بطلي",  rarity: "نادرة",   element: "ماء",  role: "كاسر_دروع", hp: 136, atk: 35, def: 21, spd: 28, critRate: 0.16, critDmg: 1.62, signatureWeaponId: null,          skill: "موجة الجليد واللهب",     bio: "يجمع بين الجليد القارس واللهب المتقد لتجميد وحرق الخصوم." },
 
   // ─── ملحمية (4★+ Epic) ───
   { id: "levi",     name: "ليفاي أكرمان",      anime: "هجوم العمالقة",  rarity: "ملحمية",  element: "ريح",  role: "قاتل",      hp: 152, atk: 44, def: 25, spd: 44, critRate: 0.26, critDmg: 1.78, signatureWeaponId: "steel_katana",            skill: "دوامة النصل القاتلة",    bio: "أقوى جندي في البشرية بدقة وسرعة لا تُجارى." },
-  { id: "itachi",   name: "إيتاتشي أوتشيها",   anime: "ناروتو",         rarity: "ملحمية",  element: "نار",  role: "كاسر_دروع", hp: 148, atk: 46, def: 26, spd: 40, critRate: 0.22, critDmg: 1.75, signatureWeaponId: "muramasa_flame",          skill: "أماتيراسوسوسانو",        bio: "عبقري الأوتشيها وصاحب الشارينغان المانغيكيو الخالدة." },
+  { id: "itachi",   name: "إيتاتشي أوتشيها",   anime: "ناروتو",         rarity: "ملحمية",  element: "نار",  role: "كاسر_دروع", hp: 148, atk: 46, def: 26, spd: 40, critRate: 0.22, critDmg: 1.75, signatureWeaponId: null,          skill: "أماتيراسوسوسانو",        bio: "عبقري الأوتشيها وصاحب الشارينغان المانغيكيو الخالدة." },
   { id: "sasuke",   name: "ساسكي أوتشيها",     anime: "ناروتو",         rarity: "ملحمية",  element: "برق",  role: "قاتل",      hp: 154, atk: 45, def: 25, spd: 42, critRate: 0.24, critDmg: 1.76, signatureWeaponId: "shadow_blade",            skill: "سهم إندرا الصاعق",       bio: "المبارز الحامل للرينيغان وقوة البرق الأسود." },
   { id: "ichigo",   name: "إيتشيغو كوروساكي",  anime: "بليتش",          rarity: "ملحمية",  element: "ظل",   role: "مهاجم",     hp: 162, atk: 45, def: 24, spd: 43, critRate: 0.23, critDmg: 1.75, signatureWeaponId: "zangetsu_bankai",         skill: "غيتسوغا تينشو النهائية", bio: "شينيغامي يجمع قوى العوالم في نصل أسود خارق." },
   { id: "guts",     name: "غاتس السياف الأسود", anime: "بيرسيرك",       rarity: "ملحمية",  element: "ظل",   role: "كاسر_دروع", hp: 170, atk: 47, def: 26, spd: 35, critRate: 0.21, critDmg: 1.82, signatureWeaponId: "dragonslayer_greatsword", skill: "ضربة قاتل التنانين",     bio: "محارب لا يُقهر يحمل أضخم سيف فولاذي ويواجه المستحيل." },
-  { id: "yuta",     name: "يوتا أوكوتسو",       anime: "جوجوتسو كايسن",  rarity: "ملحمية",  element: "نور",  role: "داعم",      hp: 160, atk: 44, def: 27, spd: 39, critRate: 0.20, critDmg: 1.72, signatureWeaponId: "infinity_orb",            skill: "نداء ريكا: الحب النقي",  bio: "ساحر من الدرجة الخاصة يمتلك طاقة ملعونة لا تنضب." },
-  { id: "escanor",  name: "إسكانور — أسد الكبرياء", anime: "الخطايا السبع", rarity: "ملحمية", element: "نار",  role: "مدافع",     hp: 178, atk: 48, def: 29, spd: 32, critRate: 0.20, critDmg: 1.80, signatureWeaponId: "muramasa_flame",          skill: "الشمس القاسية — الظهيرة", bio: "عند الظهيرة يصبح تجسيداً للشمس التي لا يقف أمامها أحد." },
-  { id: "toji",     name: "توجي فوشيغورو",      anime: "جوجوتسو كايسن",  rarity: "ملحمية",  element: "ظل",   role: "قاتل",      hp: 156, atk: 47, def: 24, spd: 46, critRate: 0.27, critDmg: 1.82, signatureWeaponId: "kasaka_fang",             skill: "الرمح المقلوب للسماء",   bio: "قاتل السحرة ذو القيد السماوي والسرعة المرعبة." },
+  { id: "yuta",     name: "يوتا أوكوتسو",       anime: "جوجوتسو كايسن",  rarity: "ملحمية",  element: "نور",  role: "داعم",      hp: 160, atk: 44, def: 27, spd: 39, critRate: 0.20, critDmg: 1.72, signatureWeaponId: "steel_katana",            skill: "نداء ريكا: الحب النقي",  bio: "ساحر من الدرجة الخاصة يمتلك طاقة ملعونة لا تنضب." },
+  { id: "escanor",  name: "إسكانور — أسد الكبرياء", anime: "الخطايا السبع", rarity: "ملحمية", element: "نار",  role: "مدافع",     hp: 178, atk: 48, def: 29, spd: 32, critRate: 0.20, critDmg: 1.80, signatureWeaponId: null,          skill: "الشمس القاسية — الظهيرة", bio: "عند الظهيرة يصبح تجسيداً للشمس التي لا يقف أمامها أحد." },
+  { id: "toji",     name: "توجي فوشيغورو",      anime: "جوجوتسو كايسن",  rarity: "ملحمية",  element: "ظل",   role: "قاتل",      hp: 156, atk: 47, def: 24, spd: 46, critRate: 0.27, critDmg: 1.82, signatureWeaponId: null,             skill: "الرمح المقلوب للسماء",   bio: "قاتل السحرة ذو القيد السماوي والسرعة المرعبة." },
 
   // ─── أسطورية (5★ Legendary) ───
   { id: "gojo",      name: "ساتورو غوجو",             anime: "جوجوتسو كايسن", rarity: "أسطورية", element: "نور", role: "مهاجم",     hp: 185, atk: 56, def: 34, spd: 52, critRate: 0.28, critDmg: 1.90, signatureWeaponId: "infinity_orb",            skill: "الفراغ البنفسجي اللانهائي", bio: "الأقوى في عصره بعيون الستة وتقنية اللانهاية." },
-  { id: "sukuna",    name: "ريومن سوكونا",            anime: "جوجوتسو كايسن", rarity: "أسطورية", element: "نار", role: "كاسر_دروع", hp: 190, atk: 58, def: 32, spd: 50, critRate: 0.27, critDmg: 1.95, signatureWeaponId: "muramasa_flame",          skill: "ضريح الحقد المقطّع",       bio: "ملك اللعنات صاحب النصول الخفية والنار الساحقة." },
-  { id: "luffy_g5",  name: "مونكي دي لوفي (جير 5)",    anime: "ون بيس",        rarity: "أسطورية", element: "نور", role: "مهاجم",     hp: 196, atk: 55, def: 34, spd: 51, critRate: 0.25, critDmg: 1.88, signatureWeaponId: "musashi_twin",            skill: "قبضة باجرانغ الشمسية",     bio: "محارب التحرر بقدرة إله الشمس نيكا الخيالية." },
-  { id: "naruto_bm", name: "ناروتو (وضع باريون)",      anime: "ناروتو",        rarity: "أسطورية", element: "نار", role: "قاتل",      hp: 192, atk: 57, def: 33, spd: 54, critRate: 0.28, critDmg: 1.90, signatureWeaponId: "muramasa_flame",          skill: "راسينغان باريون الكونية",  bio: "الهوكاجي السابع في ذروة طاقة الكيوبي المطلقة." },
-  { id: "madara",    name: "مادارا أوتشيها (الستة مسارات)", anime: "ناروتو",   rarity: "أسطورية", element: "ظل",  role: "كاسر_دروع", hp: 198, atk: 59, def: 35, spd: 49, critRate: 0.26, critDmg: 1.92, signatureWeaponId: "shadow_blade",            skill: "سقوط النيزك المزدوج",      bio: "شبح الأوتشيها الذي وحّد الرينيغان وقوة الشينوبي المطلقة." },
-  { id: "aizen",     name: "سوسكي آيزن (هوغيوكو)",     anime: "بليتش",         rarity: "أسطورية", element: "نور", role: "داعم",      hp: 194, atk: 56, def: 36, spd: 51, critRate: 0.26, critDmg: 1.88, signatureWeaponId: "zangetsu_bankai",         skill: "كيوكا سويغيتسو: الوهم التام", bio: "العقل المدبّر الخالد صاحب التنويم المطلق وقوة الهوغيوكو." },
-  { id: "shanks",    name: "شانكس ذو الشعر الأحمر",    anime: "ون بيس",        rarity: "أسطورية", element: "برق", role: "قاتل",      hp: 188, atk: 58, def: 33, spd: 55, critRate: 0.30, critDmg: 1.94, signatureWeaponId: "enma_katana",             skill: "الانطلاق الإلهي: كاموساري", bio: "أحد الأباطرة الأربعة وصاحب أعتى هاكي ملكي في البحار." },
+  { id: "sukuna",    name: "ريومن سوكونا",            anime: "جوجوتسو كايسن", rarity: "أسطورية", element: "نار", role: "كاسر_دروع", hp: 190, atk: 58, def: 32, spd: 50, critRate: 0.27, critDmg: 1.95, signatureWeaponId: null,          skill: "ضريح الحقد المقطّع",       bio: "ملك اللعنات صاحب النصول الخفية والنار الساحقة." },
+  { id: "luffy_g5",  name: "مونكي دي لوفي (جير 5)",    anime: "ون بيس",        rarity: "أسطورية", element: "نور", role: "مهاجم",     hp: 196, atk: 55, def: 34, spd: 51, critRate: 0.25, critDmg: 1.88, signatureWeaponId: null,            skill: "قبضة باجرانغ الشمسية",     bio: "محارب التحرر بقدرة إله الشمس نيكا الخيالية." },
+  { id: "naruto_bm", name: "ناروتو (وضع باريون)",      anime: "ناروتو",        rarity: "أسطورية", element: "نار", role: "قاتل",      hp: 192, atk: 57, def: 33, spd: 54, critRate: 0.28, critDmg: 1.90, signatureWeaponId: null,          skill: "راسينغان باريون الكونية",  bio: "الهوكاجي السابع في ذروة طاقة الكيوبي المطلقة." },
+  { id: "madara",    name: "مادارا أوتشيها (الستة مسارات)", anime: "ناروتو",   rarity: "أسطورية", element: "ظل",  role: "كاسر_دروع", hp: 198, atk: 59, def: 35, spd: 49, critRate: 0.26, critDmg: 1.92, signatureWeaponId: null,            skill: "سقوط النيزك المزدوج",      bio: "شبح الأوتشيها الذي وحّد الرينيغان وقوة الشينوبي المطلقة." },
+  { id: "aizen",     name: "سوسكي آيزن (هوغيوكو)",     anime: "بليتش",         rarity: "أسطورية", element: "نور", role: "داعم",      hp: 194, atk: 56, def: 36, spd: 51, critRate: 0.26, critDmg: 1.88, signatureWeaponId: null,         skill: "كيوكا سويغيتسو: الوهم التام", bio: "العقل المدبّر الخالد صاحب التنويم المطلق وقوة الهوغيوكو." },
+  { id: "shanks",    name: "شانكس ذو الشعر الأحمر",    anime: "ون بيس",        rarity: "أسطورية", element: "برق", role: "قاتل",      hp: 188, atk: 58, def: 33, spd: 55, critRate: 0.30, critDmg: 1.94, signatureWeaponId: null,             skill: "الانطلاق الإلهي: كاموساري", bio: "أحد الأباطرة الأربعة وصاحب أعتى هاكي ملكي في البحار." },
 
   // ─── سرية (5★+ Mythic / Secret) ───
   { id: "musashi_prime", name: "مياموتو موساشي الأوحد",    anime: "فاجابوند / موساشي", rarity: "سرية", element: "نور", role: "مهاجم",     hp: 230, atk: 68, def: 42, spd: 62, critRate: 0.34, critDmg: 2.05, signatureWeaponId: "heaven_earth_twin", skill: "أسلوب السماء والأرض المزدوج", bio: "الساموراي الأسطوري الذي لم يُهزم في أي مبارزة طوال حياته." },
   { id: "sung_jinwoo",   name: "سونغ جين-وو (ملك الظلال)", anime: "سولو ليفيلينج",     rarity: "سرية", element: "ظل",  role: "قاتل",      hp: 225, atk: 70, def: 40, spd: 64, critRate: 0.35, critDmg: 2.10, signatureWeaponId: "kasaka_fang",       skill: "انهض — جيش الظلال الأبدي",     bio: "الحاكم المطلق للظلال القادر على قيادة فيالق لا تنتهي." },
+]);
+
+// ─── تراتب القوة القصصية (منفصل تماماً عن الندرة! أساس نظام موازنة القتال) ───
+// المستوى 1 = مقاتل مبتدئ · 2 = مقاتل ماهر · 3 = نخبة · 4 = قمة عالمه · 5 = قمة عالمية/كوسميكية.
+// ملاحظة: النُدرة (عادية/نادرة/ملحمية...) تحدد تكرار السحب فقط، أما القوة القتالية فتحددها القوة القصصية + الدور.
+export const STORY_POWER_TIERS = Object.freeze({
+  // عادية
+  tanjiro: 2, zenitsu: 2, inosuke: 2, deku: 2, yuji: 2, megumi: 2, asta: 3, denji: 2, nezuko: 2, nobara: 2,
+  // نادرة
+  zoro: 3, killua: 2, mikasa: 2, kakashi: 3, rengoku: 3, sanji: 3, giyu: 3, law: 4, todoroki: 3,
+  // ملحمية
+  levi: 2, itachi: 4, sasuke: 4, ichigo: 4, guts: 3, yuta: 4, escanor: 4, toji: 4,
+  // أسطورية
+  gojo: 5, sukuna: 5, luffy_g5: 5, naruto_bm: 5, madara: 5, aizen: 5, shanks: 5,
+  // سرية
+  musashi_prime: 5, sung_jinwoo: 5,
+});
+
+export const POWER_TIER_LABELS = Object.freeze({
+  1: "🥉 مبتدئ",
+  2: "⚔️ ماهر",
+  3: "🗡️ نخبة",
+  4: "👑 قمة عالمه",
+  5: "🌟 قمة كونية",
+});
+
+// خطوط الأساس لكل مستوى قوة قصصية (يتحرك إليها الوضع الأساسي بنسبة MIX)
+export const POWER_TIER_BASELINES = Object.freeze({
+  1: Object.freeze({ hp: 105, atk: 24, def: 15, spd: 22 }),
+  2: Object.freeze({ hp: 118, atk: 29, def: 17, spd: 25 }),
+  3: Object.freeze({ hp: 132, atk: 34, def: 20, spd: 29 }),
+  4: Object.freeze({ hp: 146, atk: 40, def: 23, spd: 33 }),
+  5: Object.freeze({ hp: 160, atk: 46, def: 27, spd: 37 }),
+});
+
+// نسبة مزج خط الأساس القصصي مع هوية الشخصية (45% هوية الدور + 55% خط الأساس القصصي)
+export const POWER_BALANCE_MIX = 0.55;
+
+export function getStoryPowerTier(charOrId) {
+  const id = typeof charOrId === "string" ? charOrId : charOrId?.id;
+  const tier = STORY_POWER_TIERS[id];
+  return Math.min(5, Math.max(1, Number(tier) || 2));
+}
+
+/**
+ * ⚖️ الإحصائيات الأساسية المتوازنة لشخصية: تدمج "هوية الشخصية" (دورها وإحصائياتها الأصلية)
+ * مع "خط أساس قوتها القصصية" — فتصبح الندرة لا تحدد القوة وحدها،
+ * ويبقى للدور (قاتل/مدافع/داعم) أثره في التوزيع.
+ */
+export function balancedBaseStats(char) {
+  const tier = getStoryPowerTier(char);
+  const base = POWER_TIER_BASELINES[tier];
+  const m = POWER_BALANCE_MIX;
+  const clamp = (v, min) => Math.max(min, Math.round(Number(v) || min));
+  return {
+    hp: clamp((char?.hp || 105) * (1 - m) + base.hp * m, 60),
+    atk: clamp((char?.atk || 22) * (1 - m) + base.atk * m, 10),
+    def: clamp((char?.def || 14) * (1 - m) + base.def * m, 6),
+    spd: clamp((char?.spd || 20) * (1 - m) + base.spd * m, 8),
+  };
+}
+
+// ─── قائمة "يحتاج مراجعة" — بيانات لا يمكن التحقق منها قطعياً من المصادر (شفافية كاملة) ───
+export const GACHA_REVIEW_NEEDED = Object.freeze([
+  { id: "nezuko", field: "element", current: "نار", note: "فنّ دم الشيطان لهب وردي — صِفتها بالنار مقبولة لكن تحتاج تأكيداً." },
+  { id: "law", field: "signatureWeapon", current: null, note: "سيفه الحقيقي Kikoku غير متوفر في فهرس الأسلحة — أُزيل السلاح الخاطئ حتى تضاف نسخته." },
+  { id: "escanor", field: "signatureWeapon", current: null, note: "فأسه Rhitta غير متوفرة في الفهرس — أُزيل السلاح الخاطئ (موراماسا)." },
+  { id: "madara", field: "signatureWeapon", current: null, note: "مرشانته Gunbai غير متوفرة في الفهرس — أُزيل النصل الظليل الخاطئ." },
+  { id: "shanks", field: "signatureWeapon", current: null, note: "سيفه Gryphon غير متوفر في الفهرس — أُزيل إنما (سيف زورو/أودن) الخاطئ." },
+  { id: "aizen", field: "signatureWeapon", current: null, note: "سيفه Kyoka Suigetsu غير متوفر في الفهرس — أُزيل زانقتسو (سيف إيتشيغو) الخاطئ." },
+  { id: "sukuna", field: "signatureWeapon", current: null, note: "قصّاته/نصوله الخفية ليست سلاحاً في الفهرس — أُزيل موراماسا الخاطئ." },
+  { id: "toji", field: "signatureWeapon", current: null, note: "أدواته الملعونة (سلسلة/رمح السماء) غير متوفرة — أُزيل ناب كاسكا (سلاح سونغ جين-وو) الخاطئ." },
 ]);
 
 // ─── البنرات الأسبوعية الدورية (Featured Rate-Up Rotation — Genshin / HSR Style) ───
@@ -435,6 +511,8 @@ function ensureGachaBucket(jid) {
   if (g.lossStreak5050 === undefined) g.lossStreak5050 = 0;
   if (g.starDust === undefined) g.starDust = 0;
   if (g.lastDungeonAt === undefined) g.lastDungeonAt = 0;
+  // 🎫 تذاكر الغاتشا (RPG Overhaul): تُمنح من أكواد الجوائز والفعاليات فقط — لا تُبَاع.
+  if (g.pullTickets === undefined) g.pullTickets = 0;
   ensureMaterials(user);
   return { user, gacha: g, materials: user.materials };
 }
@@ -908,7 +986,7 @@ export function grantReceptionCharacter(jid, { nickname = "", animeTitle = "", f
 
 export async function pullCharacter(
   jid,
-  { tier: tierInput = "برونزي", now = Date.now(), free = false, forceCharId = null, force5050Outcome = null } = {}
+  { tier: tierInput = "برونزي", now = Date.now(), free = false, forceCharId = null, force5050Outcome = null, useTicket = false } = {}
 ) {
   const tier = typeof tierInput === "string" ? resolveGachaTier(tierInput) : tierInput;
   if (!tier) {
@@ -947,7 +1025,16 @@ export async function pullCharacter(
       };
     }
 
-    const cost = free ? 0 : tier.cost;
+    // 🎫 تذاكر الغاتشا (RPG Overhaul): التذكرة تتجاوز *الكلفة فقط* — لا الكولداون.
+    const ticketAvailable = !free && useTicket && (gacha.pullTickets || 0) > 0;
+    if (!free && useTicket && !ticketAvailable) {
+      return {
+        ok: false,
+        error: `🎫 لا تملك تذاكر سحب!\nتُمنح التذاكر من أكواد الجوائز والفعاليات فقط.`,
+      };
+    }
+
+    const cost = free || ticketAvailable ? 0 : tier.cost;
     const balance = Number(user.cookies || 0);
     if (balance < cost) {
       return {
@@ -957,6 +1044,7 @@ export async function pullCharacter(
     }
 
     user.cookies = balance - cost;
+    if (ticketAvailable) gacha.pullTickets = (gacha.pullTickets || 0) - 1;
     if (!free) gacha.lastPullAt = now;
 
     const roll = executeSingleRollInBucket({
@@ -978,6 +1066,8 @@ export async function pullCharacter(
       ok: true,
       tier,
       cost,
+      usedTicket: ticketAvailable,
+      remainingTickets: gacha.pullTickets || 0,
       ...roll,
       pityCounter: gacha.pityCounter,
       epicPity: gacha.epicPity,
@@ -989,6 +1079,26 @@ export async function pullCharacter(
 
   if (locked) return { ok: false, error: "⏳ جاري تنفيذ سحبك السابق، انتظر لحظة." };
   return result;
+}
+
+/** 🎫 عرض رصيد تذاكر السحب للمستخدم. */
+export function getGachaTickets(jid) {
+  const bucket = ensureGachaBucket(jid);
+  if (!bucket) return 0;
+  return bucket.gacha.pullTickets || 0;
+}
+
+/** 🎫 منح تذاكر سحب (لأكواد الجوائز والفعاليات فقط — داخل قفل المستدعي). */
+export function grantGachaTickets(jid, amount, { maxTickets = 500 } = {}) {
+  const amt = Math.floor(Number(amount) || 0);
+  if (amt <= 0) return { ok: false, error: "المبلغ يجب أن يكون موجباً." };
+  const bucket = ensureGachaBucket(jid);
+  if (!bucket) return { ok: false, error: "تعذّر تحديد حسابك." };
+  const gacha = bucket.gacha;
+  const before = gacha.pullTickets || 0;
+  gacha.pullTickets = Math.min(maxTickets, before + amt);
+  global.db?.touch?.();
+  return { ok: true, granted: gacha.pullTickets - before, total: gacha.pullTickets };
 }
 
 /**
@@ -1508,8 +1618,21 @@ export async function exchangeStarDust(jid, selector, { now = Date.now() } = {})
   }
 
   if (item.id === "dust_featured") {
+    // 🔒 إغلاق ثغرة الاستغلال (خطأ 7 من التدقيق): السحب المجاني عبر الغبار يخضع
+    // لنفس كولداون السحب العادي (15 ثانية) — لا يمكن تجاوز الكولداون بالغبار.
+    const lastPull = Number(gacha.lastPullAt || 0);
+    const waitMs = lastPull + PULL_COOLDOWN_MS - now;
+    if (waitMs > 0) {
+      return {
+        ok: false,
+        cooldown: true,
+        remainingMs: waitMs,
+        error: `⏳ السحب المجاني من الغبار يخضع لنفس كولداون السحب: انتظر *${Math.ceil(waitMs / 1000)}* ثانية قبل السحب التالي.`,
+      };
+    }
     const pull = await pullCharacter(jid, { tier: "مميز", free: true, now });
     if (!pull.ok) return pull;
+    gacha.lastPullAt = now;
     gacha.starDust = Math.max(0, Number(gacha.starDust || 0) - item.cost);
     global.db?.touch?.();
     return { ok: true, item, pullResult: pull, remainingDust: gacha.starDust };
@@ -1541,13 +1664,14 @@ export async function exchangeStarDust(jid, selector, { now = Date.now() } = {})
 export function getCollection(jid) {
   const bucket = ensureGachaBucket(jid);
   if (!bucket) {
-    return { characters: [], favoriteUid: null, totalPulls: 0, starDust: 0, materials: { essence: 0, spiritStone: 0, dragonCore: 0 } };
+    return { characters: [], favoriteUid: null, totalPulls: 0, starDust: 0, pullTickets: 0, materials: { essence: 0, spiritStone: 0, dragonCore: 0 } };
   }
   const { gacha, materials } = bucket;
   return {
     favoriteUid: gacha.favoriteUid,
     totalPulls: Number(gacha.totalPulls || 0),
     starDust: Number(gacha.starDust || 0),
+    pullTickets: Number(gacha.pullTickets || 0),
     pityCounter: Number(gacha.pityCounter || 0),
     epicPity: Number(gacha.epicPity || 0),
     guaranteedFeatured: Boolean(gacha.guaranteedFeatured),
