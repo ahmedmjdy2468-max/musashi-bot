@@ -265,10 +265,16 @@ test("startWebBridge disabled by default returns null", async () => {
   const previousToken = process.env.BRIDGE_TOKEN;
   delete process.env.BRIDGE_ENABLED;
   delete process.env.BRIDGE_TOKEN;
+  // ملاحظة: نسكّت console.log مؤقتاً — سطر "الجسر معطّل" يُطبع إلى stdout،
+  // و node --test يقرأ stdout كإطارات تقارير V8 (خلل nodejs/node#64061/#66164)،
+  // فتتشقق الحزمة تحت الحمل وينهار الملف بخطأ deserialization عشوائياً.
+  const originalConsoleLog = console.log;
+  console.log = () => {};
   try {
     const bridge = startWebBridge({ bot: null, conn: null });
     assert.equal(bridge, null);
   } finally {
+    console.log = originalConsoleLog;
     if (previousEnabled !== undefined) process.env.BRIDGE_ENABLED = previousEnabled;
     if (previousToken !== undefined) process.env.BRIDGE_TOKEN = previousToken;
   }
