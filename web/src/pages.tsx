@@ -490,8 +490,8 @@ export function ChannelPage() {
 
 /* ───────────── لوحة المطور ───────────── */
 
-type Tab = "overview" | "bots" | "users" | "system" | "complaints" | "chats" | "announce" | "chat" | "backups" | "audit" | "settings" | "events";
-const TABS: [Tab, string][] = [["overview", "نظرة عامة"], ["bots", "البوتات"], ["users", "المستخدمون"], ["system", "السيرفر"], ["complaints", "الشكاوى"], ["chats", "المحادثات"], ["announce", "الإعلانات"], ["chat", "الشات"], ["backups", "النسخ الاحتياطية"], ["audit", "سجل التدقيق"], ["settings", "إعدادات المطور"], ["events", "السجل"]];
+type Tab = "overview" | "bots" | "groups" | "users" | "system" | "complaints" | "chats" | "announce" | "chat" | "backups" | "audit" | "settings" | "events";
+const TABS: [Tab, string][] = [["overview", "نظرة عامة"], ["bots", "البوتات"], ["groups", "جروبات البوت"], ["users", "المستخدمون"], ["system", "السيرفر"], ["complaints", "الشكاوى"], ["chats", "المحادثات"], ["announce", "الإعلانات"], ["chat", "الشات"], ["backups", "النسخ الاحتياطية"], ["audit", "سجل التدقيق"], ["settings", "إعدادات المطور"], ["events", "السجل"]];
 
 export function DevConsolePage({ toast }: Common) {
   const [auth, setAuth] = useState<boolean | null>(null);
@@ -522,6 +522,7 @@ export function DevConsolePage({ toast }: Common) {
           <div className="mu-tabs" role="tablist">{TABS.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} type="button" onClick={() => setTab(id)}>{label}</button>)}</div>
           {tab === "overview" && <DevOverview />}
           {tab === "bots" && <DevBots toast={toast} />}
+          {tab === "groups" && <DevGroups toast={toast} />}
           {tab === "users" && <DevUsers toast={toast} />}
           {tab === "system" && <DevSystem />}
           {tab === "complaints" && <DevComplaints toast={toast} />}
@@ -849,5 +850,152 @@ function DevSettings({ toast }: { toast: (m: string) => void }) {
         </ul>
       </div>
     </>
+  );
+}
+
+/* ━━━━━━━━━━━━━━━━ جروبات البوت — إدارة جروبات واتساب من اللوحة ━━━━━━━━━━━━━━━━ */
+
+type GrpItem = {
+  id: string; name: string; size: number; botAdmin: boolean;
+  createdAt: number | null; active: boolean; lastActivity: number | null;
+  picUrl: string | null; features: Record<string, boolean>;
+};
+type GrpCat = { key: string; label: string; section: string; defaultEnabled: boolean };
+
+const GRP_PER_PAGE = 10;
+
+function GrpSwitch({ on, disabled, onClick, label }: { on: boolean; disabled?: boolean; onClick: () => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled}
+      className={`mu-grp-switch ${on ? "on" : ""}`} onClick={onClick}>
+      <span className="mu-grp-knob" />
+    </button>
+  );
+}
+
+function DevGroups({ toast }: { toast: (m: string) => void }) {
+  const [bots] = useList("/api/dev/bots");
+  const [botId, setBotId] = useState("");
+  const [items, setItems] = useState<GrpItem[]>([]);
+  const [catalog, setCatalog] = useState<GrpCat[]>([]);
+  const [q, setQ] = useState("");
+  const [fl, setFl] = useState<"all" | "on" | "off">("all");
+  const [page, setPage] = useState(0);
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [loadedOnce, setLoadedOnce] = useState(false);
+
+  useEffect(() => { if (!botId && bots.length) setBotId(bots[0].id); }, [bots]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const load = () => {
+    if (!botId) return;
+    setBusy(true);
+    get(`/api/dev/bots/${botId}/groups`)
+      .then((r) => { setItems(r.items || []); setCatalog(r.catalog || []); setLoadedOnce(true); setPage(0); })
+      .catch((e) => toast(errMsg(e)))
+      .finally(() => setBusy(false));
+  };
+  useEffect(() => { void load(); }, [botId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const patchItem = (jid: string, patch: Partial<GrpItem>) =>
+    setItems((prev) => prev.map((g) => (g.id === jid ? { ...g, ...patch } : g)));
+
+  const toggleState = async (g: GrpItem) => {
+    patchItem(g.id, { active: !g.active });
+    try { await post(`/api/dev/bots/${botId}/groups/state`, { jid: g.id, enabled: !g.active }); toast(!g.active ? "▶️ تم تشغيل البوت في الجروب." : "⏸️ تم إيقاف البوت في الجروب."); }
+    catch (e) { patchItem(g.id, { active: g.active }); toast(errMsg(e)); }
+  };
+
+  const toggleFeature = async (g: GrpItem, key: string, label: string) => {
+    const cur = Boolean(g.features?.[key]);
+    patchItem(g.id, { features: { ...g.features, [key]: !cur } });
+    try { await post(`/api/dev/bots/${botId}/groups/feature`, { jid: g.id, key, enabled: !cur }); toast(!cur ? `✅ ${label}: مفعّلة` : `⛔ ${label}: معطّلة`); }
+    catch (e) { patchItem(g.id, { features: { ...g.features, [key]: cur } }); toast(errMsg(e)); }
+  };
+
+  const all = async (enabled: boolean) => {
+    if (!confirm(enabled ? "تشغيل البوت في جميع الجروبات؟" : "إيقاف البوت في جميع الجروبات؟ سيتوقف عن الرد في كل مكان حتى إعادة التفعيل.")) return;
+    setBusy(true);
+    try { const r = await post(`/api/dev/bots/${botId}/groups/state-all`, { enabled }); toast(`تم: ${r.updated} جروب، فشل: ${r.failed}`); void load(); }
+    catch (e) { toast(errMsg(e)); } finally { setBusy(false); }
+  };
+
+  const shown = items
+    .filter((g) => (fl === "all" || (fl === "on" ? g.active : !g.active)))
+    .filter((g) => !q.trim() || g.name.includes(q.trim()) || g.id.includes(q.trim()));
+  const pages = Math.max(1, Math.ceil(shown.length / GRP_PER_PAGE));
+  const cur = Math.min(page, pages - 1);
+  const pageItems = shown.slice(cur * GRP_PER_PAGE, cur * GRP_PER_PAGE + GRP_PER_PAGE);
+  const featureCats = catalog.filter((f) => f.key !== "group_active");
+
+  return (
+    <div className="mu-panel mu-panel-inner">
+      <div className="mu-panel-title"><h2>👥 جروبات البوت</h2><small>{shown.length} جروب</small></div>
+
+      <div className="mu-chat-compose" style={{ marginBottom: 12 }}>
+        <select className="mu-mini-select" value={botId} onChange={(e) => setBotId(e.currentTarget.value)} aria-label="اختيار البوت">
+          {bots.length === 0 && <option value="">لا بوتات منصّبة</option>}
+          {bots.map((b: J) => <option key={b.id} value={b.id}>{b.phone} · {STATE_LABEL[b.state] ?? b.state}</option>)}
+        </select>
+        <input className="mu-phone-input" placeholder="ابحث باسم الجروب…" value={q} onChange={(e) => { setQ(e.currentTarget.value); setPage(0); }} />
+        <select className="mu-mini-select" value={fl} onChange={(e) => { setFl(e.currentTarget.value as "all" | "on" | "off"); setPage(0); }} aria-label="تصفية">
+          <option value="all">الكل</option>
+          <option value="on">النشطة</option>
+          <option value="off">المتوقفة</option>
+        </select>
+        <button className="mu-btn-quiet" type="button" disabled={busy || !botId} onClick={() => void load()}>🔄 تحديث</button>
+      </div>
+
+      <div className="mu-actions-row" style={{ marginBottom: 12 }}>
+        <button className="mu-btn-quiet" type="button" disabled={busy || !items.length} onClick={() => void all(true)}>▶️ تشغيل الكل</button>
+        <button className="mu-btn-quiet danger" type="button" disabled={busy || !items.length} onClick={() => void all(false)}>⏸️ إيقاف الكل</button>
+        <span className="mu-small-print">الإيقاف لا يُخرج البوت من الجروب — يوقف الرد والتفاعل فقط.</span>
+      </div>
+
+      {!botId ? <Empty symbol="👥" title="لا بوتات" text="نصّب بوتًا أولًا لتظهر جروباته هنا." /> :
+        loadedOnce && pageItems.length === 0 ? <Empty symbol="∘" title="لا جروبات" text={items.length === 0 ? "البوت ليس في أي جروب، أو غير متصل حاليًا." : "لا نتائج مطابقة للبحث/التصفية."} /> : (
+          <div className="mu-grp-list">
+            {pageItems.map((g) => (
+              <article key={g.id} className={`mu-grp-card ${g.active ? "" : "off"}`}>
+                <div className="mu-grp-head">
+                  {g.picUrl ? <img className="mu-grp-avatar" src={g.picUrl} alt="" loading="lazy" /> : <span className="mu-grp-avatar ph" aria-hidden="true">{(g.name || "؟").slice(0, 1)}</span>}
+                  <div className="mu-grp-meta">
+                    <b className="mu-grp-name">{g.name}</b>
+                    <span className="mu-grp-sub">
+                      👥 {g.size} عضو · {g.botAdmin ? <span className="mu-chip st-connected">البوت مشرف</span> : <span className="mu-chip">ليس مشرفًا</span>}
+                    </span>
+                    <span className="mu-grp-sub">انضم/{g.createdAt ? `أُنشئ: ${fmtDate(g.createdAt)}` : "—"} · آخر نشاط: {g.lastActivity ? fmtDate(g.lastActivity) : "—"}</span>
+                  </div>
+                  <div className="mu-grp-actions">
+                    <GrpSwitch on={g.active} disabled={busy} label={g.active ? "إيقاف البوت في الجروب" : "تشغيل البوت في الجروب"} onClick={() => void toggleState(g)} />
+                    <span className={`mu-grp-state ${g.active ? "on" : ""}`}>{g.active ? "يعمل" : "متوقف"}</span>
+                  </div>
+                </div>
+                <button className="mu-grp-more" type="button" onClick={() => setOpen(open === g.id ? null : g.id)}>
+                  {open === g.id ? "▲ إخفاء الميزات" : `▼ ميزات هذا الجروب (${featureCats.length})`}
+                </button>
+                {open === g.id && (
+                  <div className="mu-grp-feats">
+                    {featureCats.map((f) => (
+                      <label key={f.key} className="mu-grp-feat">
+                        <span className="mu-grp-feat-label"><b>{f.label}</b><small>{f.section}</small></span>
+                        <GrpSwitch on={Boolean(g.features?.[f.key])} disabled={busy} label={f.label} onClick={() => void toggleFeature(g, f.key, f.label)} />
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+
+      {pages > 1 && (
+        <div className="mu-grp-pager">
+          <button className="mu-btn-quiet" type="button" disabled={cur === 0} onClick={() => setPage(cur - 1)}>السابق</button>
+          <span>صفحة {cur + 1} من {pages}</span>
+          <button className="mu-btn-quiet" type="button" disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)}>التالي</button>
+        </div>
+      )}
+    </div>
   );
 }

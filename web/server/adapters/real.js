@@ -2,6 +2,14 @@ import { EventEmitter } from "node:events";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { getCommandDoc, COMMAND_DOCS } from "../../../core/commandDocs.js";
+import { FEATURE_REGISTRY, CONTROL_SECTIONS, getFeatureMeta } from "../../../core/features.js";
+import { getScopedGroup } from "../../../core/botScope.js";
+import { isGroupActive, setGroupActive, groupActivityMap } from "../../../core/groupMaster.js";
+
+// كاش صور الجروبات (jid -> {url, ts}) — تُحدَّث كل 30 دقيقة وتُجلب بلا إخفاق (null عند الفشل)
+const picCache = new Map();
+const PIC_TTL = 30 * 60_000;
+const digits = (s) => String(s || "").replace(/\D/g, "");
 
 /**
  * المحوّل الحقيقي: يربط الموقع بـ SubBots الفعلية (core/meowsab.js).
@@ -155,5 +163,110 @@ export function createRealAdapter({ SubBots, mainSock, modulesDir } = {}) {
     },
 
     commands: () => commandCategories(),
+
+    // ── إدارة جروبات واتساب من لوحة الويب (بيانات حقيقية من Baileys) ──
+
+    // يعيد {sock, bot} لرقم بوت معين: البوتات الفرعية من SubBots، والرئيسي من mainSock()
+    sockForPhone(phone) {
+      const want = digits(phone);
+      const entry = listEntry(phone);
+      if (entry?.id) {
+        const bot = SubBots.get?.(entry.id);
+        if (bot?.sock) return { sock: bot.sock, bot };
+      }
+      const main = mainSock?.();
+      if (main?.user?.id) {
+        const mainPhone = digits(String(main.user.id).split("@")[0].split(":")[0]);
+        if (!want || mainPhone === want) return { sock: main, bot: null };
+      }
+      return null;
+    },
+
+    // كتالوج الميزات المتاحة لكل جروب (من سجل الميزات الحقيقي — بلا بيانات وهمية)
+    groupCatalog() {
+      const sectionTitle = (id) => CONTROL_SECTIONS.find((s) => s.id === id)?.title || "";
+      return FEATURE_REGISTRY
+        .filter((f) => f.scope === "group")
+        .map((f) => ({ key: f.key, label: f.label, sectionId: f.sectionId, section: sectionTitle(f.sectionId), defaultEnabled: f.defaultEnabled !== false }));
+    },
+
+    // قائمة الجروبات الحقيقية للبوت مع حالتها وميزاتها وآخر نشاط
+    async groups(phone) {
+      const ctx = this.sockForPhone(phone);
+      if (!ctx?.sock) throw new Error("البوت غير متصل حالياً.");
+      const { sock, bot } = ctx;
+      const fetched = await sock.groupFetchAllParticipating();
+      const list = Array.isArray(fetched) ? fetched : Object.values(fetched || {});
+      const activity = groupActivityMap();
+
+      const items = [];
+      const picJobs = [];
+      for (const meta of list) {
+        const jid = String(meta?.id || "");
+        if (!jid.endsWith("@g.us")) continue;
+        const participants = Array.isArray(meta?.participants) ? meta.participants : [];
+        const selfJid = String(sock.user?.id || "").split("@")[0].split(":")[0];
+        const self = participants.find((p) => String(p?.id || "").split("@")[0].split(":")[0] === selfJid);
+        const settings = getScopedGroup(jid, bot, { create: false }) || {};
+        const features = {};
+        for (const f of FEATURE_REGISTRY) {
+          if (f.scope !== "group") continue;
+          features[f.key] = Object.prototype.hasOwnProperty.call(settings.features || {}, f.key)
+            ? settings.features[f.key] === true
+            : f.defaultEnabled !== false;
+        }
+        items.push({
+          id: jid,
+          name: meta.subject || jid,
+          size: meta.size ?? participants.length,
+          botAdmin: self?.admin === "admin" || self?.admin === "superadmin",
+          createdAt: Number(meta.creation) > 0 ? Number(meta.creation) * 1000 : null,
+          active: isGroupActive(jid, bot),
+          features,
+          lastActivity: activity.get(jid) || null,
+          picUrl: picCache.get(jid)?.url || null,
+        });
+        const cached = picCache.get(jid);
+        if (!cached || Date.now() - cached.ts > PIC_TTL) picJobs.push(jid);
+      }
+
+      // صور الجروبات: جلب متوازٍ بصبر (بمهلة قصيرة) وتخزين مؤقت — الفشل يعني null فقط
+      if (picJobs.length) {
+        await Promise.allSettled(picJobs.map(async (jid) => {
+          let url = null;
+          try {
+            url = await Promise.race([
+              sock.profilePictureUrl(jid, "image"),
+              new Promise((_, rej) => setTimeout(() => rej(new Error("pic timeout")), 4_000)),
+            ]);
+          } catch { url = null; }
+          picCache.set(jid, { url: url || null, ts: Date.now() });
+        }));
+        for (const it of items) it.picUrl = picCache.get(it.id)?.url || null;
+      }
+
+      return { items, catalog: this.groupCatalog() };
+    },
+
+    // تشغيل/إيقاف البوت في جروب محدد (لا يخرجه من واتساب)
+    async setGroupState(phone, jid, enabled) {
+      const ctx = this.sockForPhone(phone);
+      if (!ctx) throw new Error("البوت غير متصل حالياً.");
+      const result = setGroupActive(jid, Boolean(enabled), ctx.bot);
+      if (!result?.ok) { const err = new Error(result?.error || "فشل التبديل"); err.code = "BAD_JID"; throw err; }
+      return { id: String(jid), active: Boolean(enabled) };
+    },
+
+    // تشغيل/إيقاف ميزة معينة في جروب محدد (مفاتيح النظام الحقيقية فقط)
+    async setGroupFeature(phone, jid, key, enabled) {
+      const meta = getFeatureMeta(key);
+      if (!meta || meta.scope !== "group") { const err = new Error("ميزة غير معروفة"); err.code = "BAD_KEY"; throw err; }
+      const ctx = this.sockForPhone(phone);
+      if (!ctx) throw new Error("البوت غير متصل حالياً.");
+      const { setFeatureEnabled } = await import("../../../core/features.js");
+      const result = setFeatureEnabled(key, Boolean(enabled), { chatId: String(jid), isGroup: true, bot: ctx.bot });
+      if (!result?.ok) { const err = new Error(result?.error || "فشل التبديل"); err.code = "BAD_KEY"; throw err; }
+      return { id: String(jid), key: meta.key, enabled: Boolean(enabled), label: meta.label };
+    },
   });
 }

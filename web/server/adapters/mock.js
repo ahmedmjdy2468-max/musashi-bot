@@ -32,6 +32,55 @@ export function createMockAdapter({ autoPair = true } = {}) {
       { id: "general", icon: "📘", title: "الأوامر العامة", commands: [{ name: ".menu", desc: "قائمة الأوامر (بيانات تجريبية)" }] },
       { id: "groups", icon: "👥", title: "إدارة المجموعات", commands: [{ name: ".kick", desc: "طرد عضو (بيانات تجريبية)" }] },
     ],
+
+    // ── واجهة جروبات البوت (ذاكرة فقط — للاختبار والتشغيل التجريبي) ──
+    // groupsStore: Map phone -> Map jid -> { id, name, size, botAdmin, active, features, ... }
+    groupsStore: new Map(),
+
+    sockForPhone() { return { sock: null, bot: null }; },
+
+    groupCatalog() {
+      return [
+        { key: "group_active", label: "تشغيل البوت في المجموعة", sectionId: 1, section: "وضع الأدمن والصلاحيات", defaultEnabled: true },
+        { key: "welcome", label: "الترحيب", sectionId: 2, section: "الترحيب والمغادرة والاستقبال", defaultEnabled: false },
+        { key: "gacha", label: "الغاتشا", sectionId: 6, section: "نظام الشخصيات والتطوير", defaultEnabled: true },
+        { key: "games", label: "الألعاب", sectionId: 9, section: "الألعاب والفعاليات والترفيه", defaultEnabled: true },
+      ];
+    },
+
+    async groups(phone) {
+      const store = this.groupsStore.get(String(phone)) || new Map();
+      const items = [...store.values()].map((g) => ({
+        ...g,
+        lastActivity: g.lastActivity || null,
+        picUrl: g.picUrl || null,
+      }));
+      return { items, catalog: this.groupCatalog() };
+    },
+
+    async setGroupState(phone, jid, enabled) {
+      const store = this.groupsStore.get(String(phone));
+      const g = store?.get(String(jid));
+      if (!g) { const err = new Error("المجموعة غير موجودة"); err.code = "BAD_JID"; throw err; }
+      g.active = Boolean(enabled);
+      return { id: String(jid), active: g.active };
+    },
+
+    async setGroupFeature(phone, jid, key, enabled) {
+      const store = this.groupsStore.get(String(phone));
+      const g = store?.get(String(jid));
+      if (!g) { const err = new Error("المجموعة غير موجودة"); err.code = "BAD_JID"; throw err; }
+      if (!this.groupCatalog().some((f) => f.key === key && f.key !== "group_active")) { const err = new Error("ميزة غير معروفة"); err.code = "BAD_KEY"; throw err; }
+      g.features[key] = Boolean(enabled);
+      return { id: String(jid), key, enabled: Boolean(enabled) };
+    },
+
+    // مساعد للاختبار: حقن جروبات لرقم بوت
+    seedGroups(phone, list) {
+      const store = this.groupsStore.get(String(phone)) || new Map();
+      for (const g of list) store.set(g.id, { ...g, features: { ...(g.features || {}) } });
+      this.groupsStore.set(String(phone), store);
+    },
     // مساعدات للاختبار / التجربة اليدوية
     simulateReady(phone) { bots.set(phone, "connected"); ee.emit("ready", { phone }); },
     simulateClose(phone) { bots.set(phone, "disconnected"); ee.emit("close", { phone }); },

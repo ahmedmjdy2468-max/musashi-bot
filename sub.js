@@ -9,6 +9,7 @@ import { getScopedGroupsMap } from "./core/botScope.js";
 import { IDENTITY } from "./core/theme.js";
 import { attachStickerApi } from "./lib/stickerApi.js";
 import { attachStickerPackApi } from "./lib/stickerPackApi.js";
+import { installGroupMasterGate } from "./core/groupMaster.js";
 
 function buildSubContext(uid, sock, botEntry, clientConfig) {
   const rawPhone = botEntry?.phone || botEntry?.phoneNumber || normalizeJid(sock?.user?.id)?.phone || "";
@@ -69,6 +70,8 @@ function wireSubBotSocketEvents(subCtx) {
 async function sub(client) {
 
   global.subBots = new SubBots(client.commandSystem);
+  // ⚡ بوابة المفتاح الرئيسي للجروبات (تشغيل/إيقاف من لوحة الويب) — تغليف آمن واحد يغطي الرئيسي والفرعية
+  try { installGroupMasterGate(client.commandSystem); } catch {}
   const subContexts = new Map();
   
   SubBots.pariCode(process.env.SUB_PAIR_CODE || "ABCD1234"); // كود إقران ثابت من .env (8 حروف/أرقام)
