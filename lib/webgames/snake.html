@@ -5,98 +5,210 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>الثعبان — MUSASHI BOT</title>
 <style>
+  :root { --green:#34D399; --green2:#10B981; --bg1:#07040F; --bg2:#0a1510; }
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; touch-action:none; }
-  body { min-height:100vh; background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226); color:#fff; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
-  #hud { display:flex; gap:18px; font-weight:800; font-size:17px; color:#a3e635; }
-  #cv { background:#111a11; border:2px solid rgba(163,230,53,.4); border-radius:14px; max-width:92vw; max-height:60vh; }
-  #dpad { display:grid; grid-template-columns:repeat(3,60px); grid-template-rows:repeat(3,60px); gap:6px; }
-  .btn { background:rgba(163,230,53,.12); border:1px solid rgba(163,230,53,.45); color:#a3e635; border-radius:12px; font-size:22px; }
-  .btn:active { background:rgba(163,230,53,.35); }
-  #overlay { position:fixed; inset:0; background:rgba(0,0,0,.87); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; z-index:20; padding:24px; }
-  #overlay h1 { color:#a3e635; font-size:28px; }
-  .go { background:linear-gradient(90deg,#65a30d,#a3e635); border:none; color:#111; font-size:19px; font-weight:800; padding:14px 42px; border-radius:999px; }
-  .credit { position:fixed; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.4); }
+  body {
+    min-height:100vh; color:#fff;
+    font-family:'Almarai','Tajawal','Segoe UI',Tahoma,sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+    padding:12px 12px 24px;
+    background:
+      radial-gradient(900px 480px at 90% -10%, rgba(16,185,129,.2), transparent 55%),
+      linear-gradient(168deg, var(--bg1), var(--bg2));
+  }
+  h1 {
+    font-size:22px; font-weight:900;
+    background:linear-gradient(90deg, var(--green), #fff, #F5C542);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  #hud {
+    display:flex; gap:10px; flex-wrap:wrap; justify-content:center; font-weight:800; font-size:14px;
+  }
+  #hud > div {
+    background:rgba(255,255,255,.06); border:1px solid rgba(52,211,153,.3);
+    border-radius:999px; padding:6px 14px;
+  }
+  #stage {
+    position:relative; border-radius:18px; overflow:hidden;
+    border:1px solid rgba(52,211,153,.4);
+    box-shadow:0 12px 36px rgba(0,0,0,.45), 0 0 24px rgba(16,185,129,.12);
+  }
+  #cv { display:block; background:#0c1610; width:100%; height:auto; touch-action:none; }
+  #dpad {
+    display:grid;
+    grid-template-columns:repeat(3, 62px);
+    grid-template-rows:repeat(3, 62px);
+    gap:8px;
+    margin-top:4px;
+  }
+  #dpad .btn {
+    background:rgba(16,185,129,.14); border:1px solid rgba(52,211,153,.45);
+    color:var(--green); border-radius:14px; font-size:22px; font-weight:900;
+    font-family:inherit; cursor:pointer;
+  }
+  #dpad .btn:active { background:rgba(16,185,129,.35); transform:scale(.94); }
+  #dpad .gap { visibility:hidden; }
+  .go {
+    background:linear-gradient(90deg, #047857, var(--green2));
+    border:none; color:#fff; font-size:17px; font-weight:900;
+    padding:13px 36px; border-radius:999px; cursor:pointer; font-family:inherit;
+    box-shadow:0 0 18px rgba(16,185,129,.35);
+  }
+  #overlay {
+    position:fixed; inset:0; z-index:20;
+    background:rgba(4,10,8,.94);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:12px; text-align:center; padding:24px;
+  }
+  #overlay h1 { color:var(--green); font-size:26px; }
+  .credit { font-size:10px; color:rgba(255,255,255,.32); }
 </style>
 </head>
 <body>
-<div id="hud"><div>🍎 النقاط: <span id="sc">0</span></div><div>🏆 أفضل: <span id="best">0</span></div></div>
-<canvas id="cv" width="340" height="340"></canvas>
+<div id="hud">
+  <div>🍎 النقاط: <span id="sc">0</span></div>
+  <div>🏆 أفضل: <span id="best">0</span></div>
+</div>
+<div id="stage"><canvas id="cv" width="360" height="360"></canvas></div>
 <div id="dpad">
-  <span></span><button class="btn" data-d="up">▲</button><span></span>
-  <button class="btn" data-d="left">◀</button><button class="btn" data-d="down">▼</button><button class="btn" data-d="right">▶</button>
+  <span class="gap"></span>
+  <button class="btn" type="button" data-d="up">▲</button>
+  <span class="gap"></span>
+  <button class="btn" type="button" data-d="left">◀</button>
+  <button class="btn" type="button" data-d="down">▼</button>
+  <button class="btn" type="button" data-d="right">▶</button>
+  <span class="gap"></span>
+  <span class="gap"></span>
+  <span class="gap"></span>
 </div>
 <div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
 <div id="overlay">
-  <h1>🐍 الثعبان 🐍</h1>
-  <p>كل التفاح يزيد طولك ونتيجتك — احذر الاصطدام!<br>الأسهم أو السحب على الشاشة</p>
-  <button class="go" id="start">▶ ابدأ</button>
-  <p style="font-size:11px;opacity:.6">© AHMED MAGDI — MUSASHI BOT</p>
+  <h1>🐍 الثعبان</h1>
+  <p style="line-height:1.9;color:rgba(255,255,255,.8)">كل تفاحة تزيد طولك ونقاطك — لا تصطدم!<br>الأسهم أو اسحب على منطقة اللعب</p>
+  <button class="go" id="start" type="button">▶ ابدأ</button>
 </div>
 <script>
 (() => {
   const qs = new URLSearchParams(location.search);
   const TOKEN = qs.get("t") || "";
-  if (TOKEN) setInterval(() => { try { fetch("/api/games/heartbeat", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ game:"snake", token:TOKEN }) }).catch(() => {}); } catch {} }, 60000); // نبض الجلسة: يمنع إلغاء الغرفة في المحادثة أثناء اللعب من الويب
+  if (TOKEN) setInterval(() => { try { fetch("/api/games/heartbeat", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ game:"snake", token:TOKEN }) }).catch(() => {}); } catch {} }, 60000);
   const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
-  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
   const overlay = document.getElementById("overlay");
-  const N = 17, CELL = cv.width/N;
-  let snake, dir, nextDir, food, score, playing = false, over = false, stepMs, acc = 0, lastT = 0;
+  const N = 18;
+  let CELL = cv.width / N;
+  let snake, dir, nextDir, food, score, playing, over, stepMs, acc, lastT;
+  let best = Number(localStorage.getItem("snake_best") || 0);
+  document.getElementById("best").textContent = best;
+
+  function fitCanvas() {
+    const size = Math.min(360, Math.floor(Math.min(window.innerWidth * 0.9, window.innerHeight * 0.48)));
+    cv.width = size;
+    cv.height = size;
+    cv.style.width = size + "px";
+    cv.style.height = size + "px";
+    CELL = size / N;
+  }
+  fitCanvas();
+  addEventListener("resize", () => { fitCanvas(); draw(); });
 
   function spawnFood() {
-    do { food = { x:Math.floor(Math.random()*N), y:Math.floor(Math.random()*N) }; }
-    while (snake.some(s => s.x === food.x && s.y === food.y));
+    let x, y, ok;
+    do {
+      x = Math.floor(Math.random() * N);
+      y = Math.floor(Math.random() * N);
+      ok = !snake.some((s) => s.x === x && s.y === y);
+    } while (!ok);
+    food = { x, y };
   }
+
   function start() {
-    snake = [{x:8,y:8},{x:7,y:8},{x:6,y:8}]; dir = {x:1,y:0}; nextDir = dir;
-    score = 0; playing = true; over = false; stepMs = 160; acc = 0;
-    spawnFood(); overlay.style.display = "none";
-    document.getElementById("sc").textContent = 0;
+    snake = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }];
+    dir = { x: 1, y: 0 };
+    nextDir = { x: 1, y: 0 };
+    score = 0;
+    playing = true;
+    over = false;
+    stepMs = 140;
+    acc = 0;
+    document.getElementById("sc").textContent = "0";
+    spawnFood();
+    overlay.style.display = "none";
     lastT = performance.now();
+    if (typeof MusashiUI !== "undefined") MusashiUI.startMusic();
     requestAnimationFrame(loop);
   }
-  function setDir(d) {
-    if (!playing) return;
-    const map = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
-    const nd = map[d];
-    if (nd.x === -dir.x && nd.y === -dir.y) return;
-    nextDir = nd;
+
+  function setDir(name) {
+    const map = {
+      up: { x: 0, y: -1 },
+      down: { x: 0, y: 1 },
+      left: { x: -1, y: 0 },
+      right: { x: 1, y: 0 },
+    };
+    const d = map[name];
+    if (!d) return;
+    if (d.x === -dir.x && d.y === -dir.y) return;
+    nextDir = d;
   }
-  document.querySelectorAll(".btn").forEach(b => b.addEventListener("touchstart", e => { e.preventDefault(); setDir(b.dataset.d); }, { passive:false }));
-  document.querySelectorAll(".btn").forEach(b => b.addEventListener("mousedown", () => setDir(b.dataset.d)));
-  addEventListener("keydown", e => {
-    if (e.key === "ArrowUp") setDir("up");
-    if (e.key === "ArrowDown") setDir("down");
-    if (e.key === "ArrowLeft") setDir("left");
-    if (e.key === "ArrowRight") setDir("right");
+
+  document.querySelectorAll("#dpad .btn").forEach((b) => {
+    const go = (e) => { e.preventDefault(); setDir(b.dataset.d); };
+    b.addEventListener("touchstart", go, { passive: false });
+    b.addEventListener("mousedown", go);
   });
+  addEventListener("keydown", (e) => {
+    const k = e.key;
+    if (k === "ArrowUp") setDir("up");
+    if (k === "ArrowDown") setDir("down");
+    if (k === "ArrowLeft") setDir("left");
+    if (k === "ArrowRight") setDir("right");
+  });
+
   let ts = null;
-  cv.addEventListener("touchstart", e => { ts = e.touches[0]; }, { passive:true });
-  cv.addEventListener("touchend", e => {
+  cv.addEventListener("touchstart", (e) => { ts = e.changedTouches[0]; }, { passive: true });
+  cv.addEventListener("touchend", (e) => {
     if (!ts) return;
-    const dx = e.changedTouches[0].clientX-ts.clientX, dy = e.changedTouches[0].clientY-ts.clientY;
-    if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? "right" : "left"); else setDir(dy > 0 ? "down" : "up");
+    const t = e.changedTouches[0];
+    const dx = t.clientX - ts.clientX;
+    const dy = t.clientY - ts.clientY;
+    if (Math.abs(dx) + Math.abs(dy) < 18) return;
+    if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? "right" : "left");
+    else setDir(dy > 0 ? "down" : "up");
     ts = null;
   });
   document.getElementById("start").addEventListener("click", start);
 
   function die() {
-    playing = false; over = true;
+    playing = false;
+    over = true;
+    if (score > best) {
+      best = score;
+      localStorage.setItem("snake_best", String(best));
+    }
+    document.getElementById("best").textContent = best;
     if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose();
-    document.getElementById("best").textContent = score;
+    draw();
     overlay.style.display = "flex";
-    overlay.innerHTML = `<h1>💀 انتهت اللعبة</h1><div style="font-size:24px;color:#a3e635">نتيجتك: ${score}</div>
-      <p>أُرسلت نتيجتك للوحة نقاط المجموعة 🏆</p>
-      <button class="go" onclick="location.reload()">🔄 العب مرة أخرى</button>
-      <p style="font-size:11px;opacity:.6">© AHMED MAGDI — MUSASHI BOT</p>`;
-    fetch("/api/score", { method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ game:"snake", chat:CHAT, player:PLAYER, name:NAME, score, token:TOKEN }) }).catch(() => {});
+    overlay.innerHTML =
+      '<h1>💀 انتهت اللعبة</h1><div style="font-size:24px;color:#34D399">نتيجتك: ' + score + "</div>" +
+      "<p>أُرسلت نتيجتك للوحة النقاط إن وُجدت جلسة</p>" +
+      '<button class="go" type="button" id="again">🔄 العب مرة أخرى</button>';
+    document.getElementById("again").onclick = start;
+    fetch("/api/score", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ game: "snake", chat: CHAT, player: PLAYER, name: NAME, score, token: TOKEN }),
+    }).catch(() => {});
   }
 
   function tick() {
     dir = nextDir;
-    const head = { x:snake[0].x+dir.x, y:snake[0].y+dir.y };
-    if (head.x < 0 || head.y < 0 || head.x >= N || head.y >= N || snake.some(s => s.x === head.x && s.y === head.y)) return die();
+    const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    if (head.x < 0 || head.y < 0 || head.x >= N || head.y >= N || snake.some((s) => s.x === head.x && s.y === head.y)) {
+      return die();
+    }
     snake.unshift(head);
     if (head.x === food.x && head.y === food.y) {
       if (typeof MusashiUI !== "undefined") MusashiUI.sfx.coin();
@@ -107,28 +219,70 @@
     } else snake.pop();
   }
 
+  function roundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
   function draw() {
     ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.fillStyle = "rgba(163,230,53,.08)";
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if ((i+j) % 2) ctx.fillRect(i*CELL, j*CELL, CELL, CELL);
+    ctx.fillStyle = "#0c1610";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        if ((i + j) % 2) {
+          ctx.fillStyle = "rgba(52,211,153,.07)";
+          ctx.fillRect(i * CELL, j * CELL, CELL, CELL);
+        }
+      }
+    }
+    // food
     ctx.fillStyle = "#ef4444";
-    ctx.beginPath(); ctx.arc((food.x+.5)*CELL, (food.y+.5)*CELL, CELL*.34, 0, 7); ctx.fill();
+    ctx.beginPath();
+    ctx.arc((food.x + 0.5) * CELL, (food.y + 0.5) * CELL, CELL * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#86efac";
+    ctx.beginPath();
+    ctx.arc((food.x + 0.5) * CELL, (food.y + 0.28) * CELL, CELL * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    // snake
     snake.forEach((s, i) => {
-      ctx.fillStyle = i === 0 ? "#bef264" : `rgba(132,204,22,${1-i/(snake.length+4)})`;
-      ctx.beginPath(); ctx.roundRect(s.x*CELL+2, s.y*CELL+2, CELL-4, CELL-4, 6); ctx.fill();
+      ctx.fillStyle = i === 0 ? "#bef264" : "rgba(132,204,22," + Math.max(0.35, 1 - i / (snake.length + 6)) + ")";
+      roundRect(s.x * CELL + 2, s.y * CELL + 2, CELL - 4, CELL - 4, 6);
+      ctx.fill();
     });
-    if (over) { ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(0, 0, cv.width, cv.height); }
+    if (over) {
+      ctx.fillStyle = "rgba(0,0,0,.45)";
+      ctx.fillRect(0, 0, cv.width, cv.height);
+    }
   }
 
   function loop(t) {
     if (!playing) return;
-    acc += t-lastT; lastT = t;
-    while (acc >= stepMs) { acc -= stepMs; tick(); if (over) return draw(); }
+    acc += t - lastT;
+    lastT = t;
+    while (acc >= stepMs) {
+      acc -= stepMs;
+      tick();
+      if (over) return;
+    }
     draw();
     requestAnimationFrame(loop);
   }
+
+  // idle board preview
+  snake = [{ x: 5, y: 5 }];
+  food = { x: 10, y: 10 };
+  over = false;
+  draw();
 })();
 </script>
-  <script src="/ui/musashi-ui.js" defer></script>
+<script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>

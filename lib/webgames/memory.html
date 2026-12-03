@@ -5,25 +5,83 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>الذاكرة — MUSASHI BOT</title>
 <style>
+  :root {
+    --bg1:#07040F; --bg2:#120A24; --purple:#7C3AED; --purple2:#A855F7;
+    --gold:#F5C542; --green:#10B981; --txt:#F8FAFC; --dim:rgba(248,250,252,.55);
+  }
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
-  body { min-height:100vh; background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226); color:#fff; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:14px; }
-  h1 { font-size:24px; color:#c084fc; text-shadow:0 0 14px rgba(192,132,252,.4); }
-  #hud { display:flex; gap:16px; font-size:15px; color:#ddd; font-weight:700; }
-  #grid { display:grid; grid-template-columns:repeat(4,min(19vw,84px)); gap:8px; }
-  .card { aspect-ratio:1; background:linear-gradient(135deg,#312e81,#1e1b4b); border:1px solid rgba(192,132,252,.4); border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:min(9vw,40px); cursor:pointer; transition:transform .2s, background .2s; }
-  .card.open { background:rgba(255,255,255,.14); transform:rotateY(180deg) scale(1.04); }
-  .card.matched { background:rgba(74,222,128,.22); border-color:#4ade80; opacity:.75; }
-  button.go { background:linear-gradient(90deg,#9333ea,#c084fc); border:none; color:#fff; font-size:17px; font-weight:800; padding:12px 36px; border-radius:999px; }
-  #result { font-size:19px; color:#4ade80; min-height:26px; font-weight:800; }
-  .credit { position:fixed; bottom:8px; left:0; right:0; text-align:center; font-size:11px; color:rgba(255,255,255,.4); }
+  body {
+    min-height:100vh; color:var(--txt);
+    font-family:'Almarai','Tajawal','Segoe UI',Tahoma,sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    padding:16px 12px 32px;
+    background:
+      radial-gradient(1000px 520px at 90% -10%, rgba(124,58,237,.22), transparent 55%),
+      radial-gradient(800px 400px at 10% 110%, rgba(245,197,66,.1), transparent 50%),
+      linear-gradient(168deg, var(--bg1), var(--bg2));
+  }
+  h1 {
+    font-size:24px; font-weight:900;
+    background:linear-gradient(90deg, var(--purple2), #fff, var(--gold));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  #hud {
+    display:flex; gap:10px; flex-wrap:wrap; justify-content:center; font-size:13px; font-weight:800;
+  }
+  #hud > div {
+    background:rgba(255,255,255,.06); border:1px solid rgba(168,85,247,.28);
+    border-radius:999px; padding:6px 14px;
+  }
+  #play {
+    width:min(92vw, 380px);
+    padding:12px;
+    border-radius:20px;
+    background:rgba(255,255,255,.04);
+    border:1px solid rgba(168,85,247,.25);
+    box-shadow:0 12px 32px rgba(0,0,0,.35);
+  }
+  #grid {
+    display:grid; grid-template-columns:repeat(4, 1fr); gap:10px;
+  }
+  .card {
+    aspect-ratio:1;
+    background:linear-gradient(145deg, rgba(124,58,237,.4), rgba(30,27,75,.95));
+    border:1px solid rgba(168,85,247,.4); border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(22px, 8vw, 36px); cursor:pointer;
+    box-shadow:0 6px 18px rgba(0,0,0,.3);
+    transition:transform .18s ease, background .18s ease, border-color .18s, box-shadow .18s;
+  }
+  .card:active:not(.matched) { transform:scale(.94); }
+  .card.open {
+    background:linear-gradient(145deg, rgba(255,255,255,.14), rgba(124,58,237,.25));
+    border-color:rgba(245,197,66,.5);
+    box-shadow:0 0 16px rgba(245,197,66,.2);
+  }
+  .card.matched {
+    background:rgba(16,185,129,.22); border-color:rgba(16,185,129,.55);
+    opacity:.9; box-shadow:0 0 14px rgba(16,185,129,.25);
+  }
+  button.go {
+    background:linear-gradient(90deg, #5b21b6, var(--purple2));
+    border:none; color:#fff; font-size:16px; font-weight:900;
+    padding:12px 32px; border-radius:999px; cursor:pointer; font-family:inherit;
+    box-shadow:0 0 18px rgba(124,58,237,.35);
+  }
+  button.go:active { transform:scale(.97); }
+  #result { font-size:17px; color:var(--green); min-height:24px; font-weight:900; text-align:center; }
+  .credit {
+    position:fixed; bottom:8px; left:0; right:0; text-align:center;
+    font-size:10px; color:rgba(255,255,255,.32);
+  }
 </style>
 </head>
 <body>
-<h1>🧠 لعبة الذاكرة 🧠</h1>
+<h1>🧠 لعبة الذاكرة</h1>
 <div id="hud"><div>🎯 المحاولات: <span id="moves">0</span></div><div>⏱️ الوقت: <span id="time">0</span>ث</div></div>
-<div id="grid"></div>
+<div id="play"><div id="grid"></div></div>
 <div id="result"></div>
-<button class="go" id="reset">🔄 لعبة جديدة</button>
+<button class="go" id="reset" type="button">🔄 لعبة جديدة</button>
 <div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
 <script>
 (() => {
@@ -33,7 +91,7 @@
   const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
   const EMOJIS = ["🐉","⚔️","🏆","🔥","🌸","👁️","🗡️","🎴"];
   const grid = document.getElementById("grid"), movesEl = document.getElementById("moves"), timeEl = document.getElementById("time"), result = document.getElementById("result");
-  let deck, open, matched, moves, startTs, timer, done;
+  let deck, open, matched, moves, startTs, timer, done, busy;
 
   function shuffle(a) { for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
 
@@ -56,17 +114,18 @@
     movesEl.textContent = moves;
   }
   function flip(i) {
-    if (done || open.includes(i) || matched.has(i) || open.length >= 2) return;
+    if (done || busy || open.includes(i) || matched.has(i) || open.length >= 2) return;
     if (typeof MusashiUI !== "undefined") MusashiUI.sfx.move();
     open.push(i); render();
     if (open.length === 2) {
+      busy = true;
       moves++;
       const [a, b] = open;
       if (deck[a] === deck[b]) {
         matched.add(a); matched.add(b); open = []; render();
         if (typeof MusashiUI !== "undefined") MusashiUI.sfx.coin();
         if (matched.size === deck.length) finish();
-      } else setTimeout(() => { open = []; render(); }, 650);
+      } else setTimeout(() => { open = []; busy = false; render(); }, 650);
       movesEl.textContent = moves;
     }
   }
@@ -82,6 +141,7 @@
   newGame();
 })();
 </script>
-  <script src="/ui/musashi-ui.js" defer></script>
+  
+<script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>

@@ -116,7 +116,8 @@ test("LC5) سونيك: عدّاد وبداية هادئة وفيزياء قاب�
   assert.ok(html.includes("MusashiUI.sfx.coin()"), "صوت جمع الحلقات");
   assert.ok(html.includes("MusashiUI.sfx.move()"), "صوت القفز");
   assert.ok(!html.includes("H*.019"), "الفيزياء القديمة المكسورة أُزيلت");
-  assert.ok(html.includes("spawnT = 2.4"), "بداية هادئة — أول عقبة بعد مهلة");
+  assert.ok(html.includes("graceLeft"), "بداية هادئة — فترة أمان قبل أول عقبة");
+  assert.ok(html.includes("MusashiUI.stopMusic()"), "الموسيقى تتوقف عند الخسارة");
   const calls = html.match(/MusashiUI\.\S+\(/g) || [];
   const guards = html.match(/typeof MusashiUI !== "undefined"/g) || [];
   assert.equal(calls.length, guards.length, "كل استدعاء MusashiUI محميّ بفحص typeof");
