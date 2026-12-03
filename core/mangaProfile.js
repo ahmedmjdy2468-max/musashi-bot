@@ -4,6 +4,8 @@
  * - ساعات القراءة الفعلية (نبضات من صفحة القارئ بسقف لكل نبضة).
  * - الفصول المقروءة (بدون تكرار الفصل نفسه).
  * - سلسلة أيام القراءة المتتابعة + دقائق اليوم.
+ * - ملف شخصي قابل للتخصيص: اسم عرض، وصف، صورة، خصوصية (عام/خاص).
+ * - آخر 3 أعمال متابَعة + المفضلة.
  * - يُجمَّع مع مكتبة UltraDB القائمة: المفضلة، المتابعات، الأعمال المبدوءة، الرفوف.
  */
 
@@ -13,6 +15,9 @@ import { listShelves } from "./mangaShelves.js";
 export const READING_MAX_CHUNK_SECONDS = 300;
 export const READ_CHAPTER_KEYS_MAX = 5000;
 export const DAY_HISTORY_MAX = 90;
+export const BIO_MAX = 180;
+export const DISPLAY_NAME_MAX = 32;
+export const AVATAR_URL_MAX = 400;
 
 const MANGA_RANKS = Object.freeze([
   { minHours: 250, title: "👑 أسطورة القراءة" },
@@ -43,6 +48,22 @@ function profilesRoot() {
   return global.db.mangaProfiles;
 }
 
+function cleanText(value, maxLen) {
+  return String(value || "")
+    .replace(/[\u0000-\u001f<>]/g, "")
+    .trim()
+    .slice(0, maxLen);
+}
+
+function isSafeAvatarUrl(url) {
+  const u = String(url || "").trim();
+  if (!u) return true;
+  if (u.length > AVATAR_URL_MAX) return false;
+  if (u.startsWith("https://") && !u.includes(" ")) return true;
+  if (u.startsWith("data:image/") && u.length < 120000) return true;
+  return false;
+}
+
 function ensureProfile(jid, now = Date.now()) {
   const root = profilesRoot();
   if (!root) return null;
@@ -59,6 +80,10 @@ function ensureProfile(jid, now = Date.now()) {
       lastReadAt: 0,
       lastActiveDay: "",
       dayStreak: 0,
+      displayName: "",
+      bio: "",
+      avatarUrl: "",
+      isPublic: false,
       createdAt: now,
       updatedAt: now,
     };
@@ -71,6 +96,10 @@ function ensureProfile(jid, now = Date.now()) {
   if (!Array.isArray(p.chapterKeyOrder)) p.chapterKeyOrder = [];
   if (!p.daySeconds || typeof p.daySeconds !== "object") p.daySeconds = {};
   if (!p.dayChapters || typeof p.dayChapters !== "object") p.dayChapters = {};
+  if (typeof p.displayName !== "string") p.displayName = "";
+  if (typeof p.bio !== "string") p.bio = "";
+  if (typeof p.avatarUrl !== "string") p.avatarUrl = "";
+  if (typeof p.isPublic !== "boolean") p.isPublic = false;
   return p;
 }
 
@@ -143,9 +172,38 @@ function dayStreakFromDays(p, now) {
     const today = dayKey(now);
     const yesterday = dayKey(now - 24 * 60 * 60 * 1000);
     if (p.lastActiveDay === today || p.lastActiveDay === yesterday) return p.dayStreak;
-    return 0;
   }
-  return 0;
+  return p.dayStreak || 0;
+}
+
+/**
+ * تحديث الحقول الشخصية القابلة للتعديل.
+ * الحقول المسموحة: displayName, bio, avatarUrl, isPublic
+ */
+export function updateMangaProfile(jid, patch = {}, { now = Date.now() } = {}) {
+  const p = ensureProfile(jid, now);
+  if (!p) return { ok: false, error: "no_db" };
+
+  if (patch.displayName !== undefined) {
+    p.displayName = cleanText(patch.displayName, DISPLAY_NAME_MAX);
+  }
+  if (patch.bio !== undefined) {
+    p.bio = cleanText(patch.bio, BIO_MAX);
+  }
+  if (patch.avatarUrl !== undefined) {
+    const raw = String(patch.avatarUrl || "").trim();
+    if (!isSafeAvatarUrl(raw)) {
+      return { ok: false, error: "رابط الصورة غير صالح. استخدم https أو صورة data:image صغيرة." };
+    }
+    p.avatarUrl = raw.slice(0, AVATAR_URL_MAX);
+  }
+  if (patch.isPublic !== undefined) {
+    p.isPublic = Boolean(patch.isPublic);
+  }
+
+  p.updatedAt = now;
+  global.db?.touch?.();
+  return { ok: true, profile: getMangaProfile(jid, { now }) };
 }
 
 /** عرض الملف الشخصي الكامل للقارئ. */
@@ -153,25 +211,56 @@ export function getMangaProfile(jid, { now = Date.now() } = {}) {
   const p = ensureProfile(jid, now);
   if (!p) return null;
   const today = dayKey(now);
-  const days = Object.keys(p.daySeconds).sort().slice(-14).map((day) => ({
-    day,
-    seconds: p.daySeconds[day] || 0,
-    chapters: p.dayChapters[day] || 0,
-  }));
+  const days = Object.keys(p.daySeconds)
+    .sort()
+    .slice(-14)
+    .map((day) => ({
+      day,
+      seconds: p.daySeconds[day] || 0,
+      chapters: p.dayChapters[day] || 0,
+    }));
   const history = getMangaUser(jid)?.history || [];
+  const following = listFollowing(jid);
+  const favorites = listFavorites(jid);
+
   return {
     hoursRead: Math.round((p.secondsRead / 3600) * 10) / 10,
     minutesToday: Math.round((p.daySeconds[today] || 0) / 60) * 1,
     chaptersRead: p.chaptersRead,
     worksStarted: countWorksStarted(jid) || p.worksStarted,
-    favorites: listFavorites(jid).length,
-    following: listFollowing(jid).length,
+    favorites: favorites.length,
+    following: following.length,
+    favoritesCount: favorites.length,
+    followingCount: following.length,
     shelves: listShelves(jid).length,
     dayStreak: dayStreakFromDays(p, now),
     rank: mangaRankTitle(p.secondsRead),
     lastReadAt: p.lastReadAt || null,
     days,
-    recent: history.slice(0, 10).map((h) => ({ id: h.id, title: h.title, chapter: h.chapter, at: h.at })),
+    recent: history.slice(0, 10).map((h) => ({
+      id: h.id,
+      title: h.title,
+      chapter: h.chapter,
+      at: h.at,
+    })),
+    lastFollowed: following.slice(0, 3).map((f) => ({
+      id: f.id,
+      title: f.title || f.id,
+      coverUrl: f.coverUrl || "",
+      at: f.at || 0,
+    })),
+    lastFavorites: favorites.slice(0, 3).map((f) => ({
+      id: f.id,
+      title: f.title || f.id,
+      coverUrl: f.coverUrl || "",
+      at: f.at || 0,
+    })),
+    displayName: p.displayName || "",
+    bio: p.bio || "",
+    avatarUrl: p.avatarUrl || "",
+    isPublic: Boolean(p.isPublic),
+    createdAt: p.createdAt || null,
+    updatedAt: p.updatedAt || null,
   };
 }
 
@@ -179,3 +268,12 @@ export function resetMangaProfilesForTests() {
   const root = profilesRoot();
   if (root) for (const key of Object.keys(root)) delete root[key];
 }
+
+export default {
+  getMangaProfile,
+  updateMangaProfile,
+  recordReadingTime,
+  recordChapterRead,
+  mangaRankTitle,
+  READING_MAX_CHUNK_SECONDS,
+};

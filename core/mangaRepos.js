@@ -3,8 +3,8 @@
  * مستودعات المصادر بنمط تاتشيومي (Tachiyomi extension repos):
  * - المستودعات الجاهزة مدمجة + يستطيع العضو إضافة مستودعاته (نفس روابط تاتشيومي).
  * - الجلب: <base>/index.min.json (فهرس الإضافات القياسي) مع تخزين مؤقت 10 دقائق.
- * - استعراض المصادر (بحث + تصفية لغة) وتفعيل أي مصدر متوافق مع MangaDex API
- *   ليصبح مصدر بحث حقيقي داخل البوت — بدون تجاوز حماية أي موقع.
+ * - استعراض مصادر تاتشيومي (بحث + لغة). التفعيل يتطلب مرآة MangaDex API فقط.
+ *   لإضافة مانجا بحرية بلا MangaDex استخدم core/mangaFreeRepos.js (مستودعات حرة).
  * - المصادر الموسومة 18+ تُمنع من التفعيل (سياسة المحتوى الآمن فقط).
  * التخزين: global.db.manga.userRepos[jid] = [{id,url,name,addedAt}] — UltraDB.
  */
@@ -267,7 +267,7 @@ export async function enableRepoSource(jid, { repoUrl, baseUrl, label }, { now =
   if (!ping.ok) {
     return {
       ok: false,
-      error: `هذا المصدر غير متوافق مع بروتوكول MangaDex API المستخدم داخليًا (${ping.error}) — جرّب مصدرًا آخر من المستودع.`,
+      error: `هذا المصدر من تاتشيومي يحتاج مرآة MangaDex API. لإضافة أي مانجا بحرية استخدم تبويب «مستودعاتي» (مستودع JSON حر) — لا يعتمد على MangaDex. التفاصيل: ${ping.error}`,
     };
   }
   const saved = addRepoSource(jid, match.baseUrl, {

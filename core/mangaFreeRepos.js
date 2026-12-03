@@ -2,17 +2,16 @@
  * 🏪 MUSASHI BOT · core/mangaFreeRepos.js
  * مستودعات موساشي الحرة — نظام إضافي بالكامل (لا يلمس MangaDكس ولا مستودعات تاتشيومي):
  * - العضو يضيف أي مستودع خاص به بصيغة JSON بسيطة (يُستضاف في أي مكان: GitHub raw، أي موقع HTTPS، ...).
- * - صيغة المستودع:
+ * - صيغة المستودع (مرنة — بلا MangaDex):
  *   {
- *     "format": "musashi-manga-repo",
- *     "version": 1,
  *     "name": "اسم المستودع",
- *     "manga": [
- *       { "id": "slug", "title": "عنوان عربي", "author": "", "cover": "https://...",
- *         "description": "", "tags": [],
- *         "chapters": [ { "number": "1", "title": "الفصل 1", "pages": ["https://.../p1.jpg"] } ] }
+ *     "manga": [   // أو items / series / works
+ *       { "id": "slug", "title": "عنوان", "cover": "https://...",
+ *         "chapters": [ { "number": "1", "pages": ["https://.../p1.jpg"] } ] }
+ *         // pages أو images — روابط HTTPS لصور الصفحات
  *     ]
  *   }
+ * - حقل format اختياري. لا يعتمد على MangaDex إطلاقاً.
  * - حماية: HTTPS فقط، حجب المضيفين المحليين/الخاصين (SSRF)، مهلة 10 ثوانٍ، حد حجم 3MB،
  *   500 عمل كحد أقصى، 400 فصل للعمل، 2000 صفحة للفصل، وذاكرة مؤقتة 10 دقائق.
  * - التخزين: global.db.manga.freeRepos[jid] = [{id,url,name,addedAt}] — UltraDB.
@@ -101,59 +100,132 @@ function httpsUrl(v, maxLen) {
   return /^https:\/\/\S+$/i.test(s) ? s : null;
 }
 
+function slugifyId(raw, fallbackIndex) {
+  let s = String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9_-]/g, "")
+    .slice(0, 80);
+  if (!s || !INDEX_SLUG_RE.test(s)) s = `item-${fallbackIndex + 1}`;
+  return s;
+}
+
+function extractPages(c) {
+  // Accept: pages[], images[], image[], urls[], or single page/image string
+  const candidates = [];
+  if (Array.isArray(c.pages)) candidates.push(...c.pages);
+  if (Array.isArray(c.images)) candidates.push(...c.images);
+  if (Array.isArray(c.image)) candidates.push(...c.image);
+  if (Array.isArray(c.urls)) candidates.push(...c.urls);
+  if (typeof c.page === "string") candidates.push(c.page);
+  if (typeof c.image === "string") candidates.push(c.image);
+  if (typeof c.url === "string") candidates.push(c.url);
+  const pages = [];
+  for (const p of candidates.slice(0, FREE_PAGES_MAX)) {
+    const u = httpsUrl(p, 500);
+    if (u) pages.push(u);
+  }
+  return pages;
+}
+
 function normalizeFreeDoc(doc) {
   if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
     return { ok: false, error: "ملف المستودع يجب أن يكون كائن JSON صالحًا." };
   }
-  if (doc.format !== undefined && doc.format !== FREE_REPO_FORMAT) {
-    return { ok: false, error: `صيغة المستودع غير مدعومة — يجب أن تكون "${FREE_REPO_FORMAT}".` };
+  // format اختياري — إن وُجد نقبله إن كان musashi أو generic/open
+  if (doc.format !== undefined) {
+    const fmt = String(doc.format).toLowerCase();
+    const allowed = new Set([
+      FREE_REPO_FORMAT.toLowerCase(),
+      "musashi",
+      "open",
+      "generic",
+      "manga-repo",
+      "manga",
+    ]);
+    if (!allowed.has(fmt)) {
+      return {
+        ok: false,
+        error: `صيغة المستودع "${doc.format}" غير معروفة. احذف حقل format أو ضع "${FREE_REPO_FORMAT}".`,
+      };
+    }
   }
-  const rawList = doc.manga;
-  if (!Array.isArray(rawList) || !rawList.length) {
-    return { ok: false, error: "المستودع لا يحتوي قائمة أعمال (manga) — تأكد من الصيغة." };
+  // Accept manga | items | series | works | data
+  const rawList =
+    (Array.isArray(doc.manga) && doc.manga) ||
+    (Array.isArray(doc.items) && doc.items) ||
+    (Array.isArray(doc.series) && doc.series) ||
+    (Array.isArray(doc.works) && doc.works) ||
+    (Array.isArray(doc.data) && doc.data) ||
+    null;
+  if (!rawList || !rawList.length) {
+    return {
+      ok: false,
+      error: "المستودع لا يحتوي قائمة أعمال — استخدم المفتاح manga أو items أو series مع مصفوفة أعمال.",
+    };
   }
   if (rawList.length > FREE_MANGA_MAX) {
     return { ok: false, error: `المستودع يتجاوز الحد الأقصى ${FREE_MANGA_MAX} عمل.` };
   }
   const manga = [];
   const seen = new Set();
-  for (const m of rawList) {
-    if (!m || typeof m !== "object") continue;
-    const id = cleanField(m.id, 80);
-    const title = cleanField(m.title, 120);
-    if (!id || !INDEX_SLUG_RE.test(id) || !title) continue;
-    if (seen.has(id)) continue;
+  rawList.forEach((m, idx) => {
+    if (!m || typeof m !== "object") return;
+    const title = cleanField(m.title || m.name || m.mangaTitle, 120);
+    if (!title) return;
+    let id = cleanField(m.id || m.slug || m.key, 80);
+    if (!id || !INDEX_SLUG_RE.test(id)) id = slugifyId(title, idx);
+    if (seen.has(id)) id = slugifyId(`${id}-${idx + 1}`, idx);
     seen.add(id);
+
     const chapters = [];
-    const rawChapters = Array.isArray(m.chapters) ? m.chapters.slice(0, FREE_CHAPTERS_MAX) : [];
-    for (const c of rawChapters) {
-      if (!c || typeof c !== "object") continue;
-      const number = cleanField(c.number, 20);
-      if (!number) continue;
-      const rawPages = Array.isArray(c.pages) ? c.pages.slice(0, FREE_PAGES_MAX) : [];
-      const pages = [];
-      for (const p of rawPages) {
-        const u = httpsUrl(p, 500);
-        if (u) pages.push(u);
-      }
-      if (!pages.length) continue;
-      chapters.push({ number, title: cleanField(c.title, 100), pages });
-    }
-    if (!chapters.length) continue; // عمل بلا فصول صالحة يُستبعد
+    const rawChapters = Array.isArray(m.chapters)
+      ? m.chapters
+      : Array.isArray(m.vols)
+        ? m.vols
+        : Array.isArray(m.episodes)
+          ? m.episodes
+          : [];
+    rawChapters.slice(0, FREE_CHAPTERS_MAX).forEach((c, cIdx) => {
+      if (!c || typeof c !== "object") return;
+      const number =
+        cleanField(c.number ?? c.num ?? c.chapter ?? c.ch ?? c.id ?? String(cIdx + 1), 20) ||
+        String(cIdx + 1);
+      const pages = extractPages(c);
+      if (!pages.length) return;
+      chapters.push({
+        number,
+        title: cleanField(c.title || c.name || `فصل ${number}`, 100),
+        pages,
+      });
+    });
+    if (!chapters.length) return;
     manga.push({
       id,
       title,
-      author: cleanField(m.author, 80),
-      cover: httpsUrl(m.cover, 300) || "",
-      description: cleanField(m.description, 500),
-      tags: (Array.isArray(m.tags) ? m.tags : []).slice(0, 12).map((t) => cleanField(t, 24)).filter(Boolean),
+      author: cleanField(m.author || m.artist || "", 80),
+      cover: httpsUrl(m.cover || m.coverUrl || m.thumbnail || m.thumb, 300) || "",
+      description: cleanField(m.description || m.desc || m.summary || "", 500),
+      tags: (Array.isArray(m.tags) ? m.tags : Array.isArray(m.genres) ? m.genres : [])
+        .slice(0, 12)
+        .map((t) => cleanField(t, 24))
+        .filter(Boolean),
       chapters,
     });
-  }
+  });
   if (!manga.length) {
-    return { ok: false, error: "لا يوجد عمل صالح في المستودع — تحقق من المعرفات (id) والعناوين (title)." };
+    return {
+      ok: false,
+      error:
+        "لا يوجد عمل صالح — كل عمل يحتاج: عنوان (title) + فصل واحد على الأقل فيه صفحات صور HTTPS (pages أو images).",
+    };
   }
-  return { ok: true, name: cleanField(doc.name, 60) || "", manga };
+  return {
+    ok: true,
+    name: cleanField(doc.name || doc.title || doc.repoName, 60) || "",
+    manga,
+  };
 }
 
 async function defaultFetchText(url) {

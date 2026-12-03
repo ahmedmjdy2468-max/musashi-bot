@@ -201,6 +201,37 @@
     background:linear-gradient(120deg, rgba(240,180,41,.07), rgba(139,92,246,.06)); }
   .frback { display:flex; align-items:center; gap:8px; margin:2px 0 10px; }
   .frback .abtn { padding:7px 12px; }
+
+  /* ——— ملف شخصي كامل ——— */
+  .profHero{text-align:center;padding:18px 12px 14px;border-radius:18px;border:1px solid rgba(168,85,247,.35);
+    background:linear-gradient(160deg,rgba(124,58,237,.22),rgba(245,197,66,.08));margin-bottom:12px;position:relative}
+  .profAvatar{width:88px;height:88px;border-radius:50%;margin:0 auto 10px;border:3px solid rgba(245,197,66,.55);
+    box-shadow:0 0 22px rgba(124,58,237,.4);overflow:hidden;background:linear-gradient(135deg,#1a1230,#2a1a4a);
+    display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer;position:relative}
+  .profAvatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .profAvatar .editHint{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.55);font-size:10px;padding:3px;color:#fff}
+  .profName{font-size:18px;font-weight:900;margin-top:2px}
+  .profRank{font-size:12.5px;color:var(--gold);font-weight:800;margin-top:3px}
+  .profBio{font-size:12.5px;color:var(--dim);margin-top:8px;line-height:1.7;max-width:320px;margin-inline:auto}
+  .profPrivacy{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:7px 14px;border-radius:99px;
+    background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:12px;cursor:pointer}
+  .profPrivacy .dot{width:8px;height:8px;border-radius:50%}
+  .profPrivacy.pub .dot{background:#10B981} .profPrivacy.priv .dot{background:#F59E0B}
+  .profEdit{margin-top:12px;display:flex;flex-direction:column;gap:8px;text-align:right}
+  .profEdit input,.profEdit textarea{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--txt);
+    border-radius:12px;padding:10px 12px;font-family:inherit;font-size:13px;outline:none}
+  .profEdit textarea{min-height:64px;resize:vertical}
+  .profEdit .row{display:flex;gap:8px}
+  .profSec{margin:16px 0 8px;font-size:13px;font-weight:800;color:var(--gold);display:flex;align-items:center;gap:6px}
+  .profSec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(245,197,66,.35),transparent)}
+  .miniCovers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .miniCover{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer}
+  .miniCover .ph{aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;font-size:22px;
+    background:linear-gradient(145deg,#1a1230,#232849)}
+  .miniCover .ph img{width:100%;height:100%;object-fit:cover}
+  .miniCover .t{font-size:10.5px;padding:5px 6px;font-weight:700;line-height:1.35;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:34px}
+
 </style>
 </head>
 <body>
@@ -208,11 +239,11 @@
   <div class="topbar">
     <div class="brand">
       <h1>📚 مكتبة المانها MUSASHI</h1>
-      <p>اقرأ ما تشاء — مصادر متعددة + أرففك الخاصة</p>
+      <p>اقرأ ما تشاء — مستودعاتك الخاصة + أرففك</p>
     </div>
     <button class="icbtn" id="btnNight" title="الوضع الليلي">🌙</button>
     <button class="icbtn" id="btnShelves" title="أرففي">🗂️</button>
-    <button class="icbtn" id="btnSources" title="المصادر">⚙️</button>
+    <button class="icbtn" id="btnSources" title="مستودعاتي">📦</button>
   </div>
 
   <div class="searchbox">
@@ -275,7 +306,7 @@
     <input id="srcUrl" placeholder="https://mirror.example.com" dir="ltr" maxlength="120">
     <button class="abtn gold" id="btnSrcAdd">➕ أضف</button>
   </div>
-  <p class="note">📡 أضف مرآة متوافقة مع MangaDex API (تُختبر تلقائياً قبل الإضافة) — تظهر نتائجها في البحث فوراً بجانب المصادر الرسمية. الحد: 3 مصادر. لا ندعم تجاوز حماية أي موقع.</p>
+  <p class="note">📡 هذا القسم لمرايا MangaDex فقط. لإضافة أي مانجا بدون MangaDex استخدم تبويب <b>📦 مستودعاتي</b> (مستودع JSON حر).</p>
   <div class="reposhead">📦 متاجر تاتشيومي</div>
   <div id="reposList"></div>
   <div class="addrow">
@@ -296,7 +327,7 @@
     </div>
     <div id="repoItems"></div>
   </div>
-  <p class="note">📦 أضف أي مستودع إضافات تاتشيومي بنفس رابطه واستعرض مصادره، ثم فعّل أي مصدر متوافق مع MangaDex API ليعمل داخل البوت. المصادر الموسومة 18+ ممنوعة. الحد: 4 مستودعات و 8 مصادر مفعّلة.</p>
+  <p class="note">📦 مستودعات تاتشيومي للاستعراض فقط — التفعيل يحتاج مرآة MangaDex. لإضافة أعمالك بحرية استخدم تبويب <b>مستودعاتي</b> (JSON حر بلا MangaDex). 18+ ممنوع. الحد: 4 مستودعات.</p>
 </div>
 
 <div id="reader">
@@ -687,7 +718,7 @@
     if (!r?.ok) return;
     browseState = { repoId:(r.repo && r.repo.id) || repoId, items:r.items || [] };
     renderRepoItems();
-    toast("📦 " + r.total + ' مصدرًا — فعّل المتوافق مع MangaDex API فقط.');
+    toast("📦 " + r.total + " مصدرًا — التفعيل لمرايا MangaDex فقط. للمانجا الحرة استخدم تبويب مستودعاتي.");
   }
 
   function renderRepoItems() {
@@ -755,7 +786,7 @@
     $("heroBox").innerHTML = "";
     const repos = STATE.freeRepos || [];
     const head =
-      '<div class="frhint">🏪 مستودعات موساشي الحرة — أضف أي مستودع مانجا خاص بك بصيغة موساشي (JSON بسيط يُستضاف في أي مكان) واقرأ مباشرة بلا مانجادكس. الحد: 5 مستودعات.</div>' +
+      '<div class="frhint">🏪 مستودعات حرة — بدون MangaDex. أضف رابط JSON عام (GitHub raw أو أي HTTPS) بهذا الشكل:<br><code style="font-size:10px;direction:ltr;display:block;margin-top:4px">{"name":"...","manga":[{"id":"slug","title":"...","chapters":[{"number":"1","pages":["https://...jpg"]}]}]}</code>تقبل أيضاً: items / images بدل pages. الحد: 5 مستودعات.</div>' +
       '<div class="fradd"><input id="frUrl" placeholder="https://example.com/musashi-repo.json" dir="ltr" maxlength="200">' +
       '<button class="abtn gold" id="btnFrAdd">+ أضف</button></div>' +
       (repos.length
@@ -922,32 +953,122 @@
   async function renderProfileTab() {
     $("empty").style.display = "none";
     if (!TOKEN) { $("grid").innerHTML = '<div class="empty">افتح الرابط من زر .مانجا_ويب لعرض ملفك.</div>'; return; }
-    $("grid").innerHTML = '<div class="empty">⏳ جارٍ جلب إحصائائك...</div>';
+    $("grid").innerHTML = '<div class="empty">⏳ جارٍ جلب ملفك الشخصي...</div>';
     const r = await fetch("/api/manga/profile?t=" + encodeURIComponent(TOKEN)).then((x) => x.json()).catch(() => null);
     if (!r?.ok) { $("grid").innerHTML = '<div class="empty">⚠️ تعذّر تحميل الملف الشخصي.</div>'; return; }
     const p = r.profile;
+    const name = p.displayName || "قارئ موساشي";
+    const avatar = p.avatarUrl
+      ? '<img src="' + esc(p.avatarUrl) + '" alt="avatar">'
+      : "🥷";
+    const privacyCls = p.isPublic ? "pub" : "priv";
+    const privacyTxt = p.isPublic ? "عام — يظهر للآخرين" : "خاص — أنت فقط";
     const cards = [
-      ["⏱️", p.hoursRead + " ساعة", "إجمالي القراءة"],
+      ["⏱️", p.hoursRead + " ساعة", "ساعات القراءة"],
       ["📖", p.chaptersRead, "فصل مقروء"],
-      ["⏰", p.minutesToday + " دقيقة", "قراءة اليوم"],
-      ["🔥", p.dayStreak + " يوم", "سلسلة الأيام"],
-      ["❤️", p.favorites, "مفضلة"],
-      ["🔔", p.following, "متابعات"],
-      ["📚", p.worksStarted, "أعمال مبدوءة"],
-      ["🗂️", p.shelves, "رفوف"],
+      ["⏰", (p.minutesToday || 0) + " د", "قراءة اليوم"],
+      ["🔥", (p.dayStreak || 0) + " يوم", "سلسلة الأيام"],
+      ["❤️", p.favorites ?? p.favoritesCount ?? 0, "مفضلة"],
+      ["🔔", p.following ?? p.followingCount ?? 0, "متابعات"],
+      ["📚", p.worksStarted || 0, "أعمال مبدوءة"],
+      ["🗂️", p.shelves || 0, "رفوف"],
     ];
     const maxSec = Math.max(60, ...(p.days || []).map((d) => d.seconds));
     const bars = (p.days || []).map((d) =>
       '<div class="pbar" style="height:' + Math.max(4, Math.round((d.seconds / maxSec) * 58)) + 'px" title="' + d.day + ' — ' + Math.round(d.seconds / 60) + ' دقيقة"></div>'
     ).join("");
+
+    function miniList(items, emptyMsg) {
+      if (!items || !items.length) return '<div class="empty" style="padding:16px">' + emptyMsg + '</div>';
+      return '<div class="miniCovers">' + items.map((it) => {
+        const cov = it.coverUrl
+          ? '<img src="' + esc(it.coverUrl) + '" loading="lazy">'
+          : "📘";
+        return '<div class="miniCover" data-id="' + esc(it.id) + '"><div class="ph">' + cov + '</div><div class="t">' + esc(it.title || it.id) + '</div></div>';
+      }).join("") + '</div>';
+    }
+
     const recent = (p.recent || []).map((h) =>
       '<div class="prow"><span>📖 ' + esc(h.title || "بدون عنوان") + '</span><span class="cmeta">فصل ' + esc(h.chapter || "?") + '</span></div>'
     ).join("") || '<div class="empty">لا سجل قراءة بعد — ابدأ الآن!</div>';
+
     $("grid").innerHTML =
-      '<div class="prGrid" style="grid-template-columns:1fr"><div class="pcard"><div class="prank">' + esc(p.rank) + '</div></div></div>' +
+      '<div class="profHero">' +
+        '<div class="profAvatar" id="profAvatarBtn" title="تغيير الصورة">' + avatar + '<div class="editHint">تغيير</div></div>' +
+        '<div class="profName" id="profNameView">' + esc(name) + '</div>' +
+        '<div class="profRank">' + esc(p.rank || "") + '</div>' +
+        '<div class="profBio" id="profBioView">' + esc(p.bio || "أضف وصفاً قصيراً عن ذوقك في المانجا…") + '</div>' +
+        '<div class="profPrivacy ' + privacyCls + '" id="profPrivacyBtn"><span class="dot"></span><span>' + privacyTxt + '</span></div>' +
+        '<div class="profEdit" id="profEditBox" style="display:none">' +
+          '<input id="profNameIn" maxlength="32" placeholder="اسم العرض" value="' + esc(p.displayName || "") + '">' +
+          '<textarea id="profBioIn" maxlength="180" placeholder="وصف قصير (حتى 180 حرف)">' + esc(p.bio || "") + '</textarea>' +
+          '<input id="profAvatarIn" maxlength="400" placeholder="رابط صورة (https://...)" dir="ltr" value="' + esc(p.avatarUrl || "") + '">' +
+          '<div class="row">' +
+            '<button class="abtn gold" id="profSaveBtn" style="flex:1">💾 حفظ</button>' +
+            '<button class="abtn" id="profCancelBtn">إلغاء</button>' +
+          '</div>' +
+        '</div>' +
+        '<button class="abtn" id="profEditToggle" style="margin-top:10px">✏️ تعديل الملف</button>' +
+      '</div>' +
       '<div class="prGrid c4">' + cards.map(([i, v, l]) => '<div class="pcard"><b>' + i + " " + v + '</b><span>' + l + '</span></div>').join("") + '</div>' +
-      '<div class="prGrid" style="grid-template-columns:1fr"><div class="prow" style="justify-content:center">📈 قراءتك خلال آخر 14 يوم</div><div class="pbars">' + bars + '</div></div>' +
+      '<div class="profSec">⭐ آخر 3 مفضلة</div>' +
+      miniList(p.lastFavorites, "لا مفضلات بعد — أضف من تفاصيل العمل") +
+      '<div class="profSec">🔔 آخر 3 متابعات</div>' +
+      miniList(p.lastFollowed, "لا متابعات بعد") +
+      '<div class="profSec">📈 قراءتك خلال آخر 14 يوم</div>' +
+      '<div class="pbars">' + bars + '</div>' +
+      '<div class="profSec">🕘 سجل القراءة الأخير</div>' +
       '<div class="prGrid" style="grid-template-columns:1fr">' + recent + '</div>';
+
+    // wire edit UI
+    const editBox = $("profEditBox");
+    const editToggle = $("profEditToggle");
+    if (editToggle) {
+      editToggle.onclick = () => {
+        editBox.style.display = editBox.style.display === "none" ? "flex" : "none";
+      };
+    }
+    if ($("profCancelBtn")) $("profCancelBtn").onclick = () => { editBox.style.display = "none"; };
+    if ($("profSaveBtn")) {
+      $("profSaveBtn").onclick = async () => {
+        const body = {
+          op: "profile_update",
+          displayName: ($("profNameIn")?.value || "").trim(),
+          bio: ($("profBioIn")?.value || "").trim(),
+          avatarUrl: ($("profAvatarIn")?.value || "").trim(),
+        };
+        const res = await act(body);
+        if (res?.ok) {
+          toast("تم حفظ الملف الشخصي ✅");
+          renderProfileTab();
+        } else {
+          toast(res?.error || "تعذّر الحفظ");
+        }
+      };
+    }
+    if ($("profPrivacyBtn")) {
+      $("profPrivacyBtn").onclick = async () => {
+        const res = await act({ op: "profile_update", isPublic: !p.isPublic });
+        if (res?.ok) {
+          toast(res.profile?.isPublic ? "الملف أصبح عاماً 🌐" : "الملف أصبح خاصاً 🔒");
+          renderProfileTab();
+        } else toast(res?.error || "تعذّر التحديث");
+      };
+    }
+    if ($("profAvatarBtn")) {
+      $("profAvatarBtn").onclick = () => {
+        editBox.style.display = "flex";
+        $("profAvatarIn")?.focus();
+      };
+    }
+    // open manga from mini covers
+    $("grid").querySelectorAll(".miniCover[data-id]").forEach((el) => {
+      el.onclick = () => {
+        const id = el.getAttribute("data-id");
+        if (id && typeof openDetails === "function") openDetails(id);
+        else if (id) location.hash = "id=" + encodeURIComponent(id);
+      };
+    });
   }
 
   function setTab() {
@@ -964,7 +1085,11 @@
     if (r?.ok) { STATE.night = r.night; refreshNight(); }
   };
   $("btnShelves").onclick = () => openSheet("shelvesSheet");
-  $("btnSources").onclick = () => openSheet("sourcesSheet");
+  $("btnSources").onclick = () => {
+    scope = "freerepos";
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.scope === "freerepos"));
+    if (typeof browse === "function") browse();
+  };
 
   setInterval(() => {
     if (!TOKEN) return;
