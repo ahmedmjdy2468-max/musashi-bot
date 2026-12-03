@@ -1,0 +1,368 @@
+/**
+ * 🎁 MUSASHI BOT · core/giftCodes.js
+ * نظام أكواد الجوائز (RPG Overhaul — المرحلة 6).
+ *
+ * - الأكواد تُنشأ من جهة الخادم فقط عبر أوامر المطور (لا يمكن تزويرها من اللاعبين).
+ * - الاستبدال يتم داخل قفل withLock على مفتاح الكود → منع تكرار المكافأة
+ *   ومنع استغلال العمليات المتزامنة.
+ * - كل استبدال يُسجَّل في usedBy[] + log[] داخل الكود نفسه.
+ * - أنواع الجوائز: شخصية (بمعرّف أو ندرة) · سلاح · أموال · تذاكر غاتشا · مواد · مجموعة.
+ * - لا حذف بيانات ولا تصفير أرصدة — الإضافة فقط.
+ */
+
+import crypto from "node:crypto";
+import { withLock } from "./locks.js";
+import { ensureUserRecord, syncUserRank } from "./samurai.js";
+import { recordTransaction } from "./transactions.js";
+import { earnCookies } from "./economy.js";
+import {
+  CHARACTER_POOL,
+  RARITIES,
+  pullCharacter,
+  grantMaterials,
+  grantStarDust,
+  grantGachaTickets,
+  getStoryPowerTier,
+  POWER_TIER_LABELS,
+} from "./gacha.js";
+import { pullWeapon } from "./duels.js";
+
+const CODE_RE = /^[A-Za-z0-9\u0600-\u06FF_-]{4,40}$/;
+const MAX_USED_LOG = 500;
+
+function ensureCodesStore() {
+  if (!global.db) global.db = {};
+  if (!global.db.giftCodes || typeof global.db.giftCodes !== "object") {
+    global.db.giftCodes = {};
+  }
+  return global.db.giftCodes;
+}
+
+function normalizeCode(code) {
+  return String(code || "").trim().replace(/\s+/g, "-").toUpperCase();
+}
+
+/** توليد كود عشوائي آمن بصيغة MUSASHI-XXXX-XXXX. */
+export function generateGiftCodeString() {
+  const bytes = crypto.randomBytes(4).toString("hex").toUpperCase();
+  const bytes2 = crypto.randomBytes(4).toString("hex").toUpperCase();
+  return `MUSASHI-${bytes}-${bytes2}`;
+}
+
+/** وصف عربي مبسّط للجائزة (للعرض في الرسائل). */
+export function describeReward(reward = {}) {
+  const parts = [];
+  for (const r of Array.isArray(reward.bundle) ? reward.bundle : [reward]) {
+    switch (r.kind) {
+      case "character": {
+        if (r.characterId) {
+          const tpl = CHARACTER_POOL.find((c) => c.id === r.characterId);
+          parts.push(tpl ? `🎴 شخصية: ${tpl.name} (${tpl.anime})` : `🎴 شخصية: ${r.characterId}`);
+        } else {
+          const rar = RARITIES[r.rarity]?.badge || "🎴";
+          parts.push(`${rar} شخصية بندرة «${r.rarity}»${r.count > 1 ? ` ×${r.count}` : ""}`);
+        }
+        break;
+      }
+      case "weapon":
+        parts.push(r.weaponId ? `🗡️ سلاح: ${r.weaponId}` : `🗡️ سلاح بندرة «${r.rarity || "عشوائي"}»${r.count > 1 ? ` ×${r.count}` : ""}`);
+        break;
+      case "cookies":
+        parts.push(`🍪 ${Number(r.amount) || 0} كوكيز`);
+        break;
+      case "tickets":
+        parts.push(`🎫 ${Number(r.amount) || 0} تذكرة سحب`);
+        break;
+      case "materials": {
+        const m = [];
+        if (r.essence) m.push(`${r.essence} جوهر`);
+        if (r.spiritStone) m.push(`${r.spiritStone} حجر روح`);
+        if (r.dragonCore) m.push(`${r.dragonCore} نواة تنين`);
+        parts.push(`💎 مواد تطوير: ${m.join(" + ") || "—"}`);
+        break;
+      }
+      case "stardust":
+        parts.push(`✨ ${Number(r.amount) || 0} غبار نجمي`);
+        break;
+      default:
+        parts.push("❓ جائزة غير معروفة");
+    }
+  }
+  return parts.join(" · ");
+}
+
+function isValidReward(r) {
+  if (!r || typeof r !== "object") return false;
+  const list = Array.isArray(r.bundle) ? r.bundle : [r];
+  if (Array.isArray(r.bundle) && r.bundle.length > 6) return false;
+  for (const item of list) {
+    switch (item?.kind) {
+      case "character":
+        if (!item.characterId && !RARITIES[item.rarity]) return false;
+        if (item.characterId && !CHARACTER_POOL.some((c) => c.id === item.characterId)) return false;
+        break;
+      case "weapon":
+        if (!item.weaponId && !RARITIES[item.rarity]) return false;
+        break;
+      case "cookies":
+      case "tickets":
+      case "stardust":
+        if (!((Number(item.amount) || 0) > 0 && (Number(item.amount) || 0) <= 1_000_000)) return false;
+        break;
+      case "materials":
+        if (![item.essence, item.spiritStone, item.dragonCore].some((v) => (Number(v) || 0) > 0)) return false;
+        if ([item.essence, item.spiritStone, item.dragonCore].some((v) => (Number(v) || 0) > 10_000)) return false;
+        break;
+      default:
+        return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * إنشاء كود جوائز (من أوامر المطور فقط).
+ * @param {object} opts { code?, reward, maxUses=1, singleUser?, targets?, all, startsAt?, endsAt?, minLevel?, chatScope?, createdBy }
+ */
+export async function createGiftCode(opts = {}) {
+  const code = normalizeCode(opts.code || generateGiftCodeString());
+  if (!CODE_RE.test(code)) {
+    return { ok: false, error: "❌ صيغة الكود غير صالحة (٤-٤٠ حرفاً: حروف وأرقام و- و_)." };
+  }
+  if (!isValidReward(opts.reward)) {
+    return { ok: false, error: "❌ جائزة غير صالحة. الأنواع المتاحة: شخصية (characterId أو rarity) · سلاح (weaponId أو rarity) · أموال (amount) · تذاكر (amount) · مواد (essence/spiritStone/dragonCore) · غبار نجمي · مجموعة (bundle بحد 6)." };
+  }
+
+  const { locked, result } = await withLock(`giftcode:create:${code}`, () => {
+    const store = ensureCodesStore();
+    if (store[code]) return { ok: false, error: `❌ الكود *${code}* موجود بالفعل.` };
+
+    const info = {
+      code,
+      createdAt: Date.now(),
+      createdBy: String(opts.createdBy || ""),
+      reward: opts.reward,
+      rewardDesc: describeReward(opts.reward),
+      maxUses: Math.max(1, Math.min(10_000, Math.floor(Number(opts.maxUses) || 1))),
+      usedBy: [], // [{jid, at, summary}]
+      singleUser: opts.singleUser ? String(opts.singleUser) : null,
+      targets: Array.isArray(opts.targets) && opts.targets.length ? opts.targets.map(String) : null,
+      all: Boolean(opts.all) || (!opts.singleUser && !(Array.isArray(opts.targets) && opts.targets.length)),
+      startsAt: Number(opts.startsAt) || 0,
+      endsAt: Number(opts.endsAt) || 0,
+      minLevel: Math.max(0, Math.min(100, Math.floor(Number(opts.minLevel) || 0))),
+      chatScope: opts.chatScope ? String(opts.chatScope) : null,
+      cancelled: false,
+      log: [{ at: Date.now(), action: "create", by: String(opts.createdBy || "") }],
+    };
+    store[code] = info;
+    global.db?.touch?.();
+    try { global.db?.flushSync?.(); } catch {}
+    return { ok: true, code, info };
+  });
+
+  if (locked) return { ok: false, error: "⏳ جاري إنشاء كود آخر، انتظر لحظة." };
+  return result;
+}
+
+/** إلغاء كود (من أوامر المطور فقط). */
+export async function cancelGiftCode(code, by = "") {
+  const norm = normalizeCode(code);
+  const { locked, result } = await withLock(`giftcode:create:${norm}`, () => {
+    const store = ensureCodesStore();
+    const info = store[norm];
+    if (!info) return { ok: false, error: `❌ لا يوجد كود باسم *${norm}*.` };
+    if (info.cancelled) return { ok: false, error: `⚠️ الكود *${norm}* ملغى مسبقاً.` };
+    info.cancelled = true;
+    info.log.push({ at: Date.now(), action: "cancel", by: String(by) });
+    global.db?.touch?.();
+    try { global.db?.flushSync?.(); } catch {}
+    return { ok: true, code: norm, uses: info.usedBy.length, maxUses: info.maxUses };
+  });
+  if (locked) return { ok: false, error: "⏳ جاري تعديل الكود، انتظر لحظة." };
+  return result;
+}
+
+/** جلب كود محدد (للعرض). */
+export function getGiftCode(code) {
+  const norm = normalizeCode(code);
+  return ensureCodesStore()[norm] || null;
+}
+
+/** قائمة الأكواد (ملخصات للعرض). */
+export function listGiftCodes({ includeCancelled = false, limit = 15 } = {}) {
+  const store = ensureCodesStore();
+  const list = Object.values(store)
+    .filter((c) => includeCancelled || !c.cancelled)
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, Math.max(1, Math.min(limit, 50)));
+  return list.map((c) => ({
+    code: c.code,
+    rewardDesc: c.rewardDesc,
+    used: c.usedBy.length,
+    maxUses: c.maxUses,
+    cancelled: c.cancelled,
+    scope: c.singleUser ? "مستخدم واحد" : c.targets?.length ? "قائمة مستخدمين" : "عام",
+    minLevel: c.minLevel,
+    endsAt: c.endsAt,
+  }));
+}
+
+/** سجل الاستبدالات لكود معين. */
+export function getGiftCodeRedemptions(code, limit = 10) {
+  const info = getGiftCode(code);
+  if (!info) return [];
+  return info.usedBy.slice(-Math.max(1, Math.min(limit, MAX_USED_LOG))).reverse();
+}
+
+async function grantOneReward(jid, item) {
+  switch (item.kind) {
+    case "character": {
+      let charId = item.characterId || null;
+      if (!charId) {
+        const pool = CHARACTER_POOL.filter((c) => c.rarity === item.rarity);
+        if (!pool.length) return { ok: false, error: `لا توجد شخصيات بندرة «${item.rarity}» في المجمع حالياً.` };
+        const count = Math.max(1, Math.min(10, Number(item.count) || 1));
+        const names = [];
+        for (let i = 0; i < count; i++) {
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          const res = await pullCharacter(jid, { free: true, forceCharId: pick.id });
+          if (!res.ok) return res;
+          names.push(pick.name);
+        }
+        return { ok: true, summary: ` شخصية ${names.join(" · ")}` };
+      }
+      const tpl = CHARACTER_POOL.find((c) => c.id === charId);
+      if (!tpl) return { ok: false, error: `لا توجد شخصية بالمعرّف ${charId}.` };
+      const res = await pullCharacter(jid, { free: true, forceCharId: charId });
+      if (!res.ok) return res;
+      const tierLabel = POWER_TIER_LABELS[getStoryPowerTier(tpl)] || "";
+      return { ok: true, summary: ` شخصية ${tpl.name} (${tpl.anime})${tierLabel ? ` — ${tierLabel}` : ""}` };
+    }
+    case "weapon": {
+      const count = Math.max(1, Math.min(10, Number(item.count) || 1));
+      const names = [];
+      for (let i = 0; i < count; i++) {
+        const res = await pullWeapon(jid, { free: true, forceWeaponId: item.weaponId || null });
+        if (!res.ok) return res;
+        names.push(res.weapon?.name || (item.weaponId || "سلاح"));
+      }
+      return { ok: true, summary: ` سلاح ${names.join(" · ")}` };
+    }
+    case "cookies": {
+      const res = earnCookies(jid, item.amount, { type: "gift_code", note: "جائزة كود" });
+      if (!res.ok) return res;
+      return { ok: true, summary: ` +${res.amount} كوكيز` };
+    }
+    case "tickets": {
+      const res = grantGachaTickets(jid, item.amount);
+      if (!res.ok) return res;
+      return { ok: true, summary: ` +${res.granted} تذكرة سحب (الإجمالي ${res.total})` };
+    }
+    case "stardust": {
+      const res = grantStarDust(jid, item.amount);
+      return { ok: true, summary: ` +${item.amount} غبار نجمي`, res };
+    }
+    case "materials": {
+      const res = grantMaterials(jid, {
+        essence: Number(item.essence) || 0,
+        spiritStone: Number(item.spiritStone) || 0,
+        dragonCore: Number(item.dragonCore) || 0,
+      });
+      const bits = [];
+      if (item.essence) bits.push(`${item.essence} جوهر`);
+      if (item.spiritStone) bits.push(`${item.spiritStone} حجر روح`);
+      if (item.dragonCore) bits.push(`${item.dragonCore} نواة تنين`);
+      return { ok: true, summary: ` ${bits.join(" + ")}` };
+    }
+    default:
+      return { ok: false, error: "نوع جائزة غير معروف." };
+  }
+}
+
+/**
+ * استبدال كود جوائز من اللاعب — داخل قفل الكود.
+ * @returns {{ok:boolean, rewardDesc?:string, summary?:string, error?:string}}
+ */
+export async function redeemGiftCode(jid, code, { now = Date.now(), chatJid = null } = {}) {
+  const norm = normalizeCode(code);
+  if (!norm) return { ok: false, error: "اكتب الكود بعد الأمر. مثال: *.استخدام_كود MUSASHI-GIFT-2026*" };
+
+  const { locked, result } = await withLock(`giftcode:redeem:${norm}`, async () => {
+    const store = ensureCodesStore();
+    const info = store[norm];
+    if (!info) return { ok: false, error: `❌ الكود *${norm}* غير موجود. تأكد من كتابته بشكل صحيح.` };
+    if (info.cancelled) return { ok: false, error: `⛔ الكود *${norm}* أُلغي من قبل المطور.` };
+    if (info.startsAt && now < info.startsAt) {
+      return { ok: false, error: `⏳ الكود *${norm}* يبدأ العمل في <t:${Math.floor(info.startsAt / 1000)}:f> (لم يُفعَّل بعد).` };
+    }
+    if (info.endsAt && now > info.endsAt) {
+      return { ok: false, error: `⛔ الكود *${norm}* انتهت صلاحيته.` };
+    }
+    if (info.usedBy.length >= info.maxUses) {
+      return { ok: false, error: `🏁 الكود *${norm}* استُهلك بالكامل (${info.usedBy.length}/${info.maxUses}).` };
+    }
+
+    // 🛡️ منع تكرار الجائزة لنفس المستخدم + قوائم الاستهداف
+    if (info.usedBy.some((u) => u.jid === jid)) {
+      return { ok: false, error: `✅ سبق أن استخدمت الكود *${norm}* — لا يمكن الاستلام مرتين.` };
+    }
+    if (info.singleUser && info.singleUser !== jid) {
+      return { ok: false, error: `🔒 هذا الكود مخصص لمستخدم آخر.` };
+    }
+    if (Array.isArray(info.targets) && info.targets.length && !info.targets.includes(jid)) {
+      return { ok: false, error: `🔒 هذا الكود غير مخصص لحسابك.` };
+    }
+    if (info.chatScope && chatJid && String(chatJid) !== String(info.chatScope)) {
+      return { ok: false, error: `🔒 هذا الكود يعمل في مجموعة محددة فقط.` };
+    }
+
+    // الحد الأدنى للمستوى (من جهة الخادم عبر سجل الساموراي)
+    if (info.minLevel > 0) {
+      const user = ensureUserRecord(jid);
+      const rank = user ? syncUserRank(user) : { level: 1 };
+      if ((rank.level || 1) < info.minLevel) {
+        return { ok: false, error: `🔐 هذا الكود يتطلب مستوى ساموراي *Lv.${info.minLevel}* فأعلى (مستواك: Lv.${rank.level || 1}).` };
+      }
+    }
+
+    const rewards = Array.isArray(info.reward?.bundle) ? info.reward.bundle : [info.reward];
+    const summaries = [];
+    for (const item of rewards) {
+      const res = await grantOneReward(jid, item);
+      if (!res.ok) {
+        info.log.push({ at: now, action: "fail", jid, error: String(res.error || "").slice(0, 100) });
+        global.db?.touch?.();
+        return { ok: false, error: res.error || "تعذّر تسليم الجائزة." };
+      }
+      summaries.push(res.summary);
+    }
+
+    info.usedBy.push({ jid, at: now, summary: summaries.join(" ·").slice(0, 200) });
+    if (info.log.length < MAX_USED_LOG) {
+      info.log.push({ at: now, action: "redeem", jid });
+    }
+    recordTransaction(jid, {
+      type: "gift_code",
+      direction: "in",
+      amount: 0,
+      counterparty: norm,
+      note: `استبدال كود: ${summaries.join(" ·").slice(0, 100)}`,
+      at: now,
+    });
+    global.db?.touch?.();
+    try { global.db?.flushSync?.(); } catch {}
+
+    return {
+      ok: true,
+      code: norm,
+      rewardDesc: info.rewardDesc,
+      summary: summaries.join(" ·"),
+      uses: info.usedBy.length,
+      maxUses: info.maxUses,
+    };
+  });
+
+  if (locked === true) return { ok: false, error: "⏳ جاري استبدال هذا الكود حالياً، أعد المحاولة بعد لحظات." };
+  return result;
+}

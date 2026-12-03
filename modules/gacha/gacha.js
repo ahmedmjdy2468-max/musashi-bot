@@ -243,7 +243,16 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
 
   // 1) .سحب / .سحب شخصية [برونزي|فضي|مميز|ذهبي|اسطوري]
   if (cmd === "سحب" || cmd === "سحب_شخصيه") {
-    const res = await pullCharacter(m.sender, { tier: arg || "برونزي" });
+    // 🎫 خيار جديد (RPG Overhaul): .سحب تذكرة <بوابة> — السحب بتذكرة تتجاوز الكلفة لا الكولداون.
+    const argNormPull = normalizeArabic(arg || "");
+    const wantsTicketPull = argNormPull.startsWith("تذكره") || argNormPull.includes("تذكره ") || argNormPull === "تذكره";
+    const ticketTier = wantsTicketPull
+      ? normalizeArabic(String(arg || "").trim().replace(/تذكرة|تذكره/g, "").trim())
+      : "";
+    const res = await pullCharacter(m.sender, {
+      tier: (wantsTicketPull ? ticketTier : arg) || "برونزي",
+      useTicket: wantsTicketPull,
+    });
     if (!res.ok) return m.reply(res.error);
 
     recordQuestProgress(m.sender, "gacha_pull", 1);
@@ -254,6 +263,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
       ...(res.hitHardPity ? [`┃ 🔥 *تم تفعيل القدر الأقصى (Hard Pity)!*`] : res.hitSoftPity ? [`┃ ✨ *تم تفعيل القدر الناعم (Soft Pity)!*`] : []),
       `┃ 🔢 رقمها في مجموعتك: *#${res.index}* · ✨ غبار نجوم: *+${res.starDustGained}*`,
       `┃ 🍪 التكلفة: *${res.cost}* · المتبقي: *${res.remainingCookies}*`,
+      ...(res.usedTicket ? [`┃ 🎫 استُخدمت تذكرة سحب · رصيد التذاكر: *${res.remainingTickets}*`] : []),
       ...(res.tier.pityEligible ? [`┃ 🎲 القدر: *${res.pityCounter}/${LEGEND_PITY_HARD}* · 50/50: *${res.guaranteedFeatured ? "مضمون ✅" : "50/50"}*`] : []),
     ];
 
