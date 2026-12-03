@@ -35,6 +35,8 @@ test("زر open_webview يُبنى بالمعيار الصحيح in_app_webview:
   assert.equal(params.title, "🏦 افتح البنك");
   assert.equal(params.link.in_app_webview, true);
   assert.equal(params.link.url, "https://musashi.spcfy.eu/bank?x=1");
+  // توافق موسّع: الإصدارات التي تتجاهل link:{} تقرأ الحقل المسطّح link_url
+  assert.equal(params.link_url, "https://musashi.spcfy.eu/bank?x=1");
 });
 
 test("زر cta_url الاحتياطي يُبنى بنفس الرابط", () => {
