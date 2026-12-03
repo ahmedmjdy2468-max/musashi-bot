@@ -6,15 +6,16 @@
 <title>مكتبة المانها MUSASHI</title>
 <style>
   :root {
-    --bg1:#08090f; --bg2:#101327; --card:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
-    --gold:#f0b429; --violet:#8b5cf6; --ok:#4ade80; --crimson:#e0455e; --txt:#eef1f8; --dim:rgba(238,241,248,.55);
+    --bg1:#07040F; --bg2:#120A24; --card:rgba(255,255,255,.055); --line:rgba(168,85,247,.28);
+    --gold:#F5C542; --gold2:#FDE68A; --goldDark:#B45309; --violet:#7C3AED; --purple2:#A855F7;
+    --ok:#10B981; --crimson:#EF4444; --txt:#F8FAFC; --dim:rgba(248,250,252,.55);
   }
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body {
-    min-height:100vh; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt); line-height:1.65;
-    background:radial-gradient(1100px 550px at 85% -10%, rgba(139,92,246,.14), transparent 60%),
-               radial-gradient(900px 500px at 5% 110%, rgba(240,180,41,.10), transparent 55%),
-               linear-gradient(165deg, var(--bg1), var(--bg2));
+    min-height:100vh; font-family:'Almarai','Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt); line-height:1.65;
+    background:radial-gradient(1100px 560px at 88% -10%, rgba(124,58,237,.22), transparent 55%),
+               radial-gradient(900px 500px at 5% 110%, rgba(245,197,66,.12), transparent 50%),
+               linear-gradient(168deg, var(--bg1), var(--bg2) 55%, #0a0518);
     padding-bottom:80px;
   }
   .wrap { max-width:560px; margin:0 auto; padding:12px 12px 40px; }
@@ -22,7 +23,7 @@
   .topbar .brand { flex:1; }
   .topbar .brand h1 {
     font-size:19px; line-height:1.3;
-    background:linear-gradient(90deg,var(--violet),#fff,var(--gold));
+    background:linear-gradient(90deg,var(--purple2,#A855F7),#fff,var(--gold));
     -webkit-background-clip:text; background-clip:text; color:transparent; background-size:200% auto;
   }
   .topbar .brand p { font-size:10.5px; color:var(--dim); }
@@ -41,7 +42,7 @@
   .searchbox input:focus { border-color:rgba(240,180,41,.55); }
   .searchbox button {
     border:none; border-radius:14px; padding:0 18px; font-family:inherit; font-weight:800; font-size:13px;
-    background:linear-gradient(135deg,#b8860b,var(--gold)); color:#151000; cursor:pointer;
+    background:linear-gradient(135deg,var(--goldDark,#B45309),var(--gold)); color:#151000; cursor:pointer; box-shadow:0 0 14px rgba(245,197,66,.28);
   }
   .tabs { display:flex; gap:6px; margin:12px 0 2px; overflow-x:auto; scrollbar-width:none; }
   .tabs::-webkit-scrollbar { display:none; }
@@ -50,10 +51,11 @@
     padding:7px 14px; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;
     transition:all .18s ease;
   }
-  .tab.active { color:#151000; background:linear-gradient(135deg,#b8860b,var(--gold)); border-color:transparent; }
+  .tab.active { color:#151000; background:linear-gradient(135deg,var(--goldDark,#B45309),var(--gold)); border-color:transparent; box-shadow:0 0 14px rgba(245,197,66,.3); }
   .hero {
-    margin-top:12px; border-radius:18px; border:1px solid rgba(240,180,41,.35); padding:12px; cursor:pointer;
-    background:linear-gradient(120deg, rgba(240,180,41,.12), rgba(139,92,246,.10)); position:relative; overflow:hidden;
+    margin-top:12px; border-radius:18px; border:1px solid rgba(245,197,66,.4); padding:14px; cursor:pointer;
+    background:linear-gradient(125deg, rgba(245,197,66,.14), rgba(124,58,237,.12)); position:relative; overflow:hidden;
+    box-shadow:0 8px 28px rgba(0,0,0,.3); transition:transform .15s, box-shadow .2s;
   }
   .hero .hlabel { font-size:10.5px; color:var(--gold); font-weight:800; letter-spacing:.5px; }
   .hero .htitle { font-size:15px; font-weight:800; margin-top:2px; }
@@ -64,7 +66,7 @@
     border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--card); cursor:pointer;
     transition:transform .18s ease, box-shadow .2s ease; animation:mstFadeUp .45s ease both;
   }
-  .coverCard:hover { transform:translateY(-3px); box-shadow:0 10px 24px rgba(0,0,0,.4); }
+  .coverCard:hover { transform:translateY(-4px); box-shadow:0 12px 28px rgba(0,0,0,.45), 0 0 16px rgba(124,58,237,.2); border-color:rgba(168,85,247,.45); }
   .coverCard .ph { aspect-ratio:2/3; background:linear-gradient(140deg,#1a1e33,#232849); display:flex; align-items:center; justify-content:center; font-size:26px; overflow:hidden; }
   .coverCard .ph img { width:100%; height:100%; object-fit:cover; display:block; }
   .coverCard .ct { font-size:11px; font-weight:700; padding:7px 8px 2px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:44px; }
@@ -73,7 +75,8 @@
   .sheetMask.show { opacity:1; pointer-events:auto; }
   .sheet {
     position:fixed; left:0; right:0; bottom:0; z-index:41; max-width:560px; margin:0 auto;
-    background:#12152b; border:1px solid var(--line); border-bottom:none; border-radius:22px 22px 0 0;
+    background:linear-gradient(180deg,#1a1230 0%,#0e0b18 100%); border:1px solid var(--line); border-bottom:none; border-radius:22px 22px 0 0;
+    box-shadow:0 -12px 48px rgba(124,58,237,.25);
     padding:16px 16px 26px; transform:translateY(102%); transition:transform .3s cubic-bezier(.2,.8,.25,1);
     max-height:82vh; overflow-y:auto;
   }
