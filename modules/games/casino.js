@@ -12,7 +12,6 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { casinoLink } from "../../lib/gamesWeb.js";
-import { webCardImage } from "../../lib/webLinkCards.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
 import {
   rouletteSpinShared,
@@ -71,9 +70,9 @@ function rouletteCard(m, conn, isGroup) {
       targetJid,
       {
         title: "🎰 روليت MUSASHI",
-        body: bodyWithLink,
+        body: body,
+        fallbackBody: bodyWithLink,
         footer: IDENTITY.signature,
-        image: webCardImage("roulette"),
         buttons: [
           ...(url ? [openWebviewButton("🎰 افتح الروليت", url)] : []),
           ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
@@ -82,8 +81,8 @@ function rouletteCard(m, conn, isGroup) {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(body);
-    return conn.sendMessage(m.sender, { text: body }).catch(() => {});
+    if (!isGroup) return m.reply(bodyWithLink);
+    return conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
   }
 }
 
@@ -120,9 +119,9 @@ function minesCard(m, conn, isGroup) {
       targetJid,
       {
         title: "💣 ألغام MUSASHI",
-        body: bodyWithLink,
+        body: body,
+        fallbackBody: bodyWithLink,
         footer: IDENTITY.signature,
-        image: webCardImage("mines"),
         buttons: [
           ...(url ? [openWebviewButton("💣 افتح الألغام", url)] : []),
           ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
@@ -131,8 +130,8 @@ function minesCard(m, conn, isGroup) {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(body);
-    return conn.sendMessage(m.sender, { text: body }).catch(() => {});
+    if (!isGroup) return m.reply(bodyWithLink);
+    return conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
   }
 }
 

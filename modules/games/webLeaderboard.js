@@ -6,7 +6,6 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { WEB_GAMES, getWebScores, gameLink } from "../../lib/gamesWeb.js";
-import { webCardImage } from "../../lib/webLinkCards.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
 
@@ -60,7 +59,6 @@ const handler = async (m, { conn, bot, text = "" }) => {
           title: `${meta.icon} ${meta.title}`,
           body,
           footer: IDENTITY.signature,
-          image: webCardImage(selected),
           buttons: playLine(selected) ? [openWebviewButton("🎮 العب الآن", playLine(selected))] : [],
         },
         m

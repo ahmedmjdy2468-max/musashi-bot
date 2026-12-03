@@ -50,7 +50,6 @@ import {
 import { recordQuestProgress } from "../../core/quests.js";
 import { quickReplyButton, openWebviewButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { gameLink } from "../../lib/gamesWeb.js";
-import { webCardImage } from "../../lib/webLinkCards.js";
 
 function formatBannersMessage() {
   const banner = getCurrentFeaturedBanner();
@@ -558,7 +557,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
         await sendInteractiveCard(
           conn,
           m.chat,
-          { title: "🎴 شخصيات الأنمي", body: collectionText, footer: IDENTITY.signature, image: webCardImage("gacha"), buttons },
+          { title: "🎴 شخصيات الأنمي", body: collectionText, footer: IDENTITY.signature, buttons },
           m
         );
         return;

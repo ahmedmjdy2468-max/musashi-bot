@@ -10,7 +10,6 @@ import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { MENU_BORDER, circled, creditLine } from "../../core/menuStyle.js";
 import { quickReplyButton, openWebviewButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { WEB_GAMES, gameLink } from "../../lib/gamesWeb.js";
-import { webCardImage } from "../../lib/webLinkCards.js";
 
 const QUICK_WEB_GAMES = ["gacha", "doom", "snake"];
 const TEXT_GAME_LINES = [
@@ -26,14 +25,17 @@ const TEXT_GAME_LINES = [
   `> *${circled(10)} ➣/.ترتيب_الالعاب* — لوحة ترتيب أبطال الألعاب`,
 ];
 
-function arcadeBody({ withWebLinks, links }) {
+function arcadeBody({ withWebLinks, links, withRawUrls = true }) {
+  // withRawUrls=false ← جسم البطاقة التفاعلية: بلا روابط نصية (تُفتح من أزرار open_webview داخل واتساب فقط — لا متصفّح خارجي).
+  // الروابط الخام تبقى في النص الاحتياطي فقط (أجهزة قديمة بلا Native Flow).
+  const urlSuffix = (l) => (withRawUrls && l ? ` — ${l}` : withRawUrls ? " — الخدمة غير مهيأة حاليًا" : " — عبر الأزرار بالأسفل");
   const webLines = withWebLinks
     ? [
         "",
-        "🌐 *نسخ الويب المتحركة (تُفتح داخل واتساب من الأزرار):*",
-        `> 🎮 ${WEB_GAMES.sonic.title} — ${links.sonic || "الخدمة غير مهيأة حاليًا"}`,
-        `> 🧠 ${WEB_GAMES.memory.title} — ${links.memory || "الخدمة غير مهيأة حاليًا"}`,
-        `> ❌⭕ ${WEB_GAMES.xo.title} — ${links.xo || "الخدمة غير مهيأة حاليًا"}`,
+        `🌐 *نسخ الويب المتحركة (تُفتح داخل واتساب ${withRawUrls ? "من الروابط أو الأزرار" : "من الأزرار بالأسفل"}):*`,
+        `> 🎮 ${WEB_GAMES.sonic.title}${urlSuffix(links.sonic)}`,
+        `> 🧠 ${WEB_GAMES.memory.title}${urlSuffix(links.memory)}`,
+        `> ❌⭕ ${WEB_GAMES.xo.title}${urlSuffix(links.xo)}`,
       ]
     : [
         "",
@@ -86,17 +88,21 @@ const handler = async (m, { conn, command }) => {
 
   const groupBody = arcadeBody({ withWebLinks: false, links });
   const privateBody = arcadeBody({ withWebLinks: true, links });
+  const privateCardBody = arcadeBody({ withWebLinks: true, links, withRawUrls: false });
   const privateButtons = [
     ...(links.gacha ? [openWebviewButton(`🃏 ${WEB_GAMES.gacha.title}`, links.gacha)] : []),
     ...(links.doom ? [openWebviewButton(`🔥 ${WEB_GAMES.doom.title}`, links.doom)] : []),
     ...(links.snake ? [openWebviewButton(`🐍 ${WEB_GAMES.snake.title}`, links.snake)] : []),
+    ...(links.sonic ? [openWebviewButton(`🌀 ${WEB_GAMES.sonic.title}`, links.sonic)] : []),
+    ...(links.memory ? [openWebviewButton(`🧠 ${WEB_GAMES.memory.title}`, links.memory)] : []),
   ];
 
-  const sendCard = async (jid, cardBody, cardButtons, quoted) => {
+  const sendCard = async (jid, cardBody, cardButtons, quoted, fbBody) => {
     await sendInteractiveCard(
       conn,
       jid,
-      { title: "🎮 بوابة الأركيد", body: cardBody, footer: IDENTITY.signature, image: webCardImage("arcade"), buttons: cardButtons },
+      // البطاقة بلا روابط خام — النص الاحتياطي (أجهزة قديمة) يحمل الروابط
+      { title: "🎮 بوابة الأركيد", body: cardBody, fallbackBody: fbBody || cardBody, footer: IDENTITY.signature, buttons: cardButtons },
       quoted
     );
   };
@@ -104,11 +110,11 @@ const handler = async (m, { conn, command }) => {
   try {
     if (isGroup) {
       await sendCard(m.chat, groupBody, buttons, m);
-      await sendCard(m.sender, privateBody, privateButtons, null).catch(async () => {
+      await sendCard(m.sender, privateCardBody, privateButtons, null, privateBody).catch(async () => {
         await conn.sendMessage(m.sender, { text: privateBody }).catch(() => {});
       });
     } else {
-      await sendCard(m.chat, privateBody, buttons, m);
+      await sendCard(m.chat, privateCardBody, buttons, m, privateBody);
     }
   } catch {
     if (!isGroup) return m.reply(privateBody);

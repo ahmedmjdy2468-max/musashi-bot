@@ -45,7 +45,8 @@ const handler = async (m, { conn }) => {
       targetJid,
       {
         title: "🏦 لوحة بنك المطور",
-        body: bodyWithLink,
+        body: body,
+        fallbackBody: bodyWithLink,
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("🏦 افتح اللوحة", url)] : []),
@@ -55,8 +56,8 @@ const handler = async (m, { conn }) => {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(body);
-    await conn.sendMessage(m.sender, { text: body }).catch(() => {});
+    if (!isGroup) return m.reply(bodyWithLink);
+    await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
   }
   if (isGroup) return m.reply("📩 أرسلت لك رابط لوحة البنك في الخاص 🏦");
 };

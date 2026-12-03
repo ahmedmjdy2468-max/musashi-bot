@@ -8,7 +8,6 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { arenaLink } from "../../lib/arenaWeb.js";
-import { webCardImage } from "../../lib/webLinkCards.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
 const handler = async (m, { conn }) => {
@@ -35,9 +34,9 @@ const handler = async (m, { conn }) => {
       targetJid,
       {
         title: "⚔️ ساحة القتال MUSASHI",
-        body: bodyWithLink,
+        body: body,
+        fallbackBody: bodyWithLink,
         footer: IDENTITY.signature,
-        image: webCardImage("arena"),
         buttons: [
           ...(url ? [openWebviewButton("⚔️ افتح الساحة", url)] : []),
           ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
@@ -46,8 +45,8 @@ const handler = async (m, { conn }) => {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(body);
-    await conn.sendMessage(m.sender, { text: body }).catch(() => {});
+    if (!isGroup) return m.reply(bodyWithLink);
+    await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
   }
   if (isGroup) return m.reply("📩 أرسلت لك رابط ساحة القتال في الخاص — افتحه من هناك ⚔️");
 };

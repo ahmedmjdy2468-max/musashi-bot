@@ -6,7 +6,6 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, sendInteractiveCard } from "./../../lib/interactive.js";
 import { gameLink, getWebLeaderboard } from "./../../lib/gamesWeb.js";
-import { webCardImage } from "./../../lib/webLinkCards.js";
 import {
   startSession,
   getSession,
@@ -124,7 +123,6 @@ async function sendDoomGameCard(m, conn) {
         title: "🔥 DOOM MAZE 3D",
         body,
         footer: "MUSASHI BOT • BY AHMED MAGDI",
-        image: webCardImage("doom"),
         buttons: link ? [openWebviewButton("🎮 افتح للعب", link)] : [],
       },
       m

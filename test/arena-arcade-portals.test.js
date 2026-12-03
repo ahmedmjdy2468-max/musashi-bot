@@ -202,7 +202,7 @@ test("A4) .الالعاب في الخاص: أزرار open_webview تفتح أل
   assert.ok(wv.length >= 2, "أزرار ويب متعددة للألعاب");
   for (const b of wv) {
     assert.equal(b.link.in_app_webview, true);
-    assert.match(b.link.url, /\/games\/(gacha|doom|snake)\?/, "رابط لعبة موقّع صالح");
+    assert.match(b.link.url, /\/games\/(gacha|doom|snake|sonic|memory)\?/, "رابط لعبة موقّع صالح");
     assert.match(b.link.url, /t=/);
   }
   assert.equal(m.replies.length, 0);

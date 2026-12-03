@@ -6,7 +6,6 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { bankLink, ensureBankAccount, getBankLog, weeklySummary, savingsInfo } from "../../lib/bankWeb.js";
-import { webCardImage } from "../../lib/webLinkCards.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
 const handler = async (m, { conn, bot }) => {
@@ -63,8 +62,8 @@ const handler = async (m, { conn, bot }) => {
       targetJid,
       {
         title: "🏦 بنك MUSASHI",
-        body: bodyWithLink,
-        image: webCardImage("bank"),
+        body: bodyText,
+        fallbackBody: bodyWithLink,
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("🏦 افتح البنك", url)] : []),
@@ -75,8 +74,9 @@ const handler = async (m, { conn, bot }) => {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(bodyText);
-    await conn.sendMessage(m.sender, { text: bodyText }).catch(() => {});
+    // الاحتياطي (أجهزة قديمة بلا Native Flow) يحمل الرابط نصاً — البطاقة تحمله عبر زر open_webview فقط
+    if (!isGroup) return m.reply(bodyWithLink);
+    await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
   }
   if (isGroup) return m.reply("📨 أرسلت لك رابط بنكك في الخاص — افتحه من هناك 🏦");
 };

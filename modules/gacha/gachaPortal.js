@@ -12,7 +12,6 @@ import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { MENU_BORDER, circled, creditLine } from "../../core/menuStyle.js";
 import { openWebviewButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { gameLink } from "../../lib/gamesWeb.js";
-import { webCardImage } from "../../lib/webLinkCards.js";
 import {
   GACHA_TIERS,
   LEGEND_PITY_HARD,
@@ -162,8 +161,8 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
         {
           title: "🎴 بوابة الغاتشا",
           body,
+          fallbackBody: webUrl ? `${body}\n> 🔗 ${webUrl}` : body,
           footer: IDENTITY.signature,
-          image: webCardImage("gacha"),
           buttons: [
             quickReplyButton("🎁 سحب_مجاني", ".سحب_مجاني"),
             quickReplyButton("📜 البانر", ".بنر"),
@@ -173,8 +172,10 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
         isGroup ? null : m
       );
     } catch {
-      if (!isGroup) return m.reply(body);
-      await conn.sendMessage(m.sender, { text: body }).catch(() => {});
+      // الاحتياطي (أجهزة قديمة بلا Native Flow) يحمل الرابط نصاً — البطاقة تحمله عبر زر open_webview فقط
+      const fallbackBody = webUrl ? `${body}\n> 🔗 ${webUrl}` : body;
+      if (!isGroup) return m.reply(fallbackBody);
+      await conn.sendMessage(m.sender, { text: fallbackBody }).catch(() => {});
     }
     if (isGroup) return m.reply("📨 أرسلت لك رابط الغاتشا في الخاص — افتحه من هناك 🎴");
     return;

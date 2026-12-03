@@ -8,7 +8,6 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { hubLink } from "../../lib/gamesWeb.js";
-import { webCardImage } from "../../lib/webLinkCards.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
 import { getGameHistory } from "../../core/casino.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
@@ -59,9 +58,9 @@ async function sendHub(m, conn) {
       targetJid,
       {
         title: "🕹️ هاب MUSASHI",
-        body: bodyWithLink,
+        body,
+        fallbackBody: bodyWithLink,
         footer: IDENTITY.signature,
-        image: webCardImage("hub"),
         buttons: [
           ...(url ? [openWebviewButton("🕹️ افتح الهاب", url)] : []),
           ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
@@ -72,8 +71,8 @@ async function sendHub(m, conn) {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(body);
-    await conn.sendMessage(m.sender, { text: body }).catch(() => {});
+    if (!isGroup) return m.reply(bodyWithLink);
+    await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
   }
   if (isGroup) return m.reply("📩 أرسلت لك هاب MUSASHI في الخاص — افتحه من هناك 🕹️");
 }

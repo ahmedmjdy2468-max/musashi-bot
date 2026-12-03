@@ -122,29 +122,51 @@ test("LC5) سونيك: عدّاد وبداية هادئة وفيزياء قاب�
   assert.equal(calls.length, guards.length, "كل استدعاء MusashiUI محميّ بفحص typeof");
 });
 
-test("LC6) تصميم «رسالة واحدة»: كل بوابة ترسل بطاقة تفاعلية موحّدة بصورة موساشي وبلا بطاقة غنية منفصلة", () => {
-  // البوابات: بطاقة تفاعلية واحدة تحمل (العنوان + المتن + صورة + الأزرار + الرابط)
+test("LC6) رسالة واحدة بوصف واضح: بطاقة تفاعلية موحّدة بلا ترويسة صورة (الوصف لا يظهر شفافاً) والرابط داخل واتساب عبر أزرار open_webview فقط", () => {
+  // البوابات: بطاقة تفاعلية واحدة تحمل (العنوان + المتن + الأزرار)
+  // ترويسة الصورة (image: webCardImage) كانت تجعل الوصف يظهر شفافاً فوقها — أُزيلت ليعود شكل الوصف واضحاً كما كان
   const interactiveWiring = [
     ["modules/games/doom.js", '"doom"'],
     ["modules/gacha/gachaPortal.js", '"gacha"'],
     ["modules/games/casino.js", '"roulette"'],
     ["modules/games/casino.js", '"mines"'],
-    ["modules/games/hub.js", '"hub"'],
-    ["modules/bank/portal.js", '"bank"'],
-    ["modules/manga/manga_web.js", '"manga"'],
-    ["modules/duels/arena_web.js", '"arena"'],
-    ["modules/weapons/portal.js", '"weapons"'],
-    ["modules/owner/devpanel.js", '"dev"'],
-    ["modules/games/arcadePortal.js", '"arcade"'],
-    ["modules/games/webLeaderboard.js", 'webCardImage(selected)'],
+    ["modules/games/hub.js", "hubLink"],
+    ["modules/bank/portal.js", "bankLink"],
+    ["modules/manga/manga_web.js", "mangaLink"],
+    ["modules/duels/arena_web.js", "arenaLink"],
+    ["modules/weapons/portal.js", "weaponsLink"],
+    ["modules/owner/devpanel.js", "devLink"],
+    ["modules/games/arcadePortal.js", "🎮 بوابة الأركيد"],
+    ["modules/games/webLeaderboard.js", "openWebviewButton"],
   ];
   for (const [file, key] of interactiveWiring) {
     const src = fs.readFileSync(path.join(process.cwd(), file), "utf8");
     assert.ok(src.includes("sendInteractiveCard"), `${file}: يستدعي بطاقة تفاعلية موحّدة`);
-    assert.ok(src.includes("webCardImage"), `${file}: صورة موساشي داخل البطاقة نفسها`);
+    assert.ok(!src.includes("webCardImage"), `${file}: بلا ترويسة صورة داخل البطاقة — الوصف يظهر واضحاً غير شفاف`);
     assert.ok(src.includes(key), `${file}: بطاقة ${key}`);
     assert.ok(!src.includes("sendWebLinkCard"), `${file}: لا بطاقة غنية منفصلة — رسالة واحدة لكل أمر`);
   }
+
+  // الرابط لا يوضع نصاً في جسم البطاقة (النص الخام يفتح كروم الخارجي) —
+  // بل عبر زر open_webview يفتح متصفح واتساب الداخلي، والنص الاحتياطي (أجهزة قديمة) يحتفظ بالرابط
+  const linkInFallbackOnly = [
+    "modules/bank/portal.js",
+    "modules/manga/manga_web.js",
+    "modules/games/hub.js",
+    "modules/games/casino.js",
+    "modules/weapons/portal.js",
+    "modules/duels/arena_web.js",
+    "modules/owner/devpanel.js",
+    "modules/owner/bank_dev.js",
+  ];
+  for (const file of linkInFallbackOnly) {
+    const src = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    assert.ok(src.includes("bodyWithLink"), `${file}: نص احتياطي يحمل الرابط`);
+    assert.ok(src.includes("m.reply(bodyWithLink)"), `${file}: الاحتياطي يردّ بالرابط`);
+  }
+  const arcadeSrc = fs.readFileSync(path.join(process.cwd(), "modules/games/arcadePortal.js"), "utf8");
+  assert.ok(arcadeSrc.includes("withRawUrls: false"), "arcadePortal: جسم البطاقة بلا روابط خام");
+  assert.ok(arcadeSrc.includes("withRawUrls = true"), "arcadePortal: النص الاحتياطي يحتفظ بالروابط");
 
   // أوامر غرف الألعاب: رسالة نصية واحدة يكفي — الرابط مدمج فيها عبر webPlayLine
   for (const file of ["modules/games/xo.js", "modules/games/snakes.js", "modules/games/speed_games.js"]) {

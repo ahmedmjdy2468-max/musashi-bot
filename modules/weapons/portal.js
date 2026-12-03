@@ -10,7 +10,6 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { weaponsLink } from "../../lib/gamesWeb.js";
-import { webCardImage } from "../../lib/webLinkCards.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
 import { buyWeaponShared, upgradeWeaponShared, enhanceWeaponShared } from "../../core/weapons.js";
 import { getWeaponInfo } from "../../core/duels.js";
@@ -54,9 +53,9 @@ async function sendPortal(m, conn) {
       targetJid,
       {
         title: "⚔️ متجر أسلحة MUSASHI",
-        body: bodyWithLink,
+        body: body,
+        fallbackBody: bodyWithLink,
         footer: IDENTITY.signature,
-        image: webCardImage("weapons"),
         buttons: [
           ...(url ? [openWebviewButton("⚔️ افتح متجر الأسلحة", url)] : []),
           ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
@@ -66,8 +65,8 @@ async function sendPortal(m, conn) {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(body);
-    await conn.sendMessage(m.sender, { text: body }).catch(() => {});
+    if (!isGroup) return m.reply(bodyWithLink);
+    await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
   }
   if (isGroup) return m.reply("📨 أرسلت لك رابط متجر الأسلحة في الخاص — افتحه من هناك ⚔️");
 }

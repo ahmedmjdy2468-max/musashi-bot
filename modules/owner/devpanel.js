@@ -10,7 +10,6 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { devLink } from "../../lib/gamesWeb.js";
-import { webCardImage } from "../../lib/webLinkCards.js";
 import { isInstanceOwner } from "../../core/config.js";
 import {
   collectDevStats,
@@ -66,9 +65,9 @@ async function sendPanel(m, { bot, conn }) {
       targetJid,
       {
         title: "🛠️ لوحة المطور MUSASHI",
-        body: bodyWithLink,
+        body: body,
+        fallbackBody: bodyWithLink,
         footer: IDENTITY.signature,
-        image: webCardImage("dev"),
         buttons: [
           ...(url ? [openWebviewButton("🖥️ افتح لوحة الويب", url)] : []),
           ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
@@ -78,8 +77,8 @@ async function sendPanel(m, { bot, conn }) {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(body);
-    await conn.sendMessage(m.sender, { text: body }).catch(() => {});
+    if (!isGroup) return m.reply(bodyWithLink);
+    await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
   }
   if (isGroup) return m.reply("📩 أرسلت لوحة المطور في الخاص — افتحها من هناك 🛠️");
 }
