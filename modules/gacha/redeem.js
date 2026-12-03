@@ -64,7 +64,7 @@ const handler = async (m, { text = "" }) => {
   );
 };
 
-handler.command = ["استخدام_كود", "كود", "تذاكري"];
+handler.command = ["استخدام_كود", "تذاكري"]; // "كود" محجوز للأمر القديم modules/owner/Viewcode.js — لا تعارض
 handler.usage = [".استخدام_كود <الكود>", ".تذاكري"];
 handler.category = "gacha";
 handler.register = true;

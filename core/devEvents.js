@@ -21,7 +21,7 @@
 import crypto from "node:crypto";
 import { withLock } from "./locks.js";
 import { recordTransaction } from "./transactions.js";
-import { earnCookies } from "./economy.js";
+import { earnCookies, spendCookies } from "./economy.js";
 import { grantGachaTickets } from "./gacha.js";
 
 export const DEV_EVENT_TYPES = Object.freeze({
@@ -173,7 +173,7 @@ export async function joinDevEvent(jid, typeKey, { now = Date.now(), chatJid = n
       return { ok: false, error: `✅ أنت مشارك بالفعل في *${ev.title}*.` };
     }
     if (ev.entryFee > 0) {
-      const pay = earnCookies(jid, ev.entryFee, { type: "event_entry", note: `رسوم دخول: ${ev.title}` });
+      const pay = spendCookies(jid, ev.entryFee, { type: "event_entry", note: `رسوم دخول: ${ev.title}` });
       if (!pay.ok) {
         return { ok: false, error: `🍪 رسوم الدخول *${ev.entryFee}* كوكيز ورصيدك غير كافٍ (${pay.error || ""}).` };
       }

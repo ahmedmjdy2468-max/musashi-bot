@@ -299,13 +299,12 @@ export async function redeemGiftCode(jid, code, { now = Date.now(), chatJid = nu
     if (info.endsAt && now > info.endsAt) {
       return { ok: false, error: `⛔ الكود *${norm}* انتهت صلاحيته.` };
     }
-    if (info.usedBy.length >= info.maxUses) {
-      return { ok: false, error: `🏁 الكود *${norm}* استُهلك بالكامل (${info.usedBy.length}/${info.maxUses}).` };
-    }
-
-    // 🛡️ منع تكرار الجائزة لنفس المستخدم + قوائم الاستهداف
+    // 🛡️ منع تكرار الجائزة لنفس المستخدم (يفحص قبل استنفاد الحد) + قوائم الاستهداف
     if (info.usedBy.some((u) => u.jid === jid)) {
       return { ok: false, error: `✅ سبق أن استخدمت الكود *${norm}* — لا يمكن الاستلام مرتين.` };
+    }
+    if (info.usedBy.length >= info.maxUses) {
+      return { ok: false, error: `🏁 الكود *${norm}* استُهلك بالكامل (${info.usedBy.length}/${info.maxUses}).` };
     }
     if (info.singleUser && info.singleUser !== jid) {
       return { ok: false, error: `🔒 هذا الكود مخصص لمستخدم آخر.` };

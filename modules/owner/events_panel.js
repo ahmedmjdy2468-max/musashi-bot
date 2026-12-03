@@ -32,13 +32,16 @@ import {
 
 const HOUR_MS = 3_600_000;
 
+// الاسم المستعار الموحَّد لفحص صلاحيات المطور — نفس فحص جهة الخادم (isGameDeveloper)
+const isDeveloper = (jid) => isGameDeveloper(jid);
+
 const handler = async (m, { conn, text = "", command }) => {
   const cmd = String(command || "").trim();
   const args = String(text || "").trim();
   const parts = args.split(/\s+/).filter(Boolean);
   const isDevCmd = ["انشاء_فعالية", "إنشاء_فعالية", "انهاء_فعالية", "إنهاء_فعالية", "جوائز_الفعالية", "المشاركين"].includes(cmd);
 
-  if (isDevCmd && !isGameDeveloper(m.sender)) {
+  if (isDevCmd && !isDeveloper(m.sender)) {
     return m.reply("🔒 هذا الأمر لمطوّري البوت فقط (التحقق من جهة الخادم).");
   }
 
@@ -269,7 +272,7 @@ handler.command = [
   "المشاركين",
 ];
 handler.usage = [".الفعاليات", ".مشاركة <النوع>", ".حل_اللغز <نص>", ".دخول_فعالية", ".انشاء_فعالية <النوع> [خيارات]", ".انهاء_فعالية <النوع>", ".جوائز_الفعالية <النوع>", ".المشاركين <النوع>"];
-handler.category = "rpg";
+handler.category = "games";
 handler.register = true;
 handler.desc = "الفعاليات الديناميكية: عرض النشطة والانضمام وحل الألغاز وتسجيل الدخول (لللاعبين) + إنشاء وإنهاء الفعاليات وتوزيع الجوائز وعرض المشاركين (للمطور، بصلاحيات من الخادم).";
 export default handler;
