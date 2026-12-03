@@ -141,6 +141,7 @@ export function createApp({ cfg, store, adapter }) {
     next();
   });
 
+  app.use("/api/dev/music", express.json({ limit: "16mb" }));
   app.use("/api", express.json({ limit: "20kb" }));
   app.use("/api/chat/join", express.json({ limit: "160kb" }));
 
@@ -423,7 +424,18 @@ export function createApp({ cfg, store, adapter }) {
   });
   app.get("/api/chat/me", (req, res) => {
     const u = chatUser(req);
-    res.json(u ? { joined: true, me: { id: u.id, name: u.name, avatar: u.avatar } } : { joined: false });
+    const musicAccess = Boolean(u?.musicAccess)
+      || unsignValue(cfg.sessionSecret, parseCookies(req.headers.cookie).mm) === "music-ok";
+    const base = u
+      ? { joined: true, me: { id: u.id, name: u.name, avatar: u.avatar } }
+      : { joined: false };
+    res.json({ ...base, musicRequired: !!musicState().required, musicAccess });
+  });
+  app.post("/api/chat/music-access", limit("music-access", 30, 60_000), (req, res) => {
+    const u = chatUser(req);
+    if (u) { u.musicAccess = true; store.save(); }
+    setCookie(req, res, cfg, "mm", signValue(cfg.sessionSecret, "music-ok"), 365 * 86400);
+    res.json({ ok: true });
   });
   app.get("/api/chat/stream", (req, res) => {
     if (!chatUser(req)) return bad(res, 401, "JOIN", "ادخل الاسم أولاً.");
@@ -447,6 +459,29 @@ export function createApp({ cfg, store, adapter }) {
     store.save();
     hub.publish("chat", "message", publicMsg(m));
     res.json({ ok: true });
+  });
+
+  // ─────────────── مكتبة موسيقى الموقع ───────────────
+  const musicDir = path.join(path.dirname(path.resolve(cfg.dataFile || ".")), "music");
+  fs.mkdirSync(musicDir, { recursive: true });
+  const musicState = () => (db.settings.music ||= { required: false, tracks: [] });
+  const BUILTIN_TRACK = { id: "built-in", name: "موسيقى موساشي الهادئة", url: "/images/musashi/pans-labyrinth-lullaby.mp3", builtIn: true };
+  const AUDIO_EXT = { "audio/mpeg": ".mp3", "audio/mp3": ".mp3", "audio/ogg": ".ogg", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/mp4": ".m4a", "audio/m4a": ".m4a", "audio/aac": ".aac", "audio/webm": ".webm" };
+  const musicTrack = (t) => t.file
+    ? { id: t.id, name: t.name, url: `/api/music/${encodeURIComponent(t.id)}/audio` }
+    : { id: t.id, name: t.name, url: t.url, builtIn: true };
+
+  app.get("/api/music", (req, res) => {
+    const st = musicState();
+    res.json({ required: !!st.required, tracks: [BUILTIN_TRACK, ...st.tracks.map(musicTrack)] });
+  });
+  app.get("/api/music/:id/audio", (req, res) => {
+    const t = musicState().tracks.find((x) => x.id === req.params.id);
+    const file = t && t.file ? path.join(musicDir, t.file) : null;
+    if (!file || !fs.existsSync(file)) return bad(res, 404, "TRACK", "الأغنية غير موجودة.");
+    res.setHeader("Content-Type", t.mime || "audio/mpeg");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    fs.createReadStream(file).pipe(res);
   });
 
   // ───────── لوحة المطور ─────────
@@ -808,6 +843,50 @@ export function createApp({ cfg, store, adapter }) {
     store.save();
     audit("password_change", "dev", "ok", "تم إنهاء الجلسات الأخرى");
     logEvent("dev_password_changed", null);
+    res.json({ ok: true });
+  });
+
+  // ─────────────── إدارة مكتبة الموسيقى (لوحة المطور) ───────────────
+  dev.get("/music", (req, res) => {
+    const st = musicState();
+    res.json({ required: !!st.required, tracks: [BUILTIN_TRACK, ...st.tracks.map(musicTrack)] });
+  });
+  dev.post("/music", (req, res) => {
+    const name = cleanText(req.body?.name, 60);
+    if (name.length < 2) return bad(res, 400, "NAME", "اسم الأغنية بين 2 و60 حرفاً.");
+    const mime = String(req.body?.mime || "").toLowerCase().split(";")[0].trim();
+    if (!AUDIO_EXT[mime]) return bad(res, 400, "MIME", "صيغة الصوت غير مدعومة (mp3/ogg/wav/m4a/aac/webm).");
+    const raw = String(req.body?.data || "");
+    const b64 = raw.includes(",") ? raw.slice(raw.indexOf(",") + 1) : raw;
+    const size = b64 ? Math.floor(b64.length * 3 / 4) : 0;
+    if (size < 1024) return bad(res, 400, "DATA", "بيانات الأغنية مفقودة أو غير صالحة.");
+    if (size > 10 * 1024 * 1024) return bad(res, 413, "TOO_BIG", "حجم الأغنية يجب أن يكون أقل من 10 ميغابايت.");
+    const st = musicState();
+    if (st.tracks.length >= 20) return bad(res, 400, "LIMIT", "الحد الأقصى 20 أغنية في المكتبة.");
+    const id = randomToken(8);
+    const file = `${id}${AUDIO_EXT[mime]}`;
+    try { fs.writeFileSync(path.join(musicDir, file), Buffer.from(b64, "base64")); }
+    catch (e) { return bad(res, 500, "IO", "تعذّر حفظ الأغنية."); }
+    st.tracks.push({ id, name, file, mime });
+    store.save();
+    audit("music_upload", name, "ok", `${Math.round(size / 1024)}KB`);
+    res.json({ ok: true, track: musicTrack(st.tracks[st.tracks.length - 1]) });
+  });
+  dev.post("/music/settings", (req, res) => {
+    const st = musicState();
+    st.required = Boolean(req.body?.required);
+    store.save();
+    audit("music_settings", "required", "ok", st.required ? "إلزامية" : "اختيارية");
+    res.json({ ok: true, required: st.required });
+  });
+  dev.delete("/music/:id", (req, res) => {
+    const st = musicState();
+    const i = st.tracks.findIndex((x) => x.id === req.params.id);
+    if (i < 0) return bad(res, 404, "TRACK", "الأغنية غير موجودة.");
+    const [t] = st.tracks.splice(i, 1);
+    if (t.file) { try { fs.rmSync(path.join(musicDir, t.file), { force: true }); } catch { /* تجاهل */ } }
+    store.save();
+    audit("music_delete", t.name, "ok");
     res.json({ ok: true });
   });
 
