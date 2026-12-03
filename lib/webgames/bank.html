@@ -6,94 +6,167 @@
 <title>بنك MUSASHI</title>
 <style>
   :root {
-    --bg1:#07080f; --bg2:#0d1226; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.12);
-    --gold:#f0b429; --crimson:#e0455e; --txt:#eef1f8; --dim:rgba(238,241,248,.55);
+    --bg1:#07030f; --bg2:#120826; --card:rgba(255,255,255,.055); --line:rgba(167,108,255,.22);
+    --purple:#8a2be2; --purple2:#a86bff; --gold:#f0b429; --gold2:#ffd76a; --crimson:#e0455e;
+    --txt:#f1ecfb; --dim:rgba(241,236,251,.55);
+    --glow:0 0 24px rgba(138,43,226,.35);
   }
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body {
     min-height:100vh; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt);
-    background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.16), transparent 60%),
-               radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.10), transparent 55%),
-               linear-gradient(160deg, var(--bg1), var(--bg2));
-    padding:16px 14px 90px; max-width:560px; margin:0 auto;
+    background:radial-gradient(1100px 560px at 85% -8%, rgba(138,43,226,.22), transparent 60%),
+               radial-gradient(900px 500px at 8% 108%, rgba(240,180,41,.10), transparent 55%),
+               linear-gradient(165deg, var(--bg1), var(--bg2) 60%, #0a0518);
+    padding:14px 14px 96px; max-width:560px; margin:0 auto;
   }
-  .logo { text-align:center; padding:10px 0 4px; }
-  .logo .mark { font-size:34px; }
-  .logo h1 { font-size:22px; letter-spacing:1px; background:linear-gradient(90deg,var(--gold),#fff,var(--crimson)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .logo p { font-size:11px; color:var(--dim); margin-top:2px; }
-  .glass { background:var(--card); border:1px solid var(--line); border-radius:18px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
-  .ccard { padding:18px 16px; margin-top:12px; position:relative; overflow:hidden;
-    background:linear-gradient(135deg, rgba(224,69,94,.20), rgba(255,255,255,.05) 45%, rgba(240,180,41,.16)); }
-  .ccard::after { content:"⚔️"; position:absolute; left:-12px; bottom:-18px; font-size:96px; opacity:.08; }
+  .hero { position:relative; border-radius:22px; overflow:hidden; border:1px solid var(--line);
+    box-shadow:var(--glow), inset 0 0 60px rgba(138,43,226,.12); }
+  .hero svg { display:block; width:100%; height:auto; }
+  .hero .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:flex-end; padding:14px 10px 16px; text-align:center;
+    background:linear-gradient(180deg, transparent 30%, rgba(7,3,15,.82)); }
+  .hero h1 { font-size:26px; letter-spacing:2px; font-weight:900;
+    background:linear-gradient(90deg, var(--gold2), #fff, var(--gold));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 0 30px rgba(240,180,41,.35); }
+  .hero .en { font-size:11px; letter-spacing:3px; color:rgba(241,236,251,.75); margin-top:2px; text-transform:uppercase; }
+  .hero .ar { font-size:13px; color:var(--gold2); margin-top:6px; font-weight:700; }
+  .glass { background:var(--card); border:1px solid var(--line); border-radius:18px;
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+  .ccard { padding:18px 16px; margin-top:14px; position:relative; overflow:hidden;
+    background:linear-gradient(135deg, rgba(138,43,226,.28), rgba(255,255,255,.05) 45%, rgba(240,180,41,.18));
+    border:1px solid rgba(168,107,255,.35); box-shadow:var(--glow); }
+  .ccard::after { content:"⚔️"; position:absolute; left:-12px; bottom:-18px; font-size:96px; opacity:.09; }
   .ccard .bankname { font-size:12px; color:var(--dim); display:flex; justify-content:space-between; }
-  .ccard .total { font-size:34px; font-weight:800; margin:6px 0; }
+  .ccard .total { font-size:34px; font-weight:900; margin:6px 0; text-shadow:0 0 22px rgba(138,43,226,.5); }
   .ccard .total small { font-size:13px; color:var(--gold); font-weight:600; }
-  .ccard .row { display:flex; gap:8px; margin-top:8px; }
+  .row { display:flex; gap:8px; margin-top:8px; }
   .chip { flex:1; background:rgba(0,0,0,.30); border:1px solid var(--line); border-radius:12px; padding:8px 10px; }
   .chip b { display:block; font-size:16px; }
   .chip span { font-size:10px; color:var(--dim); }
-  .tiles { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:12px; }
-  .tile { padding:14px 12px; text-align:center; cursor:pointer; transition:transform .12s; }
-  .tile:active { transform:scale(.96); }
-  .tile .ic { font-size:22px; }
-  .tile b { display:block; font-size:20px; margin-top:2px; }
-  .tile span { font-size:11px; color:var(--dim); }
-  .stats { display:flex; gap:10px; margin-top:12px; }
+  .grid3 { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:14px; }
+  .card { padding:16px 12px; text-align:center; cursor:pointer; position:relative; overflow:hidden;
+    transition:transform .12s; border:1px solid var(--line); border-radius:18px;
+    background:var(--card); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+  .card:active { transform:scale(.96); }
+  .card .ic { width:46px; height:46px; margin:0 auto 8px; border-radius:14px; display:flex; align-items:center; justify-content:center;
+    font-size:22px; background:linear-gradient(135deg, rgba(138,43,226,.35), rgba(138,43,226,.08));
+    border:1px solid rgba(168,107,255,.35); box-shadow:0 0 16px rgba(138,43,226,.25); }
+  .card.gold .ic { background:linear-gradient(135deg, rgba(240,180,41,.35), rgba(240,180,41,.08));
+    border-color:rgba(240,180,41,.4); box-shadow:0 0 16px rgba(240,180,41,.25); }
+  .card b { display:block; font-size:14px; margin-bottom:2px; }
+  .card span { font-size:11px; color:var(--dim); }
+  .wide { grid-column:1/3; }
+  .statrow { display:flex; gap:10px; margin-top:14px; }
   .stat { flex:1; padding:10px 6px; text-align:center; }
   .stat b { display:block; font-size:15px; color:var(--gold); }
   .stat span { font-size:10px; color:var(--dim); }
-  .secbtns { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:12px; }
+  .sechead { display:flex; align-items:center; gap:8px; margin:20px 0 10px; font-size:13px; color:var(--dim); font-weight:700; }
+  .sechead::after { content:""; flex:1; height:1px; background:linear-gradient(90deg, var(--line), transparent); }
   .view { display:none; margin-top:14px; }
   .view.active { display:block; }
-  .vhead { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
-  .back { background:rgba(255,255,255,.08); border:1px solid var(--line); color:var(--txt); border-radius:12px; padding:8px 14px; font-size:14px; cursor:pointer; }
+  .vhead { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .back { background:rgba(138,43,226,.16); border:1px solid rgba(168,107,255,.4); color:var(--txt);
+    border-radius:12px; padding:8px 14px; font-size:14px; cursor:pointer; font-family:inherit; }
   .vhead h2 { font-size:18px; }
+  .homebtn { display:block; width:100%; margin-top:14px; padding:13px; border-radius:16px; cursor:pointer;
+    background:linear-gradient(90deg, rgba(138,43,226,.5), rgba(138,43,226,.15)); border:1px solid rgba(168,107,255,.45);
+    color:var(--txt); font-weight:800; font-size:14px; font-family:inherit; box-shadow:var(--glow); }
   .item { padding:12px; margin-bottom:10px; }
   .item .top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .item .name { font-weight:700; font-size:14px; }
   .item .sub { font-size:11px; color:var(--dim); margin-top:3px; }
   .bar { height:8px; background:rgba(255,255,255,.08); border-radius:99px; overflow:hidden; margin-top:8px; }
-  .bar i { display:block; height:100%; background:linear-gradient(90deg,var(--gold),var(--crimson)); border-radius:99px; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg, var(--purple2), var(--gold)); border-radius:99px; }
   .pct { font-size:11px; color:var(--gold); }
   .actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
-  .btn { flex:1; border:none; border-radius:12px; padding:10px 6px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit; }
-  .btn.gold { background:linear-gradient(90deg,#b8860b,var(--gold)); color:#151000; }
+  .btn { flex:1; border:none; border-radius:12px; padding:11px 6px; font-weight:800; font-size:13px; cursor:pointer;
+    font-family:inherit; transition:opacity .15s; }
+  .btn.busy { opacity:.55; pointer-events:none; }
+  .btn.gold { background:linear-gradient(90deg,#b8860b,var(--gold)); color:#151000; box-shadow:0 0 14px rgba(240,180,41,.28); }
+  .btn.purple { background:linear-gradient(90deg,#5b1fa8,var(--purple)); color:#fff; box-shadow:0 0 14px rgba(138,43,226,.3); }
   .btn.red { background:linear-gradient(90deg,#9f1239,var(--crimson)); color:#fff; }
   .btn.gray { background:rgba(255,255,255,.10); border:1px solid var(--line); color:var(--txt); }
   .btn.sm { flex:none; padding:7px 14px; font-size:12px; }
-  .search { width:100%; background:rgba(0,0,0,.30); border:1px solid var(--line); color:var(--txt); border-radius:12px; padding:10px 12px; font-size:14px; margin-bottom:10px; font-family:inherit; }
-  .amt { width:100%; background:rgba(0,0,0,.30); border:1px solid var(--line); color:var(--txt); border-radius:12px; padding:10px 12px; font-size:15px; font-family:inherit; }
-  .tag { display:inline-block; font-size:10px; padding:2px 8px; border-radius:99px; border:1px solid var(--line); background:rgba(0,0,0,.25); color:var(--dim); margin-inline-start:6px; }
-  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:rgba(10,10,16,.92); border:1px solid var(--line); color:var(--txt); padding:11px 18px; border-radius:14px; font-size:13px; z-index:50; max-width:88vw; text-align:center; display:none; }
+  input.field { width:100%; background:rgba(0,0,0,.35); border:1px solid rgba(168,107,255,.3); color:var(--txt);
+    border-radius:14px; padding:12px 14px; font-size:15px; font-family:inherit; margin-bottom:10px; outline:none; }
+  input.field:focus { border-color:var(--purple2); box-shadow:0 0 12px rgba(138,43,226,.3); }
+  .quick { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+  .quick button { flex:1; min-width:64px; background:rgba(138,43,226,.14); border:1px solid rgba(168,107,255,.35);
+    color:var(--txt); border-radius:12px; padding:9px 4px; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit; }
+  .infobox { font-size:11px; color:var(--dim); background:rgba(138,43,226,.10); border:1px dashed rgba(168,107,255,.35);
+    border-radius:12px; padding:10px 12px; margin-bottom:10px; line-height:1.8; }
+  .tag { display:inline-block; font-size:10px; padding:2px 8px; border-radius:99px; border:1px solid var(--line);
+    background:rgba(0,0,0,.25); color:var(--dim); margin-inline-start:6px; }
+  .search { width:100%; background:rgba(0,0,0,.30); border:1px solid var(--line); color:var(--txt);
+    border-radius:12px; padding:10px 12px; font-size:14px; margin-bottom:10px; font-family:inherit; outline:none; }
+  .amt { width:100%; background:rgba(0,0,0,.30); border:1px solid var(--line); color:var(--txt);
+    border-radius:12px; padding:10px 12px; font-size:15px; font-family:inherit; }
+  .gift { display:flex; align-items:center; gap:12px; padding:14px 12px; margin-bottom:10px; }
+  .gift .gicon { width:48px; height:48px; border-radius:14px; display:flex; align-items:center; justify-content:center;
+    font-size:24px; background:linear-gradient(135deg, rgba(240,180,41,.3), rgba(240,180,41,.06));
+    border:1px solid rgba(240,180,41,.4); box-shadow:0 0 14px rgba(240,180,41,.2); }
+  .gift .gbody { flex:1; }
+  .gift .gbody b { font-size:14px; }
+  .gift .gbody .sub { font-size:11px; color:var(--dim); margin-top:2px; }
+  .gift .gact { flex:none; }
+  .streakbig { text-align:center; padding:20px 12px; margin-bottom:10px; }
+  .streakbig .num { font-size:44px; font-weight:900; color:var(--gold2); text-shadow:0 0 26px rgba(240,180,41,.4); }
+  .streakbig .lbl { font-size:12px; color:var(--dim); margin-top:2px; }
+  .flames { font-size:18px; letter-spacing:2px; margin-top:6px; }
   .podium { display:flex; align-items:flex-end; gap:6px; margin:14px 0 4px; }
-  .podium .step { flex:1; text-align:center; padding:10px 4px 12px; border-radius:14px 14px 0 0; background:rgba(255,255,255,.06); border:1px solid var(--line); border-bottom:none; }
+  .podium .step { flex:1; text-align:center; padding:10px 4px 12px; border-radius:14px 14px 0 0;
+    background:rgba(255,255,255,.06); border:1px solid var(--line); border-bottom:none; }
   .podium .step.first { background:linear-gradient(180deg, rgba(240,180,41,.25), rgba(240,180,41,.05)); order:2; }
   .podium .step.second { order:1; }
   .podium .step.third { order:3; }
   .podium .medal { font-size:20px; }
   .podium .nm { font-size:11px; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .podium .pt { font-size:12px; color:var(--gold); font-weight:800; }
+  .rule { display:flex; gap:10px; padding:12px; margin-bottom:10px; align-items:flex-start; }
+  .rule .ric { font-size:18px; flex:none; }
+  .rule p { font-size:12px; line-height:1.9; color:rgba(241,236,251,.8); }
+  .rule b { color:var(--gold2); }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:rgba(12,6,24,.95);
+    border:1px solid rgba(168,107,255,.45); color:var(--txt); padding:11px 18px; border-radius:14px; font-size:13px;
+    z-index:80; max-width:88vw; text-align:center; display:none; box-shadow:0 0 20px rgba(138,43,226,.35); }
+  .loader { position:fixed; inset:0; background:rgba(7,3,15,.86); z-index:90; display:none;
+    flex-direction:column; align-items:center; justify-content:center; gap:14px; backdrop-filter:blur(4px); }
+  .loader.on { display:flex; }
+  .spinner { width:44px; height:44px; border-radius:50%; border:3px solid rgba(168,107,255,.2);
+    border-top-color:var(--gold); animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loader span { font-size:13px; color:var(--dim); }
+  .mwrap { position:fixed; inset:0; background:rgba(7,3,15,.75); z-index:85; display:none;
+    align-items:flex-end; justify-content:center; backdrop-filter:blur(3px); }
+  .mwrap.on { display:flex; }
+  .modal { width:100%; max-width:520px; background:linear-gradient(170deg, #17092e, #0c0518);
+    border:1px solid rgba(168,107,255,.4); border-radius:22px 22px 0 0; padding:18px 16px 22px;
+    box-shadow:0 -8px 40px rgba(138,43,226,.35); max-height:82vh; overflow-y:auto; }
+  .modal h3 { font-size:16px; margin-bottom:12px; color:var(--gold2); }
+  .modal .mrow { display:flex; gap:8px; margin-top:12px; }
   .credit { position:fixed; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.35); z-index:5; }
   .err { text-align:center; padding:40px 16px; color:var(--dim); }
-  .ai-fab { position:fixed; bottom:22px; left:16px; width:52px; height:52px; border-radius:50%; border:1px solid var(--line);
-    background:linear-gradient(135deg, rgba(224,69,94,.85), rgba(240,180,41,.85)); font-size:24px; cursor:pointer; z-index:60;
-    display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,.45); }
+  .ai-fab { position:fixed; bottom:22px; left:16px; width:52px; height:52px; border-radius:50%;
+    border:1px solid rgba(168,107,255,.5); background:linear-gradient(135deg, rgba(138,43,226,.9), rgba(240,180,41,.85));
+    font-size:24px; cursor:pointer; z-index:70; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 22px rgba(138,43,226,.5); }
   .ai-fab:active { transform:scale(.94); }
-  .ai-panel { position:fixed; bottom:84px; left:12px; right:12px; max-width:420px; margin:0 auto; z-index:60;
-    background:rgba(10,12,22,.97); border:1px solid var(--line); border-radius:18px; display:none; flex-direction:column;
-    max-height:64vh; overflow:hidden; box-shadow:0 12px 32px rgba(0,0,0,.5); }
+  .ai-panel { position:fixed; bottom:84px; left:12px; right:12px; max-width:420px; margin:0 auto; z-index:70;
+    background:rgba(14,7,28,.97); border:1px solid rgba(168,107,255,.4); border-radius:18px; display:none;
+    flex-direction:column; max-height:64vh; overflow:hidden; box-shadow:0 12px 32px rgba(0,0,0,.5); }
   .ai-panel.open { display:flex; }
   .ai-head { display:flex; justify-content:space-between; align-items:center; padding:11px 14px; border-bottom:1px solid var(--line); }
   .ai-head b { font-size:14px; }
   .ai-head button { background:none; border:none; color:var(--dim); font-size:16px; cursor:pointer; }
   .ai-log { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; min-height:120px; }
   .ai-msg { max-width:86%; padding:9px 12px; border-radius:14px; font-size:13px; line-height:1.6; white-space:pre-wrap; word-break:break-word; }
-  .ai-msg.bot { align-self:flex-start; background:rgba(255,255,255,.07); border:1px solid var(--line); }
+  .ai-msg.bot { align-self:flex-start; background:rgba(138,43,226,.14); border:1px solid var(--line); }
   .ai-msg.user { align-self:flex-end; background:linear-gradient(90deg,#b8860b,var(--gold)); color:#151000; font-weight:600; }
   .ai-msg.typing { color:var(--dim); font-style:italic; }
   .ai-quick { display:flex; gap:6px; padding:0 12px 8px; flex-wrap:wrap; }
-  .ai-quick button { background:rgba(255,255,255,.07); border:1px solid var(--line); color:var(--txt); border-radius:99px;
-    padding:5px 10px; font-size:11px; cursor:pointer; font-family:inherit; }
+  .ai-quick button { background:rgba(138,43,226,.14); border:1px solid rgba(168,107,255,.35); color:var(--txt);
+    border-radius:99px; padding:5px 10px; font-size:11px; cursor:pointer; font-family:inherit; }
   .ai-form { display:flex; gap:8px; padding:10px 12px 12px; border-top:1px solid var(--line); }
   .ai-form input { flex:1; background:rgba(0,0,0,.35); border:1px solid var(--line); color:var(--txt); border-radius:12px;
     padding:9px 12px; font-size:13px; font-family:inherit; outline:none; }
@@ -102,47 +175,173 @@
 </style>
 </head>
 <body>
-  <div class="logo">
-    <div class="mark">⚔️</div>
-    <h1>بنك MUSASHI</h1>
-    <p>المؤسسة المالية للساموراي — كل عملية موقّعة وآمنة</p>
+
+  <div class="hero">
+    <svg viewBox="0 0 520 240" role="img" aria-label="بانر بنك موساشي">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1a0b33"/><stop offset=".55" stop-color="#2a1152"/><stop offset="1" stop-color="#0d0520"/>
+        </linearGradient>
+        <radialGradient id="moon" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fff7dd"/><stop offset=".7" stop-color="#ffe9a8"/><stop offset="1" stop-color="rgba(255,233,168,0)"/>
+        </radialGradient>
+        <linearGradient id="mt" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3a1a6e"/><stop offset="1" stop-color="#150830"/>
+        </linearGradient>
+        <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#241040"/><stop offset="1" stop-color="#0a0418"/>
+        </linearGradient>
+      </defs>
+      <rect width="520" height="240" fill="url(#sky)"/>
+      <circle cx="392" cy="74" r="66" fill="rgba(255,233,168,.14)"/>
+      <circle cx="392" cy="74" r="42" fill="url(#moon)"/>
+      <g fill="#0e0620" opacity=".92">
+        <path d="M96 196v-14h64v14z"/>
+        <path d="M84 182l44-16 44 16-6 4H90z"/>
+        <path d="M96 166v-12h64v12z"/>
+        <path d="M88 154l40-15 40 15-6 4H94z"/>
+        <path d="M104 142v-12h48v12z"/>
+        <path d="M100 130l30-13 26 13-5 3h-46z"/>
+        <path d="M112 117l14-20 14 20z"/>
+        <rect x="122" y="92" width="8" height="7"/>
+      </g>
+      <g fill="#241040" opacity=".55">
+        <rect x="112" y="176" width="10" height="20" rx="2"/><rect x="134" y="176" width="10" height="20" rx="2"/>
+        <rect x="118" y="154" width="8" height="12" rx="2"/><rect x="130" y="154" width="8" height="12" rx="2"/>
+      </g>
+      <path d="M0 214L120 138l90 52 70-40 110 52 60-24 70 30v32H0z" fill="url(#mt)"/>
+      <rect y="210" width="520" height="30" fill="url(#ground)"/>
+      <g fill="#05020c">
+        <circle cx="212" cy="152" r="11"/>
+        <path d="M196 166c4-6 26-6 32 0l6 26c1 6-45 6-44 0z"/>
+        <path d="M226 168l16-22 4 3-14 24z"/>
+        <path d="M244 142l16-8 2 4-15 9z"/>
+        <rect x="201" y="192" width="7" height="18" rx="3"/>
+        <rect x="217" y="192" width="7" height="18" rx="3"/>
+      </g>
+      <g stroke="#f0b429" stroke-width="1.2" opacity=".5">
+        <path d="M60 60l8 8M60 68l8-8M140 34l6 6M140 40l6-6M300 50l6 6M300 56l6-6M470 150l6 6M470 156l6-6"/>
+      </g>
+    </svg>
+    <div class="overlay">
+      <h1>MUSASHI BOT</h1>
+      <div class="en">More Than a Bot … A Legend</div>
+      <div class="ar">إدارة أموالك بكل أمان وسهولة</div>
+    </div>
   </div>
 
-  <div id="root" class="err">⏳ جاري فتح قناة آمنة مع البنك...</div>
-
+  <div id="root" class="err" style="display:none">⏳ جاري فتح قناة آمنة مع البنك...</div>
   <div id="app" style="display:none">
     <div class="glass ccard" id="ccard"></div>
-    <div class="tiles" id="tiles"></div>
-    <div class="stats glass" id="stats"></div>
+    <div class="statrow" id="tiles"></div>
 
-    <div class="secbtns">
-      <div class="glass tile" data-go="rich"><div class="ic">👑</div><span>تصنيف الأغنياء</span></div>
-      <div class="glass tile" data-go="commands"><div class="ic">🧾</div><span>أوامر البنك</span></div>
-      <div class="glass tile" data-go="jobs"><div class="ic">💼</div><span>الوظائف</span></div>
-      <div class="glass tile" data-go="loans"><div class="ic">💳</div><span>القروض</span></div>
-      <div class="glass tile" data-go="savings"><div class="ic">💰</div><span>وديعتي · 3%</span></div>
-      <div class="glass tile" data-go="log"><div class="ic">📜</div><span>سجلّي</span></div>
-      <div class="glass tile" data-go="certs"><div class="ic">📜</div><span>شهاداتي</span></div>
-      <div class="glass tile" data-go="insurance"><div class="ic">🛡️</div><span>تأميني</span></div>
-      <div class="glass tile" data-go="transfers"><div class="ic">💸</div><span>حوالاتي</span></div>
-      <div class="glass tile" data-go="shop" style="grid-column:1/3"><div class="ic">🛒</div><span>متجر البنك — أسعار اليوم</span></div>
-      <div class="glass tile" data-go="owner" id="ownerTile" style="grid-column:1/3; display:none"><div class="ic">🔒</div><span>قسم المالك فقط</span></div>
+    <div class="sechead">🏦 أقسام البنك</div>
+    <div class="grid3" id="secbtns">
+      <div class="card purple" data-go="transfer"><div class="ic">💸</div><b>تحويل الأموال</b><span>أرسل كوكيز لعضو آخر</span></div>
+      <div class="card gold" data-go="deposit"><div class="ic">⬇️</div><b>إيداع الأموال</b><span>من محفظتك إلى البنك</span></div>
+      <div class="card purple" data-go="withdraw"><div class="ic">⬆️</div><b>سحب الأموال</b><span>من البنك إلى محفظتك</span></div>
+      <div class="card gold" data-go="gifts"><div class="ic">🎁</div><b>الجوائز والفعاليات</b><span>هدايا يومية وأسبوعية</span></div>
+      <div class="card purple" data-go="streak"><div class="ic">🔥</div><b>المكافآت اليومية</b><span>سلسلة حضورك اليومي</span></div>
+      <div class="card gold" data-go="rich"><div class="ic">👑</div><b>قائمة المتصدرين</b><span>أغنى محاربي موساشي</span></div>
+      <div class="card purple" data-go="rules"><div class="ic">📜</div><b>قوانين البنك</b><span>الرسوم والحدود والسياسات</span></div>
+      <div class="card gold" data-go="help"><div class="ic">🤖</div><b>مساعدة البنك</b><span>مساعد ذكي + أوامر</span></div>
+    </div>
+
+    <div class="sechead">⚙️ خدمات إضافية</div>
+    <div class="grid3">
+      <div class="card" data-go="jobs"><div class="ic">💼</div><b>الوظائف</b><span>راتب يومي</span></div>
+      <div class="card" data-go="loans"><div class="ic">💳</div><b>القروض</b><span>فائدة 10%</span></div>
+      <div class="card" data-go="savings"><div class="ic">💰</div><b>وديعة 3%</b><span>ربح يومي</span></div>
+      <div class="card" data-go="shop"><div class="ic">🛒</div><b>المتجر</b><span>أسعار اليوم</span></div>
+      <div class="card" data-go="log"><div class="ic">📼</div><b>سجلّي</b><span>آخر العمليات</span></div>
+      <div class="card" data-go="certs"><div class="ic">📼</div><b>شهاداتي</b><span>إيداع بأجل</span></div>
+      <div class="card" data-go="insurance"><div class="ic">🛡️</div><b>تأميني</b><span>حماية من السرقة</span></div>
+      <div class="card" data-go="transfers"><div class="ic">💱</div><b>حوّالاتي المُجدولة</b><span>تحويلات بموعد</span></div>
+      <div class="card wide" data-go="commands"><div class="ic">📜</div><b>أوامر البنك</b><span>كل أوامر البنك بالواتساب</span></div>
+      <div class="card wide" data-go="owner" id="ownerTile" style="display:none"><div class="ic">🔐</div><b>قسم المالك فقط</b><span>إحصائيات البنك الحقيقية</span></div>
+    </div>
+
+    <div class="view" id="v-transfer">
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>💸 تحويل الأموال</h2></div>
+      <div class="infobox" id="transferInfo"></div>
+      <input class="field" id="transferTo" type="tel" inputmode="numeric" placeholder="رقم العضو المستلم (بدون +)" maxlength="20">
+      <div class="quick" id="transferQuick"></div>
+      <input class="field" id="transferAmt" type="number" inputmode="numeric" placeholder="المبلغ بالكوكيز">
+      <button class="btn purple" id="transferGo" style="width:100%">💸 تحويل الآن</button>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
+    </div>
+
+    <div class="view" id="v-deposit">
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>⬇️ إيداع الأموال</h2></div>
+      <div class="infobox" id="depositInfo"></div>
+      <div class="quick" id="depositQuick"></div>
+      <input class="field" id="depositAmt" type="number" inputmode="numeric" placeholder="مبلغ الإيداع بالكوكيز">
+      <button class="btn gold" id="depositGo" style="width:100%">⬇️ إيداع في البنك</button>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
+    </div>
+
+    <div class="view" id="v-withdraw">
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>⬆️ سحب الأموال</h2></div>
+      <div class="infobox" id="withdrawInfo"></div>
+      <div class="quick" id="withdrawQuick"></div>
+      <input class="field" id="withdrawAmt" type="number" inputmode="numeric" placeholder="مبلغ السحب بالكوكيز">
+      <button class="btn purple" id="withdrawGo" style="width:100%">⬆️ سحب إلى المحفظة</button>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
+    </div>
+
+    <div class="view" id="v-gifts">
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>🎁 الجوائز والفعاليات</h2></div>
+      <div id="giftsBox"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
+    </div>
+
+    <div class="view" id="v-streak">
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>🔥 المكافآت اليومية</h2></div>
+      <div id="streakBox"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
 
     <div class="view" id="v-rich">
-      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>👑 تصنيف الأغنياء</h2></div>
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>👑 قائمة المتصدرين</h2></div>
       <div id="richPodium"></div><div id="richList"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
+    </div>
+
+    <div class="view" id="v-rules">
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>📜 قوانين البنك</h2></div>
+      <div id="rulesBox"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
+    </div>
+
+    <div class="view" id="v-help">
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>🤖 مساعدة البنك</h2></div>
+      <div class="glass item">
+        <div class="top"><span class="name">🤖 المساعد الذكي للبنك</span></div>
+        <div class="sub">اسأل عن أي خدمة: الشهادات، الحوّالات المجدولة، القروض، وديعة 3%، أو أي أمر من أوامر البنك — والرد يصلك فوراً.</div>
+        <div class="actions"><button class="btn purple sm" id="openAiFromHelp">🤖 افتح المساعد الآن</button></div>
+      </div>
+      <div class="glass item">
+        <div class="top"><span class="name">🧭 أبرز الخدمات</span></div>
+        <div class="sub">إيداع/سحب بين المحفظة والبنك · تحويل فوري للأعضاء · شهادات إيداع بأجل · حوّالات مجدولة · تأمين ضد السرقة · وظائف براتب يومي · قروض بفائدة 10% · وديعة بربح 3% يومياً.</div>
+      </div>
+      <div class="glass item">
+        <div class="top"><span class="name">📜 أوامر البنك في واتساب</span></div>
+        <div class="actions"><button class="btn gold sm" data-go="commands">📜 عرض كل الأوامر</button></div>
+      </div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
 
     <div class="view" id="v-commands">
-      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>🧾 أوامر البنك</h2></div>
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>📜 أوامر البنك</h2></div>
       <input class="search" id="cmdSearch" placeholder="🔍 ابحث عن أمر...">
       <div id="cmdList"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
 
     <div class="view" id="v-jobs">
       <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>💼 الوظائف</h2></div>
       <div id="jobsFilter"></div><div id="jobsList"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
 
     <div class="view" id="v-loans">
@@ -150,63 +349,89 @@
       <div id="loansSummary" class="glass item"></div>
       <div id="myLoan"></div>
       <div id="loansList"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
 
     <div class="view" id="v-shop">
       <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>🛒 أسعار اليوم</h2></div>
       <div id="shopList"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
 
     <div class="view" id="v-owner">
-      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>🔒 قسم المالك</h2></div>
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>🔐 قسم المالك</h2></div>
       <div id="ownerStats"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
 
     <div class="view" id="v-certs">
-      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>📜 شهادات الإيداع</h2></div>
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>📼 شهادات الإيداع</h2></div>
       <div id="certsBox"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
 
     <div class="view" id="v-insurance">
       <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>🛡️ تأميني</h2></div>
       <div id="insuranceBox"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
 
     <div class="view" id="v-transfers">
-      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>💸 حوالاتي المجدولة</h2></div>
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>💱 حوّالاتي المُجدولة</h2></div>
       <div id="transfersBox"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
 
     <div class="view" id="v-savings">
-      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>💰 وديعتي</h2></div>
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>💰 وديعة 3% يومياً</h2></div>
       <div id="savingsBox"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
 
     <div class="view" id="v-log">
-      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>📜 سجلّي البنكي</h2></div>
+      <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>📼 سجلّي البنكي</h2></div>
       <div id="weeklyBox"></div>
       <div id="logList"></div>
+      <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
   </div>
 
+  <div class="loader" id="loader"><div class="spinner"></div><span id="loaderTxt">⏳ جاري الاتصال بقناة البنك الآمنة...</span></div>
+  <div class="mwrap" id="mwrap"><div class="modal" id="modal"></div></div>
+
   <div class="toast" id="toast"></div>
   <div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
-
 <script>
 (() => {
   const qs = new URLSearchParams(location.search);
   const TOKEN = qs.get("t") || "";
   let STATE = null;
+  let ADV = null;
+  let curView = null;
+
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmt = (n) => Number(n || 0).toLocaleString("ar-EG");
 
-  function toast(msg) {
+  const GIFT_META = {
+    daily:   { icon: "🌅", name: "الهدية اليومية",   xp: 100,  cookies: 150 },
+    weekly:  { icon: "📅", name: "الهدية الأسبوعية", xp: 400,  cookies: 650 },
+    monthly: { icon: "🌙", name: "الهدية الشهرية",  xp: 1500, cookies: 2200 },
+  };
+  const MILESTONE = 7;
+
+  function loader(on, txt) {
+    const el = $("loader");
+    if (txt) $("loaderTxt").textContent = txt;
+    el.classList.toggle("on", !!on);
+  }
+
+  function toast(msg, kind) {
     const el = $("toast");
-    el.textContent = msg;
+    el.textContent = (kind === "err" ? "⚠️ " : "✅ ") + String(msg || "");
     el.style.display = "block";
     clearTimeout(el._t);
-    el._t = setTimeout(() => { el.style.display = "none"; }, 3200);
+    el._t = setTimeout(() => { el.style.display = "none"; }, 3400);
   }
 
   async function api(path, body) {
@@ -214,67 +439,199 @@
       ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, token: TOKEN }) }
       : {};
     const r = await fetch(path, opts);
-    const data = await r.json().catch(() => ({ ok:false, error:"رد غير صالح" }));
+    const data = await r.json().catch(() => ({ ok: false, error: "رد غير صالح" }));
     if (data.ok && body && typeof MusashiUI !== "undefined") MusashiUI.sfx.coin();
     if (r.status === 401) {
-      document.body.innerHTML = '<div class="err">⛔ ' + esc(data.error || "جلسة منتهية") + '<br><small>أعد إرسال .بنك في الدردشة لرابط جديد</small></div>';
+      $("app").style.display = "none";
+      const root = $("root");
+      root.style.display = "block";
+      root.innerHTML = "⛔ " + esc(data.error || "جلسة منتهية") + "<br><small>أعد إرسال .بنك في الدردشة لرابط جديد</small>";
       throw new Error(data.error || "unauthorized");
     }
     return data;
   }
 
-  async function act(action, extra = {}) {
-    const res = await api("/api/bank/action", { action, ...extra });
-    toast(res.ok ? (res.message || "تم ✅") : (res.error || "فشلت العملية"));
-    if (res.ok) await load();
-    return res;
+  function setBusy(btn, on) {
+    if (!btn) return;
+    if (on) {
+      if (!btn.dataset.orig) btn.dataset.orig = btn.innerHTML;
+      btn.classList.add("busy");
+      btn.innerHTML = "⏳ جارٍ التنفيذ...";
+    } else {
+      btn.classList.remove("busy");
+      if (btn.dataset.orig) btn.innerHTML = btn.dataset.orig;
+    }
   }
 
-  function chip(label, value) { return '<div class="chip"><span>' + label + '</span><b>' + value + '</b></div>'; }
+  async function act(action, extra = {}, btn) {
+    setBusy(btn, true);
+    loader(true, "⏳ جارٍ تنفيذ العملية...");
+    try {
+      const res = await api("/api/bank/action", { action, ...extra });
+      toast(res.ok ? (res.message || "تمت العملية بنجاح") : (res.error || "فشلت العملية"), res.ok ? "ok" : "err");
+      if (res.ok) await load();
+      return res;
+    } catch (e) {
+      toast(e?.message || "تعذر الاتصال بالبنك", "err");
+      return { ok: false };
+    } finally {
+      loader(false);
+      setBusy(btn, false);
+    }
+  }
+
+  async function advAct(action, extra = {}, btn) {
+    setBusy(btn, true);
+    loader(true, "⏳ جارٍ تنفيذ العملية...");
+    try {
+      const res = await api("/api/bank/advanced/action", { action, ...extra });
+      toast(res.ok ? (res.message || "تمت العملية بنجاح") : (res.error || "فشلت العملية"), res.ok ? "ok" : "err");
+      if (res.ok) {
+        try { await load(); } catch {}
+        try { ADV = await api("/api/bank/advanced/state?token=" + encodeURIComponent(TOKEN)); } catch {}
+        renderAdvView(curView);
+      }
+      return res;
+    } catch (e) {
+      toast(e?.message || "تعذر الاتصال بالبنك", "err");
+      return { ok: false };
+    } finally {
+      loader(false);
+      setBusy(btn, false);
+    }
+  }
+
+  function openModal(opts) {
+    const m = $("modal");
+    m.innerHTML =
+      "<h3>" + esc(opts.title || "تأكيد") + "</h3>" +
+      '<div class="mbody">' + (opts.bodyHtml || "") + "</div>" +
+      '<div class="mrow">' +
+      '<button class="btn ' + (opts.danger ? "red" : "gold") + '" id="mOk">' + esc(opts.confirmText || "تأكيد ✅") + "</button>" +
+      '<button class="btn gray" id="mNo">إلغاء ❌</button></div>';
+    $("mwrap").classList.add("on");
+    $("mNo").onclick = closeModal;
+    $("mOk").onclick = async () => {
+      try { await opts.onConfirm(m); } catch (e) { toast(e?.message || "فشلت العملية", "err"); }
+      closeModal();
+    };
+  }
+  function closeModal() { $("mwrap").classList.remove("on"); }
+
+  function chip(label, value) { return '<div class="chip"><span>' + label + "</span><b>" + value + "</b></div>"; }
+
+  function amountFrom(id, max) {
+    const raw = String($(id).value || "").replace(/[\u0660-\u0669]/g, (d) => String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d)));
+    const n = Math.floor(Number(raw));
+    if (!Number.isFinite(n) || n <= 0) return null;
+    return max ? Math.min(n, max) : n;
+  }
+
+  function remainingText(ms) {
+    const h = Math.ceil(ms / 3600000);
+    return h >= 1 ? "بعد " + fmt(h) + " ساعة" : "بعد دقائق";
+  }
+
+  /* ───── renderers ───── */
 
   function renderHome() {
     const c = STATE.client;
     $("ccard").innerHTML =
-      '<div class="bankname"><span>⚔️ بنك MUSASHI</span><span>' + esc(c.accountNumber) + '</span></div>' +
-      '<div class="total">' + fmt(c.total) + ' <small>كوكيز</small></div>' +
-      '<div class="bankname"><span>👤 ' + esc(c.name) + ' · Lv.' + c.level + '</span><span>' + (c.rank ? "#" + c.rank : "غير مصنّف") + '</span></div>' +
-      '<div class="row">' + chip("👛 المحفظة", fmt(c.wallet)) + chip("🏦 البنك", fmt(c.bank)) + chip("💼 وظيفتك", c.job ? c.job.icon : "—") + '</div>' +
-      '<div class="actions"><button class="btn gold" onclick="B.deposit()">⬇️ إيداع</button>' +
-      '<button class="btn red" onclick="B.withdraw()">⬆️ سحب</button></div>';
+      '<div class="bankname"><span>⚔️ بنك MUSASHI</span><span>' + esc(c.accountNumber) + "</span></div>" +
+      '<div class="total">' + fmt(c.total) + " <small>كوكيز</small></div>" +
+      '<div class="bankname"><span>👤 ' + esc(c.name) + " · Lv." + c.level + "</span><span>" + (c.rank ? "🏅 #" + c.rank : "غير مصنّف") + "</span></div>" +
+      '<div class="row">' + chip("👛 المحفظة", fmt(c.wallet)) + chip("🏦 البنك", fmt(c.bank)) + chip("💼 وظيفتك", c.job ? c.job.icon : "—") + "</div>" +
+      '<div class="actions"><button class="btn gold" onclick="B.deposit()">⬇️ إيداع</button><button class="btn purple" onclick="B.withdraw()">⬆️ سحب</button></div>';
     const t = STATE.tiles;
-    $("tiles").innerHTML =
-      '<div class="glass tile" data-go="rich"><div class="ic">👑</div><b>' + fmt(t.richCount) + '</b><span>تصنيف الأغنياء</span></div>' +
-      '<div class="glass tile" data-go="commands"><div class="ic">🧾</div><b>' + fmt(t.commandsCount) + '</b><span>أوامر البنك</span></div>' +
-      '<div class="glass tile" data-go="jobs"><div class="ic">💼</div><b>' + fmt(t.jobsCount) + '</b><span>المتوظفون</span></div>' +
-      '<div class="glass tile" data-go="loans"><div class="ic">💳</div><b>' + fmt(t.loansActive) + '</b><span>قروض نشطة</span></div>';
     const s = STATE.stats;
-    $("stats").innerHTML =
-      '<div class="stat"><b>' + fmt(s.accounts) + '</b><span>حساب بنكي</span></div>' +
-      '<div class="stat"><b>' + fmt(s.transfers) + '</b><span>تحويل</span></div>' +
-      '<div class="stat"><b>' + fmt(s.transferred) + '</b><span>إجمالي المحوَّل</span></div>';
-    if (STATE.isOwner) $("ownerTile").style.display = "block";
+    $("tiles").innerHTML =
+      '<div class="glass stat" data-go="rich"><b>' + fmt(t.richCount) + "</b><span>👑 الأغنياء</span></div>" +
+      '<div class="glass stat" data-go="jobs"><b>' + fmt(t.jobsCount) + "</b><span>💼 الموظفون</span></div>" +
+      '<div class="glass stat" data-go="loans"><b>' + fmt(t.loansActive) + "</b><span>💳 قروض نشطة</span></div>" +
+      '<div class="glass stat" data-go="log"><b>' + fmt(s.transferred) + "</b><span>💸 إجمالي المحوَّل</span></div>";
+    if (STATE.isOwner) $("ownerTile").style.display = "";
+  }
+
+  function renderTransfer() {
+    const L = STATE.limits || {};
+    $("transferInfo").innerHTML =
+      "💸 الحد الأدنى " + fmt(L.transferMin) + " كوكيز · الحد اليومي " + fmt(L.transferDailyLimit) +
+      " كوكيز · ضريبة " + Math.round((L.transferFee || 0) * 100) + "% تُخصم من المبلغ.";
+    $("transferQuick").innerHTML = [100, 500, 1000, 5000].map((v) =>
+      '<button type="button" onclick="B.qfill(\'transferAmt\',' + v + ')">' + fmt(v) + "</button>").join("");
+  }
+
+  function renderMove(kind) {
+    const dep = kind === "deposit";
+    const c = STATE.client;
+    const L = STATE.limits || {};
+    const info = $(dep ? "depositInfo" : "withdrawInfo");
+    info.innerHTML = dep
+      ? "👛 رصيد محفظتك " + fmt(c.wallet) + " كوكيز · الحد الأقصى للإيداع " + fmt(L.depositMax) + " كوكيز · وديعة 3% يومياً."
+      : "🏦 رصيدك في البنك " + fmt(c.bank) + " كوكيز · السحب ينقل المبلغ إلى محفظتك فوراً.";
+    $(dep ? "depositQuick" : "withdrawQuick").innerHTML = [500, 1000, 5000, 10000].map((v) =>
+      '<button type="button" onclick="B.qfill(\'' + (dep ? "depositAmt" : "withdrawAmt") + "\'," + v + ')">' + fmt(v) + "</button>").join("");
+  }
+
+  function giftRow(type, g) {
+    const meta = GIFT_META[type];
+    const btn = g.ready
+      ? '<button class="btn gold sm" onclick="B.claimGift(\'' + type + '\', this)">🎁 استلام</button>'
+      : '<button class="btn gray sm" disabled>⏳ ' + remainingText(g.remainingMs || 0) + "</button>";
+    return '<div class="glass gift"><div class="gicon">' + meta.icon + "</div>" +
+      '<div class="gbody"><b>' + meta.name + "</b>" +
+      '<div class="sub">+' + fmt(meta.xp) + " خبرة · +" + fmt(meta.cookies) + " كوكيز</div></div>" +
+      '<div class="gact">' + btn + "</div></div>";
+  }
+
+  function renderGifts() {
+    const g = STATE.gifts || {};
+    let html = giftRow("daily", g.daily || {}) + giftRow("weekly", g.weekly || {}) + giftRow("monthly", g.monthly || {});
+    const j = STATE.client.job;
+    html += j
+      ? '<div class="glass gift"><div class="gicon">' + j.icon + '</div><div class="gbody"><b>💰 راتب وظيفتك</b><div class="sub">' + esc(j.name) + " · " + fmt(j.salary) + " كوكيز يومياً</div></div>" +
+        '<div class="gact"><button class="btn gold sm" onclick="B.salary(this)">💰 استلام</button></div></div>'
+      : '<div class="glass gift"><div class="gicon">💼</div><div class="gbody"><b>💼 لا تمتلك وظيفة</b><div class="sub">تعيّن في وظيفة لراتب يومي إضافي.</div></div>' +
+        '<div class="gact"><button class="btn purple sm" onclick="B.goJobs()">📄 تصفّح</button></div></div>';
+    $("giftsBox").innerHTML = html;
+  }
+
+  function renderStreak() {
+    const g = STATE.gifts || {};
+    const streak = g.streak || 0;
+    const m = g.milestone || MILESTONE;
+    const pct = Math.min(100, Math.round((streak % m) / m * 100));
+    $("streakBox").innerHTML =
+      '<div class="glass streakbig"><div class="num">' + streak + '</div><div class="lbl">يوم متتالٍ من الحضور</div>' +
+      '<div class="flames">' + "🔥".repeat(Math.max(1, Math.min(streak, m))) + "</div>" +
+      '<div class="bar" style="margin-top:12px"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="lbl" style="margin-top:6px">تابع ' + fmt(Math.max(0, m - (streak % m))) + " يوماً لمكافآت الملفق " + fmt(m) + " يوم</div></div>" +
+      '<div class="glass item"><div class="top"><span class="name">🎁 مكافأة الملفق</span></div>' +
+      '<div class="sub">كل ' + fmt(m) + " أيام حضور متتال = +250 خبرة و+15 كوكيز إضافية تلقائياً مع هدية اليوم.</div></div>" +
+      '<div class="glass item"><div class="top"><span class="name">🌅 هدية اليوم</span><span class="pct">+100 خبرة · +150 كوكيز</span></div>' +
+      '<div class="actions"><button class="btn gold sm" onclick="B.claimGift(\'daily\', this)">' + ((g.daily && g.daily.ready) ? "🎁 استلام الآن" : "⏳ تم الاستلام اليوم") + "</button></div></div>";
   }
 
   function renderRich() {
     const rows = STATE.rich || [];
-    const medals = ["🥇","🥈","🥉"];
+    const medals = ["🥇", "🥈", "🥉"];
     const pod = rows.slice(0, 3);
     $("richPodium").innerHTML = pod.length ? '<div class="podium">' + pod.map((r, i) =>
-      '<div class="step ' + ["first","second","third"][i] + '"><div class="medal">' + medals[i] + '</div>' +
-      '<div class="nm">' + esc(r.name) + '</div><div class="pt">' + fmt(r.total) + '</div></div>').join("") + '</div>' : "";
+      '<div class="step ' + ["first", "second", "third"][i] + '"><div class="medal">' + medals[i] + "</div>" +
+      '<div class="nm">' + esc(r.name) + '</div><div class="pt">' + fmt(r.total) + "</div></div>").join("") + "</div>" : "";
     const max = rows[0]?.total || 1;
     $("richList").innerHTML = rows.slice(3).map((r, i) =>
-      '<div class="glass item"><div class="top"><span class="name">' + (i+4) + '. ' + esc(r.name) + '</span><span class="pct">' + fmt(r.total) + '</span></div>' +
-      '<div class="bar"><i style="width:' + Math.max(4, Math.round(r.total/max*100)) + '%"></i></div>' +
-      '<div class="sub">👛 ' + fmt(r.cookies) + ' · 🏦 ' + fmt(r.bank) + '</div></div>').join("")
+      '<div class="glass item"><div class="top"><span class="name">' + (i + 4) + ". " + esc(r.name) + '</span><span class="pct">' + fmt(r.total) + "</span></div>" +
+      '<div class="bar"><i style="width:' + Math.max(4, Math.round(r.total / max * 100)) + '%"></i></div>' +
+      '<div class="sub">👛 ' + fmt(r.cookies) + " · 🏦 " + fmt(r.bank) + "</div></div>").join("")
       || '<div class="glass item" style="text-align:center;color:var(--dim)">لا يوجد أغنياء بعد — ابدأ أنت! 🍪</div>';
   }
 
   function renderCommands(q = "") {
-    const rows = (STATE.commands || []).filter(c => !q || c.cmd.includes(q) || c.desc.includes(q));
-    $("cmdList").innerHTML = rows.map(c =>
-      '<div class="glass item"><div class="top"><span class="name">.' + esc(c.cmd) + '<span class="tag">' + esc(c.group) + '</span></span></div>' +
-      '<div class="sub">' + esc(c.desc) + '</div>' +
+    const rows = (STATE.commands || []).filter((c) => !q || c.cmd.includes(q) || c.desc.includes(q));
+    $("cmdList").innerHTML = rows.map((c) =>
+      '<div class="glass item"><div class="top"><span class="name">.' + esc(c.cmd) + '<span class="tag">' + esc(c.group) + "</span></span></div>" +
+      '<div class="sub">' + esc(c.desc) + "</div>" +
       '<div class="actions"><button class="btn gray sm" onclick="B.copyCmd(\'' + esc(c.cmd) + '\')">📋 نسخ</button>' +
       '<button class="btn gray sm" onclick="B.showDesc(\'' + esc(c.cmd) + '\')">💡 شرح</button></div></div>').join("")
       || '<div class="glass item" style="text-align:center;color:var(--dim)">لا نتائج مطابقة</div>';
@@ -284,46 +641,46 @@
     const jobs = STATE.jobs || [];
     const total = jobs.reduce((s, j) => s + j.count, 0);
     $("jobsFilter").innerHTML = '<div class="actions">' +
-      '<button class="btn ' + (!filter ? "gold" : "gray") + ' sm" onclick="B.renderJobs(\'\')">الكل (' + total + ')</button>' +
-      jobs.map(j => '<button class="btn ' + (filter === j.id ? "gold" : "gray") + ' sm" onclick="B.renderJobs(\'' + j.id + '\')">' + j.icon + ' ' + j.count + '</button>').join("") +
-      '</div>';
-    const shown = jobs.filter(j => !filter || j.id === filter);
-    $("jobsList").innerHTML = shown.map(j =>
-      '<div class="glass item"><div class="top"><span class="name">' + j.icon + ' ' + esc(j.name) + '</span><span class="pct">' + j.count + ' موظف · ' + fmt(j.salary) + '/يوم</span></div>' +
-      (j.members.length ? '<div class="sub">' + j.members.map(m => esc(m.name)).join(" · ") + '</div>' : '<div class="sub">لا موظفين بعد</div>') +
+      '<button class="btn ' + (!filter ? "gold" : "gray") + ' sm" onclick="B.renderJobs(\'\')">الكل (' + total + ")</button>" +
+      jobs.map((j) => '<button class="btn ' + (filter === j.id ? "gold" : "gray") + ' sm" onclick="B.renderJobs(\'' + j.id + '\')">' + j.icon + " " + j.count + "</button>").join("") +
+      "</div>";
+    const shown = jobs.filter((j) => !filter || j.id === filter);
+    $("jobsList").innerHTML = shown.map((j) =>
+      '<div class="glass item"><div class="top"><span class="name">' + j.icon + " " + esc(j.name) + '</span><span class="pct">' + j.count + " موظف · " + fmt(j.salary) + "/يوم</span></div>" +
+      (j.members.length ? '<div class="sub">' + j.members.map((mm) => esc(mm.name)).join(" · ") + "</div>" : '<div class="sub">لا موظفين بعد</div>') +
       (STATE.client.job?.id === j.id
-        ? '<div class="actions"><button class="btn red sm" onclick="B.resign()">🚪 استقالة</button><button class="btn gold sm" onclick="B.salary()">💰 استلام الراتب</button></div>'
-        : (STATE.client.job ? "" : '<div class="actions"><button class="btn gold sm" onclick="B.hire(\'' + j.id + '\')">📝 تعيين</button></div>')) +
-      '</div>').join("");
+        ? '<div class="actions"><button class="btn red sm" onclick="B.resign(this)">🚪 استقالة</button><button class="btn gold sm" onclick="B.salary(this)">💰 استلام الراتب</button></div>'
+        : (STATE.client.job ? "" : '<div class="actions"><button class="btn gold sm" onclick="B.hire(\'' + j.id + '\', this)">📝 تعيين</button></div>')) +
+      "</div>").join("");
   }
 
   function renderLoans() {
     const L = STATE.loans || {};
     $("loansSummary").innerHTML =
-      '<div class="top"><span class="name">📊 إجمالي المتبقي</span><span class="pct">' + fmt(L.remaining || 0) + ' كوكيز</span></div>' +
-      '<div class="sub">قروض نشطة: ' + fmt(L.active || 0) + ' · الفائدة 10% · الحد ' + fmt(STATE.limits.loanMin) + '–' + fmt(STATE.limits.loanMax) + '</div>';
+      '<div class="top"><span class="name">📊 إجمالي المتبقي</span><span class="pct">' + fmt(L.remaining || 0) + " كوكيز</span></div>" +
+      '<div class="sub">قروض نشطة: ' + fmt(L.active || 0) + " · الفائدة " + Math.round((STATE.limits.interest || 0.1) * 100) + "% · الحد " + fmt(STATE.limits.loanMin) + "–" + fmt(STATE.limits.loanMax) + "</div>";
     const mine = L.mine;
     $("myLoan").innerHTML = mine
-      ? '<div class="glass item"><div class="top"><span class="name">💳 قرضك</span><span class="pct">' + fmt(mine.paid) + '/' + fmt(mine.total) + '</span></div>' +
-        '<div class="bar"><i style="width:' + Math.round(mine.paid/mine.total*100) + '%"></i></div>' +
-        '<div class="actions"><button class="btn gold sm" onclick="B.payFull()">✅ سداد كامل</button>' +
-        '<button class="btn gray sm" onclick="B.payPart()">💵 سداد جزئي</button></div></div>'
+      ? '<div class="glass item"><div class="top"><span class="name">💳 قرضك</span><span class="pct">' + fmt(mine.paid) + "/" + fmt(mine.total) + "</span></div>" +
+        '<div class="bar"><i style="width:' + Math.round(mine.paid / mine.total * 100) + '%"></i></div>' +
+        '<div class="actions"><button class="btn gold sm" onclick="B.payFull(this)">✅ سداد كامل</button>' +
+        '<button class="btn gray sm" onclick="B.payPart(this)">💰 سداد جزئي</button></div></div>'
       : '<div class="glass item"><div class="top"><span class="name">💳 لا يوجد قرض نشط</span></div>' +
-        '<div style="display:flex;gap:8px;margin-top:8px"><input class="amt" id="loanAmt" type="number" placeholder="مبلغ القرض" style="margin:0">' +
-        '<button class="btn gold sm" onclick="B.takeLoan()">طلب قرض</button></div></div>';
-    $("loansList").innerHTML = (L.rows || []).map(r =>
-      '<div class="glass item"><div class="top"><span class="name">' + esc(r.name) + '</span><span class="pct">' + fmt(r.paid) + '/' + fmt(r.total) + '</span></div>' +
-      '<div class="sub">المبلغ: ' + fmt(r.amount) + ' · المتبقي: ' + fmt(r.total - r.paid) + '</div>' +
-      '<div class="bar"><i style="width:' + Math.round(r.paid/r.total*100) + '%"></i></div></div>').join("");
+        '<div style="display:flex;gap:8px;margin-top:8px"><input class="amt" id="loanAmt" type="number" inputmode="numeric" placeholder="مبلغ القرض" style="margin:0">' +
+        '<button class="btn gold sm" onclick="B.takeLoan(this)">طلب قرض</button></div></div>';
+    $("loansList").innerHTML = (L.rows || []).map((r) =>
+      '<div class="glass item"><div class="top"><span class="name">' + esc(r.name) + '</span><span class="pct">' + fmt(r.paid) + "/" + fmt(r.total) + "</span></div>" +
+      '<div class="sub">المبلغ: ' + fmt(r.amount) + " · المتبقي: " + fmt(r.total - r.paid) + "</div>" +
+      '<div class="bar"><i style="width:' + Math.round(r.paid / r.total * 100) + '%"></i></div></div>').join("");
   }
 
   function renderShop() {
-    $("shopList").innerHTML = (STATE.shop || []).map(it =>
-      '<div class="glass item"><div class="top"><span class="name">' + esc(it.name) + (it.owned ? '<span class="tag">تملك ×' + it.owned + '</span>' : "") + '</span>' +
-      '<span class="pct">🛒 ' + fmt(it.price) + ' · 💰 ' + fmt(it.sellPrice) + '</span></div>' +
-      '<div class="sub">' + esc(it.desc) + (it.minLevel ? ' · يطلب Lv.' + it.minLevel : "") + '</div>' +
-      '<div class="actions"><button class="btn gold sm" onclick="B.buy(\'' + it.id + '\')">🛒 شراء</button>' +
-      (it.owned ? '<button class="btn red sm" onclick="B.sell(\'' + it.id + '\')">💰 بيع</button>' : "") + '</div></div>').join("");
+    $("shopList").innerHTML = (STATE.shop || []).map((it) =>
+      '<div class="glass item"><div class="top"><span class="name">' + esc(it.name) + (it.owned ? '<span class="tag">تمتلك ×' + it.owned + "</span>" : "") + "</span>" +
+      '<span class="pct">🛒 ' + fmt(it.price) + " · 💰 " + fmt(it.sellPrice) + "</span></div>" +
+      '<div class="sub">' + esc(it.desc) + (it.minLevel ? " · يطلب Lv." + it.minLevel : "") + "</div>" +
+      '<div class="actions"><button class="btn gold sm" onclick="B.buy(\'' + it.id + '\', this)">🛒 شراء</button>' +
+      (it.owned ? '<button class="btn red sm" onclick="B.sell(\'' + it.id + '\', this)">💰 بيع</button>' : "") + "</div></div>").join("");
   }
 
   function renderOwner() {
@@ -335,43 +692,47 @@
     const s = STATE.ownerStats || {};
     box.innerHTML =
       '<div class="glass item"><div class="top"><span class="name">🏦 إحصائيات البنك الحقيقية</span></div></div>' +
-      '<div class="stats glass"><div class="stat"><b>' + fmt(s.accounts) + '</b><span>حساب</span></div>' +
-      '<div class="stat"><b>' + fmt(s.walletTotal) + '</b><span>محافظ</span></div>' +
-      '<div class="stat"><b>' + fmt(s.depositTotal) + '</b><span>ودائع</span></div></div>' +
-      '<div class="stats glass"><div class="stat"><b>' + fmt(s.transfers) + '</b><span>تحويل</span></div>' +
-      '<div class="stat"><b>' + fmt(s.loansActive) + '</b><span>قروض نشطة</span></div>' +
-      '<div class="stat"><b>' + fmt(s.loansRemaining) + '</b><span>متبقي القروض</span></div></div>' +
-      (STATE.ownerSection || []).map(c =>
-        '<div class="glass item"><div class="top"><span class="name">.' + esc(c.cmd) + '</span></div><div class="sub">' + esc(c.desc) + '</div></div>').join("");
+      '<div class="statrow"><div class="glass stat"><b>' + fmt(s.accounts) + "</b><span>حساب</span></div>" +
+      '<div class="glass stat"><b>' + fmt(s.walletTotal) + "</b><span>محافظ</span></div>" +
+      '<div class="glass stat"><b>' + fmt(s.depositTotal) + "</b><span>ودائع</span></div></div>" +
+      '<div class="statrow"><div class="glass stat"><b>' + fmt(s.transfers) + "</b><span>تحويل</span></div>" +
+      '<div class="glass stat"><b>' + fmt(s.loansActive) + "</b><span>قروض نشطة</span></div>" +
+      '<div class="glass stat"><b>' + fmt(s.loansRemaining) + "</b><span>متبقي القروض</span></div></div>" +
+      (STATE.ownerSection || []).map((c) =>
+        '<div class="glass item"><div class="top"><span class="name">.' + esc(c.cmd) + '</span></div><div class="sub">' + esc(c.desc) + "</div></div>").join("");
   }
 
   function renderSavings() {
     const s = STATE.savings || {};
     const pct = s.cap ? Math.min(100, Math.round((s.savings || 0) / s.cap * 100)) : 0;
     $("savingsBox").innerHTML =
-      '<div class="glass item"><div class="top"><span class="name">💰 الوديعة الحالية</span><span class="pct">' + fmt(s.savings) + ' / ' + fmt(s.cap) + '</span></div>' +
+      '<div class="glass item"><div class="top"><span class="name">💰 الوديعة الحالية</span><span class="pct">' + fmt(s.savings) + " / " + fmt(s.cap) + "</span></div>" +
       '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="sub">الفائدة ' + Math.round((s.rate || 0) * 100) + '% يومياً — تُحسب تلقائياً عند أول عملية بعد 24 ساعة.</div>' +
-      '<div class="actions"><button class="btn gold sm" onclick="B.savingsDeposit()">⬇️ إيداع في الوديعة</button>' +
-      '<button class="btn red sm" onclick="B.savingsWithdraw()">⬆️ سحب الوديعة كاملة</button></div></div>';
+      '<div class="sub">الفائدة ' + Math.round((s.rate || 0) * 100) + "% يومياً — تُحسب تلقائياً عند أول عملية بعد 24 ساعة.</div>" +
+      '<div class="actions"><button class="btn gold sm" onclick="B.savingsDeposit(this)">⬇️ إيداع في الوديعة</button>' +
+      '<button class="btn red sm" onclick="B.savingsWithdraw(this)">⬆️ سحب الوديعة كاملة</button></div></div>';
   }
 
   function renderLog() {
     const w = STATE.weekly || {};
     $("weeklyBox").innerHTML =
-      '<div class="stats glass"><div class="stat"><b>💹 ' + fmt(w.income) + '</b><span>دخل هذا الأسبوع</span></div>' +
-      '<div class="stat"><b>💸 ' + fmt(w.expense) + '</b><span>مصروف هذا الأسبوع</span></div></div>';
-    const types = { deposit:"إيداع", withdraw:"سحب", transfer_in:"تحويل وارد", transfer_out:"تحويل صادر", salary:"راتب", loan:"قرض", loan_pay:"سداد قرض", interest:"فائدة", savings_deposit:"إيداع وديعة", savings_withdraw:"سحب وديعة" };
-    $("logList").innerHTML = (STATE.log || []).map(e =>
-      '<div class="glass item"><div class="top"><span class="name">' + esc(types[e.type] || e.type) + '</span>' +
-      '<span class="pct" style="color:' + (e.amount >= 0 ? "var(--gold)" : "var(--crimson)") + '">' + (e.amount >= 0 ? "+" : "") + fmt(e.amount) + '</span></div>' +
-      '<div class="sub">' + esc(e.note || "") + ' · ' + new Date(e.at).toLocaleString("ar-EG") + '</div></div>').join("")
+      '<div class="statrow"><div class="glass stat"><b>📈 ' + fmt(w.income) + "</b><span>دخل هذا الأسبوع</span></div>" +
+      '<div class="glass stat"><b>📉 ' + fmt(w.expense) + "</b><span>مصروف هذا الأسبوع</span></div></div>";
+    const types = {
+      deposit: "إيداع", withdraw: "سحب", transfer: "تحويل",
+      transfer_in: "تحويل وارد", transfer_out: "تحويل صادر",
+      salary: "راتب", loan: "قرض", loan_pay: "سداد قرض",
+      interest: "فائدة", gift: "هدية",
+      savings_deposit: "إيداع وديعة", savings_withdraw: "سحب وديعة",
+    };
+    $("logList").innerHTML = (STATE.log || []).map((e) =>
+      '<div class="glass item"><div class="top"><span class="name">' + esc(types[e.type] || e.type) + "</span>" +
+      '<span class="pct" style="color:' + (e.amount >= 0 ? "var(--gold)" : "var(--crimson)") + '">' + (e.amount >= 0 ? "+" : "") + fmt(e.amount) + "</span></div>" +
+      '<div class="sub">' + esc(e.note || "") + " · " + new Date(e.at).toLocaleString("ar-EG") + "</div></div>").join("")
       || '<div class="glass item" style="text-align:center;color:var(--dim)">لا عمليات بعد</div>';
   }
 
   /* ───── البنك المتقدم: شهادات · تأمين · حوالات مجدولة ───── */
-  let ADV = null;
-  let curView = null;
 
   async function loadAdv() {
     ADV = await api("/api/bank/advanced/state?token=" + encodeURIComponent(TOKEN));
@@ -379,30 +740,19 @@
     return ADV;
   }
 
-  async function advAct(action, extra = {}) {
-    const res = await api("/api/bank/advanced/action", { action, ...extra });
-    toast(res.ok ? (res.message || "تمت العملية ✅") : (res.error || "فشلت العملية"));
-    if (res.ok) {
-      try { await load(); } catch {}
-      try { await loadAdv(); } catch {}
-      renderAdvView(curView);
-    }
-    return res;
-  }
-
   function renderCerts() {
     const box = $("certsBox");
     if (!ADV) { box.innerHTML = '<div class="glass item" style="text-align:center;color:var(--dim)">⏳ جارٍ التحميل...</div>'; return; }
     const L = ADV.limits || {};
     const list = ADV.certificates || [];
-    const head = '<div class="glass item"><div class="top"><span class="name">📜 شهادات الإيداع</span><span class="pct">' + list.length + '/' + fmt(L.certMaxActive) + '</span></div>' +
-      '<div class="sub">الآجال: ' + (L.certTerms || []).map(t => t.days + ' أيام (' + Math.round(t.rate * 100) + '%)').join(' · ') + ' · سقف الشهادة ' + fmt(L.certMax) + ' كوكيز</div>' +
-      '<div class="actions"><button class="btn gold sm" onclick="B.certBuy()">📜 شراء شهادة جديدة</button></div></div>';
+    const head = '<div class="glass item"><div class="top"><span class="name">📜 شهادات الإيداع</span><span class="pct">' + list.length + "/" + fmt(L.certMaxActive) + "</span></div>" +
+      '<div class="sub">الآجال: ' + (L.certTerms || []).map((t) => t.days + " أيام (" + Math.round(t.rate * 100) + "%)").join(" · ") + " · سقف الشهادة " + fmt(L.certMax) + " كوكيز</div>" +
+      '<div class="actions"><button class="btn gold sm" onclick="B.certBuy(this)">📜 شراء شهادة جديدة</button></div></div>';
     box.innerHTML = head + (list.length ? list.map((c, i) =>
-      '<div class="glass item"><div class="top"><span class="name">' + (c.matured ? "✅ مستحقة" : "⏳ قيد الأجل") + '</span><span class="pct">' + fmt(c.amount) + ' كوكيز</span></div>' +
-      '<div class="sub">آجل ' + c.termDays + ' أيام · ربح عند الاستحقاق +' + fmt(c.profit) + ' · ' + (c.matured ? "جاهزة للاسترداد" : "ينتهي " + new Date(c.maturesAt).toLocaleDateString("ar-EG")) + '</div>' +
+      '<div class="glass item"><div class="top"><span class="name">' + (c.matured ? "✅ مستحقة" : "⏳ قيد الأجل") + '</span><span class="pct">' + fmt(c.amount) + " كوكيز</span></div>" +
+      '<div class="sub">أجل ' + c.termDays + " أيام · ربح عند الاستحقاق +" + fmt(c.profit) + " · " + (c.matured ? "جاهزة للاسترداد" : "ينتهي " + new Date(c.maturesAt).toLocaleDateString("ar-EG")) + "</div>" +
       '<div class="bar"><i style="width:' + Math.min(100, Math.max(3, Math.round((1 - c.remainingMs / (c.termDays * 86400000 || 1)) * 100))) + '%"></i></div>' +
-      '<div class="actions"><button class="btn ' + (c.matured ? "gold" : "red") + ' sm" onclick="B.certRedeem(' + i + ')">' + (c.matured ? "🏦 استرداد بالربح الكامل" : "✂️ استرداد مبكر (رسوم " + Math.round((L.certEarlyFee || 0) * 100) + "%)") + '</button></div></div>').join("")
+      '<div class="actions"><button class="btn ' + (c.matured ? "gold" : "red") + ' sm" onclick="B.certRedeem(' + i + ', this)">' + (c.matured ? "🏦 استرداد بالربح الكامل" : "✂️ استرداد مبكر (رسوم " + Math.round((L.certEarlyFee || 0) * 100) + "%)") + "</button></div></div>").join("")
       : '<div class="glass item" style="text-align:center;color:var(--dim)">لا شهادات بعد — أرباح أعلى من الوديعة العادية! 📈</div>');
   }
 
@@ -413,11 +763,11 @@
     const ins = ADV.insurance || {};
     box.innerHTML =
       (ins.active
-        ? '<div class="glass item"><div class="top"><span class="name">🛡️ تأمينك نشط</span><span class="pct">' + ins.claims + ' مطالبة</span></div>' +
-          '<div class="sub">ينتهي ' + new Date(ins.until).toLocaleDateString("ar-EG") + ' — أي سرقة ناجحة ضدك تُعوَّض تلقائياً ' + Math.round((L.insurancePayout || 0) * 100) + '%.</div></div>'
+        ? '<div class="glass item"><div class="top"><span class="name">🛡️ تأمينك نشط</span><span class="pct">' + ins.claims + " مطالبة</span></div>" +
+          '<div class="sub">ينتهي ' + new Date(ins.until).toLocaleDateString("ar-EG") + " — أي سرقة ناجحة ضدك تُعوَّض تلقائياً " + Math.round((L.insurancePayout || 0) * 100) + "%.</div></div>"
         : '<div class="glass item"><div class="top"><span class="name">🛡️ غير مؤمَّن</span></div>' +
-          '<div class="sub">رسوم ' + fmt(L.insuranceFee) + ' كوكيز لمدة 7 أيام — تعويض ' + Math.round((L.insurancePayout || 0) * 100) + '% من نقاط مأخوذة بسرقة (حتى ' + fmt(L.insuranceMaxPayout) + ').</div>' +
-          '<div class="actions"><button class="btn gold sm" onclick="B.insBuy()">🛡️ اشترك الآن</button></div></div>');
+          '<div class="sub">رسوم ' + fmt(L.insuranceFee) + " كوكيز لمدة 7 أيام — تعويض " + Math.round((L.insurancePayout || 0) * 100) + "% من نقاط مأخوذة بسرقة (حتى " + fmt(L.insuranceMaxPayout) + ").</div>" +
+          '<div class="actions"><button class="btn gold sm" onclick="B.insBuy(this)">🛡️ اشترك الآن</button></div></div>');
   }
 
   function renderTransfers() {
@@ -425,13 +775,13 @@
     if (!ADV) { box.innerHTML = '<div class="glass item" style="text-align:center;color:var(--dim)">⏳ جارٍ التحميل...</div>'; return; }
     const L = ADV.limits || {};
     const list = ADV.transfers || [];
-    const head = '<div class="glass item"><div class="top"><span class="name">💸 حوالات مجدولة</span><span class="pct">' + list.length + '/' + fmt(L.transferMaxActive) + '</span></div>' +
-      '<div class="sub">الحدود: ' + fmt(L.transferMin) + '–' + fmt(L.transferMax) + ' كوكيز · رسوم ' + Math.round((L.transferFee || 0) * 100) + '% عند التنفيذ</div>' +
-      '<div class="actions"><button class="btn gold sm" onclick="B.transferSchedule()">💸 جدولة حوالة</button></div></div>';
+    const head = '<div class="glass item"><div class="top"><span class="name">💳 حوالات مجدولة</span><span class="pct">' + list.length + "/" + fmt(L.transferMaxActive) + "</span></div>" +
+      '<div class="sub">الحدود: ' + fmt(L.transferMin) + "–" + fmt(L.transferMax) + " كوكيز · رسوم " + Math.round((L.transferFee || 0) * 100) + "% عند التنفيذ</div>" +
+      '<div class="actions"><button class="btn gold sm" onclick="B.transferSchedule(this)">💳 جدولة حوالة</button></div></div>';
     box.innerHTML = head + (list.length ? list.map((t, i) =>
-      '<div class="glass item"><div class="top"><span class="name">' + (t.due ? "⏰ مستحقة الآن" : "⏳ بانتظار الموعد") + '</span><span class="pct">' + fmt(t.amount) + ' كوكيز</span></div>' +
-      '<div class="sub">إلى @' + esc(String(t.to || "").split("@")[0]) + ' · ' + (t.repeat === "daily" ? "يومي" : t.repeat === "weekly" ? "أسبوعي" : "مرة واحدة") + ' · ' + new Date(t.execAt).toLocaleString("ar-EG") + '</div>' +
-      '<div class="actions"><button class="btn red sm" onclick="B.transferCancel(' + i + ')">🚫 إلغاء</button></div></div>').join("")
+      '<div class="glass item"><div class="top"><span class="name">' + (t.due ? "⏰ مستحقة الآن" : "⏳ بانتظار الموعد") + '</span><span class="pct">' + fmt(t.amount) + " كوكيز</span></div>" +
+      '<div class="sub">إلى @' + esc(String(t.to || "").split("@")[0]) + " · " + (t.repeat === "daily" ? "يومي" : t.repeat === "weekly" ? "أسبوعي" : "مرة واحدة") + " · " + new Date(t.execAt).toLocaleString("ar-EG") + "</div>" +
+      '<div class="actions"><button class="btn red sm" onclick="B.transferCancel(' + i + ', this)">🚫 إلغاء</button></div></div>').join("")
       : '<div class="glass item" style="text-align:center;color:var(--dim)">لا حوالات مجدولة — جدول أول حوالة! ⏰</div>');
   }
 
@@ -441,15 +791,30 @@
     else if (view === "transfers") renderTransfers();
   }
 
+  /* ───── التنقل · التحميل ───── */
+
   function go(view) {
-    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-    if (!view) { curView = null; return; }
-    if (view === "owner" && !STATE.isOwner) { toast("⛔ قسم المالك مقفول"); return; }
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+    if (!view) { curView = null; window.scrollTo(0, 0); return; }
+    if (view === "owner" && !STATE.isOwner) { toast("⛔ قسم المالك مقفول", "err"); return; }
     const el = $("v-" + view);
     if (el) { el.classList.add("active"); window.scrollTo(0, 0); }
     curView = view;
-    if (["certs", "insurance", "transfers"].includes(view)) {
-      $("certsBox").innerHTML = '<div class="glass item" style="text-align:center;color:var(--dim)">⏳ جارٍ التحميل...</div>';
+    if (view === "transfer") renderTransfer();
+    else if (view === "deposit") renderMove("deposit");
+    else if (view === "withdraw") renderMove("withdraw");
+    else if (view === "gifts") renderGifts();
+    else if (view === "streak") renderStreak();
+    else if (view === "rich") renderRich();
+    else if (view === "commands") renderCommands($("cmdSearch").value.trim());
+    else if (view === "jobs") renderJobs();
+    else if (view === "loans") renderLoans();
+    else if (view === "shop") renderShop();
+    else if (view === "owner") renderOwner();
+    else if (view === "savings") renderSavings();
+    else if (view === "log") renderLog();
+    else if (["certs", "insurance", "transfers"].includes(view)) {
+      renderAdvView(view);
       loadAdv().then(() => renderAdvView(view)).catch(() => {});
     }
   }
@@ -459,41 +824,159 @@
     if (!STATE.ok) return;
     $("root").style.display = "none";
     $("app").style.display = "block";
-    renderHome(); renderRich(); renderCommands($("cmdSearch").value.trim()); renderJobs(); renderLoans(); renderShop(); renderOwner(); renderSavings(); renderLog();
+    renderHome();
+    if (curView && $("v-" + curView)) go(curView);
   }
 
+  /* ───── واجهة الأزرار العامة ───── */
+
   window.B = {
-    deposit: () => { const v = prompt("مبلغ الإيداع (من المحفظة إلى البنك):"); if (v) act("deposit", { amount: v }); },
-    withdraw: () => { const v = prompt("مبلغ السحب (من البنك إلى المحفظة):"); if (v) act("withdraw", { amount: v }); },
-    hire: (id) => act("hire", { jobId: id }),
-    resign: () => act("resign"),
-    salary: () => act("salary"),
-    takeLoan: () => { const v = $("loanAmt").value; if (v) act("loan_take", { amount: v }); },
-    payFull: () => act("loan_pay", {}),
-    payPart: () => { const v = prompt("مبلغ السداد (اتركه فارغاً للسداد الكامل):"); act("loan_pay", v ? { amount: v } : {}); },
-    buy: (id) => act("buy", { itemId: id }),
-    sell: (id) => act("sell", { itemId: id }),
-    savingsDeposit: () => { const v = prompt("مبلغ الإيداع في الوديعة (من المحفظة — السقف 100k):"); if (v) act("savings_deposit", { amount: v }); },
-    savingsWithdraw: () => act("savings_withdraw"),
-    certBuy: () => { const a = prompt("مبلغ الشهادة (" + fmt(ADV?.limits?.certMin) + " - " + fmt(ADV?.limits?.certMax) + " كوكيز):"); if (!a) return; const t = prompt("الآجل بالأيام (3 أو 7 أو 14):"); if (!t) return; advAct("cert_buy", { amount: a, term: t }); },
-    certRedeem: (i) => { const c = ADV?.certificates?.[i]; if (c) advAct("cert_redeem", { certId: c.id }); },
-    insBuy: () => advAct("insurance_buy"),
-    transferSchedule: () => { const to = prompt("رقم العضو المستلم (بدون +):"); if (!to) return; const a = prompt("المبلغ بالكوكيز:"); if (!a) return; const h = prompt("بعد كم ساعة تُنفَّذ؟"); if (!h) return; const r = prompt("التكرار: مرة / يومي / اسبوعي", "مرة"); if (r === null) return; advAct("transfer_schedule", { to, amount: a, hours: h, repeat: r }); },
-    transferCancel: (i) => { const t = ADV?.transfers?.[i]; if (t) advAct("transfer_cancel", { transferId: t.id }); },
-    copyCmd: (cmd) => { navigator.clipboard?.writeText("." + cmd).then(() => toast("📋 نُسخ: ." + cmd)).catch(() => toast("." + cmd)); },
-    showDesc: (cmd) => { const c = (STATE.commands || []).find(x => x.cmd === cmd); toast(c ? c.desc : "لا يوجد شرح"); },
+    go(view) { go(view); },
+    goJobs() { go("jobs"); },
+    qfill(id, v) { const el = $(id); if (el) el.value = v; },
+    claimGift(type, btn) { act("gift_claim", { type }, btn); },
+    deposit() { go("deposit"); },
+    withdraw() { go("withdraw"); },
+    hire(id, btn) { act("hire", { jobId: id }, btn); },
+    resign(btn) { act("resign", {}, btn); },
+    salary(btn) { act("salary", {}, btn); },
+    takeLoan(btn) {
+      const L = STATE.limits || {};
+      const v = amountFrom("loanAmt", L.loanMax);
+      if (!v) { toast("أدخل مبلغاً صحيحاً", "err"); return; }
+      if (v < (L.loanMin || 100)) { toast("الحد الأدنى للقرض " + fmt(L.loanMin || 100) + " كوكيز", "err"); return; }
+      act("loan_take", { amount: v }, btn);
+    },
+    payFull(btn) { act("loan_pay", {}, btn); },
+    payPart(btn) {
+      openModal({
+        title: "💰 سداد جزئي من القرض",
+        bodyHtml: '<input class="field" id="mLoanAmt" type="number" inputmode="numeric" placeholder="المبلغ (اتركه فارغاً للسداد الكامل)">',
+        confirmText: "سداد ✅",
+        onConfirm: async (m) => {
+          const v = m.querySelector("#mLoanAmt").value;
+          await act("loan_pay", v ? { amount: v } : {});
+        },
+      });
+    },
+    buy(id, btn) { act("buy", { itemId: id }, btn); },
+    sell(id, btn) { act("sell", { itemId: id }, btn); },
+    savingsDeposit(btn) {
+      openModal({
+        title: "💰 إيداع في الوديعة",
+        bodyHtml: '<input class="field" id="mSavAmt" type="number" inputmode="numeric" placeholder="المبلغ (من المحفظة — السقف 100ك)">',
+        confirmText: "إيداع ✅",
+        onConfirm: async (m) => { await act("savings_deposit", { amount: m.querySelector("#mSavAmt").value }); },
+      });
+    },
+    savingsWithdraw(btn) { act("savings_withdraw", {}, btn); },
+    certBuy(btn) {
+      const L = ADV?.limits || {};
+      openModal({
+        title: "📜 شراء شهادة إيداع",
+        bodyHtml:
+          '<input class="field" id="mCertAmt" type="number" inputmode="numeric" placeholder="المبلغ (' + fmt(L.certMin) + " - " + fmt(L.certMax) + ' كوكيز)" style="margin-bottom:10px">' +
+          '<input class="field" id="mCertTerm" type="number" inputmode="numeric" placeholder="الأجل بالأيام (3 أو 7 أو 14)">',
+        confirmText: "شراء ✅",
+        onConfirm: async (m) => {
+          await advAct("cert_buy", { amount: m.querySelector("#mCertAmt").value, term: m.querySelector("#mCertTerm").value }, btn);
+        },
+      });
+    },
+    certRedeem(i, btn) { const c = ADV?.certificates?.[i]; if (c) advAct("cert_redeem", { certId: c.id }, btn); },
+    insBuy(btn) { advAct("insurance_buy", {}, btn); },
+    transferSchedule(btn) {
+      openModal({
+        title: "💳 جدولة حوالة مجدولة",
+        bodyHtml:
+          '<input class="field" id="mTrTo" type="tel" inputmode="numeric" placeholder="رقم العضو المستلم (بدون +)" style="margin-bottom:10px">' +
+          '<input class="field" id="mTrAmt" type="number" inputmode="numeric" placeholder="المبلغ بالكوكيز" style="margin-bottom:10px">' +
+          '<input class="field" id="mTrH" type="number" inputmode="numeric" placeholder="بعد كم ساعة تُنفَّذ؟" style="margin-bottom:10px">' +
+          '<input class="field" id="mTrR" placeholder="التكرار: مرة / يومي / اسبوعي">',
+        confirmText: "جدولة ✅",
+        onConfirm: async (m) => {
+          await advAct("transfer_schedule", {
+            to: m.querySelector("#mTrTo").value,
+            amount: m.querySelector("#mTrAmt").value,
+            hours: m.querySelector("#mTrH").value,
+            repeat: m.querySelector("#mTrR").value || "مرة",
+          }, btn);
+        },
+      });
+    },
+    transferCancel(i, btn) { const t = ADV?.transfers?.[i]; if (t) advAct("transfer_cancel", { transferId: t.id }, btn); },
+    copyCmd(cmd) {
+      navigator.clipboard?.writeText("." + cmd)
+        .then(() => toast("📋 نُسخ: ." + cmd))
+        .catch(() => toast("." + cmd));
+    },
+    showDesc(cmd) {
+      const c = (STATE.commands || []).find((x) => x.cmd === cmd);
+      toast(c ? c.desc : "لا يوجد شرح", c ? "ok" : "err");
+    },
     renderJobs,
     renderCommands,
   };
 
+  /* ───── أزرار المباشرة ───── */
+
+  $("transferGo").addEventListener("click", () => {
+    const toRaw = String($("transferTo").value || "").replace(/[^+\d]/g, "").replace(/^\+/, "");
+    if (!/^\d{6,20}$/.test(toRaw)) { toast("أدخل رقم عضو صحيح (6-20 رقماً دون +)", "err"); return; }
+    const L = STATE.limits || {};
+    const amt = amountFrom("transferAmt", 0);
+    if (!amt || amt < (L.transferMin || 50)) { toast("الحد الأدنى للتحويل " + fmt(L.transferMin || 50) + " كوكيز", "err"); return; }
+    if (amt > STATE.client.wallet) { toast("رصيد محفظتك لا يكفي — المتاح " + fmt(STATE.client.wallet) + " كوكيز", "err"); return; }
+    const fee = Math.max(1, Math.round(amt * (L.transferFee || 0.05)));
+    const net = amt - fee;
+    openModal({
+      title: "💸 تأكيد التحويل",
+      bodyHtml: '<p style="font-size:13px;line-height:2.1">إرسال <b style="color:var(--gold2)">' + fmt(amt) + "</b> كوكيز إلى <b dir=\"ltr\">+" + esc(toRaw) + "</b>" +
+        "<br>الضريبة (" + Math.round((L.transferFee || 0.05) * 100) + "%): " + fmt(fee) + " كوكيز" +
+        "<br>المستلم يصله: <b style=\"color:var(--gold2)\">" + fmt(net) + "</b> كوكيز</p>",
+      confirmText: "تأكيد التحويل 💸",
+      onConfirm: async () => {
+        const res = await act("transfer", { to: toRaw, amount: amt });
+        if (res.ok) { $("transferTo").value = ""; $("transferAmt").value = ""; }
+      },
+    });
+  });
+
+  $("depositGo").addEventListener("click", () => {
+    const amt = amountFrom("depositAmt", 0);
+    if (!amt) { toast("أدخل مبلغاً صحيحاً", "err"); return; }
+    if (amt > STATE.client.wallet) { toast("رصيد محفظتك لا يكفي — المتاح " + fmt(STATE.client.wallet) + " كوكيز", "err"); return; }
+    act("deposit", { amount: amt }, $("depositGo"));
+  });
+
+  $("withdrawGo").addEventListener("click", () => {
+    const amt = amountFrom("withdrawAmt", 0);
+    if (!amt) { toast("أدخل مبلغاً صحيحاً", "err"); return; }
+    if (amt > STATE.client.bank) { toast("رصيدك في البنك لا يكفي — المتاح " + fmt(STATE.client.bank) + " كوكيز", "err"); return; }
+    act("withdraw", { amount: amt }, $("withdrawGo"));
+  });
+
   document.addEventListener("click", (e) => {
     const tile = e.target.closest("[data-go]");
     if (tile) { go(tile.dataset.go); return; }
-    if (e.target.closest("[data-back]")) go(null);
+    if (e.target.closest("[data-home]") || e.target.closest("[data-back]")) go(null);
   });
+
   $("cmdSearch").addEventListener("input", (e) => renderCommands(e.target.value.trim()));
 
-  load().catch(() => {});
+  $("openAiFromHelp").addEventListener("click", () => {
+    const p = document.getElementById("aiPanel");
+    if (p) p.classList.add("open");
+  });
+
+  loader(true);
+  load()
+    .catch((e) => {
+      const root = $("root");
+      root.style.display = "block";
+      root.innerHTML = "⛔ " + esc(e?.message || "تعذر الاتصال بقناة البنك — أعد إرسال .بنك لرابط جديد");
+    })
+    .finally(() => loader(false));
 })();
 </script>
 
@@ -501,9 +984,11 @@
   <div class="ai-panel" id="aiPanel">
     <div class="ai-head"><b>🤖 مساعد البنك الذكي</b><button id="aiClose">✕</button></div>
     <div class="ai-log" id="aiLog">
-      <div class="ai-msg bot">أهلاً! اسألني عن شهادات الإيداع، الحوالات المجدولة، القروض، وديعة 3% اليومية أو أي خدمة في البنك.</div>
+      <div class="ai-msg bot">أهلاً! اسألني عن التحويل الفوري، الهدايا اليومية، شهادات الإيداع، الحوالات المجدولة، القروض، وديعة 3% اليومية أو أي خدمة في البنك.</div>
     </div>
     <div class="ai-quick">
+      <button data-q="كيف أحوّل كوكيز لعضو آخر؟">💸 تحويل فوري</button>
+      <button data-q="كيف أستلم الهدايا اليومية؟">🎁 الهدايا</button>
       <button data-q="كيف أفتح شهادة إيداع؟">📜 شهادات</button>
       <button data-q="كيف أنشئ حوالة مجدولة؟">⏱️ حوالة مجدولة</button>
       <button data-q="كيف يعمل القرض؟">🏦 قرض</button>
