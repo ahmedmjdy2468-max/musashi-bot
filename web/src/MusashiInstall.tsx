@@ -159,6 +159,8 @@ export function MusashiInstall() {
   const clickAudioRef = useRef<AudioContext | null>(null);
   const uploadUrlRef = useRef<string | null>(null);
   const toastTimer = useRef<number | null>(null);
+  const musicVolumeRef = useRef(0.14);
+  const musicStoppedRef = useRef(false); // إن أوقفها المستخدم يدوياً لا نُعيدها تلقائياً
 
   useEffect(() => {
     try {
@@ -196,7 +198,36 @@ export function MusashiInstall() {
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = musicVolume;
+    musicVolumeRef.current = musicVolume;
   }, [musicVolume]);
+
+  // تشغيل الموسيقى تلقائياً: محاولة فورية عند الفتح، وإن منعها متصفحك تعمل مع أول لمسة/ضغطة.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const unbind = () => {
+      window.removeEventListener("pointerdown", onInteract);
+      window.removeEventListener("touchstart", onInteract);
+      window.removeEventListener("keydown", onInteract);
+    };
+    const onInteract = () => { void tryStart(); };
+    const tryStart = async () => {
+      if (musicStoppedRef.current) return;
+      try {
+        audio.volume = musicVolumeRef.current;
+        await audio.play();
+        setMusicPlaying(true);
+        unbind();
+      } catch {
+        // المتصفح يمنع التشغيل التلقائي — ننتظر أول تفاعل (المستمعات ما زالت مسجلة).
+      }
+    };
+    window.addEventListener("pointerdown", onInteract, { passive: true });
+    window.addEventListener("touchstart", onInteract, { passive: true });
+    window.addEventListener("keydown", onInteract);
+    void tryStart();
+    return () => unbind();
+  }, []);
 
   useEffect(
     () => () => {
@@ -271,10 +302,12 @@ export function MusashiInstall() {
     const audio = audioRef.current;
     if (!audio) return;
     if (musicPlaying) {
+      musicStoppedRef.current = true; // إيقاف يدوي — لا نُشغّلها تلقائياً بعد الآن
       audio.pause();
       setMusicPlaying(false);
       return;
     }
+    musicStoppedRef.current = false;
     try {
       await audio.play();
       setMusicPlaying(true);
@@ -440,14 +473,14 @@ export function MusashiInstall() {
                     <div className="mu-toggle-row"><div className="mu-toggle-text"><strong>حفظ التفضيلات</strong><small>{preferencesLoaded ? "محفوظة محلياً على هذا الجهاز" : "جارٍ تحميل تفضيلات الجهاز"}</small></div><span style={{ color: "var(--success)", fontSize: 10 }}>● محلي</span></div>
                   </section>
                   <section className="mu-panel mu-setting-section">
-                    <div className="mu-panel-title"><div><h2>موسيقى هادئة</h2><p style={{ margin: "4px 0 0" }}>لا يبدأ التشغيل تلقائياً.</p></div><span className="mu-section-icon">♫</span></div>
+                    <div className="mu-panel-title"><div><h2>موسيقى هادئة</h2><p style={{ margin: "4px 0 0" }}>تبدأ تلقائياً مع فتح الموقع؛ وإن منعها متصفحك فستعمل مع أول لمسة.</p></div><span className="mu-section-icon">♫</span></div>
                     <div className="mu-audio-card">
                       <div className="mu-audio-meta"><div className="mu-album-mark">月</div><div><strong>Pan's Labyrinth Lullaby</strong><small>Juliana Chahayed</small><small>Pan's Labyrinth Lullaby - Single · 2025 · Alternative Folk</small></div></div>
                       <div className="mu-audio-controls">
                         <button type="button" onClick={toggleMusic}>{musicPlaying ? "إيقاف مؤقت" : "تشغيل"}</button>
                         <label className="mu-range-row" style={{ flex: 1, margin: 0 }}><span>الصوت</span><input type="range" min="0" max="0.35" step="0.01" value={musicVolume} onChange={(event) => setMusicVolume(Number(event.currentTarget.value))} /><span className="mu-range-value">{Math.round(musicVolume * 100)}%</span></label>
                       </div>
-                      <p className="mu-music-note">تشغيل يدوي وبمستوى منخفض.</p>
+                      <p className="mu-music-note">تشتغل تلقائياً بمستوى منخفض — وزر الإيقاف متاح دائماً.</p>
                     </div>
                   </section>
                 </div>
@@ -464,7 +497,7 @@ export function MusashiInstall() {
         ref={audioRef}
         className="mu-hidden-audio"
         src={`${import.meta.env.BASE_URL}images/musashi/pans-labyrinth-lullaby.mp3`}
-        preload="none"
+        preload="auto"
         onEnded={() => setMusicPlaying(false)}
       />
     </div>
