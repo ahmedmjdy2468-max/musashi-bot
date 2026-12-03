@@ -35,6 +35,8 @@ test("زر open_webview يُبنى بالمعيار الصحيح in_app_webview:
   assert.equal(params.title, "🏦 افتح البنك");
   assert.equal(params.link.in_app_webview, true);
   assert.equal(params.link.url, "https://musashi.spcfy.eu/bank?x=1");
+  // توافق موسّع: الإصدارات التي تتجاهل link:{} تقرأ الحقل المسطّح link_url
+  assert.equal(params.link_url, "https://musashi.spcfy.eu/bank?x=1");
 });
 
 test("زر cta_url الاحتياطي يُبنى بنفس الرابط", () => {
@@ -43,6 +45,9 @@ test("زر cta_url الاحتياطي يُبنى بنفس الرابط", () => {
   const params = JSON.parse(btn.buttonParamsJson);
   assert.equal(params.url, "https://musashi.spcfy.eu/bank?x=1");
   assert.equal(params.merchant_url, params.url);
+  // توافق موسّع: فتح داخل متصفح واتساب الداخلي عند الإصدارات الداعمة
+  assert.equal(params.webview_interaction, true);
+  assert.equal(params.landing_page_url, "https://musashi.spcfy.eu/bank?x=1");
 });
 
 test("bankLink يبني رابط HTTPS عام من GAMES_URL بتوكين HMAC صالح", () => {

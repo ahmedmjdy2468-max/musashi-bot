@@ -184,6 +184,20 @@
     padding:9px 12px; font-size:13px; font-family:inherit; outline:none; }
   .ai-form button { background:linear-gradient(90deg,#7c3aed,#db2777); border:none; color:#fff; font-weight:800;
     border-radius:12px; padding:9px 16px; font-size:13px; cursor:pointer; font-family:inherit; }
+  /* ——— تحسينات إضافية + مستودعات موساشي الحرة ——— */
+  @keyframes mstFadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  .tabs { position:sticky; top:0; z-index:30; padding:8px 0 6px;
+    background:linear-gradient(rgba(8,9,15,.94), rgba(8,9,15,.78) 70%, transparent); backdrop-filter:blur(10px); }
+  .coverCard:hover { border-color:rgba(240,180,41,.45); }
+  .fradd { display:flex; gap:8px; margin:2px 0 12px; }
+  .fradd input { flex:1; background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:12px;
+    color:var(--txt); padding:11px 13px; font-family:inherit; font-size:12.5px; outline:none; }
+  .fradd input:focus { border-color:rgba(240,180,41,.55); }
+  .frhint { font-size:11px; color:var(--dim); margin:2px 2px 10px; line-height:1.9;
+    border:1px solid rgba(240,180,41,.25); border-radius:12px; padding:9px 12px;
+    background:linear-gradient(120deg, rgba(240,180,41,.07), rgba(139,92,246,.06)); }
+  .frback { display:flex; align-items:center; gap:8px; margin:2px 0 10px; }
+  .frback .abtn { padding:7px 12px; }
 </style>
 </head>
 <body>
@@ -208,6 +222,7 @@
     <button class="tab" data-scope="latest">🆕 أحدث</button>
     <button class="tab" data-scope="library">📖 مكتبتي</button>
     <button class="tab" data-scope="shelf">🗂️ أرففي</button>
+    <button class="tab" data-scope="freerepos">📦 مستودعاتي</button>
     <button class="tab" data-scope="profile">📊 ملفي</button>
   </div>
 
@@ -375,7 +390,7 @@
   const TOKEN = params.get("t") || "";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-  let STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], repoSources:[], repos:[], shelves:[] };
+  let STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], repoSources:[], repos:[], shelves:[], freeRepos:[] };
   let scope = "popular";
   let cur = { details:null, chapters:[], mangaId:null };
   let reader = { pages:[], idx:0, mangaId:null, title:"", chapter:"" };
@@ -404,7 +419,7 @@
   }
 
   async function loadState() {
-    if (!TOKEN) { STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], repoSources:[], repos:[], shelves:[] }; renderHero(); return; }
+    if (!TOKEN) { STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], repoSources:[], repos:[], shelves:[], freeRepos:[] }; renderHero(); return; }
     const r = await fetch("/api/manga/state?t=" + encodeURIComponent(TOKEN)).then((x) => x.json()).catch(() => null);
     if (r?.ok) { STATE = r; refreshNight(); renderHero(); renderShelvesList(); renderSourcesList(); renderReposList(); }
   }
@@ -461,6 +476,7 @@
         renderGrid(STATE.shelves.flatMap((s) => (s.items || []).map((i) => ({ ...i, ref:i.id, sourceLabel:s.name }))), (it) => it.sourceLabel);
         return;
       }
+      if (scope === "freerepos") { renderFreeRepos(); return; }
       const r = await fetch("/api/manga/browse?scope=" + scope + (scope === "search" ? "&q=" + encodeURIComponent($("q").value.trim()) : ""))
         .then((x) => x.json());
       if (!r?.ok) throw new Error(r?.error || "خطأ");
@@ -471,6 +487,7 @@
   }
 
   async function openDetails(id, title) {
+    if (String(id || "").startsWith("fr") && String(id || "").includes(":")) return openFreeDetails(id, title);
     openSheet("detailSheet");
     cur = { details:null, chapters:[], mangaId:id };
     $("dName").textContent = title || "...";
@@ -729,6 +746,94 @@
       toast("✅ أُضيف المصدر (" + (r.latencyMs || "?") + " مللي ثانية) — ظهر في البحث!");
     }
   };
+
+  /* ── مستودعات موساشي الحرة (إضافي بالكامل) ── */
+  function renderFreeRepos() {
+    $("heroBox").innerHTML = "";
+    const repos = STATE.freeRepos || [];
+    const head =
+      '<div class="frhint">🏪 مستودعات موساشي الحرة — أضف أي مستودع مانجا خاص بك بصيغة موساشي (JSON بسيط يُستضاف في أي مكان) واقرأ مباشرة بلا مانجادكس. الحد: 5 مستودعات.</div>' +
+      '<div class="fradd"><input id="frUrl" placeholder="https://example.com/musashi-repo.json" dir="ltr" maxlength="200">' +
+      '<button class="abtn gold" id="btnFrAdd">+ أضف</button></div>' +
+      (repos.length
+        ? repos.map((r) =>
+            '<div class="srcrow"><div><div class="sn">📚 ' + esc(r.name) + '</div>' +
+            '<div class="ss" dir="ltr">' + esc(r.url) + '</div></div>' +
+            '<div style="display:flex;gap:6px">' +
+            '<button class="abtn gold" data-fropen="' + esc(r.id) + '">📖 استعراض</button>' +
+            '<button class="abtn danger" data-frrm="' + esc(r.id) + '">🗑️</button></div></div>'
+          ).join("")
+        : '<div class="empty">لا مستودعات حرة بعد — أضف رابط مستودعك أعلاه.</div>');
+    $("grid").innerHTML = head;
+    $("empty").style.display = "none";
+    const addBtn = $("btnFrAdd");
+    if (addBtn) addBtn.onclick = async () => {
+      const url = $("frUrl").value.trim();
+      if (!url) return toast("الصق رابط المستودع الحر أولًا.");
+      toast("⏳ أختبر المستودع...");
+      const r = await act({ op:"freerepo_add", url });
+      if (r?.ok) { STATE.freeRepos = r.repos; renderFreeRepos(); toast("✅ أُضيف المستودع" + (r.count ? " — " + r.count + " عمل" : "")); }
+    };
+    $("grid").querySelectorAll("[data-fropen]").forEach((b) => { b.onclick = () => openFreeRepo(b.dataset.fropen); });
+    $("grid").querySelectorAll("[data-frrm]").forEach((b) => {
+      b.onclick = async () => {
+        const r = await act({ op:"freerepo_remove", repoId:b.dataset.frrm });
+        if (r?.ok) { STATE.freeRepos = r.repos; renderFreeRepos(); toast("🗑️ أُزيل المستودع الحر."); }
+      };
+    });
+  }
+
+  async function openFreeRepo(repoId, q) {
+    $("heroBox").innerHTML =
+      '<div class="frback"><button class="abtn" id="frBack">→ المستودعات</button>' +
+      '<span class="bbadge">📚 أعمال هذا المستودع فقط</span></div>';
+    $("frBack").onclick = () => renderFreeRepos();
+    $("grid").innerHTML = "";
+    $("empty").style.display = "block";
+    $("empty").textContent = "⏳ أجلب أعمال المستودع...";
+    try {
+      const qs = "repoId=" + encodeURIComponent(repoId) + (q ? "&q=" + encodeURIComponent(q) : "");
+      const r = await fetch("/api/manga/free-index?" + qs + "&t=" + encodeURIComponent(TOKEN)).then((x) => x.json()).catch(() => null);
+      if (!r?.ok) throw new Error(r?.error || "خطأ");
+      renderGrid(r.items || [], (it) => it.sourceLabel || "📚 مستودع");
+      if (!(r.items || []).length) $("empty").textContent = "لا نتائج في هذا المستودع.";
+    } catch (e) {
+      $("empty").textContent = "⚠️ " + (e.message === "unauthorized" ? "جلسة منتهية" : "تعذّر جلب المستودع الحر.");
+    }
+  }
+
+  async function openFreeDetails(id, title) {
+    const sep = String(id).indexOf(":");
+    const repoId = String(id).slice(0, sep);
+    openSheet("detailSheet");
+    cur = { details:null, chapters:[], mangaId:id };
+    $("dName").textContent = title || "...";
+    $("dCover").innerHTML = "📁";
+    $("dMeta").textContent = "";
+    $("dTags").innerHTML = "";
+    $("dDesc").textContent = "";
+    $("dChapters").innerHTML = '<div class="empty">⏳ جارٍ جلب الفصول...</div>';
+    syncDetailButtons();
+    const r = await fetch("/api/manga/free-manga?repoId=" + encodeURIComponent(repoId) + "&id=" + encodeURIComponent(String(id).slice(sep + 1)) + "&t=" + encodeURIComponent(TOKEN)).then((x) => x.json()).catch(() => null);
+    if (!r?.ok) {
+      $("dMeta").textContent = "⚠️ تعذّر جلب العمل من المستودع الحر.";
+      $("dChapters").innerHTML = "";
+      return;
+    }
+    cur.details = r.details;
+    cur.chapters = r.chapters || [];
+    $("dName").textContent = r.details.title || title || "—";
+    $("dCover").innerHTML = r.details.coverUrl ? '<img src="' + esc(r.details.coverUrl) + '" alt="">' : "📁";
+    const bits = [];
+    if (r.details.author) bits.push("✍️ " + r.details.author);
+    bits.push("🏪 " + (r.details.sourceLabel || "مستودع موساشي"));
+    bits.push("🌐 عربي");
+    $("dMeta").innerHTML = bits.map(esc).join(" · ");
+    $("dTags").innerHTML = (r.details.tags || []).map((t) => '<span class="chip2 gold">' + esc(t) + "</span>").join("");
+    $("dDesc").textContent = r.details.description || "لا يوجد وصف.";
+    renderChapters();
+    syncDetailButtons();
+  }
 
   async function openReader(chapterId, chapterNum) {
     if (!chapterId) return;

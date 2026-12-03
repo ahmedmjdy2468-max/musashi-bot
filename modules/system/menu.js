@@ -71,7 +71,7 @@ function getCategoryForCommand(cmdObj) {
   return CATEGORIES.find((c) => c.key === "tools");
 }
 
-function collectCommandsByCategory(bot, { isOwnerUser = false, isAdminUser = false, isSubBot = false } = {}) {
+export function collectCommandsByCategory(bot, { isOwnerUser = false, isAdminUser = false, isSubBot = false } = {}) {
   const all = typeof bot?.getAllCommands === "function" ? bot.getAllCommands() : [];
   const grouped = new Map(CATEGORIES.map((c) => [c.key, []]));
   const seenFiles = new Set();
@@ -256,10 +256,12 @@ function formatAllChunks(grouped, { prefix, isOwnerUser }) {
 
 export function buildMenuSections(visibleCats, grouped, prefix = ".") {
   const categoryByKey = new Map(visibleCats.map((cat) => [cat.key, cat]));
+  // صفوف الأقسام تفتح الآن "عرض قسم" تفاعلياً = رسالة واحدة فيها كل أوامر القسم
+  // (بدل الأمر المجزّئ .اوامر <رقم> الذي كان يرسل عدة رسائل). الأمر المكتوب يبقى كما هو.
   const rowOf = (cat) => ({
     title: Array.from(`${cat.icon} ${cat.name}`).slice(0, 24).join(""),
     description: `${(grouped.get(cat.key) || []).length} أمر · شرح عربي`,
-    id: `${prefix}اوامر ${cat.id}`,
+    id: navViewId(`cat:${cat.key}`),
   });
 
   const sections = [

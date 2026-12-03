@@ -110,6 +110,14 @@ export async function dispatchCommandText(ctx, commandText, m) {
     return false;
   }
 
+  // meowsab يغلّف معالجات الأوامر المسجلة داخل كائن { execute, command, ... } غير قابل للاستدعاء،
+  // بينما بعض الاختبارات تمرر دوالاً عارية — ندعم الشكلين معاً.
+  const executeFn = typeof found === "function" ? found : found?.execute;
+  if (typeof executeFn !== "function") {
+    await m?.reply?.(`❌ هذا الخيار غير متاح حالياً عبر الأزرار.\n> اكتب *${prefix}${text}* مباشرة بدلاً من ذلك.`);
+    return false;
+  }
+
   const body = `${prefix}${text}`;
   const m2 = {
     ...m,
@@ -122,7 +130,7 @@ export async function dispatchCommandText(ctx, commandText, m) {
     buttonId: m?.buttonId,
   };
 
-  await found(m2, {
+  await executeFn(m2, {
     conn: ctx?.conn,
     bot,
     command: rawCmd,
@@ -254,14 +262,17 @@ export async function handleButtonResponse(m, ctx = {}) {
 
     const legacy = id.match(/^[./!](\S.*)$/);
     if (legacy) {
-      const dispatched = await dispatchCommandText(ctx, legacy[1], m);
-      return dispatched;
+      // نرد دائماً على الأزرار القديمة (توجيه أو تنفيذ) — الرسالة مُستهلَكة لمنع معالجة مزدوجة.
+      await dispatchCommandText(ctx, legacy[1], m);
+      return true;
     }
 
     return false;
   } catch (err) {
-    console.error("[MUSASHI][navigation.js]", err?.message || err);
-    try { await m?.reply?.("⚠️ حدث خطأ غير متوقع أثناء معالجة الزر، أعد المحاولة."); } catch {}
+    // تشخيص ميداني: نعرض سبباً مختصراً بالعربية (بدون أي أسرار أو مسارات) حتى يسهل الإبلاغ عن أي خطأ مستقبلي.
+    console.error("[MUSASHI][navigation.js]", err?.stack || err?.message || err);
+    const reason = String(err?.message || err || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    try { await m?.reply?.(`⚠️ حدث خطأ غير متوقع أثناء معالجة الزر، أعد المحاولة.${reason ? `\n> 🔍 السبب: ${reason}` : ""}`); } catch {}
     return true;
   }
 }
