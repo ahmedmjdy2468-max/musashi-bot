@@ -14,6 +14,8 @@ import {
   buildCombatProfile,
   createDuelChallenge,
   getDuelHistory,
+  simulateDuelCombat,
+  recordSimulatedDuelResult,
 } from "../../core/duels.js";
 import { grantReward, unlockAchievement } from "../../core/samurai.js";
 
@@ -54,10 +56,26 @@ function combatPower(jid, name) {
   };
 }
 
-function resolveMatch(powerA, powerB) {
-  const rollA = powerA.power * (0.75 + Math.random() * 0.5);
-  const rollB = powerB.power * (0.75 + Math.random() * 0.5);
-  return rollA >= rollB;
+// 🎬 محاكاة قتال كاملة (بديل RNG الصرف power * (0.75 + random*0.5))
+// تشمل: تبادل أدوار بالسرعة + مهارات + انفجارات + دفاع + توازن فرق القوى
+function resolveMatch(pa, pb) {
+  return simulateDuelCombat(pa.profile, pb.profile, { maxRounds: 40 });
+}
+
+async function recordSim(winner, loser, rounds, chatId) {
+  try {
+    await recordSimulatedDuelResult({
+      chatId,
+      winnerJid: winner.jid,
+      winnerName: winner.name,
+      winnerChar: winner.profile.charName,
+      loserJid: loser.jid,
+      loserName: loser.name,
+      loserChar: loser.profile.charName,
+      rounds,
+      source: "duelsV2",
+    });
+  } catch {}
 }
 
 function nameOf(jid) {
@@ -93,7 +111,7 @@ async function startTournament(conn, chatId, session) {
   let round = 1;
   await conn.sendMessage(chatId, box("انـطـلـاق الـبـطـولـة", [
     `> 🏆 عدد المشاركين: *${players.length}*`,
-    `> ⚔️ تُحسم المباريات بقوة البناء القتالي + عامل الحظ!`,
+`> ⚔️ تُحسَم المباريات بمحاكاة قتال كاملة (أدوار بالسرعة + مهارات + انفجارات + موازنة القوى)!`,
     `> 📊 القوة: ${players.map((p) => `${nameOf(p.jid)} (${combatPower(p.jid, p.name).power})`).join(" · ")}`,
   ], players.map((p) => p.jid))).catch(() => {});
 
@@ -138,7 +156,11 @@ async function startTournament(conn, chatId, session) {
     for (const [a, b] of pairs) {
       const pa = combatPower(a.jid, a.name);
       const pb = combatPower(b.jid, b.name);
-      next.push(resolveMatch(pa, pb) ? a : b);
+      const sim = resolveMatch(pa, pb);
+      const winner = sim.winnerIsA ? a : b;
+      const loser = sim.winnerIsA ? b : a;
+      await recordSim(winner, loser, sim.rounds, chatId);
+      next.push(winner);
     }
     session.finalists = contenders.length === 2 ? [...contenders] : [...next];
     round += 1;
@@ -228,9 +250,15 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
 
       const a = combatPower(challengerJid, challengerName);
       const b = combatPower(m.sender, pushName);
-      const challengerWins = resolveMatch(a, b);
+      const sim = resolveMatch(a, b);
+      const challengerWins = sim.winnerIsA;
       const winnerJid = challengerWins ? challengerJid : m.sender;
       const loserJid = challengerWins ? m.sender : challengerJid;
+      const winnerProfile = challengerWins ? a.profile : b.profile;
+      const loserProfile = challengerWins ? b.profile : a.profile;
+      const winnerName = challengerWins ? challengerName : pushName;
+      const loserName = challengerWins ? pushName : challengerName;
+      await recordSim({ jid: winnerJid, name: winnerName, profile: winnerProfile }, { jid: loserJid, name: loserName, profile: loserProfile }, sim.rounds, m.chat);
       const pot = amount * 2;
       const winnerUser = ensureDuelUser(winnerJid);
       winnerUser.cookies = Number(winnerUser.cookies || 0) + pot;
@@ -241,12 +269,13 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
         {
           ...box("نـتـيـجـة رهـان الـمـبـارزة", [
             `> 💰 *الوعاء:* ${pot} 🍪 (رهان ${amount} من كل طرف)`,
-            `> 🥋 *قوة المتحدي:* ${a.power} · *قوة المدافع:* ${b.power}`,
+            `> ⚔️ *محاكاة قتال كاملة:* ${sim.rounds} جولة — تبادل أدوار بالسرعة + مهارات + انفجارات`,
+            `> 🥇 *فاز بشخصية:* ${winnerProfile.charName}${winnerProfile.signatureMatched ? " 🤝 توافق سلاح التوقيع!" : ""}`,
             "",
             `> 🏆 *الفائز:* ${nameOf(winnerJid)} — ربح *${pot} 🍪*! 🎉`,
             `> 💀 *الخاسر:* ${nameOf(loserJid)} — خسر رهانه`,
             "",
-            `> 🎲 حظ أوفر — والثأر ممكن: *.انتقام*`,
+            `> 🎲 للثأر: *.انتقام*`,
           ], [challengerJid, m.sender]),
           quoted: m,
         }

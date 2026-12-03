@@ -17,6 +17,9 @@ import {
   getEquippedArtifactsSummary,
   grantMaterials,
   grantStarDust,
+  balancedBaseStats,
+  getStoryPowerTier,
+  POWER_TIER_LABELS,
 } from "./gacha.js";
 import { normalizeArabic } from "./normalizeArabic.js";
 
@@ -84,7 +87,7 @@ export const WEAPON_CATALOG = Object.freeze([
     passiveName: "طعنة خاطفة",
     passiveDesc: "يزيد معدل الضربة الحرجة وسرعة المبادرة.",
     passiveEffect: { critRate: 0.04, spdBonus: 4 },
-    signatureCharIds: ["zenitsu", "killua", "kakashi", "deku"],
+    signatureCharIds: ["killua", "kakashi"],
     desc: "خنجر سريع وخفيف لمحاربي البداية.",
   },
   {
@@ -104,7 +107,7 @@ export const WEAPON_CATALOG = Object.freeze([
     passiveName: "حد الفولاذ الصافي",
     passiveDesc: "يرفع ضرر الهجوم العادي والمهارات بنسبة 8%.",
     passiveEffect: { atkBonusPct: 0.06, skillDmg: 0.08 },
-    signatureCharIds: ["tanjiro", "mikasa", "levi", "giyu", "inosuke"],
+    signatureCharIds: ["tanjiro", "mikasa", "levi", "giyu", "inosuke", "zenitsu", "rengoku", "yuta"],
     desc: "نصل فولاذي متوازن يرفع الهجوم والدفاع بوضوح.",
   },
   {
@@ -124,7 +127,7 @@ export const WEAPON_CATALOG = Object.freeze([
     passiveName: "اختراق الصفوف",
     passiveDesc: "يخترق دفاع الخصم ويمنح +8% صحة إضافية.",
     passiveEffect: { armorPen: 0.08, hpBonusPct: 0.08 },
-    signatureCharIds: ["yuji", "denji", "sanji"],
+    signatureCharIds: [],
     desc: "سلاح حراس الحصون بمدى قتالي فائق ودفاع صلب.",
   },
   {
@@ -144,7 +147,7 @@ export const WEAPON_CATALOG = Object.freeze([
     passiveName: "نهب الظلام",
     passiveDesc: "يمتص جزءاً من الضرر كصحة ويرفع ضرر الحرجة.",
     passiveEffect: { lifesteal: 0.06, critDmg: 0.12 },
-    signatureCharIds: ["megumi", "sasuke", "madara"],
+    signatureCharIds: ["sasuke"],
     desc: "نصل مظلم نادر يليق بسيافي النخبة فقط.",
   },
   {
@@ -164,7 +167,7 @@ export const WEAPON_CATALOG = Object.freeze([
     passiveName: "لهب اللعنة الأبدي",
     passiveDesc: "يعزز ضرر المهارات والانفجار ويمنح حرقاً إضافياً.",
     passiveEffect: { atkBonusPct: 0.10, skillDmg: 0.14 },
-    signatureCharIds: ["sukuna", "rengoku", "itachi", "escanor", "naruto_bm"],
+    signatureCharIds: [],
     desc: "سيف أسطوري متقد بنيران المعارك لقادة العشائر.",
   },
   {
@@ -184,7 +187,7 @@ export const WEAPON_CATALOG = Object.freeze([
     passiveName: "إتقان النصلين (نيتين إيتشي)",
     passiveDesc: "يرفع الهجوم ومعدل الحرجة ويشحن طاقة الانفجار أسرع.",
     passiveEffect: { atkBonusPct: 0.14, critRate: 0.10, energyBonus: 10 },
-    signatureCharIds: ["musashi_prime", "luffy_g5"],
+    signatureCharIds: ["musashi_prime"],
     desc: "قمة ترسانة المتجر — السيف الأسطوري لأعظم ساموراي.",
   },
 
@@ -206,7 +209,7 @@ export const WEAPON_CATALOG = Object.freeze([
     passiveName: "هاكي الملك القاطع",
     passiveDesc: "يمتص الهاكي ليخترق الدروع ويضاعف ضرر الضربات الحرجة.",
     passiveEffect: { armorPen: 0.14, critDmg: 0.20 },
-    signatureCharIds: ["zoro", "shanks", "law"],
+    signatureCharIds: ["zoro"],
     desc: "سلاح توقيع أسطوري من بنر الأسلحة — قاطع الجبال والدروع.",
   },
   {
@@ -226,7 +229,7 @@ export const WEAPON_CATALOG = Object.freeze([
     passiveName: "تمدد المجال اللانهائي",
     passiveDesc: "يقلص الضرر المتلقى ويشحن طاقة الانفجار بسرعة خارقة.",
     passiveEffect: { skillDmg: 0.18, dmgReduction: 0.10, energyBonus: 12 },
-    signatureCharIds: ["gojo", "yuta"],
+    signatureCharIds: ["gojo"],
     desc: "سلاح توقيع غوجو الأسطوري — يجمع القوة الخارقة والحاجز اللانهائي.",
   },
   {
@@ -246,7 +249,7 @@ export const WEAPON_CATALOG = Object.freeze([
     passiveName: "تينسا زانغيتسو",
     passiveDesc: "يرفع السرعة ومعدل الحرجة ويطلق موجات غيتسوغا حاسمة.",
     passiveEffect: { critRate: 0.10, spdBonus: 12, atkBonusPct: 0.10 },
-    signatureCharIds: ["ichigo", "aizen"],
+    signatureCharIds: ["ichigo"],
     desc: "سلاح توقيع الشينيغامي الأسود بسرعة خاطفة وحسم قاتل.",
   },
   {
@@ -286,7 +289,7 @@ export const WEAPON_CATALOG = Object.freeze([
     passiveName: "نزيف الظل المزدوج",
     passiveDesc: "سرقة حياة عالية + ضرر حرجة فائق + سرعة صياد من رتبة S!",
     passiveEffect: { lifesteal: 0.10, critRate: 0.12, critDmg: 0.24, spdBonus: 14 },
-    signatureCharIds: ["sung_jinwoo", "toji"],
+    signatureCharIds: ["sung_jinwoo"],
     desc: "سلاح التوقيع السري لملك الظلال — مستلهم من Solo Leveling!",
   },
   {
@@ -1100,10 +1103,14 @@ export function buildCombatProfile(jid, displayName = "") {
   const defPct = (wp.defBonusPct || 0) + (ab.defPct || 0) + (rb.defPct || 0);
   const spdPct = (ab.spdPct || 0) + (rb.spdPct || 0);
 
-  const baseHp = (char ? char.hp : 105) + samuraiLevel * 5 + (team.supportBonuses?.hp || 0);
-  const baseAtk = (char ? char.atk : 22) + weapon.atkBonus + Math.floor(samuraiLevel * 1.2) + (team.supportBonuses?.atk || 0);
-  const baseDef = (char ? char.def : 14) + weapon.defBonus + Math.floor(samuraiLevel * 0.8) + (team.supportBonuses?.def || 0);
-  const baseSpd = (char ? char.spd : 22) + (wp.spdBonus || 0) + (ws?.type === "spd" ? ws.value : 0) + (ab.spd || 0) + (team.supportBonuses?.spd || 0);
+  // ⚖️ موازنة القوة: الإحصائيات القاعدية تُدمج مع خط الأساس القصصي للشخصية
+  // (الندرة لا تحدد القوة وحدها — راجع balancedBaseStats في core/gacha.js)
+  const bal = balancedBaseStats(char || {});
+  const baseHp = bal.hp + samuraiLevel * 5 + (team.supportBonuses?.hp || 0);
+  const baseAtk = bal.atk + weapon.atkBonus + Math.floor(samuraiLevel * 1.2) + (team.supportBonuses?.atk || 0);
+  const baseDef = bal.def + weapon.defBonus + Math.floor(samuraiLevel * 0.8) + (team.supportBonuses?.def || 0);
+  const baseSpd = bal.spd + (wp.spdBonus || 0) + (ws?.type === "spd" ? ws.value : 0) + (ab.spd || 0) + (team.supportBonuses?.spd || 0);
+  const storyTier = getStoryPowerTier(char);
 
   const maxHp = Math.round(baseHp * (1 + hpPct));
   const atk = Math.round(baseAtk * (1 + atkPct));
@@ -1159,7 +1166,10 @@ export function buildCombatProfile(jid, displayName = "") {
     jid,
     name: displayName || user?.name || user?.samurai?.displayName || jid.split("@")[0],
     charName: char ? `${char.name} (Lv.${char.level}${char.awakening ? ` C${char.awakening}` : ""})` : "متدرب الساموراي",
+    charId: char?.id || null,
     charRarity: char ? char.rarity : "عادية",
+    powerTier: storyTier,
+    powerTierLabel: POWER_TIER_LABELS[storyTier] || "⚔️ ماهر",
     element: char ? char.element : "ريح",
     role: char ? char.role : "مهاجم",
     skillName: char ? char.skill : "ضربة الكاتانا الحاسمة",
@@ -1265,11 +1275,41 @@ export async function acceptDuel(targetJid, { now = Date.now() } = {}) {
     if (duel.status !== "pending") return { ok: false, error: "بدأت المبارزة بالفعل أو انتهت مهلتها." };
     duel.status = "active";
     duel.lastActionAt = now;
-    duel.turnJid = duel.p1.jid;
+    // ⚔️ السرعة تحدد من يبدأ (كانت حقل ميت — خطأ 2 من التدقيق)
+    duel.turnJid = decideFirstTurnJid(duel.p1, duel.p2);
     return { ok: true, duel };
   });
   if (locked) return { ok: false, error: "⏳ انتظر لحظة." };
   return result;
+}
+
+// ⚖️ نظام موازنة فرق القوى القصصية (نظام "الملكي المظلوم"):
+// عندما يكون فرق الطبقات القصصية >= 2 يحصل الطرف الأضعف على تعويضات ليجعل المعارك عادلة
+// والندرة أو الطبقة القصصية وحدها لا تحسم النتيجة.
+export function duelBalanceFactors(tierA, tierB) {
+  const ta = Number(tierA) || 2;
+  const tb = Number(tierB) || 2;
+  const gap = Math.abs(ta - tb);
+  const none = { dmgMult: 1, takenMult: 1, critBonus: 0 };
+  if (gap < 1) return { a: none, b: none };
+  // فرق طبقة واحدة: تعويض خفيف يمنع النتائج الحتمية دون قلب المعركة
+  if (gap === 1) {
+    const mild = { dmgMult: 1.25, takenMult: 0.9, critBonus: 0.03 };
+    return ta < tb ? { a: mild, b: none } : { a: none, b: mild };
+  }
+  const capped = Math.min(gap, 3);
+  const weak = {
+    dmgMult: 1 + 0.25 * capped,
+    takenMult: 1 - 0.1 * capped,
+    critBonus: 0.05 * (gap - 1),
+  };
+  if (ta < tb) return { a: weak, b: none };
+  return { a: none, b: weak };
+}
+
+// ⚔️ من يملك سرعة أعلى يبدأ المعركة (التعادل لمصلحة المتحدّي p1)
+export function decideFirstTurnJid(p1, p2) {
+  return Number(p2?.spd || 0) > Number(p1?.spd || 0) ? p2.jid : p1.jid;
 }
 
 export function rejectDuel(actorJid, { now = Date.now() } = {}) {
@@ -1312,6 +1352,10 @@ export async function performDuelAction(actorJid, action, { now = Date.now() } =
 
     const attacker = duel.p1.jid === actorJid ? duel.p1 : duel.p2;
     const defender = duel.p1.jid === actorJid ? duel.p2 : duel.p1;
+    // ⚖️ عوامل موازنة فرق القوى القصصية (نظام "الملكي المظلوم")
+    const balF = duelBalanceFactors(duel.p1.powerTier, duel.p2.powerTier);
+    const attBal = duel.p1.jid === actorJid ? balF.a : balF.b;
+    const defBal = duel.p1.jid === actorJid ? balF.b : balF.a;
     const act = String(action || "attack").toLowerCase();
 
     if (act === "skill" && attacker.skillCooldown > 0) {
@@ -1347,14 +1391,18 @@ export async function performDuelAction(actorJid, action, { now = Date.now() } =
       if (attacker.skillCooldown > 0) attacker.skillCooldown -= 1;
       summary = `🛡️ *${attacker.name}* اتخذ وضعية الدفاع المحكم واستعاد *+${guardHeal} HP*! (⚡ الطاقة: ${attacker.energy}%)`;
     } else if (act === "burst") {
-      isCrit = Math.random() < Math.min(0.95, attacker.critRate + 0.15);
+      isCrit = Math.random() < Math.min(0.95, attacker.critRate + (attBal.critBonus || 0) + 0.15);
       const critMult = isCrit ? attacker.critDmg : 1.0;
       reaction = defender.elementAura ? resolveElementalReaction(attacker.element, defender.elementAura) : null;
       const reactMult = reaction ? reaction.mult : 1.0;
       const effPen = Math.min(0.75, attacker.armorPen + (reaction?.bonusPen || 0) + 0.15);
       const effDef = defender.def * (1 - effPen);
+      // 🛡️ عامل الدفاع الهجين: دفاع قوي يقلل الضرر لكنه لا يصبح منيعاً أبداً
+      const defFactor = effDef / (effDef + attacker.atk * 0.9);
+      const variance = 0.9 + Math.random() * 0.2;
       const skillScale = 2.05 * (1 + attacker.skillDmgBonus);
-      const raw = Math.round(attacker.atk * skillScale * elemMult * reactMult * critMult - effDef * 0.28);
+      const rawBase = attacker.atk * skillScale * elemMult * reactMult * critMult * variance;
+      const raw = Math.round(rawBase * (1 - 0.45 * defFactor) * (attBal.dmgMult || 1) * (defBal.takenMult || 1));
       const reduced = Math.round(raw * (1 - (defender.dmgReduction || 0)));
       const mitigated = defender.defending ? Math.round(reduced * 0.65) : reduced;
       damage = Math.max(24, mitigated);
@@ -1375,14 +1423,17 @@ export async function performDuelAction(actorJid, action, { now = Date.now() } =
         `${reaction ? ` ⚡ ${reaction.name}` : ""}${isCrit ? " 💥 ضربة حرجة!" : ""} وألحق *${damage}* ضرر!` +
         `${drain ? ` 🩸 (+${drain} HP)` : ""}`;
     } else if (act === "skill") {
-      isCrit = Math.random() < attacker.critRate;
+      isCrit = Math.random() < Math.min(0.95, attacker.critRate + (attBal.critBonus || 0));
       const critMult = isCrit ? attacker.critDmg : 1.0;
       reaction = defender.elementAura ? resolveElementalReaction(attacker.element, defender.elementAura) : null;
       const reactMult = reaction ? reaction.mult : 1.0;
       const effPen = Math.min(0.7, attacker.armorPen + (reaction?.bonusPen || 0));
       const effDef = defender.def * (1 - effPen);
+      const defFactor = effDef / (effDef + attacker.atk * 0.9);
+      const variance = 0.9 + Math.random() * 0.2;
       const skillScale = 1.45 * (1 + attacker.skillDmgBonus);
-      const raw = Math.round(attacker.atk * skillScale * elemMult * reactMult * critMult - effDef * 0.35);
+      const rawBase = attacker.atk * skillScale * elemMult * reactMult * critMult * variance;
+      const raw = Math.round(rawBase * (1 - 0.5 * defFactor) * (attBal.dmgMult || 1) * (defBal.takenMult || 1));
       const reduced = Math.round(raw * (1 - (defender.dmgReduction || 0)));
       const mitigated = defender.defending ? Math.round(reduced * 0.55) : reduced;
       damage = Math.max(12, mitigated);
@@ -1404,11 +1455,17 @@ export async function performDuelAction(actorJid, action, { now = Date.now() } =
         `${reaction ? ` 🔥 تفاعل ${reaction.name}!` : hasAdvantage ? " (تفوق عنصري!)" : ""}` +
         `${isCrit ? " 💥 حرجة!" : ""} وألحق *${damage}* ضرر!${drain ? ` 🩸(+${drain} HP)` : ""}`;
     } else {
-      isCrit = Math.random() < attacker.critRate;
+      isCrit = Math.random() < Math.min(0.95, attacker.critRate + (attBal.critBonus || 0));
       const critMult = isCrit ? attacker.critDmg : 1.0;
+      // ⚡ ضربة مرتقبة: تفوق سرعتي ×1.4 يعطي فرصة 20% لضربة إضافية +35%
+      const ambush = Number(attacker.spd || 0) >= Number(defender.spd || 0) * 1.4 && Math.random() < 0.2;
       const roundFactor = 0.97 + ((duel.round % 3) * 0.03);
       const effDef = defender.def * (1 - attacker.armorPen);
-      const raw = Math.round(attacker.atk * 1.05 * elemMult * roundFactor * critMult - effDef * 0.45);
+      const defFactor = effDef / (effDef + attacker.atk * 0.9);
+      const variance = 0.9 + Math.random() * 0.2;
+      const rawBase =
+        attacker.atk * 1.05 * elemMult * roundFactor * critMult * variance * (ambush ? 1.35 : 1.0);
+      const raw = Math.round(rawBase * (1 - 0.55 * defFactor) * (attBal.dmgMult || 1) * (defBal.takenMult || 1));
       const reduced = Math.round(raw * (1 - (defender.dmgReduction || 0)));
       const mitigated = defender.defending ? Math.round(reduced * 0.5) : reduced;
       damage = Math.max(8, mitigated);
@@ -1426,7 +1483,7 @@ export async function performDuelAction(actorJid, action, { now = Date.now() } =
       }
 
       summary =
-        `⚔️ *${attacker.name}* هاجم بـ ${attacker.weaponName}${isCrit ? " 💥 ضربة حرجة!" : ""} وألحق *${damage}* ضرر!` +
+        `⚔️ *${attacker.name}* هاجم بـ ${attacker.weaponName}${ambush ? " ⚡ ضربة مرتقبة!" : ""}${isCrit ? " 💥 ضربة حرجة!" : ""} وألحق *${damage}* ضرر!` +
         `${drain ? ` 🩸(+${drain} HP)` : ""}`;
     }
 
@@ -1535,6 +1592,169 @@ export async function performDuelAction(actorJid, action, { now = Date.now() } =
 
   if (locked) return { ok: false, error: "⏳ جاري تنفيذ حركة المبارزة، انتظر لحظة." };
   return result;
+}
+
+// 🎬 محاكاة قتال كاملة بين بروفيلين قتاليين — تُستخدم للرهانات والدوري
+// (تستبدل الاعتماد على Math.random الصرف: power * (0.75 + random*0.5))
+function simLightFighter(p) {
+  return {
+    jid: p.jid,
+    name: p.name,
+    charName: p.charName,
+    element: p.element,
+    skillName: p.skillName,
+    maxHp: Number(p.maxHp || 1),
+    hp: Number(p.maxHp || 1),
+    atk: Number(p.atk || 10),
+    def: Number(p.def || 5),
+    spd: Number(p.spd || 10),
+    critRate: Number(p.critRate || 0.12),
+    critDmg: Number(p.critDmg || 1.5),
+    skillDmgBonus: Number(p.skillDmgBonus || 0),
+    armorPen: Number(p.armorPen || 0),
+    lifesteal: Number(p.lifesteal || 0),
+    dmgReduction: Number(p.dmgReduction || 0),
+    regenPct: Number(p.regenPct || 0),
+    energyBonus: Number(p.energyBonus || 0),
+    energy: 20 + Number(p.energyBonus || 0),
+    elementAura: null,
+    defending: false,
+    skillCooldown: 0,
+  };
+}
+
+export function simulateDuelCombat(profileA, profileB, { maxRounds = 40, rng = Math.random } = {}) {
+  const a = simLightFighter(profileA);
+  const b = simLightFighter(profileB);
+  const balF = duelBalanceFactors(profileA?.powerTier, profileB?.powerTier);
+  a.balance = balF.a;
+  b.balance = balF.b;
+  const log = [];
+
+  // ⚔️ البداية للأسرع (تعادل → المتحدّي A)
+  let turn = decideFirstTurnJid(a, b) === b.jid ? b : a;
+  let other = turn === a ? b : a;
+
+  const strike = (attacker, defender, act) => {
+    const hasAdvantage = ELEMENT_ADVANTAGE[attacker.element] === defender.element;
+    const elemMult = hasAdvantage ? 1.15 : 1.0;
+    const attBal = attacker.balance || { dmgMult: 1, takenMult: 1, critBonus: 0 };
+    const defBal = defender.balance || { dmgMult: 1, takenMult: 1, critBonus: 0 };
+    const isCrit = rng() < Math.min(0.95, attacker.critRate + (attBal.critBonus || 0) + (act === "burst" ? 0.15 : 0));
+    const critMult = isCrit ? attacker.critDmg : 1.0;
+    const variance = 0.9 + rng() * 0.2;
+    const reaction = defender.elementAura ? resolveElementalReaction(attacker.element, defender.elementAura) : null;
+    const reactMult = reaction ? reaction.mult : 1.0;
+    const defShare = act === "burst" ? 0.45 : act === "skill" ? 0.5 : 0.55;
+    const penBase = act === "burst" ? 0.15 : 0;
+    const effPen = Math.min(0.75, attacker.armorPen + (reaction?.bonusPen || 0) + penBase);
+    const effDef = defender.def * (1 - effPen);
+    const defFactor = effDef / (effDef + attacker.atk * 0.9);
+    const scale = act === "burst" ? 2.05 * (1 + attacker.skillDmgBonus) : act === "skill" ? 1.45 * (1 + attacker.skillDmgBonus) : 1.05;
+    const ambush = act === "attack" && attacker.spd >= defender.spd * 1.4 && rng() < 0.2 ? 1.35 : 1.0;
+    const rawBase = attacker.atk * scale * elemMult * reactMult * critMult * variance * ambush;
+    let dmg = Math.round(rawBase * (1 - defShare * defFactor) * (attBal.dmgMult || 1) * (defBal.takenMult || 1));
+    dmg = Math.round(dmg * (1 - (defender.dmgReduction || 0)));
+    if (defender.defending) dmg = Math.round(dmg * (act === "burst" ? 0.65 : act === "skill" ? 0.55 : 0.5));
+    const floor = act === "burst" ? 24 : act === "skill" ? 12 : 8;
+    dmg = Math.max(floor, dmg);
+    defender.hp = Math.max(0, defender.hp - dmg);
+    defender.defending = false;
+    if (act === "burst") {
+      defender.elementAura = null;
+      attacker.energy = 0;
+    } else if (act === "skill") {
+      defender.elementAura = reaction ? null : attacker.element;
+      attacker.skillCooldown = 2;
+      attacker.energy = Math.min(100, attacker.energy + 35 + attacker.energyBonus);
+    } else {
+      if (!defender.elementAura) defender.elementAura = attacker.element;
+      if (attacker.skillCooldown > 0) attacker.skillCooldown -= 1;
+      attacker.energy = Math.min(100, attacker.energy + 25 + attacker.energyBonus);
+    }
+    if (attacker.lifesteal > 0 && dmg > 0) {
+      const drain = Math.max(2, Math.round(dmg * attacker.lifesteal));
+      attacker.hp = Math.min(attacker.maxHp, attacker.hp + drain);
+    }
+    log.push({ actor: attacker.jid, action: act, damage: dmg, isCrit, reaction: reaction?.key || null, ambush: ambush > 1 });
+  };
+
+  let rounds = 0;
+  while (rounds < maxRounds && a.hp > 0 && b.hp > 0) {
+    rounds += 1;
+    if (turn.regenPct > 0 && turn.hp < turn.maxHp) {
+      turn.hp = Math.min(turn.maxHp, turn.hp + Math.max(4, Math.round(turn.maxHp * turn.regenPct)));
+    }
+    turn.defending = false;
+    const r = rng();
+    if (turn.energy >= 100 && r < 0.7) strike(turn, other, "burst");
+    else if (turn.skillCooldown <= 0 && r < 0.42) strike(turn, other, "skill");
+    else if (r < 0.54) {
+      turn.defending = true;
+      turn.hp = Math.min(turn.maxHp, turn.hp + Math.max(8, Math.round(turn.maxHp * 0.1)));
+      turn.energy = Math.min(100, turn.energy + 30 + turn.energyBonus);
+      if (turn.skillCooldown > 0) turn.skillCooldown -= 1;
+      log.push({ actor: turn.jid, action: "defend", damage: 0, isCrit: false, reaction: null, ambush: false });
+    } else strike(turn, other, "attack");
+    if (a.hp > 0 && b.hp > 0) {
+      [turn, other] = [other, turn];
+    }
+  }
+
+  let winner;
+  if (a.hp > 0 && b.hp <= 0) winner = a;
+  else if (b.hp > 0 && a.hp <= 0) winner = b;
+  else winner = a.hp / a.maxHp >= b.hp / b.maxHp ? a : b;
+  return { winnerJid: winner.jid, winnerIsA: winner === a, rounds, log };
+}
+
+// 📜 تسجيل نتيجة مباراة محاكاة (رهان/دوري) في التاريخ والإحصائيات والإنجازات
+export async function recordSimulatedDuelResult({
+  chatId = null,
+  winnerJid,
+  winnerName = "",
+  winnerChar = "",
+  loserJid,
+  loserName = "",
+  loserChar = "",
+  rounds = 0,
+  now = Date.now(),
+  source = "sim",
+} = {}) {
+  if (!winnerJid || !loserJid || winnerJid === loserJid) {
+    return { ok: false, error: "بيانات مباراة المحاكاة غير صالحة." };
+  }
+  const winnerUser = ensureUserRecord(winnerJid, winnerName);
+  const loserUser = ensureUserRecord(loserJid, loserName);
+  winnerUser.samurai.wins = (Number(winnerUser.samurai.wins) || 0) + 1;
+  winnerUser.samurai.duelStreak = (Number(winnerUser.samurai.duelStreak) || 0) + 1;
+  winnerUser.samurai.bestStreak = Math.max(Number(winnerUser.samurai.bestStreak || 0), winnerUser.samurai.duelStreak);
+  loserUser.samurai.losses = (Number(loserUser.samurai.losses) || 0) + 1;
+  loserUser.samurai.duelStreak = 0;
+  unlockAchievement(winnerJid, "first_duel_win");
+  if (winnerUser.samurai.wins >= 5) unlockAchievement(winnerJid, "duel_champion");
+
+  const history = ensureDuelHistory();
+  const id = `sim_${crypto.randomBytes(4).toString("hex")}`;
+  history.push({
+    id,
+    chatId,
+    winnerJid,
+    winnerName: winnerName || winnerUser?.name || winnerJid.split("@")[0],
+    winnerChar,
+    loserJid,
+    loserName: loserName || loserUser?.name || loserJid.split("@")[0],
+    loserChar,
+    rounds,
+    practice: false,
+    source,
+    at: now,
+  });
+  if (history.length > MAX_DUEL_HISTORY) {
+    history.splice(0, history.length - MAX_DUEL_HISTORY);
+  }
+  global.db?.touch?.();
+  return { ok: true, id };
 }
 
 export function getDuelHistory(limit = 10, jid = null) {
