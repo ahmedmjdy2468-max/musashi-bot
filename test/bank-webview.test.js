@@ -45,6 +45,9 @@ test("زر cta_url الاحتياطي يُبنى بنفس الرابط", () => {
   const params = JSON.parse(btn.buttonParamsJson);
   assert.equal(params.url, "https://musashi.spcfy.eu/bank?x=1");
   assert.equal(params.merchant_url, params.url);
+  // توافق موسّع: فتح داخل متصفح واتساب الداخلي عند الإصدارات الداعمة
+  assert.equal(params.webview_interaction, true);
+  assert.equal(params.landing_page_url, "https://musashi.spcfy.eu/bank?x=1");
 });
 
 test("bankLink يبني رابط HTTPS عام من GAMES_URL بتوكين HMAC صالح", () => {
