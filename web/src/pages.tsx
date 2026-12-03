@@ -226,6 +226,8 @@ export function DashboardPage({ owner, goTo, toast }: Common) {
 }
 
 export const EVENT_AR: Record<string, string> = {
+  install_blocked: "تنصيب مرفوض (محظور)", backup_created: "نسخة احتياطية أُنشئت", backup_restored: "نسخة احتياطية استُعيدت",
+  user_blocked: "مستخدم حُظر", user_unblocked: "فُكّ حظر مستخدم", dev_password_changed: "كلمة مرور المطور غُيّرت",
   install_requested: "طلب تنصيب", reinstall_requested: "طلب إعادة تنصيب", pair_code_shown: "عُرض كود الإقران", bot_ready: "تم ربط البوت ✅",
   login_code_issued: "أُصدر كود دخول", login_ok: "تسجيل دخول", login_failed: "محاولة دخول خاطئة", logout: "تسجيل خروج",
   forced_logout: "خروج إجباري (انفصال)", owner_stop: "إيقاف البوت", owner_start: "تشغيل البوت", complaint_new: "شكوى جديدة",
@@ -488,8 +490,8 @@ export function ChannelPage() {
 
 /* ───────────── لوحة المطور ───────────── */
 
-type Tab = "overview" | "bots" | "complaints" | "chats" | "announce" | "chat" | "events";
-const TABS: [Tab, string][] = [["overview", "نظرة عامة"], ["bots", "البوتات"], ["complaints", "الشكاوى"], ["chats", "المحادثات"], ["announce", "الإعلانات"], ["chat", "الشات"], ["events", "السجل"]];
+type Tab = "overview" | "bots" | "users" | "system" | "complaints" | "chats" | "announce" | "chat" | "backups" | "audit" | "settings" | "events";
+const TABS: [Tab, string][] = [["overview", "نظرة عامة"], ["bots", "البوتات"], ["users", "المستخدمون"], ["system", "السيرفر"], ["complaints", "الشكاوى"], ["chats", "المحادثات"], ["announce", "الإعلانات"], ["chat", "الشات"], ["backups", "النسخ الاحتياطية"], ["audit", "سجل التدقيق"], ["settings", "إعدادات المطور"], ["events", "السجل"]];
 
 export function DevConsolePage({ toast }: Common) {
   const [auth, setAuth] = useState<boolean | null>(null);
@@ -520,10 +522,15 @@ export function DevConsolePage({ toast }: Common) {
           <div className="mu-tabs" role="tablist">{TABS.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} type="button" onClick={() => setTab(id)}>{label}</button>)}</div>
           {tab === "overview" && <DevOverview />}
           {tab === "bots" && <DevBots toast={toast} />}
+          {tab === "users" && <DevUsers toast={toast} />}
+          {tab === "system" && <DevSystem />}
           {tab === "complaints" && <DevComplaints toast={toast} />}
           {tab === "chats" && <DevChats toast={toast} />}
           {tab === "announce" && <DevAnnounce toast={toast} />}
           {tab === "chat" && <DevChatMod toast={toast} />}
+          {tab === "backups" && <DevBackups toast={toast} />}
+          {tab === "audit" && <DevAudit />}
+          {tab === "settings" && <DevSettings toast={toast} />}
           {tab === "events" && <DevEvents />}
         </>
       )}
@@ -547,14 +554,25 @@ function DevOverview() {
 
 function DevBots({ toast }: { toast: (m: string) => void }) {
   const [items, reload] = useList("/api/dev/bots");
+  const [q, setQ] = useState("");
+  const [st, setSt] = useState("all");
   const act = async (id: string, a: "stop" | "start") => { try { await post(`/api/dev/bots/${id}/${a}`); toast("تم."); void reload(); } catch (e) { toast(errMsg(e)); } };
-  const rm = async (id: string) => { if (!confirm("حذف هذا البوت من الموقع؟ سيُخرَج مالكه فوراً.")) return; try { await del(`/api/dev/bots/${id}`); void reload(); } catch (e) { toast(errMsg(e)); } };
+  const rm = async (id: string) => { if (!confirm("حذف هذا البوت من الموقع؟ سيُخرَج مالكه فوراً ولا يمكن التراجع.")) return; try { await del(`/api/dev/bots/${id}`); toast("حُذف البوت."); void reload(); } catch (e) { toast(errMsg(e)); } };
+  const shown = items.filter((b: J) => (st === "all" || b.state === st) && (!q.trim() || String(b.phone).includes(q.trim())));
   return (
     <div className="mu-panel mu-panel-inner">
-      <div className="mu-panel-title"><h2>البوتات</h2><small>{items.length}</small></div>
-      {items.length === 0 ? <Empty symbol="◈" title="لا بوتات" text="لم يُنصَّب أي بوت بعد." /> : (
-        <ul className="mu-rows">{items.map((b: J) => (
-          <li key={b.id}><span dir="ltr">{b.phone}</span><span className={`mu-chip st-${b.state}`}>{STATE_LABEL[b.state] ?? b.state}</span><time>{fmtDate(b.createdAt)}</time>
+      <div className="mu-panel-title"><h2>البوتات</h2><small>{shown.length} من {items.length}</small></div>
+      <div className="mu-chat-compose" style={{ marginBottom: 12 }}>
+        <input className="mu-phone-input" placeholder="ابحث برقم البوت…" value={q} onChange={(e) => setQ(e.currentTarget.value)} />
+        <select className="mu-mini-select" value={st} onChange={(e) => setSt(e.currentTarget.value)} aria-label="تصفية بالحالة">
+          <option value="all">كل الحالات</option>
+          {Object.entries(STATE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <button className="mu-btn-quiet" type="button" onClick={() => void reload()}>تحديث</button>
+      </div>
+      {shown.length === 0 ? <Empty symbol="◈" title="لا نتائج" text={items.length === 0 ? "لم يُنصَّب أي بوت بعد." : "لا بوتات مطابقة للبحث/التصفية."} /> : (
+        <ul className="mu-rows">{shown.map((b: J) => (
+          <li key={b.id}><span dir="ltr">{b.phone}</span><span className={`mu-chip st-${b.state}`}>{STATE_LABEL[b.state] ?? b.state}</span><time>أُنشئ: {fmtDate(b.createdAt)}</time><time>آخر اتصال: {b.connectedAt ? fmtDate(b.connectedAt) : "—"}</time>
             <span className="mu-actions-row">
               {b.state === "stopped" ? <button className="mu-btn-quiet" type="button" onClick={() => void act(b.id, "start")}>تشغيل</button> : <button className="mu-btn-quiet" type="button" onClick={() => void act(b.id, "stop")}>إيقاف</button>}
               <button className="mu-btn-quiet danger" type="button" onClick={() => void rm(b.id)}>حذف</button></span></li>))}
@@ -645,5 +663,191 @@ function DevEvents() {
   return (
     <div className="mu-panel mu-panel-inner"><div className="mu-panel-title"><h2>سجل الأحداث الكامل</h2><small>{items.length}</small></div>
       <ul className="mu-log">{items.map((e: J) => <li key={e.id}><time>{fmtDate(e.ts)}</time><span>{EVENT_AR[e.type] ?? e.type}</span><small dir="ltr">{e.phone}</small>{e.detail && <small>{e.detail}</small>}</li>)}</ul></div>
+  );
+}
+
+/* ─────────── لوحة المطور: المستخدمون والسيرفر والنسخ والتدقيق والإعدادات ─────────── */
+
+function fmtBytes(n?: number) {
+  if (!n && n !== 0) return "—";
+  const units = ["بايت", "KB", "MB", "GB", "TB"];
+  let i = 0, v = n;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return `${v.toFixed(v >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
+}
+
+function DevUsers({ toast }: { toast: (m: string) => void }) {
+  const [data, setData] = useState<J | null>(null);
+  const reload = () => get("/api/dev/users").then(setData).catch(() => {});
+  useEffect(() => { void reload(); }, []);
+  const toggle = async (u: J) => {
+    const block = !u.rule?.blocked;
+    const note = block ? (prompt("سبب الحظر (يُسجَّل في سجل التدقيق):") ?? "") : "";
+    if (block && note.trim() === "") { toast("اكتب سبب الحظر."); return; }
+    if (!block && !confirm(`فك الحظر عن ${u.phone}؟`)) return;
+    try { await patch(`/api/dev/users/${encodeURIComponent(u.phone)}`, { blocked: block, note }); toast(block ? "حُظر الرقم من التنصيب." : "فُكّ الحظر."); void reload(); } catch (e) { toast(errMsg(e)); }
+  };
+  const users = data?.items ?? [];
+  return (
+    <div className="mu-panel mu-panel-inner">
+      <div className="mu-panel-title"><h2>المستخدمون (أصحاب البوتات)</h2><small>{users.length}</small></div>
+      {users.length === 0 ? <Empty symbol="👤" title="لا مستخدمين" text="لا يوجد أصحاب بوتات بعد." /> : (
+        <ul className="mu-rows">{users.map((u: J) => (
+          <li key={u.phone}>
+            <span dir="ltr">{u.phone}</span>
+            <span>{u.bots} بوت · {u.states.map((x: string) => STATE_LABEL[x] ?? x).join("، ")}</span>
+            <time>أول تنصيب: {fmtDate(u.firstInstalled)}</time>
+            <time>آخر نشاط: {u.lastActivity ? fmtDate(u.lastActivity) : "—"}</time>
+            {u.rule?.blocked && <span className="mu-chip s-new">محظور{u.rule?.note ? ` — ${u.rule.note}` : ""}</span>}
+            <span className="mu-actions-row">
+              {u.rule?.blocked
+                ? <button className="mu-btn-quiet" type="button" onClick={() => void toggle(u)}>فك الحظر</button>
+                : <button className="mu-btn-quiet danger" type="button" onClick={() => void toggle(u)}>حظر</button>}
+            </span>
+          </li>))}
+        </ul>)}
+      <p className="mu-small-print">الحظر يمنع الرقم من إنشاء بوت جديد من جهة الخادم فوراً — ويُسجَّل في سجل التدقيق.</p>
+    </div>
+  );
+}
+
+function DevSystem() {
+  const [sys, setSys] = useState<J | null>(null);
+  const [act, setAct] = useState<J | null>(null);
+  const load = () => { get("/api/dev/system").then(setSys).catch(() => {}); get("/api/dev/activity").then(setAct).catch(() => {}); };
+  useEffect(() => { load(); const t = setInterval(load, 30_000); return () => clearInterval(t); }, []);
+  if (!sys) return <div className="mu-panel mu-panel-inner"><p className="mu-small-print">جارٍ جمع بيانات السيرفر…</p></div>;
+  const upH = Math.floor(sys.uptimeMs / 3_600_000), upM = Math.floor((sys.uptimeMs % 3_600_000) / 60_000);
+  const buckets: { ts: number; count: number }[] = act?.buckets ?? [];
+  const maxC = Math.max(1, ...buckets.map((b) => b.count));
+  const svc = sys.services ?? {};
+  const svcLabel: Record<string, string> = { up: "يعمل ✅", mock: "وضع تجريبي ⚠️", new: "جديدة" };
+  return (
+    <>
+      <div className="mu-grid-3">
+        <div className="mu-panel mu-stat"><span className="mu-stat-icon">🧠</span><span className="mu-stat-label">RAM</span><strong className="mu-stat-value live">{sys.ram.pct}%</strong><span className="mu-stat-foot">{fmtBytes(sys.ram.total - sys.ram.free)} مستخدم من {fmtBytes(sys.ram.total)}</span></div>
+        <div className="mu-panel mu-stat"><span className="mu-stat-icon">⚙️</span><span className="mu-stat-label">CPU</span><strong className="mu-stat-value live">{sys.cpu.pct}%</strong><span className="mu-stat-foot">{sys.cpu.cores} نواة · حمولة {Number(sys.cpu.load1).toFixed(2)}</span></div>
+        <div className="mu-panel mu-stat"><span className="mu-stat-icon">🗄️</span><span className="mu-stat-label">قاعدة البيانات</span><strong className="mu-stat-value live">{fmtBytes(sys.db.size)}</strong><span className="mu-stat-foot">{sys.db.events} حدث · {sys.db.backups} نسخة احتياطية</span></div>
+        <div className="mu-panel mu-stat"><span className="mu-stat-icon">⏱️</span><span className="mu-stat-label">مدة تشغيل المنصة</span><strong className="mu-stat-value live">{upH}س {upM}د</strong><span className="mu-stat-foot">{sys.platform} · Node {sys.node}</span></div>
+        <div className="mu-panel mu-stat"><span className="mu-stat-icon">🔗</span><span className="mu-stat-label">اتصالات مباشرة</span><strong className="mu-stat-value live">{sys.connections.devConsole}</strong><span className="mu-stat-foot">لوحة المطور · {sys.connections.installWatchers} متابعة تنصيب</span></div>
+        <div className="mu-panel mu-stat"><span className="mu-stat-icon">🩺</span><span className="mu-stat-label">الخدمات</span><strong className="mu-stat-value live">{svcLabel[svc.site] ?? svc.site}</strong><span className="mu-stat-foot">ألعاب: {svcLabel[svc.games] ?? svc.games} · قاعدة البيانات: {svcLabel[svc.database] ?? svc.database}</span></div>
+      </div>
+      <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}>
+        <div className="mu-panel-title"><h2>نشاط آخر {act?.hours ?? 24} ساعة (أحداث المنصة)</h2><small>{buckets.reduce((n, b) => n + b.count, 0)} حدث</small></div>
+        {buckets.length > 0 && (
+          <div className="mu-activity-chart" role="img" aria-label="رسم بياني لعدد الأحداث لكل ساعة">
+            {buckets.map((b) => (
+              <div className="mu-activity-col" key={b.ts} title={`${new Date(b.ts).getHours()}:00 — ${b.count} حدث`}>
+                <div className="mu-activity-bar" style={{ height: `${Math.round((b.count / maxC) * 100)}%` }} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}>
+        <div className="mu-panel-title"><h2>آخر الأخطاء والتحذيرات</h2><small>{sys.errors.length}</small></div>
+        {sys.errors.length === 0 ? <p className="mu-small-print">لا أخطاء مسجلة — كل شيء نظيف ✅</p> : (
+          <ul className="mu-log">{sys.errors.map((e: J) => <li key={e.id}><time>{fmtDate(e.ts)}</time><span>{EVENT_AR[e.type] ?? e.type}</span><small dir="ltr">{e.phone}</small>{e.detail && <small>{e.detail}</small>}</li>)}</ul>
+        )}
+      </div>
+    </>
+  );
+}
+
+function DevBackups({ toast }: { toast: (m: string) => void }) {
+  const [items, reload] = useList("/api/dev/backups");
+  const [busy, setBusy] = useState(false);
+  const create = async () => {
+    setBusy(true);
+    try { await post("/api/dev/backups"); toast("أُنشئت نسخة احتياطية كاملة."); void reload(); } catch (e) { toast(errMsg(e)); } finally { setBusy(false); }
+  };
+  const restore = async (name: string) => {
+    if (!confirm(`استعادة "${name}"؟ سيتم استبدال بيانات المنصة الحالية كاملة (البوتات، الشكاوى، الجلسات، الإعدادات).`)) return;
+    if (!confirm("تأكيد أخير: هذه العملية لا يمكن التراجع عنها. متابعة؟")) return;
+    try { await post(`/api/dev/backups/${encodeURIComponent(name)}/restore`, { confirm: "استعادة" }); toast("تمت الاستعادة."); void reload(); } catch (e) { toast(errMsg(e)); }
+  };
+  return (
+    <div className="mu-panel mu-panel-inner">
+      <div className="mu-panel-title"><h2>النسخ الاحتياطية</h2><small>{items.length}</small></div>
+      <div className="mu-chat-compose" style={{ marginBottom: 12 }}>
+        <button className="mu-btn-primary" type="button" disabled={busy} onClick={() => void create()}>{busy ? "جارٍ النسخ…" : "إنشاء نسخة الآن"}</button>
+        <button className="mu-btn-quiet" type="button" onClick={() => void reload()}>تحديث</button>
+      </div>
+      {items.length === 0 ? <Empty symbol="💾" title="لا نسخ بعد" text="أنشئ أول نسخة احتياطية لبيانات المنصة." /> : (
+        <ul className="mu-rows">{items.map((b: J) => (
+          <li key={b.name}><span dir="ltr">{b.name}</span><span>{fmtBytes(b.size)}</span><time>{fmtDate(b.ts)}</time>
+            <span className="mu-actions-row"><button className="mu-btn-quiet" type="button" onClick={() => void restore(b.name)}>استعادة</button></span></li>))}
+        </ul>)}
+      <p className="mu-small-print">النسخ تُحفظ كملفات حقيقية في مجلد <code>data/backups/</code>. الاستعادة تتطلب تأكيداً مزدوجاً وتُسجَّل في سجل التدقيق.</p>
+    </div>
+  );
+}
+
+const AUDIT_AR: Record<string, string> = {
+  dev_login: "دخول المطور", bot_stop: "إيقاف بوت", bot_start: "تشغيل بوت", bot_delete: "حذف بوت",
+  complaint_update: "تحديث شكوى", announcement_create: "إنشاء إعلان", announcement_delete: "حذف إعلان",
+  chat_delete: "حذف رسالة شات", chat_mute: "كتم مستخدم", chat_unmute: "فك كتم",
+  backup_create: "إنشاء نسخة احتياطية", backup_restore: "استعادة نسخة",
+  user_block: "حظر مستخدم", user_unblock: "فك حظر مستخدم",
+  sessions_revoke_others: "إنهاء الجلسات الأخرى", password_change: "تغيير كلمة المرور",
+};
+
+function DevAudit() {
+  const [items, reload] = useList("/api/dev/audit");
+  return (
+    <div className="mu-panel mu-panel-inner">
+      <div className="mu-panel-title"><h2>سجل التدقيق — من/ماذا/متى/النتيجة</h2><button className="mu-btn-quiet" type="button" onClick={() => void reload()}>تحديث</button></div>
+      {items.length === 0 ? <Empty symbol="🧾" title="السجل فارغ" text="كل عملية إدارية تُسجَّل هنا تلقائياً." /> : (
+        <ul className="mu-rows">{items.map((a: J) => (
+          <li key={a.id}><b>{AUDIT_AR[a.action] ?? a.action}</b><span dir="ltr">{a.target || "—"}</span>
+            <span className={`mu-chip ${a.result === "ok" ? "st-connected" : "s-new"}`}>{a.result === "ok" ? "نجحت ✅" : "فشلت ✋"}</span>
+            <time>{fmtDate(a.ts)}</time>{a.detail && <small>{a.detail}</small>}</li>))}
+        </ul>)}
+    </div>
+  );
+}
+
+function DevSettings({ toast }: { toast: (m: string) => void }) {
+  const [info, setInfo] = useState<J | null>(null);
+  const [cur, setCur] = useState(""); const [nw, setNw] = useState(""); const [nw2, setNw2] = useState("");
+  const [err, setErr] = useState("");
+  const load = () => get("/api/dev/sessions").then(setInfo).catch(() => {});
+  useEffect(() => { void load(); }, []);
+  const change = async (e: FormEvent) => {
+    e.preventDefault(); setErr("");
+    if (nw !== nw2) { setErr("كلمتا السر الجديدتان غير متطابقتين."); return; }
+    try { await post("/api/dev/password", { current: cur, next: nw }); setCur(""); setNw(""); setNw2(""); toast("غُيّرت كلمة المرور وأُنهيت الجلسات الأخرى."); void load(); } catch (x) { setErr(errMsg(x)); }
+  };
+  const revoke = async () => {
+    if (!confirm("إنهاء كل جلسات لوحة المطور الأخرى (غير جلستك الحالية)؟")) return;
+    try { const r = await post("/api/dev/sessions/revoke-others"); toast(`أُنهيت ${r.revoked ?? 0} جلسة.`); void load(); } catch (x) { toast(errMsg(x)); }
+  };
+  return (
+    <>
+      <div className="mu-panel mu-panel-inner">
+        <div className="mu-panel-title"><h2>🔐 تغيير كلمة مرور لوحة المطور</h2></div>
+        <form onSubmit={change}>
+          <label className="mu-field-label" htmlFor="mu-cur-pw">كلمة السر الحالية</label>
+          <input className="mu-phone-input" id="mu-cur-pw" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.currentTarget.value)} required />
+          <label className="mu-field-label" htmlFor="mu-new-pw">كلمة السر الجديدة (8 أحرف على الأقل)</label>
+          <input className="mu-phone-input" id="mu-new-pw" type="password" autoComplete="new-password" minLength={8} value={nw} onChange={(e) => setNw(e.currentTarget.value)} required />
+          <label className="mu-field-label" htmlFor="mu-new-pw2">تأكيد كلمة السر الجديدة</label>
+          <input className="mu-phone-input" id="mu-new-pw2" type="password" autoComplete="new-password" minLength={8} value={nw2} onChange={(e) => setNw2(e.currentTarget.value)} required />
+          <Err text={err} />
+          <div className="mu-hero-actions" style={{ marginTop: 12 }}>
+            <button className="mu-btn-primary" type="submit" disabled={!cur || nw.length < 8 || nw !== nw2}>تغيير كلمة المرور</button>
+          </div>
+        </form>
+        <p className="mu-small-print">تُخزَّن كلمة السر مشفَّرة (scrypt) — تغييرها ينهي كل جلسات لوحة المطور الأخرى فوراً.</p>
+      </div>
+      <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}>
+        <div className="mu-panel-title"><h2>🧾 الجلسات النشطة</h2><button className="mu-btn-quiet" type="button" onClick={() => void revoke()}>إنهاء الجلسات الأخرى</button></div>
+        <ul className="mu-rows">
+          <li><b>لوحة المطور (جلساتك + الأخرى)</b><span>{info?.counts?.dev ?? "—"} جلسة</span></li>
+          <li><b>لوحات المالكين</b><span>{info?.counts?.owner ?? "—"} جلسة</span></li>
+          <li><b>مصدر كلمة المرور</b><span>{info?.passwordSource === "database" ? "قاعدة البيانات (تم التغيير من اللوحة)" : info?.passwordSource === "env" ? "متغير البيئة DEV_PASSWORD_HASH" : "غير مضبوط"}</span></li>
+        </ul>
+      </div>
+    </>
   );
 }

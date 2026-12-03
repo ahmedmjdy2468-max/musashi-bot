@@ -193,6 +193,16 @@
   position:relative; color:var(--gold); font-family:"DM Mono",monospace; font-size:10px; letter-spacing:.3em; text-indent:.3em; direction:ltr;
 }
 .mu-hero-emblem-line { position:relative; width:74px; height:1px; background:linear-gradient(90deg, transparent, var(--gold), transparent); margin-top:4px; }
+.mu-activity-chart {
+  display:flex; align-items:flex-end; gap:2px; height:110px; padding:8px 4px 2px;
+  border:1px solid var(--line); border-radius:10px; background:var(--surface-soft); overflow:hidden;
+}
+.mu-activity-col { flex:1; min-width:3px; height:100%; display:flex; align-items:flex-end; }
+.mu-activity-bar {
+  width:100%; min-height:2px; border-radius:3px 3px 0 0;
+  background:linear-gradient(180deg, var(--gold), color-mix(in srgb,var(--accent) 70%, transparent));
+  transition:height .3s ease;
+}
 .mu-panel { border:1px solid var(--line); border-radius:15px; background:color-mix(in srgb,var(--surface) 92%, transparent); box-shadow:0 12px 36px rgba(0,0,0,.08); }
 .mu-install-grid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(270px,.75fr); gap:16px; margin-top:17px; }
 .mu-panel-inner { padding:20px; }
@@ -445,7 +455,7 @@ select.mu-phone-input, .mu-mini-select { appearance:auto; color:var(--ink); back
 .mu-dev-reply { margin:8px 0; padding:9px 12px; border-radius:9px; border:1px solid color-mix(in srgb,var(--gold) 45%,transparent); background:var(--gold-wash); color:var(--ink); font-size:11px; line-height:1.8; }
 .mu-dev-reply b { color:var(--gold); }
 .mu-btn-quiet.danger { color:var(--danger); border-color:rgba(217,137,145,.3); }
-.mu-tabs { display:flex; gap:6px; overflow-x:auto; margin:0 0 14px; padding-bottom:4px; }
+.mu-tabs { flex-wrap:wrap;  display:flex; gap:6px; overflow-x:auto; margin:0 0 14px; padding-bottom:4px; }
 .mu-tabs button { flex:none; padding:8px 14px; border-radius:99px; border:1px solid var(--line); background:transparent; color:var(--muted); font:inherit; font-size:11px; cursor:pointer; }
 .mu-tabs button.on { color:#241c2a; background:linear-gradient(135deg,#e4cf98,#c8a966); border-color:transparent; font-weight:700; }
 .mu-category-btn { text-align:right; cursor:pointer; font:inherit; color:inherit; width:100%; }

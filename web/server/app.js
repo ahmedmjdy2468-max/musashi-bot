@@ -1,10 +1,11 @@
 import express from "express";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import {
   sha256, hmac, randomToken, safeEqual, signValue, unsignValue, parseCookies, setCookie, clearCookie,
-  createLimiter, createLockout, verifyPassword,
+  createLimiter, createLockout, verifyPassword, hashPassword,
 } from "./security.js";
 import { createHub } from "./hub.js";
 import { normPhone, maskPhone, cleanText, hasLink, hasBadWord, normalizeArabic, validAvatar } from "./util.js";
@@ -46,6 +47,15 @@ export function createApp({ cfg, store, adapter }) {
     store.save();
     hub.publish("dev", "event", db.events[db.events.length - 1]);
   }
+
+  // سجل تدقيق: من/ماذا/متى/النتيجة — لكل عملية إدارية في لوحة المطور
+  function audit(action, target = "", result = "ok", detail = "") {
+    db.audit.push({ id: store.nextId(), ts: now(), action, target, result, detail });
+    if (db.audit.length > 2000) db.audit.splice(0, db.audit.length - 2000);
+    store.save();
+    hub.publish("dev", "audit", db.audit[db.audit.length - 1]);
+  }
+  const devPasswordHash = () => db.settings.devPasswordHash || cfg.devPasswordHash || "";
 
   const sessionKey = (sid) => sha256(sid);
   function createSession(req, res, role, phone) {
@@ -210,6 +220,11 @@ export function createApp({ cfg, store, adapter }) {
   app.post("/api/install", limit("install", 5, 3_600_000), async (req, res) => {
     const phone = normPhone(req.body?.phone);
     if (!phone) return bad(res, 400, "PHONE", "أدخل رقمًا صحيحًا بكود الدولة — مع أو بدون + (مثال: +966501234567 أو 966501234567). الأرقام العربية مقبولة.");
+    const rule = db.settings.userRules?.[maskPhone(phone)];
+    if (rule?.blocked) {
+      logEvent("install_blocked", phone, "محظور من لوحة المطور");
+      return bad(res, 403, "BLOCKED", "هذا الرقم محظور من التنصيب بواسطة المطور.");
+    }
     const existing = botByPhone(phone);
     if (existing && isActive(phone)) {
       return bad(res, 409, "ACTIVE", "البوت مفعّل ✅", { active: true });
@@ -436,17 +451,19 @@ export function createApp({ cfg, store, adapter }) {
 
   // ───────── لوحة المطور ─────────
   app.post("/api/dev/login", limit("dev-login-ip", 20, 15 * 60_000), (req, res) => {
-    if (!cfg.devPasswordHash) return bad(res, 503, "DISABLED", "لوحة المطور غير مفعّلة (DEV_PASSWORD_HASH غير مضبوط).");
+    if (!devPasswordHash()) return bad(res, 503, "DISABLED", "لوحة المطور غير مفعّلة (DEV_PASSWORD_HASH غير مضبوط).");
     const lock = devLock.check("global");
     if (lock.locked) return bad(res, 423, "LOCKED", "قُفل دخول المطور مؤقتاً.", { retryAfter: lock.retryAfter });
-    if (!verifyPassword(req.body?.password ?? "", cfg.devPasswordHash)) {
+    if (!verifyPassword(req.body?.password ?? "", devPasswordHash())) {
       const f = devLock.fail("global");
+      audit("dev_login", "-", "fail", f.locked ? "قُفِل 15 دقيقة" : "كلمة سر خاطئة");
       logEvent("dev_login_failed", null, f.locked ? "قُفل 15 دقيقة" : "");
       return bad(res, f.locked ? 423 : 401, f.locked ? "LOCKED" : "PASSWORD", "كلمة السر غير صحيحة.");
     }
     devLock.reset("global");
     createSession(req, res, "dev");
     logEvent("dev_login_ok", null);
+    audit("dev_login", "-", "ok");
     res.json({ ok: true });
   });
   app.post("/api/dev/logout", (req, res) => {
@@ -455,7 +472,7 @@ export function createApp({ cfg, store, adapter }) {
     clearCookie(req, res, cfg, "md");
     res.json({ ok: true });
   });
-  app.get("/api/dev/me", (req, res) => res.json({ authenticated: Boolean(readSession(req, "dev")), enabled: Boolean(cfg.devPasswordHash) }));
+  app.get("/api/dev/me", (req, res) => res.json({ authenticated: Boolean(readSession(req, "dev")), enabled: Boolean(devPasswordHash()) }));
 
   const dev = express.Router();
   dev.use(requireDev);
@@ -476,7 +493,7 @@ export function createApp({ cfg, store, adapter }) {
     if (!["stop", "start"].includes(req.params.action)) return bad(res, 404, "NOT_FOUND", "أمر غير معروف.");
     const b = botById(req.params.id);
     if (!b) return bad(res, 404, "NOT_FOUND", "غير موجود.");
-    try { await adapter[req.params.action](b.phone); logEvent(`dev_${req.params.action}`, b.phone); res.json({ ok: true, state: stateOf(b.phone) }); }
+    try { await adapter[req.params.action](b.phone); logEvent(`dev_${req.params.action}`, b.phone); audit(`bot_${req.params.action}`, b.id); res.json({ ok: true, state: stateOf(b.phone) }); }
     catch { bad(res, 502, "ADAPTER", "تعذّر تنفيذ الأمر."); }
   });
   dev.delete("/bots/:id", async (req, res) => {
@@ -487,6 +504,7 @@ export function createApp({ cfg, store, adapter }) {
     delete db.bots[b.phone];
     store.save();
     logEvent("dev_remove_bot", b.phone);
+    audit("bot_delete", b.id, "ok", maskPhone(b.phone));
     res.json({ ok: true });
   });
 
@@ -506,6 +524,7 @@ export function createApp({ cfg, store, adapter }) {
     store.save();
     if (c.phone) hub.publish(`owner:${c.phone}`, "complaint", publicComplaint(c));
     logEvent("dev_complaint_update", c.phone, `#${c.id} → ${c.status}`);
+    audit("complaint_update", `#${c.id}`, "ok", c.status);
     res.json({ ok: true, item: publicComplaint(c) });
   });
 
@@ -533,12 +552,13 @@ export function createApp({ cfg, store, adapter }) {
     db.announcements.push(a); if (db.announcements.length > 100) db.announcements.shift();
     store.save();
     logEvent("announcement", null, text.slice(0, 40));
+    audit("announcement_create", `#${a.id}`, "ok", text.slice(0, 60));
     for (const b of Object.values(db.bots)) hub.publish(`owner:${b.phone}`, "announcement", a);
     res.json({ ok: true, item: a });
   });
   dev.delete("/announcements/:id", (req, res) => {
     const i = db.announcements.findIndex((a) => a.id === Number(req.params.id));
-    if (i >= 0) db.announcements.splice(i, 1);
+    if (i >= 0) { db.announcements.splice(i, 1); audit("announcement_delete", `#${req.params.id}`); }
     store.save();
     res.json({ ok: true });
   });
@@ -550,7 +570,7 @@ export function createApp({ cfg, store, adapter }) {
   dev.get("/chat/messages", (req, res) => res.json({ items: db.chat.slice(-200).reverse() }));
   dev.delete("/chat/:id", (req, res) => {
     const i = db.chat.findIndex((m) => m.id === Number(req.params.id));
-    if (i >= 0) { db.chat.splice(i, 1); store.save(); hub.publish("chat", "delete", { id: Number(req.params.id) }); }
+    if (i >= 0) { db.chat.splice(i, 1); store.save(); hub.publish("chat", "delete", { id: Number(req.params.id) }); audit("chat_delete", `#${req.params.id}`); }
     res.json({ ok: true });
   });
   dev.post("/chat/mute", (req, res) => {
@@ -560,10 +580,162 @@ export function createApp({ cfg, store, adapter }) {
     db.mutes[uid] = minutes > 0 ? now() + minutes * 60_000 : 0;
     store.save();
     logEvent("dev_mute", null, `${db.chatUsers[uid].name} ${minutes > 0 ? minutes + "د" : "دائم"}`);
+    audit("chat_mute", db.chatUsers[uid].name, "ok", minutes > 0 ? `${minutes} دقيقة` : "دائم");
     res.json({ ok: true });
   });
-  dev.delete("/chat/mute/:uid", (req, res) => { delete db.mutes[req.params.uid]; store.save(); res.json({ ok: true }); });
+  dev.delete("/chat/mute/:uid", (req, res) => { delete db.mutes[req.params.uid]; store.save(); audit("chat_unmute", req.params.uid); res.json({ ok: true }); });
   dev.get("/chat/users", (req, res) => res.json({ items: Object.values(db.chatUsers).slice(-100).map((u) => ({ id: u.id, name: u.name, muted: db.mutes[u.id] !== undefined })) }));
+
+  // ──────── موارد السيرفر (بيانات حقيقية من node:os وnode:fs) ────────
+  dev.get("/system", (req, res) => {
+    const totalMem = os.totalmem(), freeMem = os.freemem();
+    const load = os.loadavg(), cores = os.cpus().length || 1;
+    let dbSize = 0, dbOk = false;
+    try { dbSize = fs.statSync(path.resolve(cfg.dataFile)).size; dbOk = true; } catch { /* ملف جديد */ }
+    const dbDir = path.dirname(path.resolve(cfg.dataFile || "./data/db.json"));
+    let backups = 0;
+    try { backups = fs.readdirSync(path.join(dbDir, "backups")).filter((f) => f.endsWith(".json")).length; } catch { /* لا مجلد */ }
+    const errors = db.events.filter((e) => /failed|error|blocked/.test(e.type)).slice(-20).reverse();
+    res.json({
+      ram: { total: totalMem, free: freeMem, process: process.memoryUsage().rss, pct: Math.round(((totalMem - freeMem) / totalMem) * 100) },
+      cpu: { cores, load1: load[0], load5: load[1], load15: load[2], pct: Math.min(100, Math.round((load[0] / cores) * 100)) },
+      uptimeMs: Math.round(process.uptime() * 1000),
+      node: process.version,
+      platform: `${os.type()} ${os.arch()}`,
+      db: { ok: dbOk, size: dbSize, events: db.events.length, backups },
+      connections: { devConsole: hub.count("dev"), installWatchers: [...watches.keys()].length },
+      services: {
+        site: "up",
+        games: cfg.adapter === "real" ? "up" : "mock",
+        database: dbOk ? "up" : "new",
+      },
+      errors,
+    });
+  });
+
+  // ──────── رسم النشاط: تجميع الأحداث بالساعة (آخر 24 ساعة) ────────
+  dev.get("/activity", (req, res) => {
+    const hours = Math.min(72, Math.max(6, Number(req.query.hours) || 24));
+    const t = now(), buckets = [];
+    for (let i = hours - 1; i >= 0; i--) {
+      const from = t - (i + 1) * 3_600_000, to = t - i * 3_600_000;
+      buckets.push({ ts: from, count: db.events.reduce((n, e) => n + (e.ts >= from && e.ts < to ? 1 : 0), 0) });
+    }
+    res.json({ buckets, hours });
+  });
+
+  // ──────── سجل التدقيق ────────
+  dev.get("/audit", (req, res) => {
+    const limitN = Math.min(500, Math.max(10, Number(req.query.limit) || 200));
+    res.json({ items: db.audit.slice(-limitN).reverse(), total: db.audit.length });
+  });
+
+  // ──────── النسخ الاحتياطية (ملفات حقيقية في data/backups) ────────
+  const backupDir = () => path.join(path.dirname(path.resolve(cfg.dataFile || "./data/db.json")), "backups");
+  const backupNameOk = (n) => typeof n === "string" && /^backup-[\w.-]+\.json$/.test(n) && !n.includes("..");
+  const backupList = () => {
+    try {
+      return fs.readdirSync(backupDir()).filter((f) => f.endsWith(".json")).map((f) => {
+        const st = fs.statSync(path.join(backupDir(), f));
+        return { name: f, size: st.size, ts: st.mtimeMs };
+      }).sort((a, b) => b.ts - a.ts);
+    } catch { return []; }
+  };
+  dev.get("/backups", (req, res) => res.json({ items: backupList() }));
+  dev.post("/backups", (req, res) => {
+    store.flush();
+    if (!cfg.dataFile) return bad(res, 404, "NO_DATA", "لا يوجد ملف بيانات مضبوط (DATA_FILE).");
+    const src = path.resolve(cfg.dataFile);
+    if (!fs.existsSync(src) || !fs.statSync(src).isFile()) return bad(res, 404, "NO_DATA", "لا توجد قاعدة بيانات لنسخها بعد.");
+    fs.mkdirSync(backupDir(), { recursive: true });
+    const name = `backup-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+    fs.copyFileSync(src, path.join(backupDir(), name));
+    audit("backup_create", name, "ok", `${fs.statSync(path.join(backupDir(), name)).size} بايت`);
+    logEvent("backup_created", null, name);
+    res.json({ ok: true, item: { name, size: fs.statSync(path.join(backupDir(), name)).size, ts: now() } });
+  });
+  dev.post("/backups/:name/restore", (req, res) => {
+    const name = req.params.name;
+    if (!backupNameOk(name)) return bad(res, 400, "NAME", "اسم نسخة غير صالح.");
+    const file = path.join(backupDir(), name);
+    if (!fs.existsSync(file)) return bad(res, 404, "NOT_FOUND", "النسخة غير موجودة.");
+    if (req.body?.confirm !== "استعادة") return bad(res, 400, "CONFIRM", "للتأكيد أرسل confirm: \"استعادة\" — سيتم استبدال بيانات المنصة الحالية كاملة.");
+    let parsed;
+    try { parsed = JSON.parse(fs.readFileSync(file, "utf8")); } catch { return bad(res, 400, "CORRUPT", "ملف النسخة تالف."); }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed) || !("bots" in parsed) || !("seq" in parsed)) {
+      return bad(res, 400, "SCHEMA", "النسخة لا تطابق بنية بيانات المنصة.");
+    }
+    const fresh = { ...db, ...parsed };
+    for (const k of Object.keys(db)) if (!(k in fresh)) delete db[k];
+    Object.assign(db, fresh);
+    store.flush();
+    audit("backup_restore", name, "ok");
+    logEvent("backup_restored", null, name);
+    res.json({ ok: true });
+  });
+
+  // ──────── المستخدمون (أصحاب البوتات — بيانات حقيقية من السجل) ────────
+  dev.get("/users", (req, res) => {
+    const rules = db.settings.userRules || {};
+    const byPhone = new Map();
+    for (const b of Object.values(db.bots)) {
+      const m = maskPhone(b.phone);
+      const u = byPhone.get(m) || { phone: m, bots: 0, firstInstalled: b.createdAt, states: [] };
+      u.bots++; u.states.push(stateOf(b.phone));
+      if (b.createdAt < u.firstInstalled) u.firstInstalled = b.createdAt;
+      byPhone.set(m, u);
+    }
+    const items = [...byPhone.values()].map((u) => ({
+      ...u, rule: rules[u.phone] || null,
+      lastActivity: db.events.filter((e) => e.phone === u.phone).slice(-1)[0]?.ts || null,
+    })).sort((a, b) => b.bots - a.bots || b.firstInstalled - a.firstInstalled);
+    res.json({ items, chatUsers: Object.values(db.chatUsers).slice(-100).map((u) => ({ id: u.id, name: u.name, muted: db.mutes[u.id] !== undefined })) });
+  });
+  dev.patch("/users/:phone", (req, res) => {
+    const m = String(req.params.phone || "");
+    if (!/^\+\d{3}\*\*\*\d{3}$/.test(m)) return bad(res, 400, "PHONE", "معرّف المستخدم غير صالح.");
+    const rules = (db.settings.userRules ||= {});
+    const rule = (rules[m] ||= {});
+    if (req.body?.blocked !== undefined) {
+      rule.blocked = Boolean(req.body.blocked);
+      rule.note = cleanText(req.body?.note ?? "", 200);
+      audit("user_" + (rule.blocked ? "block" : "unblock"), m, "ok", rule.note);
+      logEvent("user_" + (rule.blocked ? "blocked" : "unblocked"), null, m);
+    }
+    if (!rule.blocked && rule.note === "") delete rules[m];
+    store.save();
+    res.json({ ok: true, rule: rules[m] || null });
+  });
+
+  // ──────── الجلسات وإعدادات المطور ────────
+  dev.get("/sessions", (req, res) => {
+    const t = now();
+    const counts = { owner: 0, dev: 0 };
+    for (const x of Object.values(db.sessions)) if (x.exp > t) counts[x.role === "dev" ? "dev" : "owner"]++;
+    res.json({ counts, current: "dev", passwordSource: db.settings.devPasswordHash ? "database" : cfg.devPasswordHash ? "env" : "none" });
+  });
+  dev.post("/sessions/revoke-others", (req, res) => {
+    const keep = sessionKey(req.dev.sid);
+    let n = 0;
+    for (const [k, x] of Object.entries(db.sessions)) if (x.role === "dev" && k !== keep) { delete db.sessions[k]; n++; }
+    store.save();
+    audit("sessions_revoke_others", "dev", "ok", `${n} جلسة`);
+    res.json({ ok: true, revoked: n });
+  });
+  dev.post("/password", (req, res) => {
+    const current = String(req.body?.current ?? ""), next = String(req.body?.next ?? "");
+    if (!devPasswordHash() || !verifyPassword(current, devPasswordHash())) return bad(res, 401, "PASSWORD", "كلمة السر الحالية غير صحيحة.");
+    if (next.length < 8) return bad(res, 400, "WEAK", "كلمة السر الجديدة يجب أن تكون 8 أحرف على الأقل.");
+    db.settings.devPasswordHash = hashPassword(next);
+    store.save();
+    const keep = sessionKey(req.dev.sid);
+    for (const [k, x] of Object.entries(db.sessions)) if (x.role === "dev" && k !== keep) delete db.sessions[k];
+    store.save();
+    audit("password_change", "dev", "ok", "تم إنهاء الجلسات الأخرى");
+    logEvent("dev_password_changed", null);
+    res.json({ ok: true });
+  });
+
   app.use("/api/dev", dev);
 
   app.use("/api", (req, res) => bad(res, 404, "NOT_FOUND", "المسار غير موجود."));
