@@ -18,6 +18,8 @@ import {
   recordSimulatedDuelResult,
 } from "../../core/duels.js";
 import { grantReward, unlockAchievement } from "../../core/samurai.js";
+import { earnCookies, spendCookies } from "../../core/economy.js";
+import { withLock } from "../../core/locks.js";
 
 const TOURNAMENT_SIGNUP_MS = 90 * 1000;
 const TOURNAMENT_MAX_PLAYERS = 8;
@@ -85,10 +87,15 @@ function nameOf(jid) {
 // ─── البطولة ───
 function tournamentStatus(session) {
   const names = session.players.map((p) => `@${p.jid.split("@")[0]}`);
+  const tPot = (session.entryFee || 0) * session.players.length;
+  const tFeeLine = (session.entryFee || 0) > 0
+    ? `> 💰 رسوم الدخول: *${session.entryFee}* كوكيز · الوعاء: *${tPot}* كوكيز للفائز 🏅`
+    : `> 🆓 مشاركة مجانية`;
   return usageBox("بـطـولـة الـسـاحـة", [
     `> 🏆 *البطولة مفتوحة للتسجيل!*`,
     `> 👑 المضيف: @${session.hostJid.split("@")[0]}`,
     `> 🥋 المشاركون (${session.players.length}/${TOURNAMENT_MAX_PLAYERS}): ${names.join(" · ")}`,
+    tFeeLine,
     `> ⏳ تبدأ تلقائياً بعد 90 ثانية أو عند: *.دوري ابدأ*`,
     "",
     `> ✍️ للانضمام: *.دوري انضم*`,
@@ -96,10 +103,20 @@ function tournamentStatus(session) {
   ], session.players.map((p) => p.jid));
 }
 
+async function refundTournamentEntries(session) {
+  // 🛡️ إضافي (RPG Overhaul): إعادة رسوم الدخول عند الإلغاء أو عدم اكتمال العدد.
+  const fee = Number(session?.entryFee || 0);
+  if (!fee || !Array.isArray(session?.players)) return;
+  for (const p of session.players) {
+    try { await withLock(`tournament:fee:${p.jid}`, async () => { earnCookies(p.jid, fee, { type: "tournament_refund", note: "إعادة رسوم بطولة" }); }); } catch {}
+  }
+}
+
 async function startTournament(conn, chatId, session) {
   if (!session || session.phase !== "signup") return;
   if (session.players.length < 2) {
     sessionsStore("__mstTournaments").delete(chatId);
+    await refundTournamentEntries(session);
     await conn.sendMessage(chatId, box("بـطـولـة مُلغاة", [
       `> ❌ لم ينضم عدد كافٍ من المشاركين (يلزم شخصان على الأقل).`,
       `> 💡 أعِد المحاولة: *.دوري*`,
@@ -120,6 +137,11 @@ async function startTournament(conn, chatId, session) {
       const champ = contenders[0];
       session.phase = "done";
       sessionsStore("__mstTournaments").delete(chatId);
+      // 💰 الوعاء: رسوم الدخول × عدد المشاركين → للفائز (إضافي — جوائز البطولة القديمة كما هي).
+      const tPot = Math.max(0, Math.floor((session.entryFee || 0) * session.players.length));
+      if (tPot > 0) {
+        try { await withLock(`tournament:fee:${champ.jid}`, async () => { earnCookies(champ.jid, tPot, { type: "tournament_pot", note: "وعاء بطولة المجموعة" }); }); } catch {}
+      }
       const grant = grantReward(champ.jid, {
         xp: 250,
         cookies: 150,
@@ -138,6 +160,7 @@ async function startTournament(conn, chatId, session) {
       }
       await conn.sendMessage(chatId, box("نـتـيـجـة الـبـطـولـة", [
         `> 🏆 *بطل البطولة:* ${nameOf(champ.jid)} 🎉`,
+        ...(tPot > 0 ? [`> 🏅 *وعاء الرسوم:* +${tPot} 🍪 (إضافة لجائزة البطل)`] : []),
         `> 🥈 الوصيف: ${runnerUp ? nameOf(runnerUp.jid) : "—"}`,
         `> 🎁 *جائزة البطل:* +${grant.xpAdded} XP · +${grant.cookiesAdded} 🍪${grant.leveledUp ? " · 🆙 رفعة مستوى!" : ""}`,
         `> 💡 بطولة جديدة: *.دوري*`,
@@ -191,6 +214,14 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       if (!session || session.phase !== "signup") return m.reply("🏆 لا توجد بطولة مفتوحة للتسجيل — ابدأ واحدة: *.دوري*");
       if (session.players.some((p) => p.jid === m.sender)) return m.reply("✅ أنت مسجّل في البطولة بالفعل!");
       if (session.players.length >= TOURNAMENT_MAX_PLAYERS) return m.reply(`🥋 البطولة ممتلئة (${TOURNAMENT_MAX_PLAYERS} مشارك).`);
+      // 💰 رسوم الدخول (RPG Overhaul): تُخصم عند الانضمام وتُعاد عند الإلغاء.
+      if ((session.entryFee || 0) > 0) {
+        const paid = await withLock(`tournament:fee:${m.sender}`, () =>
+          spendCookies(m.sender, session.entryFee, { type: "tournament_entry", note: "رسوم دخول بطولة المجموعة" })
+        );
+        if (paid.locked) return m.reply("⏳ جاري معالجة رسوم الدخول، انتظر لحظة.");
+        if (!paid.result?.ok) return m.reply(`🍪 رسوم الدخول *${session.entryFee}* كوكيز و${paid.result?.error || "رصيدك غير كافٍ"}.`);
+      }
       session.players.push({ jid: m.sender, name: pushName });
       return m.reply(tournamentStatus(session));
     }
@@ -206,17 +237,22 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       if (!session) return m.reply("🏆 لا توجد بطولة نشطة.");
       if (session.hostJid !== m.sender) return m.reply("👑 إلغاء البطولة لمضيفها فقط.");
       clearTimeout(session.signupTimeout);
+      await refundTournamentEntries(session);
       store.delete(m.chat);
-      return m.reply("🛑 تم إلغاء البطولة.");
+      return m.reply("🛑 تم إلغاء البطولة" + ((session.entryFee || 0) > 0 ? " وإعادة رسوم الدخول لجميع المسجّلين." : "."));
     }
 
     if (session && session.phase === "signup") return m.reply(tournamentStatus(session));
     if (session && session.phase === "running") return m.reply("⚔️ بطولة هذه المجموعة جارية حالياً — انتظر النتيجة!");
 
+    // 💰 رسوم اختيارية من المضيف: .دوري 500 → بطولة برسوم دخول 500 كوكيز (وعاء للفائز).
+    const feeArg = Math.floor(Number(arg.split(/\s+/)[1]) || 0);
+    if (feeArg < 0 || feeArg > 100000) return m.reply("❌ رسوم الدخول يجب أن تكون بين 0 و100,000 كوكيز.");
     const fresh = {
       chatId: m.chat,
       hostJid: m.sender,
       phase: "signup",
+      entryFee: feeArg,
       players: [{ jid: m.sender, name: pushName }],
       createdAt: now,
       finalists: [],
