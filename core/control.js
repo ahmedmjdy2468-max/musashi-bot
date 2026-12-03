@@ -11,11 +11,16 @@ import { handleUnauthorizedPromotion } from "./trustedAdmins.js";
 import { getGroupRole, getConfiguredGroups, isMemberRegisteredForPrimary } from "./groupRoles.js";
 import { handleAntiBotGroupJoin, handleAntiBotJoinRequest } from "./antiBot.js";
 import { getScopedGroup, getScopeKey, isUnscopedSubBot, resolveBotScope } from "./botScope.js";
+import { isGroupActive } from "./groupMaster.js";
 
 const group = async (ctx, event, eventType) => {
     try {
         if (!event?.participants) return null;
         if (isUnscopedSubBot(ctx)) return null;
+
+        // ⚡ المفتاح الرئيسي من لوحة الويب: في الجروب المعطّل لا يرحّب البوت ولا يودّع
+        // ولا يتدخل في الترقيات أو الحماية — يعود للعمل فورًا عند إعادة التفعيل.
+        if (event?.chat && !isGroupActive(event.chat, ctx)) return null;
 
         const allParticipants = event.participants.map(p => typeof p === "string" ? p : p?.phoneNumber || p?.id).filter(Boolean);
         const author = event.author;

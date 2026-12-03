@@ -11,6 +11,8 @@ const EMPTY = () => ({
   chat: [],
   chatUsers: {},     // uid -> { id, name, avatar, phoneMasked, createdAt }
   mutes: {},         // uid -> until(ms) | 0 (دائم)
+  audit: [],         // سجل تدقيق لوحة المطور: { id, ts, action, target, result, detail }
+  settings: {},      // إعدادات لوحة المطور: { devPasswordHash?, userRules?: { maskedPhone: { blocked, note } } }
   seq: 1,
 });
 
