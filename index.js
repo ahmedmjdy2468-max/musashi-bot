@@ -17,6 +17,7 @@ import { attachBotDiscoveryRecorder } from "./core/botDiscovery.js";
 import { BOT_CONFIG } from "./config.js";
 import { trackError, recordCommandError } from "./core/analytics.js";
 import { restorePendingReminders } from "./modules/tools/daily_utilities.js";
+import { installGroupMasterGate } from "./core/groupMaster.js";
 import { restoreScheduledMessages } from "./core/groupTools.js";
 import { startOptionalDashboard } from "./core/webDashboard.js";
 import { startWebBridge } from "./core/webBridge.js";
@@ -284,7 +285,10 @@ const bootSpinner = await createSpinner("جاري تهيئة نواة MUSASHI BO
 const startPromise = client.start();
 Promise.resolve(startPromise)
   .then(async () => {
-    if (client.commandSystem) sub(client);
+    if (client.commandSystem) {
+      sub(client);
+      try { installGroupMasterGate(client.commandSystem); } catch (error) { logError("GROUP-MASTER", error); }
+    }
     try {
       registerArabicAliases(client);
     } catch (error) {

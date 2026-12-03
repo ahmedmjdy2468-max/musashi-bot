@@ -63,39 +63,6 @@ const commandCategories = [
   { title: "أوامر المالك", description: "إدارة الجلسة، إعادة الربط، والتشخيص — للمالك فقط." },
 ];
 
-function EyeScene() {
-  return (
-    <div className="mu-hero-art" aria-hidden="true">
-      <svg viewBox="0 0 390 250" role="img">
-        <defs>
-          <linearGradient id="mu-katana" x1="0" x2="1">
-            <stop offset="0" stopColor="#d6c7e5" stopOpacity=".15" />
-            <stop offset=".48" stopColor="#f2e8fa" stopOpacity=".8" />
-            <stop offset="1" stopColor="#c8a967" stopOpacity=".4" />
-          </linearGradient>
-        </defs>
-        <circle className="mu-sun" cx="239" cy="91" r="62" />
-        <circle className="mu-art-gold" cx="239" cy="91" r="73" strokeDasharray="1 8" />
-        <path className="mu-art-muted" d="M18 198c54-21 88-20 125-2m-116 12c48-16 83-16 114-4" />
-        <path className="mu-art-line" d="M23 66c8-8 15-8 22 0-7 8-14 8-22 0Zm39 18c6-6 11-6 17 0-6 6-11 6-17 0Zm249-39c8-8 15-8 22 0-7 8-14 8-22 0Z" />
-        <path className="mu-art-muted" d="M321 175c-18-5-27-14-32-30 18 4 27 13 32 30Zm9 8c13-12 25-15 41-10-11 14-24 18-41 10Z" />
-        <path className="mu-art-fill" d="M99 232c10-33 28-54 53-67 10-12 14-26 13-43l18-9 19 12c-1 24 8 38 21 47 18 14 30 33 35 60H99Z" />
-        <path className="mu-art-line" d="M163 122c-11-14-14-28-10-42 4 9 9 14 16 16m36 24c14-12 22-26 25-42-9 5-17 7-25 7m-37 27c14 8 29 9 44 2m-43 13c17 6 33 4 49-7" />
-        <path className="mu-art-muted" d="M156 96c-17-13-28-29-33-49 14 10 24 18 34 21m-23-1c-14-5-25-14-32-28 15 4 26 10 36 19m93 3c17-13 28-29 33-49-14 10-24 18-34 21m23-1c14-5 25-14 32-28-15 4-26 10-36 19" />
-        <path className="mu-art-gold" d="M143 102c14-10 28-14 43-11m16 0c15-4 29 0 43 11M184 128l-4 11 12 3 11-5-6-9" />
-        <path className="mu-art-muted" d="M183 148c7 5 15 5 23 0m-32 28c13 7 27 7 42 0" />
-        <path d="M138 100c13-7 25-9 38-6m32 0c12-3 24-1 36 6" fill="none" stroke="rgba(24,17,31,.8)" strokeWidth="5" strokeLinecap="round" />
-        <path d="M112 229 320 52" stroke="url(#mu-katana)" strokeWidth="3" strokeLinecap="round" />
-        <path className="mu-art-gold" d="m174 181 16 17m-5-23 16 17" />
-        <path className="mu-art-muted" d="M80 147c6 3 11 3 16-1m189 52c8-3 14-8 18-15" />
-        <circle className="star" cx="91" cy="45" r="1.6" /><circle className="star" cx="289" cy="33" r="1.2" />
-        <circle className="star" cx="353" cy="108" r="1.5" /><circle className="star" cx="54" cy="124" r="1" />
-      </svg>
-      <span className="mu-hero-caption">A QUIET EDGE · MUSASHI V5</span>
-    </div>
-  );
-}
-
 function Toggle({
   checked,
   onClick,
@@ -353,7 +320,7 @@ export function MusashiInstall() {
 
               <div className="mu-hero" style={sceneStyle}>
                 <div className="mu-hero-copy">
-                  <div className="mu-eyebrow">THE QUIET EDGE · V5.0</div>
+                  <div className="mu-eyebrow">MUSASHI BOT · V5.0</div>
                   <h2 className="mu-hero-title">جهّز اتصالك.<br /><em>ثم دع البوت يتكلم.</em></h2>
                   <p>مساحة عربية لإعداد البوت الفرعي ومتابعته. الإقران والحالة والإحصاءات تأتي مباشرة من بوتك.</p>
                   <div className="mu-slogan">سَبْقِ حَسْمَك بِرَقْمِك بُوْتَك الفَرْعِي</div>
@@ -364,7 +331,12 @@ export function MusashiInstall() {
                     <button className="mu-btn-secondary" type="button" onClick={() => goTo("dashboard")}>استكشف لوحة التحكم</button>
                   </div>
                 </div>
-                <EyeScene />
+                <div className="mu-hero-emblem" aria-hidden="true">
+                  <span className="mu-hero-emblem-mark">⚔</span>
+                  <span className="mu-hero-emblem-name">MUSASHI</span>
+                  <span className="mu-hero-emblem-sub">BOT · V5.0</span>
+                  <span className="mu-hero-emblem-line" />
+                </div>
               </div>
 
               <div className="mu-install-grid">

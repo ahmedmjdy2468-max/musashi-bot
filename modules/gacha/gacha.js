@@ -243,7 +243,16 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
 
   // 1) .سحب / .سحب شخصية [برونزي|فضي|مميز|ذهبي|اسطوري]
   if (cmd === "سحب" || cmd === "سحب_شخصيه") {
-    const res = await pullCharacter(m.sender, { tier: arg || "برونزي" });
+    // 🎫 خيار جديد (RPG Overhaul): .سحب تذكرة <بوابة> — السحب بتذكرة تتجاوز الكلفة لا الكولداون.
+    const argNormPull = normalizeArabic(arg || "");
+    const wantsTicketPull = argNormPull.startsWith("تذكره") || argNormPull.includes("تذكره ") || argNormPull === "تذكره";
+    const ticketTier = wantsTicketPull
+      ? normalizeArabic(String(arg || "").trim().replace(/تذكرة|تذكره/g, "").trim())
+      : "";
+    const res = await pullCharacter(m.sender, {
+      tier: (wantsTicketPull ? ticketTier : arg) || "برونزي",
+      useTicket: wantsTicketPull,
+    });
     if (!res.ok) return m.reply(res.error);
 
     recordQuestProgress(m.sender, "gacha_pull", 1);
@@ -254,6 +263,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
       ...(res.hitHardPity ? [`┃ 🔥 *تم تفعيل القدر الأقصى (Hard Pity)!*`] : res.hitSoftPity ? [`┃ ✨ *تم تفعيل القدر الناعم (Soft Pity)!*`] : []),
       `┃ 🔢 رقمها في مجموعتك: *#${res.index}* · ✨ غبار نجوم: *+${res.starDustGained}*`,
       `┃ 🍪 التكلفة: *${res.cost}* · المتبقي: *${res.remainingCookies}*`,
+      ...(res.usedTicket ? [`┃ 🎫 استُخدمت تذكرة سحب · رصيد التذاكر: *${res.remainingTickets}*`] : []),
       ...(res.tier.pityEligible ? [`┃ 🎲 القدر: *${res.pityCounter}/${LEGEND_PITY_HARD}* · 50/50: *${res.guaranteedFeatured ? "مضمون ✅" : "50/50"}*`] : []),
     ];
 
@@ -490,11 +500,35 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
       );
     }
 
-    const pageArg = Number(arg.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))) || 1;
+    // 🔍 خيارات جديدة (RPG Overhaul — إضافية): .شخصياتي قوة | .شخصياتي <ندرة> | .شخصياتي <أنمي|بحث> [صفحة]
+    const arabicDigitsMap = "٠١٢٣٤٥٦٧٨٩";
+    const argWords = normalizeArabic(arg).split(/\s+/).filter(Boolean);
+    const wantsSortPower = argWords.includes("قوه") || argWords.includes("قوة");
+    const pageArgMatch = arg.match(/[\u0660-\u0669\d]+/);
+    const pageArg = (pageArgMatch ? Number(pageArgMatch[0].replace(/[\u0660-\u0669]/g, (d) => String(arabicDigitsMap.indexOf(d)))) : 0) || 1;
+    const filterWord = argWords
+      .filter((w) => !["قوه", "قوة"].includes(w) && !(pageArgMatch && w === normalizeArabic(pageArgMatch[0])))
+      .join(" ");
+    let shown = col.characters;
+    let filterNote = "";
+    if (filterWord) {
+      const before = shown.length;
+      shown = shown.filter((c) => {
+        const rarNorm = normalizeArabic(c.rarityMeta?.key || "");
+        const animeNorm = normalizeArabic(c.anime || "");
+        const nameNorm = normalizeArabic(c.name || "");
+        return rarNorm.includes(filterWord) || animeNorm.includes(filterWord) || nameNorm.includes(filterWord);
+      });
+      if (shown.length !== before) {
+        filterNote = `\n🔍 تصفية: «${arg.trim()}» — نتائج: *${shown.length}* شخصية`;
+      }
+    }
+    if (wantsSortPower) shown = [...shown].sort((a, b) => (b.power || 0) - (a.power || 0));
+    if (!shown.length) return m.reply(`🔍 لا توجد نتائج مطابقة لـ «${arg.trim()}» في مجموعتك. جرب: *.شخصياتي* لعرض الكل.`);
     const pageSize = 12;
-    const totalPages = Math.max(1, Math.ceil(col.characters.length / pageSize));
+    const totalPages = Math.max(1, Math.ceil(shown.length / pageSize));
     const page = Math.max(1, Math.min(totalPages, pageArg));
-    const slice = col.characters.slice((page - 1) * pageSize, page * pageSize);
+    const slice = shown.slice((page - 1) * pageSize, page * pageSize);
 
     const lines = slice.map(
       (c) =>
@@ -503,11 +537,12 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
 
     const collectionText = [
       `🎴 *شخصيات الأنمي* — @${target.split("@")[0]} (${col.characters.length} شخصية)`,
-      `📄 الصفحة *${page}/${totalPages}* · السحبات: ${col.totalPulls} · 🎲 القدر: ${col.pityCounter}/${LEGEND_PITY_HARD} · ✨ النجوم: ${col.starDust}`,
+      `📄 الصفحة *${page}/${totalPages}* · السحبات: ${col.totalPulls} · 🎲 القدر: ${col.pityCounter}/${LEGEND_PITY_HARD} · ✨ النجوم: ${col.starDust} · 🎫 التذاكر: ${col.pullTickets || 0}${filterNote}${wantsSortPower ? "\n⚡ مرتبة حسب القوة (الأقوى أولاً)" : ""}`,
       ``,
       ...lines,
       ``,
       `> • التفاصيل والأبراج: *.معلومات شخصية <رقم>* · *.الابراج <رقم>*`,
+      `> • خيارات العرض: *.شخصياتي قوة* (الأقوى أولاً) · *.شخصياتي أسطورية* (تصفية ندرة/أنمي/اسم) · *.شخصياتي قوة 2*`,
       `> • الفريق والآثار: *.فريقي* · *.تشكيل_فريق 1 2 3* · *.اثاري* · *.زنزانة*`,
       `> • التطوير: *.تطوير شخصية <رقم>* · *.تدريب شخصية <رقم>* · *.لوحة اللاعب*`,
     ].join("\n");

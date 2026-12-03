@@ -10,7 +10,7 @@
 import { resolveInstanceOwner, isInstanceOwner, isPrimaryBotOwner } from "./config.js";
 
 export const DEV_LOG_LIMIT = 50;
-export const DEV_TOKEN_TTL_MS = 30 * 60 * 1000; // جلسة لوحة الويب 30 دقيقة ثم تجديد
+export const DEV_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // جلسة لوحة الويب 7 أيام (مفتوحة عملياً بطلب المالك)
 
 /** أوامر تبقى تعمل أثناء الصيانة (المالك + الطوارئ + القوائم الأساسية). */
 export const MAINTENANCE_EXEMPT = new Set([

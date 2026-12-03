@@ -54,7 +54,8 @@ test("WU1) musashi-ui.js يُقدَّم من /ui/musashi-ui.js ويحوي الم
   for (const sfxName of ["click", "coin", "win", "lose", "levelup", "rare"]) {
     assert.ok(src.includes(`${sfxName}:`), `ينقص المؤثر ${sfxName}`);
   }
-  assert.doesNotMatch(src, /https?:\/\//u, "لا يجوز أي رابط خارجي في الواجهة الموحدة");
+  // يُسمح فقط بمساحة أسماء SVG داخل data:URI (الخلفية الحُبيبية) — ليست رابطاً خارجياً ولا تُحمَّل من الشبكة.
+  assert.doesNotMatch(src.replace(/http:\/\/www\.w3\.org\/2000\/svg/g, ""), /https?:\/\//u, "لا يجوز أي رابط خارجي في الواجهة الموحدة");
 });
 
 test("WU2) كل صفحات الويب الداخلية تُحمّل الواجهة الموحدة قبل نهاية body", () => {
@@ -103,4 +104,20 @@ test("WU4) مسار /ui غير معروف → 404", async () => {
     if (savedProxy === undefined) delete process.env.SITE_PROXY;
     else process.env.SITE_PROXY = savedProxy;
   }
+});
+
+test("WU7) خط Almarai يُقدَّم من /ui/fonts بقائمة بيضاء صارمة + الواجهة تحمّله عبر @font-face", async () => {
+  const src = fs.readFileSync(UI_FILE, "utf8");
+  for (const needle of ["/ui/fonts/Almarai-Regular.ttf", "/ui/fonts/Almarai-Bold.ttf", "/ui/fonts/Almarai-ExtraBold.ttf", "font-display:swap"]) {
+    assert.ok(src.includes(needle), `ينقص ${needle} من الواجهة الموحدة`);
+  }
+  const ok = await call("GET", "/ui/fonts/Almarai-Regular.ttf");
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.headers["Content-Type"], "font/ttf");
+  const bold = await call("GET", "/ui/fonts/Almarai-ExtraBold.ttf");
+  assert.equal(bold.statusCode, 200);
+  const missing = await call("GET", "/ui/fonts/Unknown.ttf");
+  assert.equal(missing.statusCode, 404);
+  const traversal = await call("GET", "/ui/fonts/..%2F.env");
+  assert.ok(traversal.statusCode === 404, "مسار الحقن يجب أن يُرفض بـ 404");
 });

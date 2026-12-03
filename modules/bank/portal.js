@@ -16,7 +16,7 @@ const handler = async (m, { conn, bot }) => {
   const wallet = Number(user.cookies || 0);
   const url = bankLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
   const urlLabel = url
-    ? "> ⏳ الرابط يعمل 30 دقيقة ثم يطلب تجديداً"
+    ? "> ♾️ الرابط مفتوح دائماً — لا تنتهي صلاحيته"
     : "> ⚙️ خدمة ويب البنك غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)";
 
   const body = [
