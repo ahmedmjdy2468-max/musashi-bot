@@ -328,12 +328,26 @@ export async function getChapters(ref) {
 }
 
 export async function getChapterPages(chapterRef) {
-  const rest = String(chapterRef || "").replace(/^nato:[^:]+:/, "");
-  const isNato = /^nato:/.test(String(chapterRef || ""));
-  const adapter = isNato ? adapterFor("nato:x") : adapterFor(chapterRef);
+  const raw = String(chapterRef || "");
+  const isNato = /^nato:/.test(raw);
+  const isMadara = /^madara[_a-z0-9]+:/i.test(raw);
+  let adapter;
+  let arg = raw;
+  if (isNato) {
+    adapter = adapterFor("nato:x");
+    arg = raw;
+  } else if (isMadara) {
+    // madara_<id>:<slug>:<chapter> — adapter id is first segment
+    const id = raw.split(":")[0];
+    adapter = ADAPTERS.find((a) => a.id === id) || adapterFor(raw);
+    arg = raw;
+  } else {
+    adapter = adapterFor(raw);
+    arg = raw.replace(/^nato:[^:]+:/, "");
+  }
   if (!adapter) throw new Error("SOURCE_UNKNOWN");
   try {
-    const pages = await adapter.chapterPages(isNato ? chapterRef : rest);
+    const pages = await adapter.chapterPages(arg);
     markHealth(adapter.id, true);
     return pages;
   } catch (e) {
@@ -344,7 +358,16 @@ export async function getChapterPages(chapterRef) {
 
 function adapterForImageUrl(url) {
   const u = String(url || "");
-  return /2xstorage\.com|natomanga|saiyanmanga/.test(u) ? adapterFor("nato:x") : adapterFor("mdx:x");
+  if (/2xstorage\.com|natomanga|saiyanmanga/.test(u)) return adapterFor("nato:x");
+  // Prefer a Madara adapter whose origin matches the image host
+  try {
+    const host = new URL(u).hostname;
+    const madara = ADAPTERS.find((a) => a.id?.startsWith("madara") && a.origin && host && u.includes(new URL(a.origin).hostname));
+    if (madara) return madara;
+  } catch {}
+  const anyMadara = ADAPTERS.find((a) => a.id?.startsWith("madara") && typeof a.fetchImageBuffer === "function");
+  if (anyMadara && !/mangadex\.org|mgdex/i.test(u)) return anyMadara;
+  return adapterFor("mdx:x");
 }
 
 export async function fetchImageBuffer(url) {

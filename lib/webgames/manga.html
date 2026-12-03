@@ -256,7 +256,7 @@
     <button class="tab" data-scope="latest">🆕 أحدث</button>
     <button class="tab" data-scope="library">📖 مكتبتي</button>
     <button class="tab" data-scope="shelf">🗂️ أرففي</button>
-    <button class="tab" data-scope="freerepos">📦 مستودعاتي</button>
+    <button class="tab" data-scope="freerepos">📦 مصادري</button>
     <button class="tab" data-scope="profile">📊 ملفي</button>
   </div>
 
@@ -424,7 +424,7 @@
   const TOKEN = params.get("t") || "";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-  let STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], repoSources:[], repos:[], shelves:[], freeRepos:[] };
+  let STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], repoSources:[], repos:[], shelves:[], freeRepos:[], madaraSites:[] };
   let scope = "popular";
   let cur = { details:null, chapters:[], mangaId:null };
   let reader = { pages:[], idx:0, mangaId:null, title:"", chapter:"" };
@@ -453,7 +453,7 @@
   }
 
   async function loadState() {
-    if (!TOKEN) { STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], repoSources:[], repos:[], shelves:[], freeRepos:[] }; renderHero(); return; }
+    if (!TOKEN) { STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], repoSources:[], repos:[], shelves:[], freeRepos:[], madaraSites:[] }; renderHero(); return; }
     const r = await fetch("/api/manga/state?t=" + encodeURIComponent(TOKEN)).then((x) => x.json()).catch(() => null);
     if (r?.ok) { STATE = r; refreshNight(); renderHero(); renderShelvesList(); renderSourcesList(); renderReposList(); }
   }
@@ -781,39 +781,75 @@
     }
   };
 
-  /* ── مستودعات موساشي الحرة (إضافي بالكامل) ── */
+  /* ── مواقع Madara + مستودعات حرة ── */
   function renderFreeRepos() {
-    $("heroBox").innerHTML = "";
-    const repos = STATE.freeRepos || [];
-    const head =
-      '<div class="frhint">🏪 مستودعات حرة — بدون MangaDex. أضف رابط JSON عام (GitHub raw أو أي HTTPS) بهذا الشكل:<br><code style="font-size:10px;direction:ltr;display:block;margin-top:4px">{"name":"...","manga":[{"id":"slug","title":"...","chapters":[{"number":"1","pages":["https://...jpg"]}]}]}</code>تقبل أيضاً: items / images بدل pages. الحد: 5 مستودعات.</div>' +
-      '<div class="fradd"><input id="frUrl" placeholder="https://example.com/musashi-repo.json" dir="ltr" maxlength="200">' +
-      '<button class="abtn gold" id="btnFrAdd">+ أضف</button></div>' +
-      (repos.length
-        ? repos.map((r) =>
-            '<div class="srcrow"><div><div class="sn">📚 ' + esc(r.name) + '</div>' +
-            '<div class="ss" dir="ltr">' + esc(r.url) + '</div></div>' +
-            '<div style="display:flex;gap:6px">' +
-            '<button class="abtn gold" data-fropen="' + esc(r.id) + '">📖 استعراض</button>' +
-            '<button class="abtn danger" data-frrm="' + esc(r.id) + '">🗑️</button></div></div>'
-          ).join("")
-        : '<div class="empty">لا مستودعات حرة بعد — أضف رابط مستودعك أعلاه.</div>');
-    $("grid").innerHTML = head;
     $("empty").style.display = "none";
-    const addBtn = $("btnFrAdd");
-    if (addBtn) addBtn.onclick = async () => {
-      const url = $("frUrl").value.trim();
-      if (!url) return toast("الصق رابط المستودع الحر أولًا.");
+    const sites = STATE.madaraSites || [];
+    const list = STATE.freeRepos || [];
+    let html = '';
+
+    html += '<div class="frhint">🌐 <b>مواقع Madara</b> — الصق رابط الموقع (مثل تطبيقات القراءة). يشتغل البحث والفصول مباشرة إذا الموقع متاح وبدون Cloudflare. الحد: 8 مواقع.</div>';
+    html += '<div class="fradd"><input id="madaraUrl" placeholder="https://example-manga.com" dir="ltr" maxlength="200"><button class="abtn gold" id="btnMadaraAdd">➕ أضف موقع</button></div>';
+    if (sites.length) {
+      html += sites.map((s) =>
+        '<div class="item glass" style="margin-bottom:8px"><div class="top"><b>🌐 ' + esc(s.label || s.origin) + '</b>' +
+        '<button class="abtn" data-madrm="' + esc(s.id) + '">🗑️</button></div>' +
+        '<div class="sub" dir="ltr">' + esc(s.origin) + '</div></div>'
+      ).join('');
+    } else {
+      html += '<div class="empty" style="padding:12px">لا مواقع Madara بعد — أضف دومين موقع مانجا مبني على Madara.</div>';
+    }
+
+    html += '<div class="frhint" style="margin-top:16px">🏪 <b>مستودعات JSON حرة</b> — بدون MangaDex. ارفع ملف JSON بروابط الصور مباشرة.</div>';
+    html += '<div class="fradd"><input id="freeRepoUrl" placeholder="https://.../repo.json" dir="ltr" maxlength="300"><button class="abtn gold" id="btnFreeRepoAdd">➕ أضف مستودع</button></div>';
+    if (list.length) {
+      html += list.map((r) =>
+        '<div class="item glass" style="margin-bottom:8px"><div class="top"><b>📦 ' + esc(r.name || r.url) + '</b>' +
+        '<span><button class="abtn" data-fropen="' + esc(r.id) + '">فتح</button> ' +
+        '<button class="abtn" data-frrm="' + esc(r.id) + '">🗑️</button></span></div>' +
+        '<div class="sub" dir="ltr">' + esc(r.url) + '</div></div>'
+      ).join('');
+    } else {
+      html += '<div class="empty" style="padding:12px">لا مستودعات JSON بعد.</div>';
+    }
+
+    $("grid").innerHTML = html;
+
+    $("btnMadaraAdd") && ($("btnMadaraAdd").onclick = async () => {
+      const url = ($("madaraUrl")?.value || "").trim();
+      if (!url) return toast("الصق رابط الموقع أولاً.");
+      toast("⏳ أختبر الموقع...");
+      const r = await act({ op: "madara_add", url });
+      if (r?.ok) {
+        STATE.madaraSites = r.madaraSites || r.sites || [];
+        renderFreeRepos();
+        toast("✅ أُضيف الموقع — ابحث عن مانجا من البحث العادي");
+      } else toast(r?.error || "فشل الإضافة");
+    });
+
+    $("grid").querySelectorAll("[data-madrm]").forEach((b) => {
+      b.onclick = async () => {
+        const r = await act({ op: "madara_remove", siteId: b.dataset.madrm });
+        if (r?.ok) { STATE.madaraSites = r.madaraSites || r.sites || []; renderFreeRepos(); toast("🗑️ أُزيل الموقع"); }
+      };
+    });
+
+    $("btnFreeRepoAdd") && ($("btnFreeRepoAdd").onclick = async () => {
+      const url = ($("freeRepoUrl")?.value || "").trim();
+      if (!url) return toast("الصق رابط المستودع الحر أولاً.");
       toast("⏳ أختبر المستودع...");
-      const r = await act({ op:"freerepo_add", url });
+      const r = await act({ op: "freerepo_add", url });
       if (r?.ok) { STATE.freeRepos = r.repos; renderFreeRepos(); toast("✅ أُضيف المستودع" + (r.count ? " — " + r.count + " عمل" : "")); }
-    };
-    $("grid").querySelectorAll("[data-fropen]").forEach((b) => { b.onclick = () => openFreeRepo(b.dataset.fropen); });
+      else toast(r?.error || "فشل الإضافة");
+    });
     $("grid").querySelectorAll("[data-frrm]").forEach((b) => {
       b.onclick = async () => {
-        const r = await act({ op:"freerepo_remove", repoId:b.dataset.frrm });
+        const r = await act({ op: "freerepo_remove", repoId: b.dataset.frrm });
         if (r?.ok) { STATE.freeRepos = r.repos; renderFreeRepos(); toast("🗑️ أُزيل المستودع الحر."); }
       };
+    });
+    $("grid").querySelectorAll("[data-fropen]").forEach((b) => {
+      b.onclick = () => openFreeRepo(b.dataset.fropen);
     });
   }
 
