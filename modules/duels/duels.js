@@ -214,9 +214,14 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
     );
   }
 
-  // 5) .بيع_سلاح <رقم>
+  // 5) .بيع_سلاح <رقم> [تأكيد]
   if (cmd === normalizeArabic("بيع_سلاح")) {
-    const res = await sellWeapon(m.sender, arg);
+    const argNorm = normalizeArabic(String(arg || "").trim());
+    const wantsConfirm = argNorm.includes("تاكيد") || argNorm.includes("تأكيد");
+    const sellArg = wantsConfirm
+      ? String(arg || "").trim().replace(/تاكيد|تأكيد/g, "").trim()
+      : arg;
+    const res = await sellWeapon(m.sender, sellArg, { confirm: wantsConfirm });
     if (!res.ok) return m.reply(res.error);
     return m.reply(
       `💰 تم بيع *${res.sold.name}* (Lv.${res.sold.level} ${res.sold.refinementLabel}) مقابل *+${res.gainedCookies}* كوكيز!\n🍪 رصيدك الحالي: *${res.balance}* كوكيز.`

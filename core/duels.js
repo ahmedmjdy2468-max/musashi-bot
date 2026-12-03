@@ -22,6 +22,7 @@ import {
   POWER_TIER_LABELS,
 } from "./gacha.js";
 import { normalizeArabic } from "./normalizeArabic.js";
+import { recordTransaction } from "./transactions.js";
 
 export const CHALLENGE_TIMEOUT_MS = 90_000;
 export const TURN_TIMEOUT_MS = 90_000;
@@ -980,7 +981,7 @@ export async function buyWeapon(jid, selector) {
   return result;
 }
 
-export async function sellWeapon(jid, selector) {
+export async function sellWeapon(jid, selector, { confirm = false } = {}) {
   if (activeDuelByPlayer.has(jid)) {
     return { ok: false, error: "⚔️ لا يمكنك بيع أسلحتك أثناء وجود مبارزة نشطة!" };
   }
@@ -1010,13 +1011,33 @@ export async function sellWeapon(jid, selector) {
       return { ok: false, error: "🔒 لا يمكن بيع سيف التدريب الخشبي الأساسي." };
     }
 
+    // 🛡️ حماية جديدة (RPG Overhaul): منع بيع السلاح المُجهَّز دون تأكيد صريح.
+    // السلوك القديم كان يعيد التجهيز تلقائياً — الآن نطلب كلمة "تأكيد" أولاً.
+    const isEquipped = user.equippedWeaponUid === weapons[idx].uid;
+    if (isEquipped && !confirm) {
+      return {
+        ok: false,
+        needsConfirm: true,
+        weapon: stats,
+        sellValue: stats.sellValue,
+        error: `⚠️ *${stats.name}* (Lv.${stats.level}) هو سلاحك *المُجهَّز* حالياً!\nللبيع أعد الأمر مضافاً إليه كلمة *تأكيد*:\n*.بيع_سلاح ${num !== null ? num : raw} تأكيد*\n💰 قيمة البيع: *${stats.sellValue}* كوكيز`,
+      };
+    }
+
     const [removed] = weapons.splice(idx, 1);
     if (user.equippedWeaponUid === removed.uid) {
       const best = [...weapons].sort((a, b) => computeWeaponStats(b).atkBonus - computeWeaponStats(a).atkBonus)[0];
       user.equippedWeaponUid = best?.uid || null;
     }
 
+    // 📒 الطبقة المالية الموحدة: تسجيل إلزامي في دفتر المعاملات.
     user.cookies = (Number(user.cookies) || 0) + stats.sellValue;
+    recordTransaction(jid, {
+      type: "weapon_sell",
+      direction: "in",
+      amount: stats.sellValue,
+      note: `بيع ${stats.name} (Lv.${stats.level})`,
+    });
     global.db?.touch?.();
     return { ok: true, sold: stats, gainedCookies: stats.sellValue, balance: user.cookies };
   });

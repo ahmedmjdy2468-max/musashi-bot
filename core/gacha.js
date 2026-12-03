@@ -178,6 +178,10 @@ export const RARITIES = Object.freeze({
   ملحمية:  { key: "ملحمية",  rank: 3, starTier: "4★+", weight: 13.0, stars: "★★★",   badge: "🟣 ملحمية",  color: "#A855F7", sellBase: 850,  statMult: 1.38, baseSpd: 32, dust: 30 },
   أسطورية: { key: "أسطورية", rank: 4, starTier: "5★",  weight: 5.5,  stars: "★★★★",  badge: "🟡 أسطورية", color: "#F5C542", sellBase: 2200, statMult: 1.62, baseSpd: 42, dust: 80 },
   سرية:    { key: "سرية",    rank: 5, starTier: "5★+", weight: 1.5,  stars: "★★★★★", badge: "🔴 سرية",    color: "#F43F5E", sellBase: 5000, statMult: 1.90, baseSpd: 52, dust: 150 },
+  // 🌟 ندرة سادسة محجوزة (RPG Overhaul — اعتمد المستخدم): لا تُسحب من البانرات إطلاقاً
+  // (weight 0 + لا توجد شخصيات بها في CHARACTER_POOL) — تُمنح فقط من أكواد الجوائز
+  // والفعاليات الحصرية عبر منح شخصية محددة برمجياً.
+  متجاوزة:  { key: "متجاوزة",  rank: 6, starTier: "6★",  weight: 0,    stars: "★★★★★★", badge: "🌟 متجاوزة", color: "#7C3AED", sellBase: 12000, statMult: 2.30, baseSpd: 62, dust: 400 },
 });
 
 const ELEMENT_SPD_BONUS = Object.freeze({
@@ -507,6 +511,8 @@ function ensureGachaBucket(jid) {
   if (g.lossStreak5050 === undefined) g.lossStreak5050 = 0;
   if (g.starDust === undefined) g.starDust = 0;
   if (g.lastDungeonAt === undefined) g.lastDungeonAt = 0;
+  // 🎫 تذاكر الغاتشا (RPG Overhaul): تُمنح من أكواد الجوائز والفعاليات فقط — لا تُبَاع.
+  if (g.pullTickets === undefined) g.pullTickets = 0;
   ensureMaterials(user);
   return { user, gacha: g, materials: user.materials };
 }
@@ -980,7 +986,7 @@ export function grantReceptionCharacter(jid, { nickname = "", animeTitle = "", f
 
 export async function pullCharacter(
   jid,
-  { tier: tierInput = "برونزي", now = Date.now(), free = false, forceCharId = null, force5050Outcome = null } = {}
+  { tier: tierInput = "برونزي", now = Date.now(), free = false, forceCharId = null, force5050Outcome = null, useTicket = false } = {}
 ) {
   const tier = typeof tierInput === "string" ? resolveGachaTier(tierInput) : tierInput;
   if (!tier) {
@@ -1019,7 +1025,16 @@ export async function pullCharacter(
       };
     }
 
-    const cost = free ? 0 : tier.cost;
+    // 🎫 تذاكر الغاتشا (RPG Overhaul): التذكرة تتجاوز *الكلفة فقط* — لا الكولداون.
+    const ticketAvailable = !free && useTicket && (gacha.pullTickets || 0) > 0;
+    if (!free && useTicket && !ticketAvailable) {
+      return {
+        ok: false,
+        error: `🎫 لا تملك تذاكر سحب!\nتُمنح التذاكر من أكواد الجوائز والفعاليات فقط.`,
+      };
+    }
+
+    const cost = free || ticketAvailable ? 0 : tier.cost;
     const balance = Number(user.cookies || 0);
     if (balance < cost) {
       return {
@@ -1029,6 +1044,7 @@ export async function pullCharacter(
     }
 
     user.cookies = balance - cost;
+    if (ticketAvailable) gacha.pullTickets = (gacha.pullTickets || 0) - 1;
     if (!free) gacha.lastPullAt = now;
 
     const roll = executeSingleRollInBucket({
@@ -1050,6 +1066,8 @@ export async function pullCharacter(
       ok: true,
       tier,
       cost,
+      usedTicket: ticketAvailable,
+      remainingTickets: gacha.pullTickets || 0,
       ...roll,
       pityCounter: gacha.pityCounter,
       epicPity: gacha.epicPity,
@@ -1061,6 +1079,26 @@ export async function pullCharacter(
 
   if (locked) return { ok: false, error: "⏳ جاري تنفيذ سحبك السابق، انتظر لحظة." };
   return result;
+}
+
+/** 🎫 عرض رصيد تذاكر السحب للمستخدم. */
+export function getGachaTickets(jid) {
+  const bucket = ensureGachaBucket(jid);
+  if (!bucket) return 0;
+  return bucket.gacha.pullTickets || 0;
+}
+
+/** 🎫 منح تذاكر سحب (لأكواد الجوائز والفعاليات فقط — داخل قفل المستدعي). */
+export function grantGachaTickets(jid, amount, { maxTickets = 500 } = {}) {
+  const amt = Math.floor(Number(amount) || 0);
+  if (amt <= 0) return { ok: false, error: "المبلغ يجب أن يكون موجباً." };
+  const bucket = ensureGachaBucket(jid);
+  if (!bucket) return { ok: false, error: "تعذّر تحديد حسابك." };
+  const gacha = bucket.gacha;
+  const before = gacha.pullTickets || 0;
+  gacha.pullTickets = Math.min(maxTickets, before + amt);
+  global.db?.touch?.();
+  return { ok: true, granted: gacha.pullTickets - before, total: gacha.pullTickets };
 }
 
 /**
@@ -1626,13 +1664,14 @@ export async function exchangeStarDust(jid, selector, { now = Date.now() } = {})
 export function getCollection(jid) {
   const bucket = ensureGachaBucket(jid);
   if (!bucket) {
-    return { characters: [], favoriteUid: null, totalPulls: 0, starDust: 0, materials: { essence: 0, spiritStone: 0, dragonCore: 0 } };
+    return { characters: [], favoriteUid: null, totalPulls: 0, starDust: 0, pullTickets: 0, materials: { essence: 0, spiritStone: 0, dragonCore: 0 } };
   }
   const { gacha, materials } = bucket;
   return {
     favoriteUid: gacha.favoriteUid,
     totalPulls: Number(gacha.totalPulls || 0),
     starDust: Number(gacha.starDust || 0),
+    pullTickets: Number(gacha.pullTickets || 0),
     pityCounter: Number(gacha.pityCounter || 0),
     epicPity: Number(gacha.epicPity || 0),
     guaranteedFeatured: Boolean(gacha.guaranteedFeatured),

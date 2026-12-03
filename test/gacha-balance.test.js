@@ -56,7 +56,7 @@ function teardownDB(dir) {
   try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
 }
 
-const VALID_RARITIES = new Set(["عادية", "نادرة", "ملحمية", "أسطورية", "سرية"]);
+const VALID_RARITIES = new Set(["عادية", "نادرة", "ملحمية", "أسطورية", "سرية", "متجاوزة"]);
 
 // ─── GT1) سلامة مجمّع الشخصيات ───
 test("GT1: سلامة مجمّع الشخصيات — معرّفات فريدة وحقول صحيحة وسلاح توقيع موجود أو null", () => {
