@@ -96,6 +96,7 @@ const tasks = [
   "test/millionaire.test.js",
   "test/safe-update.test.js",
   "test/web-link-cards.test.js",
+  "test/nav-row-taps.test.js",
   "test/manga-free-repos.test.js",
   "test/arena-web.test.js",
   "test/web-ui.test.js",
