@@ -2,7 +2,7 @@ import { IDENTITY } from "../../core/theme.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
-import { webPlayLine, wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
+import { webPlayLine, chessStandaloneLine, wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
 
 export const CHESS_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
 
@@ -215,7 +215,7 @@ const handler = async (m, { conn, text = "" }) => {
   };
 
   return conn.sendMessage(chatId, {
-    text: `♟️ *تم إنشاء طاولة شطرنج الساموراي!*\n\n♔ الأبيض: @${m.sender.split("@")[0]}\n📥 اكتب *.شطرنج* أو *.شطرنج انضمام* للانضمام بالقطع السوداء ♚ (تُلغى تلقائياً بعد دقيقتين)!${webPlayLine("chess", chatId, m.sender, m.pushName)}`,
+    text: `♟️ *تم إنشاء طاولة شطرنج الساموراي!*\n\n♔ الأبيض: @${m.sender.split("@")[0]}\n📥 اكتب *.شطرنج* أو *.شطرنج انضمام* للانضمام بالقطع السوداء ♚ (تُلغى تلقائياً بعد دقيقتين)!${webPlayLine("chess", chatId, m.sender, m.pushName)}${chessStandaloneLine(chatId, m.sender, m.pushName)}`,
     mentions: [m.sender],
   });
 };
