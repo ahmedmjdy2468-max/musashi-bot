@@ -2,7 +2,6 @@ import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 import { webPlayLine, wasWebGameActiveRecently, gameLink } from "../../lib/gamesWeb.js";
-import { sendWebLinkCard } from "../../lib/webLinkCards.js";
 
 export const XO_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
 
@@ -95,9 +94,6 @@ async function handler(m, { command, text = "", conn, bot }) {
     waitingTimer,
   };
 
-  const xoUrl = gameLink("xo", chatId, creator, m.pushName);
-  const xoCardTarget = String(chatId || "").endsWith("@g.us") ? creator : chatId;
-  if (xoUrl) void sendWebLinkCard(conn, xoCardTarget, "xo", xoUrl).catch(() => {});
   return conn.sendMessage(chatId, {
     text: `🎮 تم إنشاء لعبة XO!\n\n👤 @${creator.split("@")[0]} ينتظر خصماً.\n📥 اكتب *.اكس* أو *.اكس انضمام* للانضمام (تُلغى تلقائياً بعد دقيقتين).${webPlayLine("xo", chatId, creator, m.pushName)}`,
     mentions: [creator],

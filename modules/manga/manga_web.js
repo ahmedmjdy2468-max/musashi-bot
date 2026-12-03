@@ -7,7 +7,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { mangaLink } from "../../lib/mangaWeb.js";
-import { sendWebLinkCard } from "../../lib/webLinkCards.js";
+import { webCardImage } from "../../lib/webLinkCards.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
 const handler = async (m, { conn }) => {
@@ -28,7 +28,6 @@ const handler = async (m, { conn }) => {
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
   const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
-  if (url) void sendWebLinkCard(conn, targetJid, "manga", url, { quoted: isGroup ? null : m }).catch(() => {});
   try {
     await sendInteractiveCard(
       conn,
@@ -37,6 +36,7 @@ const handler = async (m, { conn }) => {
         title: "📚 قارئ المانها MUSASHI",
         body: bodyWithLink,
         footer: IDENTITY.signature,
+        image: webCardImage("manga"),
         buttons: [
           ...(url ? [openWebviewButton("📖 افتح القارئ", url)] : []),
           ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),

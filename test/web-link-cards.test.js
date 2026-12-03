@@ -122,12 +122,10 @@ test("LC5) سونيك: عدّاد وبداية هادئة وفيزياء قاب�
   assert.equal(calls.length, guards.length, "كل استدعاء MusashiUI محميّ بفحص typeof");
 });
 
-test("LC6) كل وحدات إرسال الروابط موصولة ببطاقات (wiring ثابت)", () => {
-  const wiring = [
+test("LC6) تصميم «رسالة واحدة»: كل بوابة ترسل بطاقة تفاعلية موحّدة بصورة موساشي وبلا بطاقة غنية منفصلة", () => {
+  // البوابات: بطاقة تفاعلية واحدة تحمل (العنوان + المتن + صورة + الأزرار + الرابط)
+  const interactiveWiring = [
     ["modules/games/doom.js", '"doom"'],
-    ["modules/games/xo.js", '"xo"'],
-    ["modules/games/snakes.js", '"snake"'],
-    ["modules/games/speed_games.js", '"sonic"'],
     ["modules/gacha/gachaPortal.js", '"gacha"'],
     ["modules/games/casino.js", '"roulette"'],
     ["modules/games/casino.js", '"mines"'],
@@ -137,12 +135,21 @@ test("LC6) كل وحدات إرسال الروابط موصولة ببطاقات
     ["modules/duels/arena_web.js", '"arena"'],
     ["modules/weapons/portal.js", '"weapons"'],
     ["modules/owner/devpanel.js", '"dev"'],
-    ["modules/games/arcadePortal.js", '"doom"'],
+    ["modules/games/arcadePortal.js", '"arcade"'],
+    ["modules/games/webLeaderboard.js", 'webCardImage(selected)'],
   ];
-  for (const [file, key] of wiring) {
+  for (const [file, key] of interactiveWiring) {
     const src = fs.readFileSync(path.join(process.cwd(), file), "utf8");
-    assert.ok(src.includes("sendWebLinkCard"), `${file}: يستدعي sendWebLinkCard`);
-    assert.ok(src.includes(`sendWebLinkCard(conn`), `${file}: يستدعي البطاقة مع conn`);
+    assert.ok(src.includes("sendInteractiveCard"), `${file}: يستدعي بطاقة تفاعلية موحّدة`);
+    assert.ok(src.includes("webCardImage"), `${file}: صورة موساشي داخل البطاقة نفسها`);
     assert.ok(src.includes(key), `${file}: بطاقة ${key}`);
+    assert.ok(!src.includes("sendWebLinkCard"), `${file}: لا بطاقة غنية منفصلة — رسالة واحدة لكل أمر`);
+  }
+
+  // أوامر غرف الألعاب: رسالة نصية واحدة يكفي — الرابط مدمج فيها عبر webPlayLine
+  for (const file of ["modules/games/xo.js", "modules/games/snakes.js", "modules/games/speed_games.js"]) {
+    const src = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    assert.ok(src.includes("webPlayLine"), `${file}: الرابط داخل نص الرسالة الواحدة`);
+    assert.ok(!src.includes("sendWebLinkCard"), `${file}: لا رسالة ثانية — رسالة واحدة لكل أمر`);
   }
 });

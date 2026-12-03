@@ -10,7 +10,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { weaponsLink } from "../../lib/gamesWeb.js";
-import { sendWebLinkCard } from "../../lib/webLinkCards.js";
+import { webCardImage } from "../../lib/webLinkCards.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
 import { buyWeaponShared, upgradeWeaponShared, enhanceWeaponShared } from "../../core/weapons.js";
 import { getWeaponInfo } from "../../core/duels.js";
@@ -48,7 +48,6 @@ async function sendPortal(m, conn) {
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
   const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
-  if (url) void sendWebLinkCard(conn, targetJid, "weapons", url, { quoted: isGroup ? null : m }).catch(() => {});
   try {
     await sendInteractiveCard(
       conn,
@@ -57,6 +56,7 @@ async function sendPortal(m, conn) {
         title: "⚔️ متجر أسلحة MUSASHI",
         body: bodyWithLink,
         footer: IDENTITY.signature,
+        image: webCardImage("weapons"),
         buttons: [
           ...(url ? [openWebviewButton("⚔️ افتح متجر الأسلحة", url)] : []),
           ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),

@@ -20,7 +20,6 @@ import {
   normalizeText,
 } from "./../../lib/tokiEngine.js";
 import { webPlayLine, gameLink } from "./../../lib/gamesWeb.js";
-import { sendWebLinkCard } from "./../../lib/webLinkCards.js";
 
 const ROUNDS = 3;
 const ROUND_POINTS = 10;
@@ -184,11 +183,6 @@ const handler = async (m, { conn, command, text = "" }) => {
       ].join("\n"),
     })
     .catch(() => {});
-  if (game === "سونيك") {
-    const sonicUrl = gameLink("sonic", m.chat, m.sender, m.pushName);
-    const sonicTarget = String(m.chat || "").endsWith("@g.us") ? m.sender : m.chat;
-    if (sonicUrl) void sendWebLinkCard(conn, sonicTarget, "sonic", sonicUrl).catch(() => {});
-  }
   newRound(fresh, { conn, chatId: m.chat });
 };
 

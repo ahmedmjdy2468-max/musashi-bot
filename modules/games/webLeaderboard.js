@@ -6,7 +6,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { WEB_GAMES, getWebScores, gameLink } from "../../lib/gamesWeb.js";
-import { sendWebLinkCard } from "../../lib/webLinkCards.js";
+import { webCardImage } from "../../lib/webLinkCards.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
 
@@ -60,14 +60,11 @@ const handler = async (m, { conn, bot, text = "" }) => {
           title: `${meta.icon} ${meta.title}`,
           body,
           footer: IDENTITY.signature,
+          image: webCardImage(selected),
           buttons: playLine(selected) ? [openWebviewButton("🎮 العب الآن", playLine(selected))] : [],
         },
         m
       );
-      if (playLine(selected)) {
-        const lbTarget = String(chat || "").endsWith("@g.us") ? m.sender : chat;
-        void sendWebLinkCard(conn, lbTarget, selected, playLine(selected), { quoted: lbTarget === chat ? m : null }).catch(() => {});
-      }
       return;
     } catch {
       return m.reply(body);

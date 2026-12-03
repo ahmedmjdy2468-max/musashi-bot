@@ -1,7 +1,7 @@
 /**
  * 🔴 MUSASHI BOT · test/card-visibility.test.js
- * ضمانة «صح بدون رد»: البطاقات التفاعلية (بنك/غاتشا/أركيد) تُرسل نصاً مرئياً أولاً دائماً،
- * حتى لو فشل مسار Native Flow (relayMessage) تماماً — لا يظهر ✅ دون رسالة مقروءة.
+ * ضمانة «صح بدون رد» بتصميم «رسالة واحدة»: البطاقة التفاعلية نفسها هي الرسالة المرئية الوحيدة،
+ * وإذا فشل مسار Native Flow (relayMessage) تماماً يُرسل النص الاحتياطي بدلاً منها — لا ✅ صامتة ولا رسالة مكررة.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -64,16 +64,16 @@ function makeM(overrides = {}) {
   return m;
 }
 
-test("بطاقة .بنك في الخاص: نص مرئي مضمون + بطاقة Native فوقها", async () => {
+test("بطاقة .بنك في الخاص: رسالة واحدة — بطاقة Native تحمل النص كاملاً بلا رسالة مكررة", async () => {
   setupDb();
   ensureBankAccount(PRIVATE);
   const conn = makeConn();
   await bankPortal(makeM(), { conn, bot: null });
 
-  assert.ok(conn.sent.length >= 1, "لا توجد رسالة نصية مرئية — سيعود خطأ «صح بدون رد»");
-  const visible = conn.sent.map((s) => JSON.stringify(s.payload)).join("\n");
-  assert.match(visible, /بنك MUSASHI/u, "نص البطاقة غير موجود في الرسالة المرئية");
-  assert.ok(conn.relayed.length >= 1, "البطاقة التفاعلية لم تُحاول الإرسال");
+  assert.equal(conn.relayed.length, 1, "البطاقة التفاعلية لم تُرسَل");
+  assert.equal(conn.sent.length, 0, "رسالة نصية مكررة مع البطاقة — الأمر الواحد يجب أن يكون رسالة واحدة");
+  const card = JSON.stringify(conn.relayed[0].message);
+  assert.match(card, /بنك MUSASHI/u, "نص البطاقة غير موجود داخل البطاقة التفاعلية نفسها");
 });
 
 test("حتى لو انهار Native Flow بالكامل: المستخدم يرى نص البطاقة (لا ✅ صامت)", async () => {

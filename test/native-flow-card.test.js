@@ -6,7 +6,7 @@
  * - messageParamsJson يجب أن تكون نصاً فارغاً ("" بدل "{}").
  * - الأزرار الفاسدة (اسم مفقود / JSON غير صالح / params ضخمة) تُسقِط البطاقة كلها — تُنقّى.
  * - حدود الحجم: عنوان 60 / تذييل 60 / متن 1024 حرفاً كحد أقصى.
- * - ضمانة «صح بدون رد» محفوظة: النص المرئي يُرسل أولاً دائماً.
+ * - تصميم «رسالة واحدة»: البطاقة التفاعلية تُرسل منفردة — والنص الاحتياطي فقط عند فشل relay.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -92,19 +92,20 @@ function makeConn({ relayThrows = false } = {}) {
   return conn;
 }
 
-test("NF4) sendInteractiveCard: البطاقة المُرسَلة تحمل messageContextInfo والنص المرئي أولاً", async () => {
+test("NF4) sendInteractiveCard: رسالة واحدة فقط — بطاقة Native بلا نص مكرر", async () => {
   const conn = makeConn();
   await sendInteractiveCard(conn, "966500000002@s.whatsapp.net", {
     body: "بطاقة اختبار",
     buttons: [quickReplyButton("القائمة", ".اوامر")],
   });
 
-  assert.ok(conn.sent.length >= 1, "النص المرئي أولاً — ضمانة «صح بدون رد»");
   assert.equal(conn.relayed.length, 1, "بطاقة Native لم تُرسَل");
+  assert.equal(conn.sent.length, 0, "لا يجوز إرسال رسالة نصية مكررة مع البطاقة — الأمر الواحد = رسالة واحدة");
   const dumped = JSON.stringify(conn.relayed[0].message);
   assert.match(dumped, /"deviceListMetadataVersion":2/, "البطاقة المُرسَلة بلا messageContextInfo — قد تُسقَط بصرياً");
   assert.match(dumped, /"messageParamsJson":""/, "messageParamsJson فارغة مطلوبة");
-  assert.ok(conn.sent.length >= 1 && conn.relayed.length >= 1);
+  // نص البطاقة يحمل كل المحتوى — لا حاجة لرسالة نصية إضافية
+  assert.match(dumped, /بطاقة اختبار/u);
 });
 
 test("NF5) حتى لو انهار relay تماماً: النص المرئي وصل (لا ✅ بدون رد)", async () => {

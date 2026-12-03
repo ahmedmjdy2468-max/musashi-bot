@@ -10,7 +10,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { devLink } from "../../lib/gamesWeb.js";
-import { sendWebLinkCard } from "../../lib/webLinkCards.js";
+import { webCardImage } from "../../lib/webLinkCards.js";
 import { isInstanceOwner } from "../../core/config.js";
 import {
   collectDevStats,
@@ -60,7 +60,6 @@ async function sendPanel(m, { bot, conn }) {
   const maint = getMaintenance();
   const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
   const targetJid = isGroup ? m.sender : m.chat;
-  if (url) void sendWebLinkCard(conn, targetJid, "dev", url, { quoted: isGroup ? null : m }).catch(() => {});
   try {
     await sendInteractiveCard(
       conn,
@@ -69,6 +68,7 @@ async function sendPanel(m, { bot, conn }) {
         title: "🛠️ لوحة المطور MUSASHI",
         body: bodyWithLink,
         footer: IDENTITY.signature,
+        image: webCardImage("dev"),
         buttons: [
           ...(url ? [openWebviewButton("🖥️ افتح لوحة الويب", url)] : []),
           ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
