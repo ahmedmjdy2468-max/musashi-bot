@@ -27,7 +27,7 @@ async function sendPortal(m, conn) {
   const w = getWeaponInfo(m.sender);
   const url = weaponsLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
   const urlLabel = url
-    ? "> ⏳ الرابط يعمل 30 دقيقة ثم يطلب تجديداً"
+    ? "> ♾️ الرابط مفتوح دائماً — لا تنتهي صلاحيته"
     : "> ⚙️ خدمة ويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)";
 
   const body = [
