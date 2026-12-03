@@ -149,7 +149,8 @@ test("NRT4: استجابة listResponseMessage الكلاسيكية تُوجَّ
 test("NRT5: كل أقسام القائمة الرسمية تُفتح عبر مطابقة العنوان (بديل آمن)", async (t) => {
   setupTempDB(t);
   const bot = fakeBot([]);
-  const viewRows = menuRows().filter((r) => String(r.id).startsWith("musashi:view:"));
+  // نستثني صفوف الفئات (cat:) لأنها تُبنى لحظة الضغط من أوامر البوت الفعلية
+  const viewRows = menuRows().filter((r) => String(r.id).startsWith("musashi:view:") && !String(r.id).includes("cat%3A"));
   assert.ok(viewRows.length >= 6, `عدد أقسام غير متوقع: ${viewRows.length}`);
   let i = 0;
   for (const row of viewRows) {
@@ -194,4 +195,80 @@ test("NRT7: الشكل القياسي id يعمل كما كان (لا تراجع
   const text = conn.__sent[0]?.payload?.text || "";
   assert.match(text, /الغاتشا|شخصيات/);
   resetNav("nrt-g");
+});
+
+function cmdHandler(name, { category = "bank", desc = `شرح ${name}`, owner = false, admin = false, usage = null } = {}) {
+  const h = async () => {};
+  h.command = [name];
+  h.category = category;
+  h.desc = desc;
+  if (owner) h.owner = true;
+  if (admin) h.admin = true;
+  if (usage) h.usage = usage;
+  return h;
+}
+
+test("NRT8: ضغط صف قسم فئة يفتح رسالة واحدة تضم كل أوامر القسم", async (t) => {
+  setupTempDB(t);
+  resetNav("nrt-h");
+  const conn = fakeConn();
+  const bot = fakeBot([
+    cmdHandler("رصيدي", { desc: "خزنتك الكاملة" }),
+    cmdHandler("المتجر", { desc: "عناصر نادرة" }),
+    cmdHandler("يومي", { desc: "استلم مكافآتك" }),
+  ]);
+  const m = rowTapM("nrt-h", {
+    paramsJson: JSON.stringify({ id: navViewId("cat:bank") }),
+    bodyText: "💰 الاقتصاد والمستويات",
+  });
+  assert.equal(await beforeHook(m, { conn, bot }), true);
+  assert.equal(conn.__sent.length, 1, "يجب رسالة واحدة فقط");
+  const text = conn.__sent[0].payload.text || "";
+  for (const c of ["رصيدي", "المتجر", "يومي"]) assert.match(text, new RegExp(c));
+  resetNav("nrt-h");
+});
+
+test("NRT9: قسم كبير (60 أمراً) يُرسل رسالة نصية واحدة بدون تقسيم", async (t) => {
+  setupTempDB(t);
+  resetNav("nrt-i");
+  const conn = fakeConn();
+  const handlers = [];
+  for (let i = 1; i <= 60; i += 1) handlers.push(cmdHandler(`أمر${i}`, { category: "games", desc: `وصف الأمر رقم ${i}` }));
+  const bot = fakeBot(handlers);
+  const m = rowTapM("nrt-i", {
+    paramsJson: JSON.stringify({ id: navViewId("cat:games") }),
+    bodyText: "🎮 الألعاب والترفيه",
+  });
+  assert.equal(await beforeHook(m, { conn, bot }), true);
+  assert.equal(conn.__sent.length, 1, "رسالة واحدة حتى للأقسام الكبيرة");
+  const text = conn.__sent[0].payload.text || "";
+  assert.match(text, /أمر1\b/);
+  assert.match(text, /أمر60/);
+  resetNav("nrt-i");
+});
+
+test("NRT10: صفوف الأقسام في القائمة تستخدم معرّفات عرض القسم الجديدة", () => {
+  const catRows = menuRows().filter((r) => String(r.id).includes("cat%3A"));
+  assert.ok(catRows.length >= CATEGORIES.length - 1, `صفوف الفئات أقل من المتوقع: ${catRows.length}`);
+  for (const r of catRows) assert.match(String(r.id), /^musashi:view:cat%3A/);
+});
+
+test("NRT11: أوامر المالك لا تظهر لغير المالك في عرض القسم", async (t) => {
+  setupTempDB(t);
+  resetNav("nrt-j");
+  const conn = fakeConn();
+  const bot = fakeBot([
+    cmdHandler("رصيدي", { desc: "خزنتك" }),
+    cmdHandler("امر_سري", { desc: "للمالك فقط", owner: true }),
+  ]);
+  const m = rowTapM("nrt-j", {
+    paramsJson: JSON.stringify({ id: navViewId("cat:bank") }),
+    bodyText: "💰 الاقتصاد والمستويات",
+  });
+  m.isOwner = false;
+  assert.equal(await beforeHook(m, { conn, bot }), true);
+  const text = conn.__sent[0].payload.text || "";
+  assert.match(text, /رصيدي/);
+  assert.doesNotMatch(text, /امر_سري/);
+  resetNav("nrt-j");
 });

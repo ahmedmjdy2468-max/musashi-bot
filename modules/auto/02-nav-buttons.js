@@ -13,8 +13,8 @@
  * هذا الهوك يستخرج المعرّف من كل الأشكال، وإن لم يجد معرّفاً إلا نص الصف
  * فإنه يطابقه مع عناوين أقسام القائمة الرسمية (.اوامر) وينفّذ القسم المطابق.
  */
-import { handleButtonResponse } from "../../core/navigation.js";
-import { CATEGORIES, buildMenuSections } from "../system/menu.js";
+import { handleButtonResponse, formatNavBody, sendNavCard, NAV_PREFIX, pushNavView, registerNavView } from "../../core/navigation.js";
+import { CATEGORIES, buildMenuSections, collectCommandsByCategory } from "../system/menu.js";
 
 /** يزيل الإيموجي والرموز ويوحّد المسافات — لمقارنة عناوين الصفوف بأمان */
 function stripDecor(s) {
@@ -99,21 +99,96 @@ function matchRowByTitle(m) {
   return null;
 }
 
+/** يفك معرّف عرض قسم الفئة (musashi:view:cat%3A<key>) ويعيد مفتاح الفئة أو null */
+function catKeyFromNavId(id) {
+  if (typeof id !== "string" || !id.startsWith(`${NAV_PREFIX}view:`)) return null;
+  try {
+    const payload = decodeURIComponent(id.slice(NAV_PREFIX.length + 5));
+    return payload.startsWith("cat:") ? payload.slice(4) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** يبني عرض قسم فئة ديناميكياً حسب صلاحيات الضاغِط (مالك/مشرف) لحظة الضغط */
+function categoryView(catKey, ctx, m) {
+  const cat = CATEGORIES.find((c) => c.key === catKey);
+  const bot = ctx?.bot;
+  if (!cat || !bot || typeof bot.getAllCommands !== "function") return null;
+  const isOwnerUser = Boolean(m?.isOwner);
+  const items = collectCommandsByCategory(bot, {
+    isOwnerUser,
+    isAdminUser: Boolean(m?.isAdmin || isOwnerUser),
+    isSubBot: Boolean(bot?.isSubBot),
+  }).get(catKey) || [];
+  const actions = items.map((it) => {
+    const usage = String(it.usage || it.cmd || "").trim();
+    // نستبعد المتغيرات <هكذا> من معرّف التنفيذ مع إبقائها في العرض
+    const bare = usage.split(/\s+/).filter((w) => !/^[<\[]/.test(w)).join(" ") || String(it.cmd);
+    return { label: `.${usage}`, command: bare, desc: String(it.desc || "") };
+  });
+  return {
+    id: `cat:${catKey}`,
+    icon: cat.icon,
+    title: cat.name,
+    intro: `*${actions.length}* أمر — كل أوامر القسم هنا. اختر بالأزرار أو اكتب الأمر مباشرة:`,
+    actions,
+  };
+}
+
+/**
+ * فتح قسم الفئة برسالة واحدة فقط:
+ * - إن اتسعت الأوامر في بطاقة تفاعلية → بطاقة واحدة بأزرار (سلوك بطاقات الأقسام الحالي).
+ * - وإلا → رسالة نصية واحدة أنيقة تضم كل أوامر القسم بشروحها (بدون أي تقسيم).
+ */
+async function sendSectionOneMessage(conn, chat, view, m, prefix) {
+  const body = formatNavBody(view, prefix);
+  if (body.length <= 900) {
+    await sendNavCard(conn, chat, view, m, prefix);
+    return;
+  }
+  // النسخة النصية بلا أزرار — نُصحّح سطر التلميح ليكتب الأمر بدل الضغط على زر
+  const text = body.replace(/│ 🔙 [^\n]*\n/, "│ 🔙 اكتب *.اوامر* للعودة إلى الأقسام.\n");
+  await conn?.sendMessage?.(chat, { text });
+}
+
+/** فتح قسم فئة (musashi:view:cat:<key>) — رسالة واحدة دائماً */
+async function openCategoryView(buttonId, m, ctx) {
+  const catKey = catKeyFromNavId(buttonId);
+  if (!catKey) return false;
+  const view = categoryView(catKey, ctx, m);
+  if (!view || !view.actions.length) {
+    await m?.reply?.("📭 لا توجد أوامر متاحة لك في هذا القسم حالياً.");
+    return true;
+  }
+  const chat = m?.chat || m?.sender;
+  const prefix = typeof ctx?.prefix === "string" && ctx.prefix ? ctx.prefix : ".";
+  registerNavView(view.id, view); // ليصبح زر «رجوع» قادراً على إعادة فتح هذا القسم
+  pushNavView(chat, view.id);
+  await sendSectionOneMessage(ctx?.conn, chat, view, m, prefix);
+  return true;
+}
+
 export default async function before(m, ctx = {}) {
   try {
     // 1) الشكل القياسي الذي يلتقطه المُفسّر الأساسي (سلوك سابق — لا تغيير)
     if (m?.isButtonResponse && typeof m.buttonId === "string" && m.buttonId) {
+      if (await openCategoryView(m.buttonId, m, ctx)) return true;
       return await handleButtonResponse(m, ctx);
     }
     // 2) أشكال استجابة الصفوف التي لا يلتقطها المُفسّر الأساسي (selectedId وغيره)
     const rowId = extractRowId(m);
     if (rowId) {
-      return await handleButtonResponse({ ...m, isButtonResponse: true, buttonId: rowId }, ctx);
+      const m2 = { ...m, isButtonResponse: true, buttonId: rowId };
+      if (await openCategoryView(rowId, m, ctx)) return true;
+      return await handleButtonResponse(m2, ctx);
     }
     // 3) لا معرّف إطلاقاً — طابق عنوان الصف مع أقسام القائمة الرسمية
     const byTitle = matchRowByTitle(m);
     if (byTitle) {
-      return await handleButtonResponse({ ...m, isButtonResponse: true, buttonId: byTitle }, ctx);
+      const m2 = { ...m, isButtonResponse: true, buttonId: byTitle };
+      if (await openCategoryView(byTitle, m, ctx)) return true;
+      return await handleButtonResponse(m2, ctx);
     }
     return false;
   } catch {
