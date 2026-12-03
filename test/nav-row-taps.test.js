@@ -13,7 +13,7 @@ import { join } from "node:path";
 
 import UltraDB from "../core/UltraDB.js";
 import { clearAllLocks } from "../core/locks.js";
-import { navViewId, resetNav } from "../core/navigation.js";
+import { navViewId, navCommandId, resetNav } from "../core/navigation.js";
 import { CATEGORIES, buildMenuSections } from "../modules/system/menu.js";
 import beforeHook from "../modules/auto/02-nav-buttons.js";
 
@@ -271,4 +271,67 @@ test("NRT11: أوامر المالك لا تظهر لغير المالك في ع
   assert.match(text, /رصيدي/);
   assert.doesNotMatch(text, /امر_سري/);
   resetNav("nrt-j");
+});
+
+/* ── NRT12-14: أزرار الأوامر مع الشكل الحقيقي لـ meowsab (كائنات مغلّفة {execute}) ──
+ * meowsab normalizeFunction يغلّف كل معالج داخل { execute, command, ... } غير قابل للاستدعاء.
+ * dispatchCommandText يجب أن ينفذ found.execute وليس found نفسه — وإلا رمى
+ * "found is not a function" وأظهر «⚠️ حدث خطأ غير متوقع أثناء معالجة الزر». */
+
+/** معالج بالشكل الحقيقي للجهاز: كائن مغلّف كما يرجعه bot.getAllCommands() */
+function wrappedHandler(name, { exec = null, owner = false } = {}) {
+  const fn = exec || (async () => {});
+  return { execute: fn, command: [name], category: "settings", owner: owner || undefined };
+}
+
+test("NRT12: زر أمر قديم (.الوضع خاص) مع معالجات meowsab المغلّفة {execute} يُنفَّذ بدون خطأ", async (t) => {
+  setupTempDB(t);
+  resetNav("nrt-k");
+  const conn = fakeConn();
+  const executed = [];
+  const bot = fakeBot([
+    wrappedHandler("الوضع", { exec: async (m2, ctx2) => { executed.push({ args: ctx2.args, command: ctx2.command }); } }),
+  ]);
+  // زر quick_reply من لوحة الوضع: id = ".الوضع خاص"
+  const m = rowTapM("nrt-k", { paramsJson: JSON.stringify({ id: ".الوضع خاص" }), bodyText: "🔒 تفعيل الوضع الخاص" });
+  m.isOwner = true;
+  assert.equal(await beforeHook(m, { conn, bot }), true, "يجب أن تُستهلك رسالة الزر");
+  assert.equal(executed.length, 1, "المعالج المغلّف يجب أن يُنفَّذ مرة واحدة");
+  assert.deepEqual(executed[0].args, ["خاص"]);
+  assert.doesNotMatch(m.__replies.join("\n"), /حدث خطأ غير متوقع/);
+  resetNav("nrt-k");
+});
+
+test("NRT13: زر musashi:go: مع معالج مغلّف {execute} يُنفَّذ ويُمرَّر له النص الصحيح", async (t) => {
+  setupTempDB(t);
+  resetNav("nrt-l");
+  const conn = fakeConn();
+  const executed = [];
+  const bot = fakeBot([
+    wrappedHandler("رصيدي", { exec: async (m2, ctx2) => { executed.push({ args: ctx2.args, command: ctx2.command }); } }),
+  ]);
+  const m = rowTapM("nrt-l", {
+    paramsJson: JSON.stringify({ id: navCommandId("رصيدي") }),
+    bodyText: "💰 رصيدي",
+  });
+  m.isOwner = true;
+  assert.equal(await beforeHook(m, { conn, bot }), true);
+  assert.equal(executed.length, 1, "زر go: مع معالج مغلّف يجب أن يُنفَّذ");
+  assert.deepEqual(executed[0].args, []);
+  assert.doesNotMatch(m.__replies.join("\n"), /حدث خطأ غير متوقع/);
+  resetNav("nrt-l");
+});
+
+test("NRT14: مدخل بلا execute وبلا دالة يرد برسالة توجيه بدلاً من رمي خطأ عام", async (t) => {
+  setupTempDB(t);
+  resetNav("nrt-m");
+  const conn = fakeConn();
+  const bot = fakeBot([{ command: ["اير_اوامر"], category: "settings" }]); // كائن بلا execute
+  const m = rowTapM("nrt-m", { paramsJson: JSON.stringify({ id: ".اير_اوامر" }), bodyText: "اختبار" });
+  m.isOwner = true;
+  assert.equal(await beforeHook(m, { conn, bot }), true);
+  const allReplies = m.__replies.join("\n");
+  assert.doesNotMatch(allReplies, /حدث خطأ غير متوقع/, "لا يجب أن يظهر الخطأ العام");
+  assert.match(allReplies, /غير متاح|اكتب/, "يجب رد توجيهي هادئ");
+  resetNav("nrt-m");
 });
