@@ -6,7 +6,7 @@ import { startAntiBotVerificationSweeper, stopAntiBotVerificationSweeper } from 
 import { startTrustedAdminSweeper, stopTrustedAdminSweeper } from "./core/trustedAdmins.js";
 import { handleReceptionMessage } from "./core/reception.js";
 import { getScopedGroupsMap } from "./core/botScope.js";
-import { IDENTITY } from "./core/theme.js";
+import { IDENTITY, DEVELOPER } from "./core/theme.js";
 import { attachStickerApi } from "./lib/stickerApi.js";
 import { attachStickerPackApi } from "./lib/stickerPackApi.js";
 import { installGroupMasterGate } from "./core/groupMaster.js";
@@ -199,12 +199,37 @@ async function sub(client) {
 
   global.subBots.on('badSession', (uid) => {
     const subCtx = subContexts.get(uid);
+    const subPhone = String(subCtx?.subId || uid || "").replace(/\D/g, "") || String(uid || "");
     if (subCtx) {
       try { stopAntiBotVerificationSweeper(subCtx); } catch {}
       try { stopTrustedAdminSweeper(subCtx); } catch {}
       subContexts.delete(uid);
     }
     console.log(`⚠️ [SubBot ${uid}] Bad session, removed`);
+    // 🔔 إشعار المطور عبر البوت الأساسي بدل الإزالة الصامتة — مع خطوات الإعادة
+    try {
+      const sock = client?.sock;
+      const devJid = DEVELOPER?.jid || (process.env.DEVELOPER_PHONE ? `${String(process.env.DEVELOPER_PHONE).replace(/\D/g, "")}@s.whatsapp.net` : "");
+      if (sock && devJid) {
+        void sock.sendMessage(devJid, {
+          text: [
+            `╭───┈┈┈✦ ⚠️ انقطاع جلسة بوت فرعي ✦┈┈┈───╮`,
+            `┃`,
+            `┃ ⌯📱︙ *الرقم:* \`${subPhone}\``,
+            `┃ ⌯❌︙ *السبب:* جلسة فاسدة/منتهية (Bad session)`,
+            `┃ ⌯🗑️︙ أُزيل تلقائياً لحماية النظام.`,
+            `┃`,
+            `┃ 🔧 *لإعادته:*`,
+            `┃ • أرسل *.اتصال_فرعي ${subPhone}* ثم أدخل كود الاقتران من جديد.`,
+            `┃ • أو ثبّته من موقع التنصيب بكود الاقتران.`,
+            `┃`,
+            `┃ 💡 يحدث هذا إذا خرج الجهاز من واتساب Web/Linked`,
+            `┃    Devices أو انقطع اتصاله طويلاً.`,
+            `╰───┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈╯`,
+          ].join("\n"),
+        }).catch(() => {});
+      }
+    } catch {}
   });
 
   return global.subBots;
