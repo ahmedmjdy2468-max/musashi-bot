@@ -42,3 +42,24 @@ export function loadConfig(env = process.env, overrides = {}) {
   }
   return cfg;
 }
+
+/**
+ * يضمن أن سرّ الجلسات يدوم عبر إعادة التشغيل: إذا لم يُضبط SESSION_SECRET
+ * (أو ولّده loadConfig مؤقتاً خارج الإنتاج) نقرأ السر المحفوظ في قاعدة بيانات
+ * اللوحة، أو نولّده مرة واحدة ونحفظه — كانت الكوكيز تُوقّع بسرّ جديد كل إقلاع
+ * فتنتهي كل الجلسات ويُطرد الجميع من لوحة التحكم.
+ * @param {{sessionSecret: string, ephemeralSecret?: boolean}} cfg ناتج loadConfig
+ * @param {{data: {settings: Record<string, unknown>}, flush: () => void}} store ناتج createStore
+ */
+export function ensurePersistentSessionSecret(cfg, store) {
+  if (cfg.sessionSecret && !cfg.ephemeralSecret) return cfg;
+  let secret = store.data.settings.sessionSecret || "";
+  if (!secret) {
+    secret = crypto.randomBytes(32).toString("hex");
+    store.data.settings.sessionSecret = secret;
+    store.flush();
+  }
+  cfg.sessionSecret = secret;
+  cfg.ephemeralSecret = false;
+  return cfg;
+}

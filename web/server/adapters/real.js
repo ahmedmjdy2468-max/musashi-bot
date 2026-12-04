@@ -34,6 +34,9 @@ export function createRealAdapter({ SubBots, mainSock, modulesDir } = {}) {
 
   const ee = new EventEmitter();
   const states = new Map();
+  // بوتات أوقفها المالك/المطوّر عمداً من اللوحة — لا نُخرج مالكها ولا نُغيّر حالتها عند أحداث close/badSession
+  // (الإيقاف المؤقت يجب أن يبقى إيقافاً مؤقتاً: جلسة واتساب وتسجيل البوت محفوظان)
+  const intentionalStop = new Set();
 
   const phoneOfUid = (uid) => {
     try {
@@ -48,8 +51,12 @@ export function createRealAdapter({ SubBots, mainSock, modulesDir } = {}) {
     SubBots.on?.(evt, (uid, extra) => {
       const phone = phoneOfUid(uid);
       if (!phone) return;
-      if (evt === "ready") states.set(phone, "connected");
-      if (evt === "close" || evt === "badSession") states.set(phone, "disconnected");
+      if (evt === "ready") { intentionalStop.delete(phone); states.set(phone, "connected"); }
+      if (evt === "close" || evt === "badSession") {
+        // إيقاف مقصود من اللوحة: نتجاهل الحدث تماماً حتى لا يُطرد المالك من لوحته
+        if (intentionalStop.has(phone)) return;
+        states.set(phone, "disconnected");
+      }
       ee.emit(evt, { phone, code: typeof extra === "string" ? extra : extra?.code });
     });
   }
@@ -140,16 +147,33 @@ export function createRealAdapter({ SubBots, mainSock, modulesDir } = {}) {
       await sock.sendMessage(`${phone}@s.whatsapp.net`, { text });
     },
 
+    // إيقاف مؤقت رحيم: فصل الاتصال فقط (bot.cleanup) مع الحفاظ على جلسة واتساب
+    // وتسجيل البوت — كان يستدعي SubBots.remove الذي يمسح الجلسة (auth.remove) وحقل
+    // الهاتف (K/uid::phone) فلا يُحمَّل البوت بعد إعادة تشغيل السيرفر ويطلب الموقع
+    // «إعادة التنصيب».
     async stop(phone) {
       const entry = listEntry(phone);
       if (!entry?.id) throw new Error("البوت غير موجود.");
-      await SubBots.remove?.(entry.id);
+      const bot = SubBots.get?.(entry.id);
+      intentionalStop.add(phone);
+      try {
+        if (bot && typeof bot.cleanup === "function") await bot.cleanup();
+        else await SubBots.remove?.(entry.id); // احتياط فقط إن لم تتوفر cleanup
+      } catch (err) {
+        intentionalStop.delete(phone);
+        throw err;
+      }
       states.set(phone, "stopped");
     },
 
+    // تشغيل بنفس الجلسة إن وُجدت نسخة البوت (بلا إقران جديد)، وإلا يُضاف كالمعتاد
     async start(phone) {
+      const entry = listEntry(phone);
+      const bot = entry?.id ? SubBots.get?.(entry.id) : null;
+      intentionalStop.delete(phone);
       states.set(phone, "pairing");
-      await SubBots.add(phone);
+      if (bot && typeof bot.start === "function") await bot.start(true);
+      else await SubBots.add(phone);
     },
 
     async remove(phone) {
