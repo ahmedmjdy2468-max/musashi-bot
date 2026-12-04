@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import "./musashi.css";
 import { useOwner } from "./useOwner";
-import { ConnectPanel, SiteStats, installSteps, DashboardPage, CommandsPage, GroupChatPage, ComplaintsPage, DevChatPage, ChannelPage, DevConsolePage } from "./pages";
+import { ConnectPanel, SiteStats, installSteps, DashboardPage, CommandsPage, GroupChatPage, ComplaintsPage, DevChatPage, ChannelPage, DevConsolePage, OwnerGroupsPage } from "./pages";
 
 type Destination =
   | "install"
   | "dashboard"
+  | "groups"
   | "commands"
   | "group"
   | "complaints"
@@ -24,6 +25,7 @@ type Palette = {
 const destinations: { id: Destination; icon: string; label: string }[] = [
   { id: "install", icon: "🤖", label: "تنصيب البوت" },
   { id: "dashboard", icon: "🎛", label: "لوحة التحكم" },
+  { id: "groups", icon: "👥", label: "جروباتي" },
   { id: "commands", icon: "📜", label: "الأوامر" },
   { id: "group", icon: "💬", label: "الشات الجماعي" },
   { id: "complaints", icon: "📮", label: "الشكاوى" },
@@ -358,6 +360,7 @@ export function MusashiInstall() {
           )}
 
           {destination === "dashboard" && <DashboardPage owner={owner} goTo={nav} toast={showToast} />}
+          {destination === "groups" && <OwnerGroupsPage owner={owner} goTo={nav} toast={showToast} />}
 
           {destination === "commands" && <CommandsPage />}
 
