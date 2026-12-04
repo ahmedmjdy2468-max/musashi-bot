@@ -39,6 +39,7 @@
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E");
 }
 
+.mu[data-palette="scarlet"] { --accent:#ef8090; --accent-strong:#c25468; --accent-wash:rgba(220,110,128,.15); }
 .mu[data-palette="wisteria"] { --accent:#c5a0ff; --accent-strong:#986ae8; --accent-wash:rgba(164,119,235,.14); }
 .mu[data-palette="amethyst"] { --accent:#d1a7f2; --accent-strong:#aa71cf; --accent-wash:rgba(180,112,220,.14); }
 .mu[data-palette="saffron"] { --accent:#e2bd75; --accent-strong:#c59a4b; --accent-wash:rgba(216,179,102,.14); }
@@ -97,6 +98,8 @@
   width: 42px; height: 42px; display:grid; place-items:center; border:1px solid color-mix(in srgb,var(--gold) 45%, transparent);
   color:var(--gold); border-radius:13px 13px 13px 4px; background:var(--gold-wash); font-size:21px;
 }
+.mu-brand-mark-img { padding:3px; object-fit:contain; }
+.mu-hero-emblem-img { position:relative; width:120px; height:120px; object-fit:contain; filter:drop-shadow(0 0 26px rgba(217,189,120,.35)); }
 .mu-brand-title { font-size:15px; font-weight:800; letter-spacing:.07em; direction:ltr; text-align:right; }
 .mu-brand-title span { color:var(--gold); }
 .mu-brand-tag { margin-top:1px; color:var(--muted); font-size:10px; }
@@ -133,6 +136,7 @@
   display:inline-flex; align-items:center; gap:7px; min-height:31px; padding:0 10px; border:1px solid var(--line);
   border-radius:999px; background:var(--surface-soft); color:var(--muted); cursor:pointer; font-size:9px;
 }
+.mu-music-access { min-height:24px; padding:0 7px; gap:4px; border-radius:999px; }
 .mu-music-access:hover { border-color:rgba(217,189,120,.34); color:var(--gold); }
 .mu-menu-button { display:none; width:38px; height:38px; border:1px solid var(--line); border-radius:10px; background:var(--surface-soft); cursor:pointer; }
 .mu-page { width:min(100%, 1110px); margin:0 auto; padding-top:30px; animation:mu-rise .35s ease both; }
@@ -380,8 +384,8 @@
   .mu-crumb { margin-right:auto; }
   .mu-top-actions { gap:6px; }
   .mu-live-pill { display:none; }
-  .mu-music-access { width:34px; min-width:34px; justify-content:center; padding:0; font-size:0; }
-  .mu-music-access span { font-size:13px; }
+  .mu-music-access { width:24px; min-width:24px; min-height:20px; justify-content:center; padding:0; font-size:0; }
+  .mu-music-access span { font-size:10px; }
   .mu-page { padding-top:23px; }
   .mu-page-head { align-items:flex-start; flex-direction:column; gap:10px; margin-bottom:17px; }
   .mu-page-head h1 { font-size:24px; }
