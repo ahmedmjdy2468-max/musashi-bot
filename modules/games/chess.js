@@ -2,7 +2,8 @@ import { IDENTITY } from "../../core/theme.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
-import { webPlayLine, chessStandaloneLine, wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
+import { webPlayLine, chessStandaloneLine, chessStandaloneLink, gameLink, wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
+import { sendInteractiveCard, openWebviewButton } from "../../lib/interactive.js";
 
 export const CHESS_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
 
@@ -214,8 +215,17 @@ const handler = async (m, { conn, text = "" }) => {
     waitingTimer,
   };
 
-  return conn.sendMessage(chatId, {
-    text: `♟️ *تم إنشاء طاولة شطرنج الساموراي!*\n\n♔ الأبيض: @${m.sender.split("@")[0]}\n📥 اكتب *.شطرنج* أو *.شطرنج انضمام* للانضمام بالقطع السوداء ♚ (تُلغى تلقائياً بعد دقيقتين)!${webPlayLine("chess", chatId, m.sender, m.pushName)}${chessStandaloneLine(chatId, m.sender, m.pushName)}`,
+    // البطاقة التفاعلية: زران «افتح داخل واتساب» — نسخة الويب الفورية + الواجهة المطورة — لا روابط خام.
+  const chessWebLink = gameLink("chess", chatId, m.sender, m.pushName);
+  const chessStdLink = chessStandaloneLink(chatId, m.sender, m.pushName);
+  return sendInteractiveCard(conn, chatId, {
+    title: "♟️ شطرنج الساموراي",
+    body: `♔ الأبيض: @${m.sender.split("@")[0]}\n📥 اكتب *.شطرنج* أو *.شطرنج انضمام* للانضمام بالقطع السوداء ♚ (تُلغى تلقائياً بعد دقيقتين)!`,
+    fallbackBody: `♟️ تم إنشاء طاولة شطرنج الساموراي!\n\n♔ الأبيض: @${m.sender.split("@")[0]}\n📥 اكتب *.شطرنج* أو *.شطرنج انضمام* للانضمام بالقطع السوداء ♚ (تُلغى تلقائياً بعد دقيقتين)!${webPlayLine("chess", chatId, m.sender, m.pushName)}${chessStandaloneLine(chatId, m.sender, m.pushName)}`,
+    buttons: [
+      ...(chessWebLink ? [openWebviewButton("♟️ افتح الشطرنج على الويب", chessWebLink)] : []),
+      ...(chessStdLink ? [openWebviewButton("⚔️ الواجهة المطورة", chessStdLink)] : []),
+    ],
     mentions: [m.sender],
   });
 };

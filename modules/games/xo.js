@@ -2,6 +2,7 @@ import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 import { webPlayLine, wasWebGameActiveRecently, gameLink } from "../../lib/gamesWeb.js";
+import { sendInteractiveCard, openWebviewButton } from "../../lib/interactive.js";
 
 export const XO_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
 
@@ -94,8 +95,14 @@ async function handler(m, { command, text = "", conn, bot }) {
     waitingTimer,
   };
 
-  return conn.sendMessage(chatId, {
-    text: `🎮 تم إنشاء لعبة XO!\n\n👤 @${creator.split("@")[0]} ينتظر خصماً.\n📥 اكتب *.اكس* أو *.اكس انضمام* للانضمام (تُلغى تلقائياً بعد دقيقتين).${webPlayLine("xo", chatId, creator, m.pushName)}`,
+    // البطاقة التفاعلية: الرابط عبر زر «افتح داخل واتساب» (open_webview) — لا رابط خام يفتح كروم الخارجي.
+  // fallbackBody يحمل النص القديم كاملاً (مع الرابط نصاً) للأجهزة التي لا تدعم الأزرار التفاعلية.
+  const xoWebLink = gameLink("xo", chatId, creator, m.pushName);
+  return sendInteractiveCard(conn, chatId, {
+    title: "🎮 لعبة XO",
+    body: `👾 @${creator.split("@")[0]} ينتظر خصما.\n📥 اكتب *.اكس* أو *.اكس انضمام* للانضمام (تُلغى تلقائياً بعد دقيقتين).`,
+    fallbackBody: `🎮 تم إنشاء لعبة XO!\n\n👾 @${creator.split("@")[0]} ينتظر خصما.\n📥 اكتب *.اكس* أو *.اكس انضمام* للانضمام (تُلغى تلقائياً بعد دقيقتين).${webPlayLine("xo", chatId, creator, m.pushName)}`,
+    buttons: xoWebLink ? [openWebviewButton("🎮 افتح XO على الويب", xoWebLink)] : [],
     mentions: [creator],
   });
 }

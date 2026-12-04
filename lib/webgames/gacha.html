@@ -56,10 +56,10 @@
     background:linear-gradient(135deg,#9333ea,#c026d3);
     box-shadow:0 0 18px rgba(192,38,211,.6); transform:scale(1.06);
   }
-  #actions { display:flex; gap:14px; }
+  #actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-width:100%; }
   button.pull {
     border:none; color:#fff; font-size:16px; font-weight:900;
-    padding:14px 32px; border-radius:999px; cursor:pointer;
+    padding:13px 24px; border-radius:999px; cursor:pointer;
     transition:transform .12s, box-shadow .2s; letter-spacing:.3px;
   }
   button.pull:active { transform:scale(.97); }
@@ -126,6 +126,10 @@
     border:1px solid rgba(168,85,247,.4); border-radius:18px; padding:16px 14px;
   }
   #dev h2 { font-size:15px; color:#e9d5ff; text-align:center; }
+  @media (max-width:480px) {
+    button.pull { padding:11px 16px; font-size:14px; }
+    #actions button.pull { flex:1 1 40%; }
+  }
   .credit { font-size:10px; color:rgba(255,255,255,.32); margin-top:8px; text-align:center; }
 </style>
 </head>

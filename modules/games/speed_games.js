@@ -20,6 +20,7 @@ import {
   normalizeText,
 } from "./../../lib/tokiEngine.js";
 import { webPlayLine, gameLink } from "./../../lib/gamesWeb.js";
+import { sendInteractiveCard, openWebviewButton } from "./../../lib/interactive.js";
 
 const ROUNDS = 3;
 const ROUND_POINTS = 10;
@@ -174,15 +175,17 @@ const handler = async (m, { conn, command, text = "" }) => {
 
   const fresh = startSession(m.chat, { type: "speed", game, round: 0, phase: "idle", scores: new Map() });
   if (!fresh) return m.reply("⚠️ توجد لعبة جارية بالفعل.");
-  await conn
-    .sendMessage(m.chat, {
-      text: [
+  const sonicWebLink = game === "سونيك" ? gameLink("sonic", m.chat, m.sender, m.pushName) : null;
+  await sendInteractiveCard(conn, m.chat, {
+      title: `🎮 بدأت ${GAMES[game].title}!`,
+      body: `👥 الجميع يقدر يشارك — *${ROUNDS} جولات* وكل جولة *${ROUND_POINTS}* نقاط`,
+      fallbackBody: [
         `🎮 *بدأت ${GAMES[game].title}!*`,
         `👥 الجميع يقدر يشارك — *${ROUNDS} جولات* وكل جولة *${ROUND_POINTS}* نقاط`,
         ...(game === "سونيك" && webPlayLine("sonic", m.chat, m.sender, m.pushName) ? [webPlayLine("sonic", m.chat, m.sender, m.pushName).replace("\n", "")] : []),
       ].join("\n"),
-    })
-    .catch(() => {});
+      buttons: game === "سونيك" && sonicWebLink ? [openWebviewButton("🎮 افتح سونيك على الويب", sonicWebLink)] : [],
+    }).catch(() => {});
   newRound(fresh, { conn, chatId: m.chat });
 };
 
