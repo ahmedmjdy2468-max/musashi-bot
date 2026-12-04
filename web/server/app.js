@@ -469,7 +469,11 @@ export function createApp({ cfg, store, adapter }) {
   // ─────────────── مكتبة موسيقى الموقع ───────────────
   const musicDir = path.join(path.dirname(path.resolve(cfg.dataFile || ".")), "music");
   fs.mkdirSync(musicDir, { recursive: true });
-  const musicState = () => (db.settings.music ||= { required: false, tracks: [] });
+  const musicState = () => {
+    const st = (db.settings.music ||= { required: false, tracks: [] });
+    if (typeof st.volume !== "number" || !(st.volume >= 0 && st.volume <= 1)) st.volume = 0.5;
+    return st;
+  };
   const BUILTIN_TRACK = { id: "built-in", name: "موسيقى موساشي الهادئة", url: "/images/musashi/pans-labyrinth-lullaby.mp3", builtIn: true };
   const AUDIO_EXT = { "audio/mpeg": ".mp3", "audio/mp3": ".mp3", "audio/ogg": ".ogg", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/mp4": ".m4a", "audio/m4a": ".m4a", "audio/aac": ".aac", "audio/webm": ".webm" };
   const musicTrack = (t) => t.file
@@ -478,7 +482,7 @@ export function createApp({ cfg, store, adapter }) {
 
   app.get("/api/music", (req, res) => {
     const st = musicState();
-    res.json({ required: !!st.required, tracks: [BUILTIN_TRACK, ...st.tracks.map(musicTrack)] });
+    res.json({ required: !!st.required, volume: st.volume, tracks: [BUILTIN_TRACK, ...st.tracks.map(musicTrack)] });
   });
   app.get("/api/music/:id/audio", (req, res) => {
     const t = musicState().tracks.find((x) => x.id === req.params.id);
@@ -917,7 +921,7 @@ export function createApp({ cfg, store, adapter }) {
   // ─────────────── إدارة مكتبة الموسيقى (لوحة المطور) ───────────────
   dev.get("/music", (req, res) => {
     const st = musicState();
-    res.json({ required: !!st.required, tracks: [BUILTIN_TRACK, ...st.tracks.map(musicTrack)] });
+    res.json({ required: !!st.required, volume: st.volume, tracks: [BUILTIN_TRACK, ...st.tracks.map(musicTrack)] });
   });
   dev.post("/music", (req, res) => {
     const name = cleanText(req.body?.name, 60);
@@ -940,13 +944,21 @@ export function createApp({ cfg, store, adapter }) {
     audit("music_upload", name, "ok", `${Math.round(size / 1024)}KB`);
     res.json({ ok: true, track: musicTrack(st.tracks[st.tracks.length - 1]) });
   });
-  dev.post("/music/settings", (req, res) => {
+  // الواجهة المبنية (dist) تستدعي PATCH — يسجَّل المسار للطريقتين معاً (إصلاح مفتاح «الإلزامية»)
+  const musicSettings = (req, res) => {
     const st = musicState();
-    st.required = Boolean(req.body?.required);
+    if (req.body?.required !== undefined) st.required = Boolean(req.body.required);
+    if (req.body?.volume !== undefined) {
+      const v = Number(req.body.volume);
+      if (!Number.isFinite(v) || v < 0 || v > 1) return bad(res, 400, "VOLUME", "مستوى الصوت يجب أن يكون بين 0 و 1.");
+      st.volume = Math.round(v * 100) / 100;
+    }
     store.save();
-    audit("music_settings", "required", "ok", st.required ? "إلزامية" : "اختيارية");
-    res.json({ ok: true, required: st.required });
-  });
+    audit("music_settings", "required", "ok", `${st.required ? "إلزامية" : "اختيارية"} · مستوى الصوت ${Math.round(st.volume * 100)}%`);
+    res.json({ ok: true, required: st.required, volume: st.volume });
+  };
+  dev.post("/music/settings", musicSettings);
+  dev.patch("/music/settings", musicSettings);
   dev.delete("/music/:id", (req, res) => {
     const st = musicState();
     const i = st.tracks.findIndex((x) => x.id === req.params.id);
