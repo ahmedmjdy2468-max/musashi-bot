@@ -170,3 +170,101 @@ test("جروبات البوت: كل عملية تُسجَّل في التدقي�
   assert.ok(!raw.includes(JID1), "معرّف الجروب الكامل لا يظهر في التدقيق (مقصوص)");
   s.close();
 });
+
+/* ─── جروبات المالك: نفس الإدارة لكن لصاحب البوت عبر جلسة OTP ─── */
+
+test("جروبات المالك: كل النقاط محمية (401 بلا جلسة)", async () => {
+  const s = await boot(); const c = s.client();
+  assert.equal((await c.get("/api/owner/groups")).status, 401);
+  assert.equal((await c.post("/api/owner/groups/state")).status, 401);
+  assert.equal((await c.post("/api/owner/groups/state-all")).status, 401);
+  assert.equal((await c.post("/api/owner/groups/feature")).status, 401);
+  s.close();
+});
+
+async function ownerLogin(s, c, phone = PHONE) {
+  const inst = await c.post("/api/install", { phone });
+  assert.equal(inst.status, 200, JSON.stringify(inst.json));
+  s.adapter.simulateReady(phone);
+  await c.post("/api/auth/request", { phone });
+  const code = s.adapter.lastCode(phone);
+  assert.match(code, /^\d{6}$/);
+  const v = await c.post("/api/auth/verify", { phone, code });
+  assert.equal(v.status, 200, JSON.stringify(v.json));
+}
+
+test("جروبات المالك: قائمة + مفتاح لكل جروب + تشغيل/إيقاف الكل + ميزات مستقلة", async () => {
+  const s = await boot(); const c = s.client();
+  await ownerLogin(s, c);
+  s.seed([
+    { id: JID1, name: "جروب الغاتشا", size: 30, botAdmin: true, active: true, features: { gacha: true, bank: true, welcome: true } },
+    { id: JID2, name: "جروب هادئ", size: 8, botAdmin: false, active: false, features: { gacha: false, protection: false } },
+  ]);
+
+  // القائمة + الكتالوج
+  let r = await c.get("/api/owner/groups");
+  assert.equal(r.status, 200);
+  assert.equal(r.json.items.length, 2);
+  assert.ok(r.json.items.find((g) => g.id === JID1).active === true);
+  assert.ok(Array.isArray(r.json.catalog) && r.json.catalog.length >= 3);
+
+  // مفتاح تشغيل/إيقاف لجروب محدد
+  r = await c.post("/api/owner/groups/state", { jid: JID1, enabled: false });
+  assert.equal(r.status, 200); assert.equal(r.json.active, false);
+  r = await c.get("/api/owner/groups");
+  assert.equal(r.json.items.find((g) => g.id === JID1).active, false);
+
+  // تشغيل/إيقاف الكل
+  r = await c.post("/api/owner/groups/state-all", { enabled: true });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.updated, 2); assert.equal(r.json.failed, 0);
+  r = await c.get("/api/owner/groups");
+  assert.ok(r.json.items.every((g) => g.active === true));
+
+  // إعدادات مستقلة: ميزة واحدة لجروب واحد فقط
+  r = await c.post("/api/owner/groups/feature", { jid: JID2, key: "gacha", enabled: false });
+  assert.equal(r.status, 200); assert.equal(r.json.enabled, false);
+  r = await c.get("/api/owner/groups");
+  const g2 = r.json.items.find((g) => g.id === JID2);
+  assert.equal(g2.features.gacha, false);
+  assert.equal(r.json.items.find((g) => g.id === JID1).features.gacha, true); // جروب آخر لم يتأثر
+
+  // تحقق صحة المدخلات
+  assert.equal((await c.post("/api/owner/groups/state", { jid: "bad", enabled: true })).status, 400);
+  assert.equal((await c.post("/api/owner/groups/state", { jid: JID1, enabled: "yes" })).status, 400);
+  assert.equal((await c.post("/api/owner/groups/feature", { jid: JID1, key: "DROP TABLE", enabled: true })).status, 400);
+  assert.equal((await c.post("/api/owner/groups/feature", { jid: JID1, key: "nope", enabled: true })).status, 400);
+  s.close();
+});
+
+test("جروبات المالك: كل مالك يرى جروبات بوتِه فقط (عزل كامل بين المالكين)", async () => {
+  const s = await boot();
+  const a = s.client(), b = s.client();
+  await ownerLogin(s, a, PHONE);
+  const OTHER = "96895555555";
+  await ownerLogin(s, b, OTHER);
+  s.seed([{ id: JID1, name: "جروب أحمد", size: 5, active: true, features: {} }]); // جروبات بوت أحمد فقط
+  const ra = await a.get("/api/owner/groups");
+  const rb = await b.get("/api/owner/groups");
+  assert.equal(ra.json.items.length, 1);
+  assert.equal(rb.json.items.length, 0, "مالك آخر لا يرى جروبات أحمد");
+  // b لا يستطيع التلاعب بجروب أحمد — الجروب ليس ضمن بوت b فيُرفض التبديل
+  const rb2 = await b.post("/api/owner/groups/state", { jid: JID1, enabled: false });
+  assert.equal(rb2.status, 400, "التبديل في جروب خارج بوت b مرفوض (عزل)");
+  const ra2 = await a.get("/api/owner/groups");
+  assert.equal(ra2.json.items.find((g) => g.id === JID1).active, true, "جروب أحمد لم يتأثر");
+  s.close();
+});
+
+test("جروبات المالك: الأحداث تُسجَّل بلغة عربية مفهومة", async () => {
+  const s = await boot(); const c = s.client();
+  await ownerLogin(s, c);
+  s.seed([{ id: JID1, name: "g1", size: 5, active: true, features: {} }]);
+  await c.post("/api/owner/groups/state", { jid: JID1, enabled: false });
+  await c.post("/api/owner/groups/state-all", { enabled: true });
+  const dash = await c.get("/api/owner/dashboard");
+  const types = (dash.json.events || []).map((e) => e.type);
+  assert.ok(types.includes("owner_group_off"));
+  assert.ok(types.includes("owner_group_all_on"));
+  s.close();
+});

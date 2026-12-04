@@ -157,10 +157,13 @@ test("M6: كوكي الموسيقى موقّع HMAC — تزويره لا يمن
 test("M7: الواجهة المبنية الجديدة في web/dist تتوافق مع عقد الخادم", async () => {
   const root = process.cwd();
   const html = fs.readFileSync(path.join(root, "web", "dist", "index.html"), "utf8");
-  assert.match(html, /assets\/index-Cr_-yLWk\.js/);
-  assert.match(html, /assets\/index--5hYL56m\.css/);
+  // أسماء الحزم تُقرأ من dist/index.html نفسه — العقد هو وجود بناء محدّث متوافق، لا هاش ثابت
+  const jsName = html.match(/assets\/(index-[\w-]+\.js)/)?.[1];
+  const cssName = html.match(/assets\/(index-[\w-]+\.css)/)?.[1];
+  assert.ok(jsName, "dist/index.html يُحمّل حزمة JS مبنية");
+  assert.ok(cssName, "dist/index.html يُحمّل CSS مبني");
   assert.ok(!fs.existsSync(path.join(root, "web", "dist", "assets", "index-BO-0165y.js")), "البناء القديم حُذف");
-  const js = fs.readFileSync(path.join(root, "web", "dist", "assets", "index-Cr_-yLWk.js"), "utf8");
+  const js = fs.readFileSync(path.join(root, "web", "dist", "assets", jsName), "utf8");
   for (const ep of ["/api/music", "/api/chat/music-access", "/api/dev/music/settings", "/api/chat/me"]) {
     assert.ok(js.includes(ep), `الواجهة تستدعي ${ep} — والخادم يوفّره`);
   }

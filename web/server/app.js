@@ -618,6 +618,69 @@ export function createApp({ cfg, store, adapter }) {
     }
   });
 
+  // ── جروبات المالك: نفس إدارة الجروبات لكن على بوتك أنت فقط (جلسة المالك عبر OTP واتساب) ──
+  app.get("/api/owner/groups", requireOwner, limit("owner-groups", 30, 60_000, (r) => r.owner.phone), async (req, res) => {
+    try {
+      const data = await adapter.groups(req.owner.phone);
+      res.json({ items: data?.items || [], catalog: data?.catalog || [] });
+    } catch (err) {
+      logEvent("owner_groups_fetch_failed", req.owner.phone, err?.message || "");
+      bad(res, 502, "ADAPTER", err?.message || "تعذّر جلب الجروبات — تأكد أن البوت متصل.");
+    }
+  });
+
+  app.post("/api/owner/groups/state", requireOwner, limit("owner-groups-write", 30, 60_000, (r) => r.owner.phone), async (req, res) => {
+    const jid = String(req.body?.jid || "");
+    const enabled = req.body?.enabled;
+    if (!GROUP_JID_RE.test(jid)) return bad(res, 400, "JID", "معرّف المجموعة غير صالح.");
+    if (typeof enabled !== "boolean") return bad(res, 400, "ENABLED", "قيمة التفعيل مطلوبة (true/false).");
+    try {
+      const out = await adapter.setGroupState(req.owner.phone, jid, enabled);
+      logEvent(enabled ? "owner_group_on" : "owner_group_off", req.owner.phone, jid.slice(0, 12) + "…");
+      audit("owner_group_state", maskPhone(req.owner.phone), "ok", `${jid.slice(0, 12)}… → ${enabled ? "on" : "off"}`);
+      res.json({ ok: true, ...out });
+    } catch (err) {
+      audit("owner_group_state", maskPhone(req.owner.phone), "fail", err?.message || "");
+      bad(res, err?.code === "BAD_JID" ? 400 : 502, err?.code || "ADAPTER", err?.message || "فشل التبديل.");
+    }
+  });
+
+  app.post("/api/owner/groups/state-all", requireOwner, limit("owner-groups-write", 10, 60_000, (r) => r.owner.phone), async (req, res) => {
+    const enabled = req.body?.enabled;
+    if (typeof enabled !== "boolean") return bad(res, 400, "ENABLED", "قيمة التفعيل مطلوبة (true/false).");
+    try {
+      const data = await adapter.groups(req.owner.phone);
+      const jids = (data?.items || []).map((g) => g.id);
+      let ok = 0, fail = 0;
+      for (const jid of jids) {
+        try { await adapter.setGroupState(req.owner.phone, jid, enabled); ok++; }
+        catch { fail++; } // خطأ في جروب لا يوقف البقية
+      }
+      logEvent(enabled ? "owner_group_all_on" : "owner_group_all_off", req.owner.phone, `ok=${ok} fail=${fail}`);
+      audit("owner_group_state_all", maskPhone(req.owner.phone), "ok", `${enabled ? "on" : "off"} ok=${ok} fail=${fail}`);
+      res.json({ ok: true, total: jids.length, updated: ok, failed: fail });
+    } catch (err) {
+      bad(res, 502, "ADAPTER", err?.message || "تعذّر جلب الجروبات.");
+    }
+  });
+
+  app.post("/api/owner/groups/feature", requireOwner, limit("owner-groups-write", 60, 60_000, (r) => r.owner.phone), async (req, res) => {
+    const jid = String(req.body?.jid || "");
+    const key = String(req.body?.key || "");
+    const enabled = req.body?.enabled;
+    if (!GROUP_JID_RE.test(jid)) return bad(res, 400, "JID", "معرّف المجموعة غير صالح.");
+    if (!/^[a-z_]{2,40}$/.test(key)) return bad(res, 400, "KEY", "مفتاح الميزة غير صالح.");
+    if (typeof enabled !== "boolean") return bad(res, 400, "ENABLED", "قيمة التفعيل مطلوبة (true/false).");
+    try {
+      const out = await adapter.setGroupFeature(req.owner.phone, jid, key, enabled);
+      audit("owner_group_feature", `${maskPhone(req.owner.phone)}:${key}`, "ok", `${jid.slice(0, 12)}… → ${enabled ? "on" : "off"}`);
+      res.json({ ok: true, ...out });
+    } catch (err) {
+      audit("owner_group_feature", `${maskPhone(req.owner.phone)}:${key}`, "fail", err?.message || "");
+      bad(res, err?.code === "BAD_KEY" ? 400 : 502, err?.code || "ADAPTER", err?.message || "فشل التبديل.");
+    }
+  });
+
   dev.get("/complaints", (req, res) =>
     res.json({ items: [...db.complaints].reverse().map((c) => ({ ...publicComplaint(c), contact: c.contact, phone: c.phone ? maskPhone(c.phone) : null })) }));
   dev.patch("/complaints/:id", (req, res) => {
