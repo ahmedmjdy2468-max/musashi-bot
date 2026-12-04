@@ -28,15 +28,16 @@ function setupDb() {
   };
 }
 
-test("زر open_webview يُبنى بالمعيار الصحيح in_app_webview: true", () => {
+test("زر الويب (كان open_webview) يُرسل الآن cta_url المقبول من كل الحسابات — إصلاح «صح دون رد»", () => {
   const btn = openWebviewButton("🏦 افتح البنك", "https://musashi.spcfy.eu/bank?x=1");
-  assert.equal(btn.name, "open_webview");
+  assert.equal(btn.name, "cta_url");
   const params = JSON.parse(btn.buttonParamsJson);
-  assert.equal(params.title, "🏦 افتح البنك");
-  assert.equal(params.link.in_app_webview, true);
-  assert.equal(params.link.url, "https://musashi.spcfy.eu/bank?x=1");
-  // توافق موسّع: الإصدارات التي تتجاهل link:{} تقرأ الحقل المسطّح link_url
-  assert.equal(params.link_url, "https://musashi.spcfy.eu/bank?x=1");
+  assert.equal(params.display_text, "🏦 افتح البنك");
+  assert.equal(params.url, "https://musashi.spcfy.eu/bank?x=1");
+  assert.equal(params.merchant_url, params.url);
+  assert.equal(params.landing_page_url, params.url);
+  // فتح داخل متصفح واتساب الداخلي في الإصدارات الداعمة
+  assert.equal(params.webview_interaction, true);
 });
 
 test("زر cta_url الاحتياطي يُبنى بنفس الرابط", () => {

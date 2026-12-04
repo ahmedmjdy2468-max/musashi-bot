@@ -38,10 +38,11 @@ test("lib/interactive: button builders & safe fallback delivery", async () => {
   const b2 = ctaUrlButton("القناة", "https://whatsapp.com/channel/test");
   assert.equal(b2.name, "cta_url");
   const b2w = openWebviewButton("افتح البنك", "https://bank.example.com/bank");
-  assert.equal(b2w.name, "open_webview");
+  // بعد إصلاح «صح دون رد»: open_webview يُرسل الآن باسم cta_url المقبول من كل الحسابات
+  assert.equal(b2w.name, "cta_url");
   const b2wParams = JSON.parse(b2w.buttonParamsJson);
-  assert.equal(b2wParams.link.in_app_webview, true, "open_webview يفتح داخل واتساب");
-  assert.equal(b2wParams.link.url, "https://bank.example.com/bank");
+  assert.equal(b2wParams.webview_interaction, true, "زر الويب يفتح داخل واتساب في النسخ الحديثة");
+  assert.equal(b2wParams.url, "https://bank.example.com/bank");
   const b3 = ctaCopyButton("نسخ الكود", "123456");
   assert.equal(b3.name, "cta_copy");
   const b4 = singleSelectButton("الأقسام", [{ title: "عام", rows: [] }]);

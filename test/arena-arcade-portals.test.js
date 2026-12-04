@@ -2,9 +2,9 @@
  * ⚔️ MUSASHI BOT · test/arena-arcade-portals.test.js
  * - بوابة الساحة (.ساحة): بطاقة تفاعلية في المحادثة بأزرار quick_reply/single_select
  *   تنفّذ أوامر مبارزة حقيقية — بلا روابط ويب ولا توكنات.
- * - ترقية .شخصياتي: في الخاص بطاقة interactive مع open_webview لمجموعة الغاتشا،
+ * - ترقية .شخصياتي: في الخاص بطاقة interactive مع cta_url لمجموعة الغاتشا،
  *   وفي المجموعة يبقى النص القديم كما هو (بلا أي روابط توكن).
- * - بوابة الأركيد (.الالعاب): أزرار open_webview في الخاص فقط، والمجموعة تنال
+ * - بوابة الأركيد (.الالعاب): أزرار cta_url في الخاص فقط، والمجموعة تنال
  *   أزرار الألعاب النصية + إشعار بالخاص.
  */
 import test from "node:test";
@@ -135,13 +135,13 @@ test("A1) .ساحة في المجموعة: بطاقة تفاعلية بأزرا�
   for (const expected of [".انتقام", ".رهان", ".متصدرا_الغار", ".متجر_الاسلحة"]) {
     assert.ok(rowIds.includes(expected), `صف قائمة موجود: ${expected}`);
   }
-  assert.equal(nativeButtons(relays, CHAT).filter((b) => b.name === "open_webview").length, 0, "لا أزرار ويب في الساحة");
+  assert.equal(nativeButtons(relays, CHAT).filter((b) => b.name === "cta_url").length, 0, "لا أزرار ويب في الساحة");
   assert.doesNotMatch(JSON.stringify(relays[0].message), /https?:\/\//, "لا روابط في بطاقة الساحة");
   assert.match(cardText(relays, CHAT), /ساحة/);
   assert.equal(m.replies.length, 0, "لا رسائل إشعار إضافية");
 });
 
-test("A2) .شخصياتي في الخاص: بطاقة تفاعلية مع open_webview لمجموعتي المتحركة", async () => {
+test("A2) .شخصياتي في الخاص: بطاقة تفاعلية مع cta_url لمجموعتي المتحركة", async () => {
   setupDb();
   ensureUserRecord(SENDER, "لاعب الساحة");
   const pull = await pullCharacter(SENDER, { tier: "مميز", free: true });
@@ -156,11 +156,11 @@ test("A2) .شخصياتي في الخاص: بطاقة تفاعلية مع open_w
   const relays = conn.relayed.filter((s) => s.jid === PRIVATE);
   assert.equal(relays.length, 1, "بطاقة المجموعة تُرسل للخاص عبر Native Flow");
   assert.match(cardText(relays, PRIVATE), /شخصيات الأنمي/, "نص المجموعة داخل البطاقة");
-  const wv = buttonIds(nativeButtons(relays, PRIVATE), "open_webview");
+  const wv = buttonIds(nativeButtons(relays, PRIVATE), "cta_url");
   assert.ok(wv.length >= 1, "زر مجموعتي المتحركة موجود");
-  assert.equal(wv[0].link.in_app_webview, true, "الفتح داخل متصفح واتساب الداخلي");
-  assert.match(wv[0].link.url, /\/games\/gacha\?/, "رابط غاتشا الويب داخل الزر");
-  assert.match(wv[0].link.url, /t=/, "التوكن الموقّع موجود");
+  assert.equal(wv[0].webview_interaction, true, "الفتح داخل متصفح واتساب الداخلي");
+  assert.match(wv[0].url, /\/games\/gacha\?/, "رابط غاتشا الويب داخل الزر");
+  assert.match(wv[0].url, /t=/, "التوكن الموقّع موجود");
   const quick = buttonIds(nativeButtons(relays, PRIVATE), "quick_reply").map((p) => p.id);
   assert.ok(quick.includes(".سحب_مجاني"), "زر سحب_مجاني موجود");
   assert.ok(quick.includes(".بانر"), "زر البانر موجود");
@@ -188,7 +188,7 @@ test("A3) .شخصياتي في المجموعة: يبقى النص القديم 
   assert.match(String(groupMsgs[0].payload.text), /شخصيات الأنمي/);
 });
 
-test("A4) .الالعاب في الخاص: أزرار open_webview تفتح ألعاب الويب داخل واتساب", async () => {
+test("A4) .الالعاب في الخاص: أزرار cta_url تفتح ألعاب الويب داخل واتساب", async () => {
   setupDb();
   const conn = makeConn();
   const m = makeM({ command: "الالعاب", chat: PRIVATE, isGroup: false });
@@ -198,12 +198,12 @@ test("A4) .الالعاب في الخاص: أزرار open_webview تفتح أل
   const relays = conn.relayed.filter((s) => s.jid === PRIVATE);
   assert.equal(relays.length, 1, "بطاقة الأركيد تُرسل مرة واحدة للخاص");
   assert.match(cardText(relays, PRIVATE), /بوابة الأركيد/, "عنوان البوابة في البطاقة");
-  const wv = buttonIds(nativeButtons(relays, PRIVATE), "open_webview");
+  const wv = buttonIds(nativeButtons(relays, PRIVATE), "cta_url");
   assert.ok(wv.length >= 2, "أزرار ويب متعددة للألعاب");
   for (const b of wv) {
-    assert.equal(b.link.in_app_webview, true);
-    assert.match(b.link.url, /\/games\/(gacha|doom|snake|sonic|memory)\?/, "رابط لعبة موقّع صالح");
-    assert.match(b.link.url, /t=/);
+    assert.equal(b.webview_interaction, true);
+    assert.match(b.url, /\/games\/(gacha|doom|snake|sonic|memory)\?/, "رابط لعبة موقّع صالح");
+    assert.match(b.url, /t=/);
   }
   assert.equal(m.replies.length, 0);
 });
@@ -218,7 +218,7 @@ test("A5) .الالعاب في المجموعة: أزرار نصية فقط + ن
   const groupCards = conn.relayed.filter((s) => s.jid === CHAT);
   assert.equal(groupCards.length, 1, "بطاقة الألعاب النصية تصل للمجموعة");
   assert.equal(
-    nativeButtons(groupCards, CHAT).filter((b) => b.name === "open_webview").length,
+    nativeButtons(groupCards, CHAT).filter((b) => b.name === "cta_url").length,
     0,
     "لا أزرار ويب في المجموعة"
   );
@@ -228,8 +228,8 @@ test("A5) .الالعاب في المجموعة: أزرار نصية فقط + ن
   const privates = conn.relayed.filter((s) => s.jid === SENDER);
   assert.equal(privates.length, 1, "نسخة الويب الموقّعة تُرسل للخاص");
   assert.ok(
-    nativeButtons(privates, SENDER).some((b) => b.name === "open_webview"),
-    "أزرار open_webview في نسخة الخاص"
+    nativeButtons(privates, SENDER).some((b) => b.name === "cta_url"),
+    "أزرار cta_url في نسخة الخاص"
   );
   for (const s of conn.sent) {
     if (s.chat === CHAT) {
