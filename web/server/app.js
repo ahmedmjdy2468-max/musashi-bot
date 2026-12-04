@@ -116,8 +116,10 @@ export function createApp({ cfg, store, adapter }) {
     store.save();
     if (kind === "badSession") {
       try { await adapter.cleanSession(phone); } catch (e) { logEvent("clean_session_failed", phone, e.message); }
+      // خروج إجباري فقط حين تُمسَح جلسة واتساب فعلاً — الانفصال المؤقت (close)
+      // لا يُخرج المالك من لوحته ولا يمحو جلسته.
+      forceLogout(phone, kind);
     }
-    forceLogout(phone, kind);
     toWatchers(phone, "close", { kind });
   }
   adapter.on("close", ({ phone }) => onDisconnect(phone, "close"));
@@ -170,8 +172,9 @@ export function createApp({ cfg, store, adapter }) {
   const requireOwner = (req, res, next) => {
     const s = readSession(req, "owner");
     if (!s) return bad(res, 401, "UNAUTH", "سجّل الدخول أولاً.");
-    const st = stateOf(s.phone);
-    if (!botByPhone(s.phone) || !ACTIVE_STATES.has(st)) {
+    if (!botByPhone(s.phone)) {
+      // البوت حُذف فعلاً من السجل — هنا فقط نمحو جلسة المالك.
+      // الانفصال المؤقت أو الإيقاف المؤقت لا يُخرجان المالك من لوحته.
       destroySession(s.sid);
       clearCookie(req, res, cfg, "ms");
       return bad(res, 401, "DISCONNECTED", "البوت منفصل ⚠️ — أعد التنصيب", { disconnected: true });
@@ -315,11 +318,13 @@ export function createApp({ cfg, store, adapter }) {
     const s = readSession(req, "owner");
     if (!s) return res.json({ authenticated: false });
     const st = stateOf(s.phone);
-    if (!botByPhone(s.phone) || !ACTIVE_STATES.has(st)) {
+    if (!botByPhone(s.phone)) {
       destroySession(s.sid); clearCookie(req, res, cfg, "ms");
       return res.json({ authenticated: false, disconnected: true });
     }
-    res.json({ authenticated: true, phone: maskPhone(s.phone), state: st });
+    // البوت مسجّل: نحافظ على جلسة المالك حتى لو انفصل لحظياً أو أُوقف مؤقتاً —
+    // كانت تُمسح الجلسة هنا فلا يستطيع المالك العودة بعد إعادة تشغيل البوت.
+    res.json({ authenticated: true, phone: maskPhone(s.phone), state: st, disconnected: !ACTIVE_STATES.has(st) });
   });
 
   // ───────── لوحة المالك ─────────

@@ -24,8 +24,10 @@ export function createMockAdapter({ autoPair = true } = {}) {
       outbox.push({ phone, text });
       log(`رسالة إلى ${phone}:\n${text}`);
     },
-    async stop(phone) { if (bots.get(phone) === "connected") bots.set(phone, "stopped"); },
-    async start(phone) { if (bots.get(phone) === "stopped") bots.set(phone, "connected"); },
+    // مطابق لسلوك real.js: الإيقاف/التشغيل يعملان من أي حالة غير pairing
+    // (mock يتصل فوراً عند التشغيل — مثل autoPair)
+    async stop(phone) { const st = bots.get(phone); if (st === "connected" || st === "disconnected") bots.set(phone, "stopped"); },
+    async start(phone) { const st = bots.get(phone); if (st === "stopped" || st === "disconnected") bots.set(phone, "connected"); },
     async remove(phone) { bots.delete(phone); },
     stats: () => null,
     commands: () => [

@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { loadConfig } from "./server/config.js";
+import { loadConfig, ensurePersistentSessionSecret } from "./server/config.js";
 import { createStore } from "./server/store.js";
 import { createApp } from "./server/app.js";
 import { createMockAdapter } from "./server/adapters/mock.js";
@@ -22,6 +22,8 @@ export function startWeb({ adapter, env = process.env } = {}) {
     adapter = createMockAdapter();
   }
   const store = createStore(cfg.dataFile || null);
+  // الجلسات تبقى بعد إعادة التشغيل — السر يُولَّد مرة واحدة ويُحفظ في قاعدة بيانات اللوحة
+  ensurePersistentSessionSecret(cfg, store);
   const { app } = createApp({ cfg, store, adapter });
   const server = app.listen(cfg.port, cfg.host, () => {
     console.log(`MUSASHI site على http://${cfg.host}:${cfg.port}  (adapter: ${cfg.adapter})`);

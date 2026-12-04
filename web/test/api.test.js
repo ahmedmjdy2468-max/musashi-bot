@@ -131,16 +131,20 @@ test("5 محاولات خاطئة ثم قفل حتى مع الكود الصحي�
   s.close();
 });
 
-test("انفصال close: خروج إجباري فوري + حدث SSE + رسالة المنفصل", async () => {
+test("انفصال close: انفصال مؤقت — جلسة المالك تبقى والبيانات تعرض حالة المنفصل", async () => {
   const s = await boot(); const c = s.client();
   await install(s, c); await login(s, c);
   const stream = await sse(`${s.base}/api/owner/stream`, `ms=${c.jar.ms}`);
   await stream.wait("status");
   s.adapter.simulateClose(PHONE);
-  await stream.wait("forced-logout");
-  const r = await c.get("/api/owner/dashboard");
-  assert.equal(r.status, 401);
-  assert.equal((await c.get("/api/me")).json.authenticated, false);
+  await new Promise((r) => setTimeout(r, 50));
+  // الانفصال المؤقت لا يُخرج المالك من لوحته (كان يُطرد ويُطلب منه إعادة التنصيب)
+  const me = await c.get("/api/me");
+  assert.equal(me.json.authenticated, true);
+  assert.equal(me.json.disconnected, true);
+  const dash = await c.get("/api/owner/dashboard");
+  assert.equal(dash.status, 200);
+  assert.equal(dash.json.state, "disconnected");
   stream.close(); s.close();
 });
 
