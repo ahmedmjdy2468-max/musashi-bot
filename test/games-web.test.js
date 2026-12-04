@@ -255,16 +255,16 @@ test("W6) روابط الألعاب HTTPS عام فقط — بلا IP داخلي
   delete process.env.GAMES_URL;
 });
 
-test("W7) زر open_webview يفتح داخل واتساب (in_app_webview) ولا يظهر الرابط في نص البطاقة", async () => {
+test("W7) زر الويب يُرسل cta_url بفتح داخلي (webview_interaction) ولا يظهر الرابط في نص البطاقة", async () => {
   setupDb();
   process.env.GAMES_URL = "https://games.example.com";
   const { openWebviewButton } = await import("../lib/interactive.js");
   const link = gameLink("doom", CHAT, PLAYER, "أحمد");
   const btn = openWebviewButton("🎮 افتح للعب", link);
-  assert.equal(btn.name, "open_webview");
+  assert.equal(btn.name, "cta_url");
   const params = JSON.parse(btn.buttonParamsJson);
-  assert.equal(params.link.in_app_webview, true, "الفتح داخل متصفح واتساب الداخلي");
-  assert.equal(params.link.url, link);
+  assert.equal(params.webview_interaction, true, "الفتح داخل متصفح واتساب الداخلي");
+  assert.equal(params.url, link);
 
   process.env.ENABLE_NATIVE_BUTTONS = "false";
   const sent = [];

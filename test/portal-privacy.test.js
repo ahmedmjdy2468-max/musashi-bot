@@ -123,11 +123,11 @@ test("P1) .بنك في المجموعة: الرابط الموقّع في الخ
   assert.equal(privates.length, 1, "تُرسل بطاقة الرابط للخاص مرة واحدة (Native Flow)");
   const privateText = JSON.stringify(privates[0].message);
   assert.match(privateText, /\/bank\?/, "الرابط الكامل مسموح في رسالة الخاص للمستخدم نفسه");
-  const params = webviewParams(nativeButtons(conn.relayed, SENDER), "open_webview");
-  assert.ok(params, "زر open_webview حقيقي في الرسالة الخاصة");
-  assert.equal(params.link.in_app_webview, true, "الفتح داخل متصفح واتساب الداخلي");
-  assert.match(params.link.url, /\/bank\?/, "الرابط الموقّع داخل الزر");
-  assert.match(params.link.url, /t=/, "التوكن الموقّع موجود");
+  const params = webviewParams(nativeButtons(conn.relayed, SENDER), "cta_url");
+  assert.ok(params, "زر cta_url حقيقي في الرسالة الخاصة");
+  assert.equal(params.webview_interaction, true, "الفتح داخل متصفح واتساب الداخلي");
+  assert.match(params.url, /\/bank\?/, "الرابط الموقّع داخل الزر");
+  assert.match(params.url, /t=/, "التوكن الموقّع موجود");
   const groupNotice = m.replies[0];
   assert.match(groupNotice, /خاص/);
   for (const s of conn.sent) {
@@ -149,10 +149,10 @@ test("P2) .بنك في الخاص: البطاقة تصل للمحادثة نفس
   const privates2 = conn.relayed.filter((s) => s.jid === PRIVATE);
   assert.equal(privates2.length, 1, "البطاقة تصل للمحادثة نفسها (Native Flow)");
   assert.match(JSON.stringify(privates2[0].message), /\/bank\?/, "الرابط الكامل مسموح في رسالة الخاص للمستخدم نفسه");
-  const params2 = webviewParams(nativeButtons(conn.relayed, PRIVATE), "open_webview");
-  assert.ok(params2, "زر open_webview حقيقي في الخاص");
-  assert.match(params2.link.url, /\/bank\?/);
-  assert.ok(params2.link.url.includes("t="), "التوكن الموقّع موجود");
+  const params2 = webviewParams(nativeButtons(conn.relayed, PRIVATE), "cta_url");
+  assert.ok(params2, "زر cta_url حقيقي في الخاص");
+  assert.match(params2.url, /\/bank\?/);
+  assert.ok(params2.url.includes("t="), "التوكن الموقّع موجود");
   assert.equal(m.replies.length, 0, "لا إشعار «رابطك خاص» في الخاص");
 });
 
@@ -167,10 +167,10 @@ test("P3) .غاتشا في المجموعة: الرابط في الخاص فقط
   const privates = conn.relayed.filter((s) => s.jid === SENDER);
   assert.equal(privates.length, 1, "بطاقة الغاتشا تُرسل للخاص (Native Flow)");
   assert.match(JSON.stringify(privates[0].message), /\/games\/gacha\?/, "الرابط الكامل مسموح في رسالة الخاص للمستخدم نفسه");
-  const params3 = webviewParams(nativeButtons(conn.relayed, SENDER), "open_webview");
-  assert.ok(params3, "زر open_webview حقيقي للغاتشا");
-  assert.equal(params3.link.in_app_webview, true, "الفتح داخل متصفح واتساب الداخلي");
-  assert.match(params3.link.url, /\/games\/gacha\?/, "رابط الغاتشا الموقّع داخل الزر");
+  const params3 = webviewParams(nativeButtons(conn.relayed, SENDER), "cta_url");
+  assert.ok(params3, "زر cta_url حقيقي للغاتشا");
+  assert.equal(params3.webview_interaction, true, "الفتح داخل متصفح واتساب الداخلي");
+  assert.match(params3.url, /\/games\/gacha\?/, "رابط الغاتشا الموقّع داخل الزر");
   assert.match(m.replies[0], /خاص/);
   for (const s of conn.sent) {
     if (s.chat === CHAT) {
@@ -191,10 +191,10 @@ test("P4) .غاتشا في الخاص: البطاقة تصل للمحادثة ن
   const privates4 = conn.relayed.filter((s) => s.jid === PRIVATE);
   assert.equal(privates4.length, 1, "البطاقة تصل للمحادثة نفسها (Native Flow)");
   assert.match(JSON.stringify(privates4[0].message), /\/games\/gacha\?/, "الرابط الكامل مسموح في رسالة الخاص للمستخدم نفسه");
-  const params4 = webviewParams(nativeButtons(conn.relayed, PRIVATE), "open_webview");
-  assert.ok(params4, "زر open_webview حقيقي في الخاص");
-  assert.match(params4.link.url, /\/games\/gacha\?/);
-  assert.ok(params4.link.url.includes("t="), "التوكن الموقّع موجود");
+  const params4 = webviewParams(nativeButtons(conn.relayed, PRIVATE), "cta_url");
+  assert.ok(params4, "زر cta_url حقيقي في الخاص");
+  assert.match(params4.url, /\/games\/gacha\?/);
+  assert.ok(params4.url.includes("t="), "التوكن الموقّع موجود");
   assert.equal(m.replies.length, 0);
 });
 
