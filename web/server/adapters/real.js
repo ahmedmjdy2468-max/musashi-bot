@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { getCommandDoc, COMMAND_DOCS } from "../../../core/commandDocs.js";
+import { normalizeArabic } from "../util.js";
 import { FEATURE_REGISTRY, CONTROL_SECTIONS, getFeatureMeta } from "../../../core/features.js";
 import { getScopedGroup } from "../../../core/botScope.js";
 import { isGroupActive, setGroupActive, groupActivityMap } from "../../../core/groupMaster.js";
@@ -63,13 +64,15 @@ export function createRealAdapter({ SubBots, mainSock, modulesDir } = {}) {
     stealth: "🥷", sticker: "✂️", subs: "🤖",
   };
 
+  // قائمة أوامر الموقع: تُعرض كل أمر مرة واحدة فقط — الأوامر متشابهة إملائياً بعد
+  // التوحيد العربي (همزات/ة-ه/شرطة) هي أمر واحد فعلياً، وتُفضَّل الصيغة صاحبة الشرح.
   function commandCategories(dir = modulesDir || resolve(process.cwd(), "modules")) {
     if (!existsSync(dir)) return [];
     const categories = [];
+    const globalSeen = new Set();
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (!entry.isDirectory() || entry.name === "auto") continue;
-      const commands = [];
-      const seen = new Set();
+      const byKey = new Map(); // مفتاح موحّد -> {name, desc}
       const stack = [join(dir, entry.name)];
       while (stack.length) {
         const current = stack.pop();
@@ -81,15 +84,20 @@ export function createRealAdapter({ SubBots, mainSock, modulesDir } = {}) {
             for (const m of src.matchAll(/\.command\s*=\s*\[([^\]]*)\]/g)) {
               for (const q of m[1].matchAll(/['"`]([^'"`]+)['"`]/g)) {
                 const name = q[1].trim();
-                if (!name || seen.has(name)) continue;
-                seen.add(name);
-                commands.push({ name, desc: getCommandDoc(name) || COMMAND_DOCS[name] || "" });
+                const key = normalizeArabic(name).trim();
+                if (!name || !key || globalSeen.has(key)) continue;
+                const desc = getCommandDoc(name) || COMMAND_DOCS[name] || "";
+                const prev = byKey.get(key);
+                if (!prev) byKey.set(key, { name, desc });
+                else if (!prev.desc && desc) byKey.set(key, { name, desc });
               }
             }
           }
         }
       }
-      if (commands.length) {
+      if (byKey.size) {
+        const commands = [...byKey.values()];
+        for (const v of commands) globalSeen.add(normalizeArabic(v.name).trim());
         categories.push({
           id: entry.name,
           icon: CATEGORY_ICONS[entry.name] || "📦",
