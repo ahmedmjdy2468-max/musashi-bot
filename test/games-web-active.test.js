@@ -108,14 +108,14 @@ test("X3) مؤقت xo.js: الحذف صامت بعد فتح الويب — لا 
   }
   assert.equal(global.xoGames[CHAT], undefined);
 
-  // 2) تحقق بنيوي: في xo.js يعود المؤقت قبل إرسال رسالة الإلغاء عندما تكون الويب نشطة
+  // 2) تحقق بنيوي: الحذف صامت دائماً — لا رسائل إلغاء في الجروب إطلاقاً
+  //    (طلب المالك: غرف أونلاين برمز بدل «تم إلغاء لعبة XO تلقائياً»)
   const src = readFileSync(new URL("../modules/games/xo.js", import.meta.url), "utf8");
   const timerIdx = src.indexOf('status === "waiting"');
   const silentIdx = src.indexOf('if (wasWebGameActiveRecently("xo", chatId)) return;', timerIdx);
   const cancelIdx = src.indexOf("تم إلغاء لعبة XO", timerIdx);
   assert.ok(silentIdx > -1, "الحذف الصامت مفقود من xo.js");
-  assert.ok(cancelIdx > -1, "رسالة الإلغاء مفقودة (يجب أن تبقى لمن لم يفتح الويب)");
-  assert.ok(silentIdx < cancelIdx, "الفحص الصامت يجب أن يسبق رسالة الإلغاء");
+  assert.equal(cancelIdx, -1, "رسالة الإلغاء يجب ألا تُرسل بعد الآن في xo.js");
 });
 
 test("X4) نفس الضمانة موجودة في بقية ألعاب المؤقت (connect4/chess/fox/snakes)", () => {
@@ -169,9 +169,8 @@ test("X7) مؤقت xo.js: فحص دوري يتحقق من نشاط الويب ق
   const timerIdx = src.indexOf("setInterval");
   const checkIdx = src.indexOf('wasWebGameActiveRecently("xo", chatId)', timerIdx);
   const delIdx = src.indexOf("delete global.xoGames[chatId]", timerIdx);
-  const cancelIdx = src.indexOf("تم إلغاء لعبة XO", timerIdx);
   assert.ok(checkIdx > -1 && delIdx > -1 && checkIdx < delIdx, "فحص نشاط الويب يجب أن يسبق حذف الغرفة");
-  assert.ok(delIdx < cancelIdx, "الحذف يجب أن يسبق رسالة الإلغاء (لا رسالة لغرفة محذوفة مرتين)");
+  assert.equal(src.indexOf("تم إلغاء لعبة XO", timerIdx), -1, "لا رسائل إلغاء في مؤقت xo.js");
 });
 
 test("X8) بقية الألعاب ذات المؤقتات: نفس ترتيب (فحص الويب ← حذف ← رسالة)", () => {

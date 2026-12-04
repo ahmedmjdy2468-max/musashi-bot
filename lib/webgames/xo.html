@@ -102,9 +102,9 @@
 
 <div id="roomScreen" class="glass" style="display:none">
   <button class="go" id="createRoom">✨ إنشاء غرفة جديدة</button>
-  <input id="joinId" placeholder="معرّف الغرفة (r...)">
+  <input id="joinId" placeholder="كود الغرفة (مثال: K7X2P)">
   <button class="go alt" id="joinRoom">🚪 انضم للغرفة</button>
-  <div class="hint" id="roomMsg">أنشئ غرفة وشارك معرّفها مع صديقك، أو انضم لغرفة موجودة.</div>
+  <div class="hint" id="roomMsg">أنشئ غرفة وشارك كودها مع صديقك، أو انضم بالكود.</div>
   <button class="go alt" id="backFromRoom">↩︎ رجوع</button>
 </div>
 
@@ -243,7 +243,7 @@
   function startOnline(room) {
     roomId = room.id;
     $("roomCode").style.display = "block";
-    $("roomCode").textContent = "🆔 " + room.id;
+    $("roomCode").textContent = "🆔 " + (room.code || room.id);
     wins = 0; losses = 0;
     show("gameScreen");
     renderOnline(room);
@@ -256,7 +256,7 @@
   if (PREJOIN && TOKEN) api({ op: "join", roomId: PREJOIN }).then((res) => { if (res.ok) startOnline(res.room); });
   $("mBot").onclick = () => { mode = "bot"; wins = 0; losses = 0; stopPoll(); roomId = ""; $("roomCode").style.display = "none"; $("reset").style.display = "none"; show("gameScreen"); newGame(); tally.textContent = "أنت 0 — 0 البوت"; };
   $("mHot").onclick = () => { mode = "hot"; wins = 0; losses = 0; stopPoll(); roomId = ""; $("roomCode").style.display = "none"; $("reset").style.display = "none"; show("gameScreen"); newGame(); tally.textContent = "❌ 0 — 0 ⭕"; };
-  $("mOnline").onclick = () => { show("roomScreen"); $("roomMsg").textContent = "أنشئ غرفة وشارك معرّفها مع صديقك، أو انضم لغرفة موجودة."; };
+  $("mOnline").onclick = () => { show("roomScreen"); $("roomMsg").textContent = "أنشئ غرفة وشارك كودها مع صديقك، أو انضم بالكود."; };
   $("backFromRoom").onclick = () => show("modeScreen");
   $("createRoom").onclick = async () => {
     const res = await api({ op:"create", game:"xo" });
@@ -265,8 +265,8 @@
   };
   $("joinRoom").onclick = async () => {
     const id = $("joinId").value.trim();
-    if (!id) { $("roomMsg").textContent = "✏️ اكتب معرّف الغرفة أولاً"; return; }
-    const res = await api({ op:"join", roomId:id });
+    if (!id) { $("roomMsg").textContent = "✏️ اكتب كود الغرفة أولاً"; return; }
+    const res = await api({ op:"join", roomId:id, code:id });
     if (!res.ok) { $("roomMsg").textContent = "⛔ " + (res.error || "خطأ غير معروف"); return; }
     startOnline(res.room);
   };

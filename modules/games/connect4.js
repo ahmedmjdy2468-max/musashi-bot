@@ -2,7 +2,9 @@ import { IDENTITY } from "../../core/theme.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
-import { wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
+import { wasWebGameActiveRecently, webPlayLine, gameLink } from "../../lib/gamesWeb.js";
+import { createGameRoom } from "../../core/gameRooms.js";
+import { sendInteractiveCard, openWebviewButton } from "../../lib/interactive.js";
 
 const ROWS = 6;
 const COLS = 7;
@@ -125,12 +127,8 @@ const handler = async (m, { conn, text = "" }) => {
     }
     if (wasWebGameActiveRecently("connect4", chatId)) return;
     clearInterval(waitingTimer);
+    // 🤫 إزالة صامتة — لا رسائل إلغاء في الجروب (غرف أونلاين برمز بدل الإلغاء)
     delete global.c4Games[chatId];
-    try {
-      await conn.sendMessage(chatId, {
-        text: "⏰ تم إلغاء لعبة Connect 4 تلقائياً لعدم انضمام خصم خلال دقيقتين.",
-      });
-    } catch {}
   }, C4_WAITING_TIMEOUT_MS);
 
   global.c4Games[chatId] = {
@@ -142,8 +140,29 @@ const handler = async (m, { conn, text = "" }) => {
     waitingTimer,
   };
 
-  return conn.sendMessage(chatId, {
-    text: `🎮 *تم إنشاء غرفة لعبة Connect 4!*\n\n👤 المنشئ: @${m.sender.split("@")[0]}\n📥 اكتب *.كونكت* أو *.كونكت انضمام* للانضمام كمنافس (تُلغى تلقائياً بعد دقيقتين)!`,
+  // 🏠 غرفة أونلاين برمز: تُنشأ تلقائياً مع كل أمر .كونكت — الصديق يفتح اللعبة ويدخل الكود
+  let c4RoomCode = "";
+  let c4RoomParam = "";
+  try {
+    const made = createGameRoom("connect4", { jid: m.sender, name: m.pushName });
+    if (made.ok) {
+      c4RoomCode = made.code || made.room?.code || "";
+      c4RoomParam = `&room=${encodeURIComponent(made.roomId)}`;
+      global.c4OnlineRooms ??= {};
+      global.c4OnlineRooms[chatId] = made.roomId;
+    }
+  } catch {}
+  const c4WebLink = gameLink("connect4", chatId, m.sender, m.pushName);
+  const c4JoinLink = c4WebLink && c4RoomParam ? `${c4WebLink}${c4RoomParam}` : c4WebLink;
+  const c4CodeLine = c4RoomCode ? `\n🔑 كود الغرفة: *${c4RoomCode}*` : "";
+  const c4Hint = c4RoomCode
+    ? `\n👇 اضغط الزر وادخل الكود داخل اللعبة للانضمام أونلاين.`
+    : `\n👇 اضغط الزر للعب أونلاين.`;
+  return sendInteractiveCard(conn, chatId, {
+    title: "🔴🟡 لعبة Connect 4",
+    body: `👾 @${m.sender.split("@")[0]} فتح غرفة Connect 4 أونلاين.${c4CodeLine}${c4Hint}`,
+    fallbackBody: `🎮 تم إنشاء غرفة لعبة Connect 4!\n\n👤 المنشئ: @${m.sender.split("@")[0]}.${c4CodeLine}\n📥 أو اكتب *.كونكت* للانضمام كمنافس.${webPlayLine("connect4", chatId, m.sender, m.pushName)}`,
+    buttons: c4JoinLink ? [openWebviewButton("🔴 افتح Connect 4 على الويب", c4JoinLink)] : [],
     mentions: [m.sender],
   });
 };

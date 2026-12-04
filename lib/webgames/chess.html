@@ -77,9 +77,9 @@
 
 <div id="roomScreen" class="glass" style="display:none">
   <button class="modebtn" id="createRoom">✨ إنشاء غرفة جديدة</button>
-  <input id="joinId" placeholder="معرّف الغرفة (r...)">
+  <input id="joinId" placeholder="كود الغرفة (مثال: K7X2P)">
   <button class="modebtn alt" id="joinRoom">🚪 انضم للغرفة</button>
-  <div class="hint" id="roomMsg">أنشئ غرفة وشارك معرّفها مع صديقك، أو انضم لغرفة موجودة. الأبيض لصاحب الغرفة.</div>
+  <div class="hint" id="roomMsg">أنشئ غرفة وشارك كودها مع صديقك، أو انضم بالكود. الأبيض لصاحب الغرفة.</div>
   <button class="modebtn alt" id="backFromRoom">↩︎ رجوع</button>
 </div>
 
@@ -457,8 +457,8 @@
 
   $("joinRoom").onclick = () => {
     const id = ($("joinId").value || "").trim();
-    if (!id) { $("roomMsg").textContent = "أدخل معرّف الغرفة أولاً."; return; }
-    api({ op: "join", roomId: id }).then((res) => {
+    if (!id) { $("roomMsg").textContent = "أدخل كود الغرفة أولاً."; return; }
+    api({ op:"join", roomId:id, code:id }).then((res) => {
       if (!res.ok) { $("roomMsg").textContent = res.error || "تعذر الانضمام"; return; }
       startOnline(res.room);
     });
@@ -499,7 +499,7 @@
       boardSfx(countPieces(prev.board) > countPieces(s.board), !!s.check);
     initViewers();
     $("roomCode").style.display = "inline-block";
-    $("roomCode").textContent = "🆔 " + room.id;
+    $("roomCode").textContent = "🆔 " + (room.code || room.id);
     over = !!s.over;
     if (s.over) {
       let txt = statusText(true, s.winner === "draw" ? "draw" : (s.winner === myIndex ? "me" : "op"), s.reason);

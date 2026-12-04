@@ -15,6 +15,11 @@ export const MAX_ROOMS = 40;
 export const TRIVIA_ROUNDS = 10;
 export const TRIVIA_POINTS = 10;
 
+// 🔑 أكواد الغرف القصيرة (إضافة): 5 أحرف من أبجدية بلا رموز ملتبسة (لا O/0، لا I/1، لا L) —
+// يكتبها اللاعب في صفحة اللعبة ليدخل الغرفة الأونلاين بدل معرّفات r الطويلة.
+export const ROOM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const ROOM_CODE_LEN = 5;
+
 export const ROOM_GAMES = {
   xo: { title: "اكس او", icon: "❌⭕", minPlayers: 2, maxPlayers: 2 },
   connect4: { title: "كونكت فور", icon: "🔴🟡", minPlayers: 2, maxPlayers: 2 },
@@ -97,6 +102,32 @@ function newRoomId() {
   return `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** كود قصير فريد بين الغرف الحيّة (إضافة — لا يمس أي منطق قديم). */
+function newRoomCode(now = Date.now()) {
+  const taken = new Set();
+  for (const room of roomsRoot().values()) {
+    if (now - room.updatedAt <= ROOM_TTL_MS && room.code) taken.add(room.code);
+  }
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let code = "";
+    for (let i = 0; i < ROOM_CODE_LEN; i++) {
+      code += ROOM_CODE_ALPHABET[Math.floor(Math.random() * ROOM_CODE_ALPHABET.length)];
+    }
+    if (!taken.has(code)) return code;
+  }
+  return `R${Date.now().toString(36).slice(-4).toUpperCase()}`;
+}
+
+/** البحث عن غرفة حيّة بالكود (إضافة). */
+function findRoomByCode(code, now = Date.now()) {
+  const wanted = String(code || "").toUpperCase().trim();
+  if (!wanted) return null;
+  for (const room of roomsRoot().values()) {
+    if (room.code === wanted && now - room.updatedAt <= ROOM_TTL_MS) return room;
+  }
+  return null;
+}
+
 function pruneRooms(now = Date.now()) {
   const store = roomsRoot();
   for (const [id, room] of store) {
@@ -139,6 +170,7 @@ export function createGameRoom(game, { jid, name = "" } = {}, { now = Date.now()
   const id = newRoomId();
   const room = {
     id,
+    code: newRoomCode(now),
     game,
     host: who,
     players: [{ jid: who, name: cleanText(name, 24) || displayJid(who) }],
@@ -148,7 +180,7 @@ export function createGameRoom(game, { jid, name = "" } = {}, { now = Date.now()
     updatedAt: now,
   };
   store.set(id, room);
-  return { ok: true, roomId: id, room: publicRoom(room, who) };
+  return { ok: true, roomId: id, code: room.code, room: publicRoom(room, who) };
 }
 
 export function joinGameRoom(roomId, { jid, name = "" } = {}, { now = Date.now() } = {}) {
@@ -164,6 +196,14 @@ export function joinGameRoom(roomId, { jid, name = "" } = {}, { now = Date.now()
   room.updatedAt = now;
   if (room.players.length >= meta.minPlayers && room.status === "waiting") room.status = "playing";
   return { ok: true, room: publicRoom(room, who) };
+}
+
+/** الانضمام بكود الغرفة القصير (إضافة — يفوّض إلى joinGameRoom). */
+export function joinGameRoomByCode(code, opts = {}, ctx = {}) {
+  pruneRooms(ctx.now);
+  const room = findRoomByCode(code, ctx.now);
+  if (!room) return { ok: false, error: "الكود غير صحيح أو انتهت صلاحية الغرفة." };
+  return joinGameRoom(room.id, opts, ctx);
 }
 
 export function leaveGameRoom(roomId, jid, { now = Date.now() } = {}) {
@@ -190,6 +230,7 @@ export function listPublicRooms({ game = "" } = {}) {
     if (room.status === "ended") continue;
     out.push({
       id: room.id,
+      code: room.code || "",
       game: room.game,
       host: room.players[0]?.name || "—",
       players: room.players.length,
@@ -213,6 +254,7 @@ function publicRoom(room, viewer) {
   const myIdx = room.players.findIndex((p) => p.jid === viewer);
   return {
     id: room.id,
+    code: room.code || "",
     game: room.game,
     gameTitle: meta.title,
     icon: meta.icon,

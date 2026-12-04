@@ -51,8 +51,8 @@
 
 <div id="roomScreen" class="glass" style="display:none">
   <button class="modebtn" id="createRoom">✨ إنشاء غرفة وابدأ فورًا</button>
-  <input id="joinId" placeholder="معرّف الغرفة (r...)">
-  <button class="modebtn alt" id="joinRoom">🚪 انضم بمعرّف الغرفة</button>
+  <input id="joinId" placeholder="كود الغرفة (مثال: K7X2P)">
+  <button class="modebtn alt" id="joinRoom">🚪 انضم بالكود</button>
   <div class="hint" id="roomMsg">الغرف العامة تظهر هنا — انضم لأي واحدة:</div>
   <div id="lobby"></div>
   <button class="modebtn alt" id="backFromRoom">↩︎ رجوع</button>
@@ -166,7 +166,7 @@
     roomId = room.id;
     finishedShown = false;
     $("roomCode").style.display = room.players.length > 1 || room.status === "playing" ? "block" : "block";
-    $("roomCode").textContent = "🆔 " + room.id + " — شاركه مع أصدقائك";
+    $("roomCode").textContent = "🆔 " + (room.code || room.id) + " — شاركه مع أصدقائك";
     show("gameScreen");
     render(room);
     stopPoll();
@@ -210,8 +210,8 @@
   };
   $("joinRoom").onclick = async () => {
     const id = $("joinId").value.trim();
-    if (!id) { $("roomMsg").textContent = "✏️ اكتب معرّف الغرفة أولاً"; return; }
-    const res = await api({ op: "join", roomId: id });
+    if (!id) { $("roomMsg").textContent = "✏️ اكتب كود الغرفة أولاً"; return; }
+    const res = await api({ op:"join", roomId:id, code:id });
     if (!res.ok) { $("roomMsg").textContent = "⛔ " + (res.error || "خطأ غير معروف"); return; }
     start(res.room);
   };

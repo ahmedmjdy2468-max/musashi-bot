@@ -3,6 +3,7 @@ import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 import { webPlayLine, chessStandaloneLine, chessStandaloneLink, gameLink, wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
+import { createGameRoom } from "../../core/gameRooms.js";
 import { sendInteractiveCard, openWebviewButton } from "../../lib/interactive.js";
 
 export const CHESS_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
@@ -198,12 +199,8 @@ const handler = async (m, { conn, text = "" }) => {
     }
     if (wasWebGameActiveRecently("chess", chatId)) return;
     clearInterval(waitingTimer);
+    // 🤫 إزالة صامتة — لا رسائل إلغاء في الجروب (غرف أونلاين برمز بدل الإلغاء)
     delete global.chessGames[chatId];
-    try {
-      await conn.sendMessage(chatId, {
-        text: "⏰ تم إلغاء طاولة الشطرنج تلقائياً لعدم انضمام خصم خلال دقيقتين.",
-      });
-    } catch {}
   }, CHESS_WAITING_TIMEOUT_MS);
 
   global.chessGames[chatId] = {
@@ -216,14 +213,31 @@ const handler = async (m, { conn, text = "" }) => {
   };
 
     // البطاقة التفاعلية: زران «افتح داخل واتساب» — نسخة الويب الفورية + الواجهة المطورة — لا روابط خام.
+  // 🏠 غرفة أونلاين برمز: تُنشأ تلقائياً مع كل أمر .شطرنج — الخصم يفتح اللعبة ويدخل الكود
+  let chessRoomCode = "";
+  let chessRoomParam = "";
+  try {
+    const made = createGameRoom("chess", { jid: m.sender, name: m.pushName });
+    if (made.ok) {
+      chessRoomCode = made.code || made.room?.code || "";
+      chessRoomParam = `&room=${encodeURIComponent(made.roomId)}`;
+      global.chessOnlineRooms ??= {};
+      global.chessOnlineRooms[chatId] = made.roomId;
+    }
+  } catch {}
   const chessWebLink = gameLink("chess", chatId, m.sender, m.pushName);
+  const chessJoinLink = chessWebLink && chessRoomParam ? `${chessWebLink}${chessRoomParam}` : chessWebLink;
   const chessStdLink = chessStandaloneLink(chatId, m.sender, m.pushName);
+  const chessCodeLine = chessRoomCode ? `\n🔑 كود الغرفة: *${chessRoomCode}*` : "";
+  const chessHint = chessRoomCode
+    ? `\n👇 اضغط الزر وادخل الكود داخل اللعبة للانضمام أونلاين بالقطع السوداء ♚.`
+    : `\n👇 اضغط الزر للعب أونلاين.`;
   return sendInteractiveCard(conn, chatId, {
     title: "♟️ شطرنج الساموراي",
-    body: `♔ الأبيض: @${m.sender.split("@")[0]}\n📥 اكتب *.شطرنج* أو *.شطرنج انضمام* للانضمام بالقطع السوداء ♚ (تُلغى تلقائياً بعد دقيقتين)!`,
-    fallbackBody: `♟️ تم إنشاء طاولة شطرنج الساموراي!\n\n♔ الأبيض: @${m.sender.split("@")[0]}\n📥 اكتب *.شطرنج* أو *.شطرنج انضمام* للانضمام بالقطع السوداء ♚ (تُلغى تلقائياً بعد دقيقتين)!${webPlayLine("chess", chatId, m.sender, m.pushName)}${chessStandaloneLine(chatId, m.sender, m.pushName)}`,
+    body: `♔ الأبيض: @${m.sender.split("@")[0]}${chessCodeLine}${chessHint}`,
+    fallbackBody: `♟️ تم إنشاء طاولة شطرنج الساموراي!\n\n♔ الأبيض: @${m.sender.split("@")[0]}.${chessCodeLine}\n📥 أو اكتب *.شطرنج* للانضمام بالقطع السوداء ♚.${webPlayLine("chess", chatId, m.sender, m.pushName)}${chessStandaloneLine(chatId, m.sender, m.pushName)}`,
     buttons: [
-      ...(chessWebLink ? [openWebviewButton("♟️ افتح الشطرنج على الويب", chessWebLink)] : []),
+      ...(chessJoinLink ? [openWebviewButton("♟️ افتح الشطرنج على الويب", chessJoinLink)] : []),
       ...(chessStdLink ? [openWebviewButton("⚔️ الواجهة المطورة", chessStdLink)] : []),
     ],
     mentions: [m.sender],

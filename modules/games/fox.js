@@ -146,12 +146,8 @@ const handler = async (m, { conn, text = "" }) => {
       }
       if (wasWebGameActiveRecently("fox", chatId)) return;
       clearInterval(waitingTimer);
+      // 🤫 إزالة صامتة — لا رسائل إلغاء في الجروب (غرف أونلاين برمز بدل الإلغاء)
       delete global.foxGames[chatId];
-      try {
-        await conn.sendMessage(chatId, {
-          text: "⏰ تم إلغاء غرفة الثعلب الماكر تلقائياً لعدم بدء اللعبة خلال دقيقتين.",
-        });
-      } catch {}
     }, FOX_WAITING_TIMEOUT_MS);
 
     global.foxGames[chatId] = {
