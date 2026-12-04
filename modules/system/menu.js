@@ -243,12 +243,22 @@ function monoSignature(text) {
 
 function formatAllChunks(grouped, { prefix, isOwnerUser }) {
   const allChunks = [];
+  const frame = "❖━═━━━═╊⊰❄️⊱╉═━━━═━❖";
   for (const cat of CATEGORIES) {
     if (cat.key === "owner" && !isOwnerUser) continue;
     const items = grouped.get(cat.key) || [];
     if (!items.length) continue;
-    const header = `${cat.icon} *${cat.name} (${items.length})*`;
-    const blocks = items.map((item) => formatCommandBlock(item, prefix));
+    const header = [
+      frame,
+      `┃ ⌯${cat.icon}\uFE0E\uFE19 *${cat.name}* (${items.length} أمر)`,
+      frame,
+      "",
+      "",
+    ].join("\n");
+    const blocks = items.map((item, idx) => {
+      const tag = item.ownerOnly ? " 👑" : item.adminOnly ? " 🛡️" : "";
+      return `┃ ⌯${circled(idx + 1)}\uFE0E\uFE19 *${prefix}${item.usage}*${tag}\n> ${item.desc}`;
+    });
     allChunks.push(...chunkBlocks(header, blocks, menuCreditFooter(), 3500));
   }
   return allChunks;
