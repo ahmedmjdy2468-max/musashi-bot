@@ -8,7 +8,7 @@ export function loadConfig(env = process.env, overrides = {}) {
     prod,
     port: Number(env.PORT || 3000),
     host: env.HOST || "0.0.0.0",
-    maxBots: Number(env.MAX_BOTS || 50),
+    maxBots: Number(env.MAX_BOTS || 100),
     sessionSecret: env.SESSION_SECRET || "",
     pairCode: env.SUB_PAIR_CODE || "",
     devPasswordHash: env.DEV_PASSWORD_HASH || "",

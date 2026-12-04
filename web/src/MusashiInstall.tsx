@@ -36,6 +36,7 @@ const destinations: { id: Destination; icon: string; label: string }[] = [
 ];
 
 const palettes: Palette[] = [
+  { id: "scarlet", label: "قرمز الساموراي", color: "#ef8090", wash: "#7a3543" },
   { id: "wisteria", label: "ويستيريا", color: "#c5a0ff", wash: "#553c75" },
   { id: "amethyst", label: "جمشت", color: "#d1a7f2", wash: "#694c75" },
   { id: "saffron", label: "زعفران", color: "#e2bd75", wash: "#765b2c" },
@@ -112,7 +113,7 @@ export function MusashiInstall() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [showSteps, setShowSteps] = useState(false);
-  const [palette, setPalette] = useState("wisteria");
+  const [palette, setPalette] = useState("scarlet");
   const [mode, setMode] = useState<"night" | "day">("night");
   const [clickSound, setClickSound] = useState(false);
   const [brightness, setBrightness] = useState(82);
@@ -268,7 +269,7 @@ export function MusashiInstall() {
         />
         <aside className={`mu-sidebar ${drawerOpen ? "open" : ""}`} aria-label="التنقل الرئيسي">
           <div className="mu-brand">
-            <div className="mu-brand-mark">⚔</div>
+            <img className="mu-brand-mark mu-brand-mark-img" src={`${import.meta.env.BASE_URL}images/musashi/logo.svg`} alt="MUSASHI" />
             <div>
               <div className="mu-brand-title">MUSASHI <span>BOT</span></div>
               <div className="mu-brand-tag">لوحة تحكم البوت الفرعي</div>
@@ -315,7 +316,7 @@ export function MusashiInstall() {
                 <div>
                   <div className="mu-eyebrow">MUSASHI BOT · SUB-BOT SETUP</div>
                   <h1>ابدأ من هنا، بخطوة واضحة.</h1>
-                  <p>ربط البوت الفرعي يبدأ برقمك — ولا يحدث شيء حتى تؤكد الربط من واتساب.</p>
+                  <p>اضبط إعداداتك بخطوة واحدة واضحة: أدخل رقم واتساب، أكّد الربط من واتساب، ويشتغل بوتك الفرعي فوراً.</p>
                 </div>
                 
               </div>
@@ -325,7 +326,7 @@ export function MusashiInstall() {
                   <div className="mu-eyebrow">MUSASHI BOT · V5.0</div>
                   <h2 className="mu-hero-title">جهّز اتصالك.<br /><em>ثم دع البوت يتكلم.</em></h2>
                   <p>مساحة عربية لإعداد البوت الفرعي ومتابعته. الإقران والحالة والإحصاءات تأتي مباشرة من بوتك.</p>
-                  <div className="mu-slogan">سَبْقِ حَسْمَك بِرَقْمِك بُوْتَك الفَرْعِي</div>
+                  <div className="mu-slogan">بوتك الفرعي برقمك… بضغطة واحدة</div>
                   <div className="mu-hero-actions">
                     <button className="mu-btn-primary" type="button" onClick={() => { setShowSteps(true); document.getElementById("mu-connect-card")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>
                       ابدأ تجهيز الربط <span aria-hidden="true">←</span>
@@ -334,7 +335,7 @@ export function MusashiInstall() {
                   </div>
                 </div>
                 <div className="mu-hero-emblem" aria-hidden="true">
-                  <span className="mu-hero-emblem-mark">⚔</span>
+                  <img className="mu-hero-emblem-mark mu-hero-emblem-img" src={`${import.meta.env.BASE_URL}images/musashi/logo.svg`} alt="" aria-hidden="true" />
                   <span className="mu-hero-emblem-name">MUSASHI</span>
                   <span className="mu-hero-emblem-sub">BOT · V5.0</span>
                   <span className="mu-hero-emblem-line" />
@@ -355,7 +356,7 @@ export function MusashiInstall() {
               </div>
 
               <SiteStats />
-              <div className="mu-footer"><span><b>MUSASHI ⚔️ BOT</b> · مساحة الإعداد</span><span>v5.0</span></div>
+              <div className="mu-footer"><span><b>MUSASHI BOT</b> · مساحة الإعداد</span><span>v5.0</span></div>
             </section>
           )}
 

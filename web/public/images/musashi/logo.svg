@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MUSASHI">
+  <!-- درع داكن بحافة ذهبية -->
+  <circle cx="32" cy="32" r="30" fill="#171223" stroke="#d9bd78" stroke-width="2.5"/>
+  <circle cx="32" cy="32" r="25.5" fill="none" stroke="#d9bd78" stroke-opacity=".35" stroke-width="1"/>
+  <!-- هلال المعذر (زينة الخوذة) -->
+  <path d="M32 7.5c-4.4 3.4-6.4 7.6-6 11.6.3 3.4 2.4 6.6 6 8.9 3.6-2.3 5.7-5.5 6-8.9.4-4-1.6-8.2-6-11.6z" fill="#d9bd78"/>
+  <!-- قبة الخوذة (كابوتو) بشرائح -->
+  <path d="M15 37c1.6-8.8 8.4-14.6 17-14.6S47.4 28.2 49 37z" fill="#d9bd78"/>
+  <path d="M32 22.4v14.6M22.5 25.2l6.3 11.8M41.5 25.2l-6.3 11.8" stroke="#171223" stroke-width="1.4" fill="none" stroke-opacity=".55"/>
+  <!-- حافة الخوذة -->
+  <rect x="12.5" y="37" width="39" height="3.6" rx="1.8" fill="#d9bd78"/>
+  <!-- واقي الوجه (ميمبو) -->
+  <path d="M20 43.2h24l-3.2 6.4c-1.6 3.2-4.6 5-8.8 5s-7.2-1.8-8.8-5z" fill="#d9bd78" fill-opacity=".9"/>
+  <!-- عينان -->
+  <path d="M24.5 45.6h5.4M34.1 45.6h5.4" stroke="#171223" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
