@@ -13,13 +13,13 @@ const handler = async (m, { conn }) => {
   const url = mangaLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
   const body = [
     MENU_BORDER,
-    "┃📚19 〘 قارئ المانها 〙",
+    "┃📚19 〘 قارئ المانجا 〙",
     MENU_BORDER,
     "> 📖 مكتبة مانها/مانهوا كاملة: شائع · أحدث · بحث متعدد المصادر",
     "> 🔖 مفضلة ومتابعات وآخر قراءة — محفوظة في حسابك تلقائياً",
     "> 🌙 وضع ليلي مريح للعين · مستودعات جاهزة بأشهر الأعمال",
     "",
-    url ? "> 🔐 رابطك الخاص صالح لمدة 30 يوماً؛ أرسل .مانجا_ويب مجدداً إذا انتهت صلاحيته." : "> ⚙️ خدمة الويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
+    url ? "> ♾️ رابطك الخاص دائم — بلا تاريخ انتهاء." : "> ⚙️ خدمة الويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
     MENU_BORDER,
     `> *${creditLine()}*`,
   ].join("\n");
@@ -32,7 +32,7 @@ const handler = async (m, { conn }) => {
       conn,
       targetJid,
       {
-        title: "📚 قارئ المانها MUSASHI",
+        title: "📚 مكتبة المانجا MUSASHI",
         body,
         fallbackBody: bodyWithLink,
         footer: IDENTITY.signature,
@@ -47,11 +47,11 @@ const handler = async (m, { conn }) => {
     if (!isGroup) return m.reply(bodyWithLink);
     await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
   }
-  if (isGroup) return m.reply("📩 أرسلت لك رابط قارئ المانها في الخاص — افتحه من هناك 📚");
+  if (isGroup) return m.reply("📩 أرسلت لك رابط مكتبة المانجا في الخاص — افتحه من هناك 📚");
 };
 
 handler.command = ["مانجا_ويب", "المانها_الويب"];
 handler.usage = [".مانجا_ويب", ".المانها_الويب"];
 handler.category = "manga";
-handler.desc = "يفتح لك قارئ المانها الداخلي (نمط Tachiyomi): تصفح الأكثر شعبية والأحدث، ابحث في كل المصادر، واحفظ مفضلتك ومتابعاتك وآخر قراءة.";
+handler.desc = "يفتح لك قارئ المانجا الداخلي (نمط Tachiyomi): تصفح الأكثر شعبية والأحدث، ابحث في كل المصادر، واحفظ مفضلتك ومتابعاتك وآخر قراءة.";
 export default handler;

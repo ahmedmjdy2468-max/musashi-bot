@@ -11,7 +11,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 
-import { mangaLink, handleMangaWebRequest, resetMangaWebForTests, MANGA_LINK_TTL_MS } from "../lib/mangaWeb.js";
+import { mangaLink, handleMangaWebRequest, resetMangaWebForTests, MANGA_LINK_TTL_MS, serveMangaPage } from "../lib/mangaWeb.js";
 import { signWebToken, verifyWebToken } from "../lib/bankWeb.js";
 import { setMangaHostResolverForTests, setMangaHttpGetForTests, USER_SOURCES_MAX, REPO_SOURCES_MAX, addUserSource, addRepoSource } from "../core/mangaSourcesUser.js";
 
@@ -162,7 +162,7 @@ test("MW5) مسار مجهول → 404 وصفحة القارئ تُخدَّم HT
   const page = await call("GET", `/manga?t=${encodeURIComponent(token5)}`);
   assert.equal(page.res.statusCode, 200);
   assert.match(String(page.res.headers["Content-Type"] || ""), /text\/html/);
-  assert.ok(page.res.body.includes("مكتبة المانها"));
+  assert.ok(page.res.body.includes("مكتبة المانجا"));
   assert.match(page.res.body, /class="tab active" data-scope="popular"/);
   assert.doesNotMatch(page.res.body, /مواقع مانجا عربية جاهزة/);
   assert.match(page.res.body, /شائع/);
@@ -533,4 +533,49 @@ test("MW10) مستودعات: http مرفوض + 18+ محظور + غير متوا
     global.fetch = originalFetch;
     await resetMangaWebForTests();
   }
+});
+
+/* ─── الرابط الدائم + هوية صفحة المانجا (MW-FOREVER) ─── */
+
+test("MW-F1) رابط ويب المانجا دائم بلا تاريخ انتهاء (100 سنة)", () => {
+  process.env.GAMES_URL = "https://musashi.example.com";
+  try {
+    const link = mangaLink(CHAT, JID, "أحمد");
+    const token = new URL(link).searchParams.get("t");
+    const v = verifyWebToken(token, { u: JID, c: CHAT });
+    assert.equal(v.ok, true);
+    const years = (v.payload.exp - Date.now()) / (365 * 24 * 3600 * 1000);
+    assert.ok(years >= 99, `الرابط يجب أن يكون عملياً دائماً (العمر ${years.toFixed(0)} سنة)`);
+    // وصلاحيته تُقبل حتى بعد 99 سنة
+    const in99y = Date.now() + 99 * 365 * 24 * 3600 * 1000;
+    assert.equal(verifyWebToken(token, { u: JID, c: CHAT, now: in99y }).ok, true);
+  } finally {
+    delete process.env.GAMES_URL;
+  }
+});
+
+test("MW-F2) صفحة المانجا: اسم محسّن + favicon + معاينة og:image بلا أيقونة بيضاء", () => {
+  process.env.GAMES_URL = "https://musahi.example.com";
+  try {
+    let html = "";
+    const res = {
+      writeHead: () => {},
+      end: (h) => { html = h; },
+    };
+    serveMangaPage(res);
+    assert.ok(html.includes("<title>مكتبة المانجا MUSASHI</title>"), "العنوان المحسّن");
+    assert.ok(html.includes('og:title" content="📚 مكتبة المانجا MUSASHI'), "og:title للمعاينة");
+    assert.ok(html.includes("og:image\" content=\"https://musahi.example.com/assets/musashi/musashi3.webp"), "og:image بانر");
+    assert.ok(html.includes("data:image/svg+xml"), "favicon مدمج");
+    assert.ok(html.includes('name="theme-color"'), "theme-color");
+  } finally {
+    delete process.env.GAMES_URL;
+  }
+});
+
+test("MW-F3) رسالة بوابة المانجا: لا «30 يوماً» — دائم بلا انتهاء", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../modules/manga/manga_web.js", import.meta.url), "utf8");
+  assert.ok(!src.includes("30 يوماً"), "رجع نص انتهاء 30 يوماً!");
+  assert.ok(src.includes("بلا تاريخ انتهاء"), "نص الدوام مفقود");
 });
