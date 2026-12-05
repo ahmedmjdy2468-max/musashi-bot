@@ -170,9 +170,15 @@ test("LC6) رسالة واحدة بوصف واضح: بطاقة تفاعلية م
   assert.ok(arcadeSrc.includes("withRawUrls = true"), "arcadePortal: النص الاحتياطي يحتفظ بالروابط");
 
   // أوامر غرف الألعاب: رسالة نصية واحدة يكفي — الرابط مدمج فيها عبر webPlayLine
-  for (const file of ["modules/games/xo.js", "modules/games/snakes.js", "modules/games/speed_games.js"]) {
+  for (const file of ["modules/games/xo.js", "modules/games/snakes.js"]) {
     const src = fs.readFileSync(path.join(process.cwd(), file), "utf8");
     assert.ok(src.includes("webPlayLine"), `${file}: الرابط داخل نص الرسالة الواحدة`);
     assert.ok(!src.includes("sendWebLinkCard"), `${file}: لا رسالة ثانية — رسالة واحدة لكل أمر`);
   }
+
+  // سونيك: لعبة واحدة لكل أمر — أمر .سونيك = الحساب السريع الجماعي بلا رابط/زر لعبة الويب
+  // (كان يطلق لعبتين معاً: الجولة النصية وزر «افتح سونيك على الويب» — ألعبة الويب من الكتالوٯ عبر .لعب سونيك)
+  const speedSrc = fs.readFileSync(path.join(process.cwd(), "modules/games/speed_games.js"), "utf8");
+  assert.ok(!speedSrc.includes("webPlayLine"), "speed_games: .سونيك بلا رابط ويب — لعبة واحدة لا اثنتان");
+  assert.ok(!speedSrc.includes("openWebviewButton"), "speed_games: .سونيك بلا زر ويب — لعبة واحدة لا اثنتان");
 });

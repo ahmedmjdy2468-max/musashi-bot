@@ -1037,7 +1037,7 @@
     const s = STATE.stats;
     $("tiles").innerHTML =
       '<div class="glass stat" data-go="rich"><b>' + fmt(t.richCount) + "</b><span>👑 الأغنياء</span></div>" +
-      '<div class="glass stat" data-go="jobs"><b>' + fmt(t.jobsCount) + "</b><span>💼 الموظفون</span></div>" +
+      '<div class="glass stat" data-go="jobs"><b>' + fmt((STATE.jobs || []).length) + "</b><span>💼 وظائف متاحة</span></div>" +
       '<div class="glass stat" data-go="loans"><b>' + fmt(t.loansActive) + "</b><span>💳 قروض نشطة</span></div>" +
       '<div class="glass stat" data-go="log"><b>' + fmt(s.transferred) + "</b><span>💸 إجمالي المحوَّل</span></div>";
     if (STATE.isOwner) $("ownerTile").style.display = "";
@@ -1131,9 +1131,10 @@
   function renderJobs(filter = "") {
     const jobs = STATE.jobs || [];
     const total = jobs.reduce((s, j) => s + j.count, 0);
-    $("jobsFilter").innerHTML = '<div class="actions">' +
-      '<button class="btn ' + (!filter ? "gold" : "gray") + ' sm" onclick="B.renderJobs(\'\')">الكل (' + total + ")</button>" +
-      jobs.map((j) => '<button class="btn ' + (filter === j.id ? "gold" : "gray") + ' sm" onclick="B.renderJobs(\'' + j.id + '\')">' + j.icon + " " + j.count + "</button>").join("") +
+    $("jobsFilter").innerHTML = '<div class="sub" style="margin-bottom:6px">💼 ' + jobs.length + " وظيفة متاحة · " + total + " موظف مسجّل</div>" +
+      '<div class="actions">' +
+      '<button class="btn ' + (!filter ? "gold" : "gray") + ' sm" onclick="B.renderJobs(\'\')">الكل</button>" +
+      jobs.map((j) => '<button class="btn ' + (filter === j.id ? "gold" : "gray") + ' sm" onclick="B.renderJobs(\'' + j.id + '\')">' + j.icon + " " + esc(j.name) + "</button>").join("") +
       "</div>";
     const shown = jobs.filter((j) => !filter || j.id === filter);
     $("jobsList").innerHTML = shown.map((j) =>
