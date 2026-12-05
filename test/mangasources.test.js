@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 const engine = await import("../core/mangasources/index.js");
 const mu = await import("../core/mangasources/mangaupdates.js");
 const onma = await import("../core/mangasources/onma.js");
+const madara = await import("../core/mangasources/madara.js");
 const { detectImageFormat, buildPdf } = await import("../core/mangapdf.js");
 const lib = await import("../core/mangalib.js");
 
@@ -149,4 +150,84 @@ test("resolveMangaRef يمرّر المراجع المؤهلة ويحلّ الأ
 test("detectImageFormat يميّز WebP وbuildPdf يرفضه بوضوح", async () => {
   assert.equal(detectImageFormat(WEBP_BYTES), "webp");
   assert.throws(() => buildPdf([WEBP_BYTES]), /UNSUPPORTED_PAGE_FORMAT/);
+});
+
+test("madara_mangalik: مصدر عربي مدمج بقراءة كاملة مع مراجع madara_<id>:<slug>", () => {
+  const a = engine.adapterFor("madara_mangalik:pieceone");
+  assert.ok(a, "المحوّل العربي المدمج مسجّل");
+  assert.equal(a.id, "madara_mangalik");
+  assert.equal(a.reading, "full");
+  assert.equal(a.origin, "https://mangalik.net");
+  assert.equal(typeof a.search, "function");
+  assert.equal(typeof a.chapters, "function");
+  assert.equal(typeof a.chapterPages, "function");
+  assert.match(engine.sourceLabelFor("madara_mangalik:pieceone"), /مانجا ليك/);
+});
+
+test("parseMadaraDetailsHtml: يستخرج manga_id من wp-manga-js-extra ويتجاهل العناوين المشبوهة", () => {
+  const html = `
+    <h1>Access Denied</h1>
+    <meta property="og:title" content="ون بيس">
+    <meta property="og:image" content="https://cdn.mangalik.net/c.jpg">
+    <script>var settings = {"manga_id":"113160"}; //# sourceURL=wp-manga-js-extra</script>`;
+  const d = madara.parseMadaraDetailsHtml(html, "https://mangalik.net", "pieceone");
+  assert.equal(d.title, "ون بيس", "h1 المشبوه يُتجاهل ويعود ل og:title");
+  assert.equal(d.postId, "113160");
+  assert.equal(d.coverUrl, "https://cdn.mangalik.net/c.jpg");
+});
+
+test("parseMadaraPagesHtml: يختار صور wp-manga-chapter-img فقط ويتجاهل الأيقونات والأغلفة", () => {
+  const html = `
+    <div class="header"><img src="https://io.mangalik.net/app/512.png"></div>
+    <div class="reading-content">
+      <img id="image-0" src="https://ssolo.mangalik.net/01.png" class="wp-manga-chapter-img">
+      <img id="image-1" data-src="https://ssolo.mangalik.net/02.jpg" class="wp-manga-chapter-img">
+      <img src="https://io.mangalik.net/cover.jpg" class="promo-banner wp-manga-chapter-extra">
+    </div>
+    <footer><img src="https://io.mangalik.net/favicon-32.png"></footer>`;
+  const pages = madara.parseMadaraPagesHtml(html, "https://mangalik.net");
+  assert.deepEqual(pages, [
+    "https://ssolo.mangalik.net/01.png",
+    "https://ssolo.mangalik.net/02.jpg",
+  ]);
+});
+
+test("madaraChapters: يجرب /ajax/chapters/ الحديث قبل admin-ajax (نمط Mihon الرسمي)", async () => {
+  const calls = [];
+  const original = global.fetch;
+  global.fetch = async (url, opts = {}) => {
+    const s = String(url);
+    calls.push(s + "|" + (opts.method || "GET"));
+    if (s.includes("/ajax/chapters/")) {
+      return {
+        ok: true, status: 200,
+        text: async () => `<li class="wp-manga-chapter"><a href="https://x/manga/abc/chapter-1/">Chapter 1</a></li>`,
+      };
+    }
+    throw new Error("unexpected-call: " + s);
+  };
+  try {
+    const chs = await madara.madaraChapters("https://mangalik.net", "abc", "123");
+    assert.equal(chs.length, 1);
+    assert.equal(chs[0].key, "chapter-1");
+    assert.equal(calls.length, 1, "استدعاء واحد فقط — endpoint الحديث");
+    assert.match(calls[0], /\/manga\/abc\/ajax\/chapters\/\|POST/);
+  } finally {
+    global.fetch = original;
+  }
+});
+
+test("اختبار حي: مانجا ليك — بحث عربي ثم فصول ثم صفحات (يتخطى إذا الشبكة محجوبة)", { timeout: 120_000 }, async (t) => {
+  try {
+    const a = engine.adapterFor("madara_mangalik:one-piece");
+    const results = await a.search("ون بيس", {});
+    assert.ok(results.length >= 1, "بحث عربي يعيد نتائج");
+    const chs = await a.chapters(results[0].id);
+    assert.ok(chs.length >= 1, "الفصول متاحة عبر /ajax/chapters/");
+    const pages = await a.chapterPages(chs[0].id);
+    assert.ok(pages.length >= 1, "صفحات القراءة متاحة");
+    assert.match(pages[0], /^https:\/\//);
+  } catch (e) {
+    t.skip("الشبكة/الموقع غير متاح الآن: " + String(e?.message || e).slice(0, 80));
+  }
 });

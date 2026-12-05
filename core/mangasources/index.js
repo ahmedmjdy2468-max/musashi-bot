@@ -12,6 +12,7 @@ import {
   searchMangaUpdates, mangaUpdatesDetails, configureMangaUpdates, resetMangaUpdatesConfig,
 } from "./mangaupdates.js";
 import { searchOnma, onmaDetails, configureOnma, resetOnmaConfig } from "./onma.js";
+import { buildMadaraAdapter } from "./madara.js";
 
 const DEFAULT_ADAPTERS = [
   {
@@ -53,6 +54,8 @@ const DEFAULT_ADAPTERS = [
     fetchImageBuffer: () => Promise.reject(new Error("NO_PAGES")),
     officialUrl: (ref) => `https://onma.me/manga/${String(ref).replace(/^onma:/, "")}`,
   },
+  // مصدر عربي مدمج بقراءة كاملة — يعمل بلا MangaDex (محرك Madara العام)
+  buildMadaraAdapter("https://mangalik.net", { id: "madara_mangalik", label: "مانجا ليك (عربي)" }),
 ];
 
 let ADAPTERS = DEFAULT_ADAPTERS;
@@ -94,6 +97,7 @@ export const SOURCES_INFO = [
   { id: "mdx", label: "MangaDex", official: true, reading: "كامل", note: "API رسمي مفتوح — قراءة وتحميل" },
   { id: "mu", label: "MangaUpdates", official: true, reading: "بيانات", note: "API رسمي — بيانات وروابط رسمية" },
   { id: "onma", label: "اونما", official: false, reading: "رابط فقط", note: "عربي — القراءة عبر JS/كابتشا فلن نتجاوزها" },
+  { id: "madara_mangalik", label: "مانجا ليك (عربي)", official: false, reading: "كامل", note: "عربي — قراءة كاملة بلا MangaDex — مدمج افتراضياً" },
   { id: "webtoon", label: "WEBTOON", official: true, reading: "رابط فقط", note: "بحث غير متاح برمجياً — الرابط الرسمي" },
   { id: "mangaplus", label: "Manga Plus", official: true, reading: "رابط فقط", note: "رسمي من شويشا — الروابط مباشرة" },
   { id: "reaper", label: "Reaper Scans", official: false, reading: "غير مدعوم", note: "Cloudflare — لن نتجاوز الحماية" },

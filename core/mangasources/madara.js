@@ -119,7 +119,7 @@ async function httpGet(origin, pathOrUrl, { accept = "text/html,*/*" } = {}) {
 
 async function httpPostForm(origin, path, fields) {
   await respectInterval(origin);
-  const body = new URLSearchParams(fields).toString();
+  const body = fields == null ? "" : new URLSearchParams(fields).toString();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DEFAULTS.timeoutMs);
   try {
@@ -199,10 +199,13 @@ export function parseMadaraSearchHtml(html, origin, { limit = 12 } = {}) {
 }
 
 export function parseMadaraDetailsHtml(html, origin, slug) {
+  const h1Title = stripTags(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || "");
+  const ogTitle = stripTags(html.match(/property="og:title"\s+content="([^"]+)"/i)?.[1] || "");
+  const suspicious = /^$|access denied|error|403|404|not found|\bforbidden\b/i;
   const title =
-    stripTags(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || "") ||
-    stripTags(html.match(/property="og:title"\s+content="([^"]+)"/i)?.[1] || "") ||
-    slug;
+    (h1Title && !suspicious.test(h1Title) ? h1Title : "") ||
+    (ogTitle && !suspicious.test(ogTitle) ? ogTitle : "") ||
+    h1Title || slug;
   const cover =
     absUrl(origin, html.match(/property="og:image"\s+content="([^"]+)"/i)?.[1] || "") ||
     absUrl(origin, html.match(/class="[^"]*summary_image[\s\S]*?data-src="([^"]+)"/i)?.[1] || "") ||
@@ -215,11 +218,12 @@ export function parseMadaraDetailsHtml(html, origin, slug) {
     ).slice(0, 800);
   const author =
     stripTags(html.match(/class="[^"]*author-content[^"]*"[^>]*>([\s\S]*?)<\/div>/i)?.[1] || "").slice(0, 80);
-  // post id for ajax chapters
+  // post id for ajax chapters — يشمل نمط wp-manga-js-extra: manga_id":"113160"
   const postId =
     html.match(/data-post\s*=\s*"(\d+)"/i)?.[1] ||
     html.match(/id="post-(\d+)"/i)?.[1] ||
     html.match(/wp-manga-manga\s+(\d+)/i)?.[1] ||
+    html.match(/manga_id[^0-9]{1,10}(\d+)/i)?.[1] ||
     null;
   return { title, coverUrl: cover, description, author, postId, url: `${origin}/manga/${slug}/` };
 }
@@ -253,27 +257,35 @@ export function parseMadaraChaptersHtml(html, origin, slug) {
 export function parseMadaraPagesHtml(html, origin) {
   const pages = [];
   const seen = new Set();
+  let im;
+  const collect = (re, scope) => {
+    while ((im = re.exec(scope))) {
+      const tag = im[0];
+      const src =
+        tag.match(/data-src="([^"]+)"/i)?.[1] ||
+        tag.match(/data-lazy-src="([^"]+)"/i)?.[1] ||
+        tag.match(/data-cfsrc="([^"]+)"/i)?.[1] ||
+        tag.match(/src="([^"]+)"/i)?.[1];
+      const url = absUrl(origin, src);
+      if (!url || seen.has(url)) continue;
+      if (/\.svg(\?|$)/i.test(url) || /avatar|logo|icon|placeholder/i.test(url)) continue;
+      seen.add(url);
+      pages.push(url);
+    }
+  };
+  // 0) الأدق: صور فصول Madara الصريحة في الصفحة كاملة —
+  //    كلاس wp-manga-chapter-img دليل قاطع (بعض القوالب تُدخل
+  //    أغلفة/أيقونات داخل القسم أو يُقطع القسم مبكراً)
+  collect(/<img[^>]+class="[^"]*wp-manga-chapter-img[^"]*"[^>]*>/gi, html);
+  if (pages.length) return pages;
   // reading-content images
   const section =
     html.match(/class="[^"]*reading-content[\s\S]*?(?=<div[^>]+class="[^"]*entry-header|<footer|$)/i)?.[0] ||
     html.match(/class="[^"]*read-container[\s\S]*?(?=<div[^>]+class="[^"]*entry-header|<footer|$)/i)?.[0] ||
     html;
 
-  const imgRe = /<img[^>]+>/gi;
-  let im;
-  while ((im = imgRe.exec(section))) {
-    const tag = im[0];
-    const src =
-      tag.match(/data-src="([^"]+)"/i)?.[1] ||
-      tag.match(/data-lazy-src="([^"]+)"/i)?.[1] ||
-      tag.match(/data-cfsrc="([^"]+)"/i)?.[1] ||
-      tag.match(/src="([^"]+)"/i)?.[1];
-    const url = absUrl(origin, src);
-    if (!url || seen.has(url)) continue;
-    if (/\.svg(\?|$)/i.test(url) || /avatar|logo|icon|placeholder/i.test(url)) continue;
-    seen.add(url);
-    pages.push(url);
-  }
+  // احتياطاً: أي صور داخل القسم (لمواضيع Madara المعدّلة)
+  collect(/<img[^>]+>/gi, section);
 
   // page_image in JS vars (some themes)
   if (!pages.length) {
@@ -340,7 +352,17 @@ export async function madaraDetails(origin, slug) {
 
 export async function madaraChapters(origin, slug, postId = null) {
   const s = String(slug || "").replace(/^\/+|\/+$/g, "");
-  // try ajax chapters if postId known
+  // 0) النمط الحديث (كما تفعل إضافات Mihon/Tachiyomi الرسمية):
+  //    POST {origin}/manga/{slug}/ajax/chapters/ بجسم فارغ وترويسات XHR
+  try {
+    const res = await httpPostForm(origin, `/manga/${s}/ajax/chapters/`, null);
+    const html = await res.text();
+    const chs = parseMadaraChaptersHtml(html, origin, s);
+    if (chs.length) return chs;
+  } catch (e) {
+    if (e?.message === "SOURCE_CHALLENGE") throw e;
+  }
+  // 1) النمط القديم: admin-ajax manga_get_chapters بالمعرّف الرقمي
   if (postId) {
     try {
       const res = await httpPostForm(origin, "/wp-admin/admin-ajax.php", {

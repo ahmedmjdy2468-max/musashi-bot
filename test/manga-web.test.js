@@ -106,9 +106,12 @@ test("MW2b) التصفح: popular/latest/search بلا مصادر ومستودع
     assert.equal(latest.json.scope, "latest");
     assert.equal(latest.json.results.length, 0);
     const search = await call("GET", `/api/manga/browse?scope=search&q=${encodeURIComponent("مانجا")}&t=${encodeURIComponent(token)}`);
+    // البحث يشمل المصدر العربي المدمج دائماً — يفشل بدون شبكة ويعيد 0 نتائج
     assert.equal(search.json.results.length, 0);
-    assert.equal(search.json.sources.length, 0);
-    assert.match(search.json.emptyMessage, /أضف مصدراً/);
+    const builtin = search.json.sources.find((s) => s.id === "madara_mangalik");
+    assert.ok(builtin, "المصدر العربي المدمج يظهر في حالة المصادر");
+    assert.equal(builtin.ok, false, "المصدر المدمج غير متاح بدون شبكة");
+    assert.match(search.json.emptyMessage, /مانجا ليك/);
   } finally {
     global.fetch = originalFetch;
   }
