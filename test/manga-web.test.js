@@ -88,11 +88,11 @@ test("MW2) الحالة بدون توكن → 401 ومع توكن → مكتبة
   assert.equal(typeof ok.json.night, "boolean");
 });
 
-test("MW2b) التصفح: popular/latest بلا مصادر، والبحث يشمل المصدر الحر ناتو مانجا", async () => {
+test("MW2b) التصفح: popular/latest/search بلا مصادر ومستودعات → 0 نتائج ورسالة إرشادية", async () => {
   seedDb();
   const token = signWebToken({ u:JID, c:CHAT });
   const originalFetch = global.fetch;
-  // قفل الشبكة: البحث على المصدر الحر يفشل بسرعة (للحتمية) — لا اتصال خارجي
+  // قفل الشبكة: لا اتصال خارجي نهائياً (للحتمية)
   global.fetch = async () => { throw new Error("offline-for-test"); };
   try {
     const anonymous = await call("GET", "/api/manga/browse?scope=popular");
@@ -102,14 +102,13 @@ test("MW2b) التصفح: popular/latest بلا مصادر، والبحث يشم
     assert.equal(popular.json.results.length, 0);
     assert.equal(popular.json.sources.length, 0);
     assert.match(popular.json.emptyMessage, /أضف مصدراً/);
-    assert.match(popular.json.emptyMessage, /ناتو مانجا/);
     const latest = await call("GET", `/api/manga/browse?scope=latest&t=${encodeURIComponent(token)}`);
     assert.equal(latest.json.scope, "latest");
     assert.equal(latest.json.results.length, 0);
-    const search = await call("GET", `/api/manga/browse?scope=search&q=مانجا&t=${encodeURIComponent(token)}`);
+    const search = await call("GET", `/api/manga/browse?scope=search&q=${encodeURIComponent("مانجا")}&t=${encodeURIComponent(token)}`);
     assert.equal(search.json.results.length, 0);
-    assert.ok(search.json.sources.some((s) => s.id === "nato"), "المصدر الحر ناتو مانجا يظهر في مصادر البحث");
-    assert.match(search.json.emptyMessage, /ناتو مانجا/);
+    assert.equal(search.json.sources.length, 0);
+    assert.match(search.json.emptyMessage, /أضف مصدراً/);
   } finally {
     global.fetch = originalFetch;
   }

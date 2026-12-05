@@ -187,10 +187,10 @@ export function getSearchResults(chatId) {
   return ctx.results;
 }
 
-const SOURCE_QUALIFIED_RE = /^(mdx|nato|mu|onma):[^\s]+$/;
+const SOURCE_QUALIFIED_RE = /^(mdx|mu|onma|madara[_a-z0-9]*):[^\s]+$/;
 
 /**
- * يحوّل مرجعاً (رقم نتيجة سابقة، أو UUID، أو مرجع مؤهّل بالمصدر مثل nato:slug) إلى mangaId.
+ * يحوّل مرجعاً (رقم نتيجة سابقة، أو UUID، أو مرجع مؤهّل بالمصدر مثل mdx:uuid) إلى mangaId.
  */
 export function resolveMangaRef(ref, chatId) {
   const raw = String(ref || "").trim();

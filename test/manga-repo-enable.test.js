@@ -180,30 +180,34 @@ test("MR6) الخادم: مسار action مغلّف بـ try/catch دفاعي ي
   assert.match(around, /خطأ داخلي غير متوقع/, "الاستثناء يرد JSON بخطأ داخلي");
 });
 
-test("MR7) بحث الويب يشمل المصدر الحر ناتو مانجا (بلا MangaDex) ويعيد نتائجه موسومة", async () => {
+test("MR7) البحث في الويب يعرض نتائج المستودعات الحرة موسومة بمصدرها", async () => {
   seedDb();
   await resetMangaWebForTests();
   resetMangaReposForTests();
   const token = signWebToken({ u: JID, c: CHAT });
-  const natoHtml = `<div class="story_item">
-    <a href="https://www.natomanga.com/manga/one-piece" title="One Piece"><h3><a>One Piece</a></h3></a>
-    <img src="https://img-r1.2xstorage.com/thumb/one-piece.webp" alt="One Piece">
-  </div>`;
+  const doc = {
+    format: "musashi-manga-repo", version: 1, name: "مكتبة أحمد",
+    manga: [{ id: "one-piece", title: "One Piece", cover: "https://cdn.example.com/op.jpg",
+      chapters: [{ number: "1", title: "البداية", pages: ["https://cdn.example.com/p1.jpg"] }] }],
+  };
+  const repoUrl = "https://cdn.example.com/repos/mr7.json";
   const original = global.fetch;
   global.fetch = async (url) => {
-    const s = String(url);
-    if (s.includes("natomanga.com/search")) return { ok: true, status: 200, text: async () => natoHtml };
+    const s2 = String(url);
+    if (s2 === repoUrl) return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(doc) };
     throw new Error("offline-for-test");
   };
   try {
-    const r = await call("GET", `/api/manga/browse?scope=search&q=one%20piece&t=${encodeURIComponent(token)}`);
+    const { addFreeRepo } = await import("../core/mangaFreeRepos.js");
+    const added = await addFreeRepo(JID, repoUrl, { validate: async () => ({ ok: true, name: "مكتبة أحمد", count: 1 }) });
+    assert.equal(added.ok, true);
+    const r = await call("GET", `/api/manga/browse?scope=search&q=${encodeURIComponent("one piece")}&t=${encodeURIComponent(token)}`);
     assert.equal(r.res.statusCode, 200);
-    assert.ok(r.json.results.some((it) => String(it.ref || it.id || "").startsWith("nato:")), "نتائج موسومة من ناتو مانجا");
-    assert.ok(r.json.results.some((it) => it.sourceId === "nato" && it.sourceLabel), "النتيجة تحمل هوية المصدر الحر");
-    const natoState = r.json.sources.find((s) => s.id === "nato");
-    assert.ok(natoState, "حالة المصدر الحر تظهر للمستخدم");
-    assert.notEqual(natoState.ok, false);
-    assert.match(r.json.emptyMessage, /ناتو مانجا/);
+    assert.ok(r.json.results.some((it) => String(it.id || it.ref || "").includes("one-piece")), "نتائج من المستودع الحر");
+    const repoState = r.json.sources.find((s2) => s2.id === added.repo.id);
+    assert.ok(repoState, "حالة المستودع الحر تظهر للمستخدم");
+    assert.equal(repoState.ok, true);
+    assert.ok(r.json.results.some((it) => it.sourceLabel === "مكتبة أحمد"), "النتيجة تحمل هوية المستودع");
   } finally {
     global.fetch = original;
     resetMangaReposForTests();

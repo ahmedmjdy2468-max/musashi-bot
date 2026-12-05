@@ -3,15 +3,11 @@
  * محرك المصادر الموحّد: بحث في عدة مصادر، توحيد النتائج، إزالة التكرار،
  * مراقبة صحة كل مصدر، استمرار البحث عند تعطل أي مصدر، وذاكرة مؤقتة.
  *
- * مراجع الأعمال: mdx:<uuid> (MangaDex) · nato:<slug> · mu:<id> · onma:<slug>
+ * مراجع الأعمال: mdx:<uuid> (MangaDex) · mu:<id> · onma:<slug>
  * مراجع الفصول: <مرجع العمل>:<مرجع الفصل> أو mdx يبقى uuid خام (توافق قديم).
  */
 
 import * as mangadex from "../mangadex.js";
-import {
-  searchNato, natoDetails, natoChapters, natoChapterPages, natoFetchImageBuffer,
-  configureNato, resetNatoConfig,
-} from "./nato.js";
 import {
   searchMangaUpdates, mangaUpdatesDetails, configureMangaUpdates, resetMangaUpdatesConfig,
 } from "./mangaupdates.js";
@@ -30,19 +26,6 @@ const DEFAULT_ADAPTERS = [
     chapterPages: (chapterRef) => mangadex.getChapterPages(chapterRef),
     fetchImageBuffer: (url) => mangadex.fetchImageBuffer(url),
     officialUrl: (ref) => `https://mangadex.org/title/${String(ref).replace(/^mdx:/, "")}`,
-  },
-  {
-    id: "nato",
-    label: "NatoManga",
-    kind: "scrape",
-    official: false,
-    reading: "full",
-    search: (q, o) => searchNato(q, o),
-    details: (ref) => natoDetails(ref),
-    chapters: (ref) => natoChapters(ref),
-    chapterPages: (chapterRef) => natoChapterPages(chapterRef),
-    fetchImageBuffer: (url) => natoFetchImageBuffer(url),
-    officialUrl: (ref) => `https://www.natomanga.com/manga/${String(ref).replace(/^nato:/, "")}`,
   },
   {
     id: "mu",
@@ -109,7 +92,6 @@ export function resetAdapters() {
 
 export const SOURCES_INFO = [
   { id: "mdx", label: "MangaDex", official: true, reading: "كامل", note: "API رسمي مفتوح — قراءة وتحميل" },
-  { id: "nato", label: "NatoManga", official: false, reading: "كامل", note: "قراءة وتحميل CBZ (صفحات WebP)" },
   { id: "mu", label: "MangaUpdates", official: true, reading: "بيانات", note: "API رسمي — بيانات وروابط رسمية" },
   { id: "onma", label: "اونما", official: false, reading: "رابط فقط", note: "عربي — القراءة عبر JS/كابتشا فلن نتجاوزها" },
   { id: "webtoon", label: "WEBTOON", official: true, reading: "رابط فقط", note: "بحث غير متاح برمجياً — الرابط الرسمي" },
@@ -209,7 +191,6 @@ let searchTtlMs = 5 * 60 * 1000;
 
 export function configureSources(overrides = {}) {
   if (overrides.searchTtlMs) searchTtlMs = overrides.searchTtlMs;
-  if (overrides.nato) configureNato(overrides.nato);
   if (overrides.mangaupdates) configureMangaUpdates(overrides.mangaupdates);
   if (overrides.onma) configureOnma(overrides.onma);
   if (overrides.mangadex) mangadex.configure(overrides.mangadex);
@@ -217,7 +198,6 @@ export function configureSources(overrides = {}) {
 
 export function resetSourcesConfig() {
   searchTtlMs = 5 * 60 * 1000;
-  resetNatoConfig();
   resetMangaUpdatesConfig();
   resetOnmaConfig();
   mangadex.resetConfig();
@@ -330,21 +310,17 @@ export async function getChapters(ref) {
 
 export async function getChapterPages(chapterRef) {
   const raw = String(chapterRef || "");
-  const isNato = /^nato:/.test(raw);
   const isMadara = /^madara[_a-z0-9]+:/i.test(raw);
   let adapter;
   let arg = raw;
-  if (isNato) {
-    adapter = adapterFor("nato:x");
-    arg = raw;
-  } else if (isMadara) {
+  if (isMadara) {
     // madara_<id>:<slug>:<chapter> — adapter id is first segment
     const id = raw.split(":")[0];
     adapter = ADAPTERS.find((a) => a.id === id) || adapterFor(raw);
     arg = raw;
   } else {
     adapter = adapterFor(raw);
-    arg = raw.replace(/^nato:[^:]+:/, "");
+    arg = raw;
   }
   if (!adapter) throw new Error("SOURCE_UNKNOWN");
   try {
@@ -359,7 +335,6 @@ export async function getChapterPages(chapterRef) {
 
 function adapterForImageUrl(url) {
   const u = String(url || "");
-  if (/2xstorage\.com|natomanga|saiyanmanga/.test(u)) return adapterFor("nato:x");
   // Prefer a Madara adapter whose origin matches the image host
   try {
     const host = new URL(u).hostname;

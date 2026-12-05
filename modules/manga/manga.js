@@ -2,7 +2,7 @@
  * 🔱 MUSASHI BOT · modules/manga/manga.js
  * الواجهة الرئيسية لمكتبة المانجا/المانهوا: القائمة، البحث متعدد المصادر، الأكثر شعبية، الجديدة،
  * وأمر .مصادر لعرض حالة كل مصدر (المتاح، المعطّل، والمغلق — بشفافية كاملة).
- * المحرك: core/mangasources (MangaDex + NatoManga للقراءة، MangaUpdates + اونما للروابط).
+ * المحرك: core/mangasources (MangaDex للقراءة، MangaUpdates + اونما للروابط).
  */
 import { IDENTITY } from "../../core/theme.js";
 import { errorBox } from "../../core/errors.js";
@@ -101,7 +101,7 @@ const handler = async (m, { conn, args, command }) => {
       "╭─┰─┰─┝ 📖 مكتبة المانجا ┎─┰─┰─╮",
       "│ البحث بالعربية أو الإنجليزية في عدة مصادر معاً،",
       "│ القراءة فصلاً بفصل، والتحميل CBZ/PDF.",
-      "│ المصادر: MangaDex وNatoManga (قراءة كاملة)،",
+      "│ المصادر: MangaDex (قراءة كاملة)،",
       "│ MangaUpdates واونما (بيانات وروابط).",
       "│ اكتب .مصادر لعرض حالة كل موقع.",
       "╰─┰─┰─┰─┰─┰─┰─┰─┰─┰─┰─┰─┰─╯",
