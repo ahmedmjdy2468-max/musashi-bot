@@ -154,3 +154,45 @@ test("حارس badSession: الإزالة (nuke) فقط عند خروج حقيق
   // 3) مسار إعادة الاتصال التلقائي موجود دائماً كبديل
   assert.ok(core.includes("this.recMgr&&this.recMgr.schedule()"), "إعادة الاتصال التلقائية مفقودة");
 });
+
+/* ──── إيقاف/تشغيل البوت الفرعي: تمرير إصدار Baileys صحيح لا true ──── */
+
+test("اقتران ثم إيقاف ثم تشغيل: يُمرَّر إصدار Baileys صحيحاً والحالة تعود متصلة (SB2)", async () => {
+  const fake = makeFakeSubBots();
+  fake.ver_ = async () => [2, 3000, 1027934703];
+  const adapter = createRealAdapter({ SubBots: fake, mainSock: () => null });
+  const startArgs = [];
+  await fake.add("966501234567");
+  const bot = fake.get("uid-1");
+  bot.cleanup = async () => {};
+  bot.start = async (ver) => { startArgs.push(ver); fake.emit("ready", "uid-1", {}); };
+  // إقلاع أول ثم إيقاف مقصود من اللوحة
+  await adapter.start("966501234567");
+  await adapter.stop("966501234567");
+  assert.equal(adapter.state("966501234567"), "stopped");
+  // تشغيل بعد الإيقاف — يجب إعادة الاتصال بنفس الجلسة وتمرير مصفوفة الإصدار
+  startArgs.length = 0;
+  await adapter.start("966501234567");
+  assert.equal(adapter.state("966501234567"), "connected");
+  assert.ok(Array.isArray(startArgs[0]), "يجب تمرير مصفوفة إصدار Baileys وليس true");
+  assert.equal(startArgs[0][0], 2);
+});
+
+test("فشل التشغيل لا يترك الحالة معلقة على pairing بل منفصلة (SB3)", async () => {
+  const fake = makeFakeSubBots();
+  fake.ver_ = async () => [2, 3000, 1027934703];
+  const adapter = createRealAdapter({ SubBots: fake, mainSock: () => null });
+  await fake.add("966501234567");
+  const bot = fake.get("uid-1");
+  bot.cleanup = async () => {};
+  bot.start = async () => { throw new Error("boom"); };
+  await assert.rejects(() => adapter.start("966501234567"));
+  assert.equal(adapter.state("966501234567"), "disconnected");
+});
+
+test("حارس مصدري: adapter.start لا يستدعي bot.start(true) أبداً (SB4)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../web/server/adapters/real.js", import.meta.url), "utf8");
+  assert.ok(!src.includes("bot.start(true)"), "رجعت الاستدعاء القديم bot.start(true) — يعيد عطل العدادات 0 و0!");
+  assert.ok(src.includes("SubBots.ver_"), "يجب جلب إصدار Baileys من المدير قبل إعادة التشغيل");
+});

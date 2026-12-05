@@ -174,8 +174,21 @@ export function createRealAdapter({ SubBots, mainSock, modulesDir } = {}) {
       const bot = entry?.id ? SubBots.get?.(entry.id) : null;
       intentionalStop.delete(phone);
       states.set(phone, "pairing");
-      if (bot && typeof bot.start === "function") await bot.start(true);
-      else await SubBots.add(phone);
+      try {
+        if (bot && typeof bot.start === "function") {
+          // meowsab يتوقع مصفوفة إصدار Baileys ([major,minor,patch]) — تمرير true كان
+          // يجعل الإصدار [undefined,undefined,undefined] فيفشل الاتصال وتعلق الحالة
+          // على «pairing» للأبد: لا تُحسب مفعّلة ولا منفصلة في عدادات الموقع (0 و0).
+          const ver = typeof SubBots.ver_ === "function" ? await SubBots.ver_() : undefined;
+          await bot.start(ver);
+        } else {
+          await SubBots.add(phone);
+        }
+      } catch (err) {
+        // لا نترك الحالة معلقة على «pairing» إن فشل التشغيل — تظهر ضمن المنفصلة
+        if (states.get(phone) === "pairing") states.set(phone, "disconnected");
+        throw err;
+      }
     },
 
     async remove(phone) {
