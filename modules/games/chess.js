@@ -4,6 +4,7 @@ import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 import { webPlayLine, chessStandaloneLine, chessStandaloneLink, gameLink, wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
 import { createGameRoom } from "../../core/gameRooms.js";
+import { collectMessageSenderAliases } from "../../core/identity.js";
 import { sendInteractiveCard, openWebviewButton } from "../../lib/interactive.js";
 
 export const CHESS_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
@@ -217,7 +218,7 @@ const handler = async (m, { conn, text = "" }) => {
   let chessRoomCode = "";
   let chessRoomParam = "";
   try {
-    const made = createGameRoom("chess", { jid: m.sender, name: m.pushName });
+    const made = createGameRoom("chess", { jid: m.sender, name: m.pushName, aliases: collectMessageSenderAliases(m) });
     if (made.ok) {
       chessRoomCode = made.code || made.room?.code || "";
       chessRoomParam = `&room=${encodeURIComponent(made.roomId)}`;
@@ -227,7 +228,7 @@ const handler = async (m, { conn, text = "" }) => {
   } catch {}
   const chessWebLink = gameLink("chess", chatId, m.sender, m.pushName);
   const chessJoinLink = chessWebLink && chessRoomParam ? `${chessWebLink}${chessRoomParam}` : chessWebLink;
-  const chessStdLink = chessStandaloneLink(chatId, m.sender, m.pushName);
+  const chessStdLink = chessStandaloneLink(chatId, m.sender, m.pushName, collectMessageSenderAliases(m));
   const chessCodeLine = chessRoomCode ? `\n🔑 كود الغرفة: *${chessRoomCode}*` : "";
   const chessHint = chessRoomCode
     ? `\n👇 اضغط الزر وادخل الكود داخل اللعبة للانضمام أونلاين بالقطع السوداء ♚.`

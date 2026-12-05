@@ -91,6 +91,7 @@ const tasks = [
   "test/manga-web.test.js",
   "test/game-rooms.test.js",
   "test/chess-engine.test.js",
+  "test/chess-rooms-identity.test.js",
   "test/profiles.test.js",
   "test/board-sounds.test.js",
   "test/web-assistant.test.js",
