@@ -265,7 +265,7 @@ export async function enableRepoSource(jid, { repoUrl, baseUrl, label }, { now =
   if (!ping.ok) {
     return {
       ok: false,
-      error: `هذا المصدر من تاتشيومي يحتاج مرآة MangaDex API. لإضافة أي مانجا بحرية استخدم تبويب «مستودعاتي» (مستودع JSON حر) — لا يعتمد على MangaDex. التفاصيل: ${ping.error}`,
+      error: `هذا المصدر من تاتشايومي يحتاج مرآة MangaDex API. البديل الفوري: ابحث مباشرة في تبويب البحث — المصدر الحر «ناتو مانجا» يعمل بلا MangaDex بقراءة كاملة. ولإضافة أي مانجا بحرية استخدم تبويب «مستودعاتي» (مستودع JSON حر) — لا يعتمد على MangaDex. التفاصيل: ${ping.error}`,
     };
   }
   const saved = addRepoSource(jid, match.baseUrl, {

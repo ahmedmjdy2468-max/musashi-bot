@@ -179,3 +179,34 @@ test("MR6) الخادم: مسار action مغلّف بـ try/catch دفاعي ي
   assert.match(around, /catch/, "مع catch دفاعي");
   assert.match(around, /خطأ داخلي غير متوقع/, "الاستثناء يرد JSON بخطأ داخلي");
 });
+
+test("MR7) بحث الويب يشمل المصدر الحر ناتو مانجا (بلا MangaDex) ويعيد نتائجه موسومة", async () => {
+  seedDb();
+  await resetMangaWebForTests();
+  resetMangaReposForTests();
+  const token = signWebToken({ u: JID, c: CHAT });
+  const natoHtml = `<div class="story_item">
+    <a href="https://www.natomanga.com/manga/one-piece" title="One Piece"><h3><a>One Piece</a></h3></a>
+    <img src="https://img-r1.2xstorage.com/thumb/one-piece.webp" alt="One Piece">
+  </div>`;
+  const original = global.fetch;
+  global.fetch = async (url) => {
+    const s = String(url);
+    if (s.includes("natomanga.com/search")) return { ok: true, status: 200, text: async () => natoHtml };
+    throw new Error("offline-for-test");
+  };
+  try {
+    const r = await call("GET", `/api/manga/browse?scope=search&q=one%20piece&t=${encodeURIComponent(token)}`);
+    assert.equal(r.res.statusCode, 200);
+    assert.ok(r.json.results.some((it) => String(it.ref || it.id || "").startsWith("nato:")), "نتائج موسومة من ناتو مانجا");
+    assert.ok(r.json.results.some((it) => it.sourceId === "nato" && it.sourceLabel), "النتيجة تحمل هوية المصدر الحر");
+    const natoState = r.json.sources.find((s) => s.id === "nato");
+    assert.ok(natoState, "حالة المصدر الحر تظهر للمستخدم");
+    assert.notEqual(natoState.ok, false);
+    assert.match(r.json.emptyMessage, /ناتو مانجا/);
+  } finally {
+    global.fetch = original;
+    resetMangaReposForTests();
+    await resetMangaWebForTests();
+  }
+});
