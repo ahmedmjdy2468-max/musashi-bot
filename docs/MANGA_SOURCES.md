@@ -56,3 +56,20 @@
 - التعليقات محفوظة لكل عمل، محدودة المعدل، تمنع الروابط وبعض الألفاظ المسيئة، ولا تعرض رقم واتساب. حذف التعليق متاح لمالك البوت من صفحة العمل.
 - اقتراح العمل لرقم واتساب آخر يظهر في قائمة الاقتراحات داخل ملف المستلم ولا يكشف رقمه للمرسلين الآخرين.
 - فحص مصادر MangaDex المرآتية يرفض أسماء المضيفين المحلية وعناوين IP الخاصة، ويتحقق من DNS ثم يثبت عنوان IP العام في اتصال TLS نفسه، ويرفض التحويلات ويحد حجم الاستجابة. هذا الفحص مطبق على محوّل المرآة؛ أي موصل مصدر جديد يجب أن يستخدم نفس طبقة الاتصال الآمن.
+
+## 5) توافق إضافات القراءة (Mihon / Tachiyomi Madara) — SSR كامل
+
+موقع المانجا يخدم صفحات Madara ثابتة في المصدر (View Source) بلا أي اعتماد على AJAX:
+
+| المسار | الوظيفة | الهيكل الإلزامي في HTML |
+|---|---|---|
+| `GET /manga` (بلا توكن) | فهرس عام لإضافات Mihon | `page-item-detail c-tabs-item__content` + `item-thumb` + `item-summary` + `post-title` + `listing-chapters_wrap` بأول الفصول |
+| `GET /manga?s=Q&post_type=wp-manga` | بحث Madara رسمي | نفس هيكل الفهرس |
+| `GET /manga/{repoId~mangaId}/` | صفحة العمل | `listing-chapters_wrap > ul.main.version-chap > li.wp-manga-chapter > a` — كل الفصول داخل HTML الصفحة |
+| `GET /manga/{repoId~mangaId}/chapter-N/` | صفحة القراءة | `reading-content > img.wp-manga-chapter-img` بـ `src` + `data-src` |
+| `POST /wp-admin/admin-ajax.php` | نقاط Madara | `action=manga_get_chapters&manga=…` → قائمة `li.wp-manga-chapter`؛ `action=wp-manga-search-manga&title=…` → JSON `[{title, url, img, type}]` |
+| `GET /manga?t=TOKEN` | قارئ الأعضاء SPA | لم يتغير — التوكن هو المُميِّز |
+
+- **المحتوى**: الفهرس والبحث يجمعان مستودعات JSON الحرة + **المصدر الحر ناتو مانجا** (`nato~<slug>`) — بلا MangaDex ولا مرايا. بلا استعلام يعيد الفهرس نتائج افتراضية كي لا يظهر فارغاً لإضافات القراءة.
+- **ذاكرة**: فهرس/بحث عام 60 ثانية (خادم) + `Cache-Control` في الرد، وكل صفحات Madara عامة بلا توكن.
+- **اختبارات**: `test/manga-ssr-madara.test.js` (MS1–MS6) تغطي كل هيكل أعلاه + عدم كسر SPA.

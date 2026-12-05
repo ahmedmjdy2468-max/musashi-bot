@@ -156,7 +156,8 @@ test("MW5) مسار مجهول → 404 وصفحة القارئ تُخدَّم HT
   seedDb();
   const unknown = await call("GET", "/api/manga/whatever");
   assert.equal(unknown.res.statusCode, 404);
-  const page = await call("GET", "/manga");
+  const token5 = signWebToken({ u: JID, c: CHAT });
+  const page = await call("GET", `/manga?t=${encodeURIComponent(token5)}`);
   assert.equal(page.res.statusCode, 200);
   assert.match(String(page.res.headers["Content-Type"] || ""), /text\/html/);
   assert.ok(page.res.body.includes("مكتبة المانها"));
