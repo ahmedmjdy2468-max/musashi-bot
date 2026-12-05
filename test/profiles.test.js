@@ -270,11 +270,21 @@ test("PF5: HTTP /api/manga/profile و reading_time و chapter_read", async () =>
   assert.equal(ok.json.ok, true);
   assert.equal(ok.json.profile.chaptersRead, 0);
 
-  const rt = await callManga("POST", "/api/manga/action", { body: JSON.stringify({
-    token, op: "reading_time", seconds: READING_MAX_CHUNK_SECONDS + 999,
-  }) });
-  assert.equal(rt.res.statusCode, 200);
-  assert.equal(rt.json.added, READING_MAX_CHUNK_SECONDS, "السيرفر يقص النبضة");
+  global.__mangaReadingPings?.clear();
+  const originalNow = Date.now;
+  let now = 1_800_000_000_000;
+  Date.now = () => now;
+  try {
+    const firstPing = await callManga("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "reading_time" }) });
+    assert.equal(firstPing.json.added, 0, "النبضة الأولى لا تحتسب وقتاً غير مثبت");
+    now += 30_000;
+    const rt = await callManga("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "reading_time" }) });
+    assert.equal(rt.res.statusCode, 200);
+    assert.equal(rt.json.added, 30, "السيرفر يحسب الوقت بين نبضتين نشطتين فقط");
+  } finally {
+    Date.now = originalNow;
+    global.__mangaReadingPings?.clear();
+  }
 
   const cr = await callManga("POST", "/api/manga/action", { body: JSON.stringify({
     token, op: "chapter_read", mangaId: "md:one-piece", chapter: "101",
@@ -288,7 +298,7 @@ test("PF5: HTTP /api/manga/profile و reading_time و chapter_read", async () =>
 
   const again = await callManga("GET", `/api/manga/profile?t=${encodeURIComponent(token)}`);
   assert.equal(again.json.profile.chaptersRead, 1);
-  assert.ok(again.json.profile.hoursRead >= READING_MAX_CHUNK_SECONDS / 3600);
+  assert.ok(getMangaProfile(P2, { now }).minutesToday >= 1);
   assert.ok(again.json.profile.dayStreak >= 1);
   resetMangaProfilesForTests();
 });

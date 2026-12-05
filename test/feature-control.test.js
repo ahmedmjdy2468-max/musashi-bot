@@ -437,7 +437,8 @@ test("Arabic help lookup resolves commandDocs label, permissions and example", a
     bot: { getAllCommands: () => [{ command: ["ضغط_فيديو"], category: "tools", usage: ["ضغط_فيديو"], desc: "" }] },
   });
   const help = m.replies.join("\n");
-  assert.match(help, /شرح الأمر: \.ضغط_فيديو/u);
+  assert.match(help, /\*\.ضغط_فيديو\*/u);
+  assert.match(help, /\n_[^\n]+_/u);
   assert.match(help, /مثال الاستخدام/u);
   assert.match(help, /الصلاحية/u);
 });

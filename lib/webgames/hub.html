@@ -26,9 +26,12 @@
   .stat { flex:1; padding:10px 6px; text-align:center; }
   .stat b { display:block; font-size:15px; color:var(--gold); }
   .stat span { font-size:10px; color:var(--dim); }
-  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
-  .tile { display:block; text-decoration:none; color:var(--txt); padding:16px 8px; text-align:center; transition:transform .12s; }
-  .tile:active { transform:scale(.95); }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-top:14px; }
+  .tile { display:block; text-decoration:none; color:var(--txt); padding:17px 11px; text-align:center; transition:transform .16s, border-color .16s, box-shadow .16s; min-height:112px; }
+  .tile:active { transform:scale(.97); }
+  .tile:hover { border-color:rgba(240,180,41,.4); box-shadow:0 12px 32px rgba(0,0,0,.28); }
+  .tile:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+  @media (min-width:460px) { .grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
   .tile .ic { font-size:26px; }
   .tile b { display:block; font-size:13px; margin-top:6px; }
   .tile span { display:block; font-size:10px; color:var(--dim); margin-top:2px; line-height:1.5; }
@@ -48,10 +51,10 @@
   <div class="logo">
     <div class="mark">🎮</div>
     <h1>هاب ألعاب MUSASHI</h1>
-    <p>كل الألعاب والأنظمة من مكان واحد — داخل واتساب نفسه</p>
+    <p>كل الألعاب والأنظمة من مكان واحد — العب واكسب واستمتع</p>
   </div>
 
-  <div id="root" class="err">⏳ جاري فتح قناة آمنة مع السقّي...</div>
+  <div id="root" class="err">⏳ جاري فتح قناة آمنة مع الخادم...</div>
 
   <div id="app" style="display:none">
     <div class="stats glass" id="stats"></div>
@@ -93,7 +96,7 @@
 
   // الألعاب النصية (تُخدَّم من /games/<name> وتوسم الطاولة نشطة تلقائياً)
   const GAMES = [
-    ["doom", "🔥", "متابة ثلاثية الأبعاد"],
+    ["doom", "🔥", "متاهة ثلاثية الأبعاد"],
     ["xo", "❌", "اكس او ضد البوت"],
     ["sonic", "💨", "جري بلا توقف"],
     ["snake", "🐍", "كلاسيك الثعبان"],
@@ -170,3 +173,5 @@
   <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>
+
+

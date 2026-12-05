@@ -16,7 +16,7 @@ import {
 } from "../core/chessEngine.js";
 import {
   createGameRoom, joinGameRoom, applyRoomMove, roomSnapshot,
-  listPublicRooms, resetGameRoomsForTests,
+  chessRoomAction, listPublicRooms, resetGameRoomsForTests,
 } from "../core/gameRooms.js";
 import { handleGamesWebRequest } from "../lib/gamesWeb.js";
 import { signWebToken } from "../lib/bankWeb.js";
@@ -287,6 +287,31 @@ test("CR2: نتيجة الغرفة من كش مات + عدّاد النقاط + 
   resetGameRoomsForTests();
 });
 
+test("CR3: عرض التعادل والدردشة والاستسلام وساعة الشطرنج وانتهاء الوقت", () => {
+  resetGameRoomsForTests();
+  const draw = createGameRoom("chess", { jid: A, name: "ساموري" }, { now: 1000 });
+  joinGameRoom(draw.roomId, { jid: B, name: "كينشي" }, { now: 1000 });
+  assert.equal(chessRoomAction(draw.roomId, A, "offer-draw", "", { now: 1100 }).ok, true);
+  assert.equal(roomSnapshot(draw.roomId, B, { now: 1200 }).room.state.drawOffer.mine, false);
+  assert.equal(chessRoomAction(draw.roomId, B, "accept-draw", "", { now: 1300 }).room.state.winner, "draw");
+  assert.equal(roomSnapshot(draw.roomId, A, { now: 1300 }).room.state.reason, "agreement");
+
+  const timeout = createGameRoom("chess", { jid: A, name: "ساموري" }, { now: 10000 });
+  joinGameRoom(timeout.roomId, { jid: B, name: "كينشي" }, { now: 10000 });
+  const before = roomSnapshot(timeout.roomId, A, { now: 10000 }).room;
+  assert.equal(before.state.clock.remainingMs[0], 10 * 60 * 1000);
+  assert.equal(roomSnapshot(timeout.roomId, B, { now: 610_001 }).room.state.reason, "timeout");
+  assert.equal(roomSnapshot(timeout.roomId, A, { now: 610_001 }).room.state.winner, 1);
+
+  const resign = createGameRoom("chess", { jid: A, name: "ساموري" }, { now: 20_000_000 });
+  joinGameRoom(resign.roomId, { jid: B, name: "كينشي" }, { now: 20_000_000 });
+  assert.equal(chessRoomAction(resign.roomId, A, "chat", "أهلاً", { now: 20_000_100 }).room.state.chat[0].text, "أهلاً");
+  const end = chessRoomAction(resign.roomId, A, "resign", "", { now: 20_000_200 });
+  assert.equal(end.room.state.reason, "resignation");
+  assert.equal(end.room.state.winner, 1);
+  resetGameRoomsForTests();
+});
+
 /* ── CW1: تقديم صفحة الشطرنج والمحرك عبر الخادم ── */
 function fakeReq(method, url, body) {
   const req = new EventEmitter();
@@ -330,6 +355,21 @@ test("CW1: صفحة /games/chess ومحرك /ui/chess-engine.js يُقدَّما
     assert.match(String(engineRes.headers["Content-Type"] || ""), /text\/javascript/);
     assert.ok(String(engineRes.body).includes("export function newChessGame"), "المحرك ESM مُصدَّر");
 
+    for (const [file, type] of [["online.html", /text\/html/], ["online.js", /javascript/], ["online.css", /text\/css/]]) {
+      const asset = fakeRes();
+      await handleGamesWebRequest(fakeReq("GET", `/chess2/${file}`), asset);
+      assert.equal(asset.statusCode, 200, `${file} يُقدَّم من قائمة الملفات المسموحة`);
+      assert.match(String(asset.headers["Content-Type"] || ""), type);
+    }
+    const onlineUi = fakeRes();
+    await handleGamesWebRequest(fakeReq("GET", "/chess2/online.js"), onlineUi);
+    assert.match(String(onlineUi.body), /أنت الفائز/);
+    assert.match(String(onlineUi.body), /أنت الخاسر/);
+    assert.match(String(onlineUi.body), /sfx\?\.checkmate/);
+    const onlineHtml = fakeRes();
+    await handleGamesWebRequest(fakeReq("GET", "/chess2/online.html"), onlineHtml);
+    assert.match(String(onlineHtml.body), /id="outcome"/);
+
     const missing = fakeRes();
     await handleGamesWebRequest(fakeReq("GET", "/games/unknown-game"), missing);
     assert.equal(missing.statusCode, 404);
@@ -363,6 +403,10 @@ test("CW2: /api/rooms ينفّذ دورة شطرنج كاملة عبر HTTP", as
     assert.equal(mv.ok, true);
     assert.equal(mv.room.state.lastSan, "e4");
 
+    const chatRes = fakeRes();
+    await handleGamesWebRequest(fakeReq("POST", "/api/rooms", JSON.stringify({ token: tokenA, op: "chess-action", action: "chat", roomId: mk.roomId, message: "مرحباً" })), chatRes);
+    assert.equal(JSON.parse(chatRes.body).room.state.chat[0].text, "مرحباً");
+
     const noAuth = fakeRes();
     await handleGamesWebRequest(fakeReq("POST", "/api/rooms", JSON.stringify({ token: "bad", op: "move", roomId: mk.roomId, move: { from: "e7", to: "e5" } })), noAuth);
     assert.equal(noAuth.statusCode, 401);
@@ -372,6 +416,17 @@ test("CW2: /api/rooms ينفّذ دورة شطرنج كاملة عبر HTTP", as
     const snap = JSON.parse(pollRes.body);
     assert.equal(snap.ok, true);
     assert.equal(snap.room.state.turn, 1);
+
+    const streamRes = new EventEmitter();
+    streamRes.writeHead = (code, headers) => { streamRes.statusCode = code; streamRes.headers = headers; };
+    streamRes.body = "";
+    streamRes.write = (chunk) => { streamRes.body += chunk; return true; };
+    streamRes.end = () => { streamRes.ended = true; };
+    await handleGamesWebRequest(fakeReq("GET", `/api/rooms/${mk.roomId}/events?t=${encodeURIComponent(tokenB)}`), streamRes);
+    assert.equal(streamRes.statusCode, 200);
+    assert.match(streamRes.headers["Content-Type"], /text\/event-stream/);
+    assert.match(streamRes.body, /event: state/);
+    streamRes.emit("close");
 
     resetGameRoomsForTests();
   } finally {

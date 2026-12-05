@@ -11,8 +11,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 
-import { mangaLink, handleMangaWebRequest, resetMangaWebForTests } from "../lib/mangaWeb.js";
+import { mangaLink, handleMangaWebRequest, resetMangaWebForTests, MANGA_LINK_TTL_MS } from "../lib/mangaWeb.js";
 import { signWebToken, verifyWebToken } from "../lib/bankWeb.js";
+import { setMangaHostResolverForTests, setMangaHttpGetForTests, USER_SOURCES_MAX, REPO_SOURCES_MAX, addUserSource, addRepoSource } from "../core/mangaSourcesUser.js";
 
 const JID = "966500000005@s.whatsapp.net";
 const CHAT = "966500000005@s.whatsapp.net";
@@ -52,6 +53,13 @@ async function call(method, path, { body } = {}) {
   return { res, json };
 }
 
+function useFetchAsMangaHttp() {
+  setMangaHttpGetForTests(async (url, options) => {
+    const response = await global.fetch(url, options);
+    return { status: response.status, body: await response.text() };
+  });
+}
+
 test("MW1) الرابط الموقّع: null بلا GAMES_URL وصحيح معه", () => {
   delete process.env.GAMES_URL;
   delete process.env.PUBLIC_WEB_URL;
@@ -62,6 +70,7 @@ test("MW1) الرابط الموقّع: null بلا GAMES_URL وصحيح معه"
   const token = new URL(link).searchParams.get("t");
   const v = verifyWebToken(token, { u: JID, c: CHAT });
   assert.equal(v.ok, true);
+  assert.ok(v.payload.exp - Date.now() <= MANGA_LINK_TTL_MS);
   delete process.env.GAMES_URL;
 });
 
@@ -75,7 +84,25 @@ test("MW2) الحالة بدون توكن → 401 ومع توكن → مكتبة
   assert.equal(ok.json.ok, true);
   assert.ok(Array.isArray(ok.json.favorites));
   assert.ok(Array.isArray(ok.json.following));
+  assert.equal("featuredSites" in ok.json, false);
   assert.equal(typeof ok.json.night, "boolean");
+});
+
+test("MW2b) التصفح لا يعرض مصدراً جاهزاً ويقتصر على مصادر صاحب الجلسة", async () => {
+  seedDb();
+  const token = signWebToken({ u:JID, c:CHAT });
+  const anonymous = await call("GET", "/api/manga/browse?scope=popular");
+  assert.equal(anonymous.res.statusCode, 401);
+  const popular = await call("GET", `/api/manga/browse?scope=popular&t=${encodeURIComponent(token)}`);
+  assert.equal(popular.res.statusCode, 200);
+  assert.equal(popular.json.results.length, 0);
+  assert.equal(popular.json.sources.length, 0);
+  assert.match(popular.json.emptyMessage, /أضف مصدراً/);
+  const latest = await call("GET", `/api/manga/browse?scope=latest&t=${encodeURIComponent(token)}`);
+  assert.equal(latest.json.scope, "latest");
+  assert.equal(latest.json.results.length, 0);
+  const search = await call("GET", `/api/manga/browse?scope=search&q=مانجا&t=${encodeURIComponent(token)}`);
+  assert.equal(search.json.results.length, 0);
 });
 
 test("MW3) مفضلة ومتابعة عبر POST موقّع وتظهر في الحالة", async () => {
@@ -111,6 +138,8 @@ test("MW4) حفظ تقدم القراءة والوضع الليلي", async () =
   const st = await call("GET", `/api/manga/state?t=${encodeURIComponent(token)}`);
   assert.equal(st.json.lastRead.id, "mdx:xyz");
   assert.equal(st.json.lastRead.chapter, "1044");
+  assert.equal(st.json.resumeProgress.page, 3);
+  assert.equal(st.json.resumeProgress.totalPages, 15);
 });
 
 test("MW5) مسار مجهول → 404 وصفحة القارئ تُخدَّم HTML", async () => {
@@ -121,15 +150,29 @@ test("MW5) مسار مجهول → 404 وصفحة القارئ تُخدَّم HT
   assert.equal(page.res.statusCode, 200);
   assert.match(String(page.res.headers["Content-Type"] || ""), /text\/html/);
   assert.ok(page.res.body.includes("مكتبة المانها"));
+  assert.match(page.res.body, /class="tab active" data-scope="popular"/);
+  assert.doesNotMatch(page.res.body, /مواقع مانجا عربية جاهزة/);
+  assert.match(page.res.body, /شائع/);
+  assert.match(page.res.body, /الأحدث/);
+  assert.match(page.res.body, /#grid\.profile-view\{display:block\}/);
+  assert.match(page.res.body, /min-height:48px/);
+  assert.match(page.res.body, /aria-pressed=/);
+  assert.match(page.res.body, /profIdentity/);
+  assert.match(page.res.body, /لا توجد مواقع جاهزة مفروضة/);
+  assert.doesNotMatch(page.res.body, /window\.open\(|target="_blank"/);
+  assert.match(page.res.body, /لا تفتح المكتبة أي موقع خارجي/);
+  assert.match(page.res.body, /data-catalog-only/);
   await resetMangaWebForTests();
 });
 
-test("MW6) مصادر شخصية: إضافة مع اختبار ping ثم تكرار ثم حد أقصى ثم حذف", async () => {
+test("MW6) مصادر شخصية: إضافة مع اختبار ping ثم تكرار ثم سقف آمن ثم حذف", async () => {
   seedDb();
   await resetMangaWebForTests();
   const token = signWebToken({ u: JID, c: CHAT });
   const originalFetch = global.fetch;
+  setMangaHostResolverForTests(async () => [{ address: "93.184.216.34", family: 4 }]);
   global.fetch = async () => ({ ok: true, status: 200, text: async () => "pong" });
+  useFetchAsMangaHttp();
   try {
     const add1 = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "src_add", baseUrl: "https://mirror-a.example.com" }) });
     assert.equal(add1.json.ok, true);
@@ -140,22 +183,20 @@ test("MW6) مصادر شخصية: إضافة مع اختبار ping ثم تكر�
     const dup = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "src_add", baseUrl: "https://mirror-a.example.com" }) });
     assert.equal(dup.res.statusCode, 400);
 
-    for (const host of ["mirror-b", "mirror-c"]) {
-      const r = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "src_add", baseUrl: `https://${host}.example.com` }) });
-      assert.equal(r.json.ok, true);
+    for (let i = 2; i <= USER_SOURCES_MAX; i++) {
+      assert.equal(addUserSource(JID, `https://mirror-${i}.example.com`).ok, true);
     }
-    const cap = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "src_add", baseUrl: "https://mirror-d.example.com" }) });
-    assert.equal(cap.res.statusCode, 400);
+    assert.equal(addUserSource(JID, `https://mirror-${USER_SOURCES_MAX + 1}.example.com`).ok, false);
 
     const st = await call("GET", `/api/manga/state?t=${encodeURIComponent(token)}`);
-    assert.equal(st.json.sources.length, 3);
+    assert.equal(st.json.sources.length, USER_SOURCES_MAX);
 
     const { adapterFor } = await import("../core/mangasources/index.js");
     assert.ok(adapterFor(`${add1.json.source.id}:some-uuid`));
 
     const rm = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "src_remove", sourceId: add1.json.source.id }) });
     assert.equal(rm.json.ok, true);
-    assert.equal(rm.json.sources.length, 2);
+    assert.equal(rm.json.sources.length, USER_SOURCES_MAX - 1);
     const rmAgain = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "src_remove", sourceId: add1.json.source.id }) });
     assert.equal(rmAgain.res.statusCode, 400);
   } finally {
@@ -208,6 +249,7 @@ test("MW8) مسارات تحقّق: http مرفوض واختبار فاشل مع
     assert.equal(insecure.res.statusCode, 400);
 
     global.fetch = async () => { throw new Error("network down"); };
+    useFetchAsMangaHttp();
     const deadPing = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "src_add", baseUrl: "https://dead.example.com" }) });
     assert.equal(deadPing.res.statusCode, 502);
     const st = await call("GET", `/api/manga/state?t=${encodeURIComponent(token)}`);
@@ -228,6 +270,95 @@ test("MW8) مسارات تحقّق: http مرفوض واختبار فاشل مع
     global.fetch = originalFetch;
     await resetMangaWebForTests();
   }
+});
+
+test("MW9) التعليقات والاقتراحات ونبض القراءة يحترمون التوثيق والحدود", async () => {
+  seedDb();
+  await resetMangaWebForTests();
+  const token = signWebToken({ u: JID, c: CHAT });
+  const post = (payload) => call("POST", "/api/manga/action", { body: JSON.stringify({ token, ...payload }) });
+  const badLink = await post({ op: "comment_add", mangaId: "mdx:abc", text: "اقرأ هنا https://bad.example" });
+  assert.equal(badLink.res.statusCode, 400);
+  const badLanguage = await post({ op: "comment_add", mangaId: "mdx:abc", text: "يا قحبة" });
+  assert.equal(badLanguage.res.statusCode, 400);
+  const first = await post({ op: "comment_add", mangaId: "mdx:abc", title: "ون بيس", text: "عمل ممتع" });
+  assert.equal(first.json.ok, true);
+  const list = await call("GET", `/api/manga/comments?id=mdx%3Aabc&t=${encodeURIComponent(token)}`);
+  assert.equal(list.json.comments[0].text, "عمل ممتع");
+  assert.equal("author" in list.json.comments[0], false);
+  const noOwner = await post({ op: "comment_delete", mangaId: "mdx:abc", commentId: first.json.comment.id });
+  assert.equal(noOwner.res.statusCode, 403);
+  global.db.settings = { ownerJid: JID };
+  const deleted = await post({ op: "comment_delete", mangaId: "mdx:abc", commentId: first.json.comment.id });
+  assert.equal(deleted.json.ok, true);
+  assert.equal(deleted.json.comments.length, 0);
+  const suggested = await post({ op: "suggest", recipient: "966511111111", mangaId: "mdx:abc", title: "ون بيس" });
+  assert.equal(suggested.json.ok, true);
+  const recipientToken = signWebToken({ u: "966511111111@s.whatsapp.net", c: CHAT });
+  const recipientState = await call("GET", `/api/manga/state?t=${encodeURIComponent(recipientToken)}`);
+  assert.equal(recipientState.json.suggestions[0].title, "ون بيس");
+  const invalidRecipient = await post({ op: "suggest", recipient: "abc", mangaId: "mdx:abc" });
+  assert.equal(invalidRecipient.res.statusCode, 400);
+  const status = await post({ op: "reading_status", mangaId: "mdx:abc", title: "ون بيس", status: "reading" });
+  assert.equal(status.json.readingLists.reading[0].id, "mdx:abc");
+  const movedStatus = await post({ op: "reading_status", mangaId: "mdx:abc", title: "ون بيس", status: "completed" });
+  assert.equal(movedStatus.json.readingLists.reading.length, 0);
+  assert.equal(movedStatus.json.readingLists.completed[0].id, "mdx:abc");
+
+  const originalNow = Date.now;
+  try {
+    let now = 1_800_000_000_000;
+    Date.now = () => now;
+    const firstPing = await post({ op: "reading_time" });
+    assert.equal(firstPing.json.added, 0);
+    now += 30_000;
+    const secondPing = await post({ op: "reading_time" });
+    assert.equal(secondPing.json.added, 30);
+    now += 120_000;
+    const stalePing = await post({ op: "reading_time" });
+    assert.equal(stalePing.json.added, 0);
+  } finally {
+    Date.now = originalNow;
+    await resetMangaWebForTests();
+  }
+});
+
+test("MW10) مانع SSRF يمنع المصادر التي تحل إلى عنوان داخلي", async () => {
+  seedDb();
+  await resetMangaWebForTests();
+  const token = signWebToken({ u: JID, c: CHAT });
+  const originalFetch = global.fetch;
+  setMangaHostResolverForTests(async () => [{ address: "127.0.0.1", family: 4 }]);
+  global.fetch = async () => ({ ok: true, status: 200, text: async () => "pong" });
+  useFetchAsMangaHttp();
+  try {
+    const r = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "src_add", baseUrl: "https://private.example.com" }) });
+    assert.equal(r.res.statusCode, 502);
+    const state = await call("GET", `/api/manga/state?t=${encodeURIComponent(token)}`);
+    assert.equal(state.json.sources.length, 0);
+  } finally {
+    global.fetch = originalFetch;
+    await resetMangaWebForTests();
+  }
+});
+
+test("MW11) كل قارئ يحفظ روابط مواقع HTTPS الخاصة به دون جلبها", async () => {
+  seedDb();
+  await resetMangaWebForTests();
+  const token = signWebToken({ u: JID, c: CHAT });
+  const post = (payload) => call("POST", "/api/manga/action", { body: JSON.stringify({ token, ...payload }) });
+  const add = await post({ op:"site_link_add", url:"https://reader.example.org/series/one", label:"موقعي" });
+  assert.equal(add.json.ok, true);
+  assert.equal(add.json.links[0].label, "موقعي");
+  const dup = await post({ op:"site_link_add", url:"https://reader.example.org/series/one" });
+  assert.equal(dup.res.statusCode, 400);
+  const local = await post({ op:"site_link_add", url:"https://127.0.0.1/admin" });
+  assert.equal(local.res.statusCode, 400);
+  const state = await call("GET", `/api/manga/state?t=${encodeURIComponent(token)}`);
+  assert.equal(state.json.siteLinks.length, 1);
+  const removed = await post({ op:"site_link_remove", linkId:add.json.link.id });
+  assert.equal(removed.json.links.length, 0);
+  await resetMangaWebForTests();
 });
 
 const REPO_INDEX = [
@@ -257,28 +388,32 @@ function mockRepoFetch({ brokenText = "hello" } = {}) {
   };
 }
 
-test("MW9) مستودعات تاتشيومي: جاهز + استعراض + تفعيل مصدر متوافق + تعطيل", async () => {
+test("MW9) مستودعات تاتشيومي: يضيف المستخدم مستودعه ثم يستعرض ويفعّل مصدراً", async () => {
   seedDb();
   await resetMangaWebForTests();
   const token = signWebToken({ u: JID, c: CHAT });
   const originalFetch = global.fetch;
+  setMangaHostResolverForTests(async () => [{ address: "93.184.216.34", family: 4 }]);
   global.fetch = mockRepoFetch();
+  useFetchAsMangaHttp();
   try {
+    const addedRepo = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_add", url: "https://raw.githubusercontent.com/user/first/main" }) });
+    assert.equal(addedRepo.json.ok, true);
+    assert.equal(addedRepo.json.repos.length, 1);
+    const repoId = addedRepo.json.repos[0].id;
     const st = await call("GET", `/api/manga/state?t=${encodeURIComponent(token)}`);
     assert.equal(st.json.ok, true);
     assert.ok(Array.isArray(st.json.repos));
-    const ready = st.json.repos.find((r) => r.builtin);
-    assert.ok(ready, "يوجد مستودع جاهز مدمج");
-    assert.equal(ready.id, "mr-keiyoushi");
+    assert.equal(st.json.repos.some((r) => r.builtin), false, "لا توجد مستودعات جاهزة مفروضة");
     assert.ok(Array.isArray(st.json.repoSources));
 
-    const browse = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_browse", repoId: "mr-keiyoushi" }) });
+    const browse = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_browse", repoId }) });
     assert.equal(browse.json.ok, true);
     assert.equal(browse.json.total, 3);
     assert.equal(browse.json.items[0].lang, "ar");
     assert.ok(Array.isArray(browse.json.enabled));
 
-    const en = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId: "mr-keiyoushi", baseUrl: "https://mirror-ar.example.com", label: "مرآة عربية" }) });
+    const en = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId, baseUrl: "https://mirror-ar.example.com", label: "مرآة عربية" }) });
     assert.equal(en.json.ok, true);
     assert.match(en.json.source.id, /^um/);
     assert.equal(en.json.repoSources.length, 1);
@@ -286,7 +421,7 @@ test("MW9) مستودعات تاتشيومي: جاهز + استعراض + تفع
     const { adapterFor } = await import("../core/mangasources/index.js");
     assert.ok(adapterFor(`${en.json.source.id}:uuid-x`));
 
-    const dupEn = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId: "mr-keiyoushi", baseUrl: "https://mirror-ar.example.com" }) });
+    const dupEn = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId, baseUrl: "https://mirror-ar.example.com" }) });
     assert.equal(dupEn.res.statusCode, 400);
 
     const st2 = await call("GET", `/api/manga/state?t=${encodeURIComponent(token)}`);
@@ -303,7 +438,7 @@ test("MW9) مستودعات تاتشيومي: جاهز + استعراض + تفع
     const dupAdd = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_add", url: "https://raw.githubusercontent.com/user/repo/main" }) });
     assert.equal(dupAdd.res.statusCode, 400);
 
-    const browse2 = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_browse", repoId: add.json.repos.find((r) => !r.builtin).id }) });
+    const browse2 = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_browse", repoId: add.json.repo.id }) });
     assert.equal(browse2.json.ok, true);
     assert.equal(browse2.json.total, 2);
     const v2Safe = browse2.json.items.find((i) => i.label === "مرآة V2");
@@ -316,13 +451,17 @@ test("MW9) مستودعات تاتشيومي: جاهز + استعراض + تفع
   }
 });
 
-test("MW10) مستودعات: http مرفوض + 18+ محظور + غير متوافق + حد 8 مصادر", async () => {
+test("MW10) مستودعات: http مرفوض + 18+ محظور + غير متوافق + حد المصادر", async () => {
   seedDb();
   await resetMangaWebForTests();
   const token = signWebToken({ u: JID, c: CHAT });
   const originalFetch = global.fetch;
+  setMangaHostResolverForTests(async () => [{ address: "93.184.216.34", family: 4 }]);
   global.fetch = mockRepoFetch();
+  useFetchAsMangaHttp();
   try {
+    const addedRepo = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_add", url: "https://raw.githubusercontent.com/user/first/main" }) });
+    const repoId = addedRepo.json.repo.id;
     const insecure = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_add", url: "http://repo.example.com" }) });
     assert.equal(insecure.res.statusCode, 400);
 
@@ -331,30 +470,31 @@ test("MW10) مستودعات: http مرفوض + 18+ محظور + غير متوا
     const unknownEnable = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId: "mr404", baseUrl: "https://x.example.com" }) });
     assert.equal(unknownEnable.res.statusCode, 400);
 
-    const nsfw = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId: "mr-keiyoushi", baseUrl: "https://adult.example.com" }) });
+    const nsfw = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId, baseUrl: "https://adult.example.com" }) });
     assert.equal(nsfw.res.statusCode, 403);
 
-    const broken = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId: "mr-keiyoushi", baseUrl: "https://broken.example.com" }) });
+    const broken = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId, baseUrl: "https://broken.example.com" }) });
     assert.equal(broken.res.statusCode, 502);
     const st = await call("GET", `/api/manga/state?t=${encodeURIComponent(token)}`);
     assert.equal(st.json.repoSources.length, 0);
 
     const { resetMangaReposForTests } = await import("../core/mangaRepos.js");
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       resetMangaReposForTests();
       global.fetch = (function make(i2) {
         const inner = mockRepoFetch();
         const base = `https://src${i2}.example.com`;
         return async (url) => {
           const u = String(url);
-          if (u === "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json") {
+          if (u === "https://raw.githubusercontent.com/user/first/main/index.min.json") {
             const idx = [{ name: `E${i2}`, pkg: "p", lang: "en", nsfw: 0, sources: [{ name: `S${i2}`, id: `9${i2}`, baseUrl: base, lang: "en" }] }];
             return { ok: true, status: 200, text: async () => JSON.stringify(idx) };
           }
           return inner(url);
         };
       })(i);
-      const r = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId: "mr-keiyoushi", baseUrl: `https://src${i}.example.com` }) });
+      useFetchAsMangaHttp();
+      const r = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId, baseUrl: `https://src${i}.example.com` }) });
       assert.equal(r.json.ok, true, `تفعيل المصدر ${i}`);
     }
     resetMangaReposForTests();
@@ -362,15 +502,17 @@ test("MW10) مستودعات: http مرفوض + 18+ محظور + غير متوا
       const inner = mockRepoFetch();
       return async (url) => {
         const u = String(url);
-        if (u === "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json") {
+      if (u === "https://raw.githubusercontent.com/user/first/main/index.min.json") {
           const idx = [{ name: "E9", pkg: "p", lang: "en", nsfw: 0, sources: [{ name: "S9", id: "99", baseUrl: "https://src9.example.com", lang: "en" }] }];
           return { ok: true, status: 200, text: async () => JSON.stringify(idx) };
         }
         return inner(url);
       };
     })();
-    const cap = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId: "mr-keiyoushi", baseUrl: "https://src9.example.com" }) });
-    assert.equal(cap.res.statusCode, 400);
+    for (let i = 10; i < REPO_SOURCES_MAX; i++) {
+      assert.equal(addRepoSource(JID, `https://cap${i}.example.com`, { repoUrl: "https://repo.example.com" }).ok, true);
+    }
+    assert.equal(addRepoSource(JID, "https://cap-over.example.com", { repoUrl: "https://repo.example.com" }).ok, false);
 
     const rmUnknown = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_remove", repoId: "mr404" }) });
     assert.equal(rmUnknown.res.statusCode, 400);

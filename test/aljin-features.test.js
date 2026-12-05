@@ -81,9 +81,9 @@ test("ChisatoBOT features: anti_call state, AFK duration, anonchat", () => {
   assert.equal(getAnonPartner("nonexistent@s.whatsapp.net"), null);
 });
 
-test("menu & commandDocs: every command renders with transparent quote explanation", () => {
+test("menu & commandDocs: command name is bold and description uses lighter italics", () => {
   const doc = getCommandDoc("شبح");
   assert.ok(doc.length > 40);
   const block = formatCommandBlock({ cmd: "شبح", usage: "شبح [تشغيل|ايقاف]", desc: doc, ownerOnly: true });
-  assert.match(block, /🔹 \*\.شبح \[تشغيل\|ايقاف\]\* 👑\n> /);
+  assert.match(block, /🔹 \*\.شبح \[تشغيل\|ايقاف\]\* 👑\n_[\s\S]+_/);
 });

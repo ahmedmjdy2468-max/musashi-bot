@@ -1,4 +1,11 @@
 .mu {
+  --mu-content-width: 1110px;
+  --mu-sidebar-width: 258px;
+  --mu-space: 16px;
+  --mu-card-radius: 15px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 320px;
   --bg: #100d18;
   --surface: #191421;
   --surface-raised: #211a2d;
@@ -75,7 +82,7 @@
   outline-offset: 3px;
 }
 
-.mu-shell { min-height: 100vh; display: grid; grid-template-columns: 258px minmax(0, 1fr); position: relative; z-index: 1; }
+.mu-shell { min-height: 100vh; display: grid; grid-template-columns: var(--mu-sidebar-width) minmax(0, 1fr); position: relative; z-index: 1; }
 .mu-backdrop-art {
   position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
   opacity: .18; color: var(--accent);
@@ -98,18 +105,19 @@
   width: 42px; height: 42px; display:grid; place-items:center; border:1px solid color-mix(in srgb,var(--gold) 45%, transparent);
   color:var(--gold); border-radius:13px 13px 13px 4px; background:var(--gold-wash); font-size:21px;
 }
-.mu-brand-mark-img { padding:3px; object-fit:contain; }
-.mu-hero-emblem-img { position:relative; width:120px; height:120px; object-fit:contain; filter:drop-shadow(0 0 26px rgba(217,189,120,.35)); }
+.mu-brand-mark-img { padding:0; object-fit:cover; object-position:center 24%; border-radius:50%; box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 17%,transparent); }
 .mu-brand-title { font-size:15px; font-weight:800; letter-spacing:.07em; direction:ltr; text-align:right; }
 .mu-brand-title span { color:var(--gold); }
 .mu-brand-tag { margin-top:1px; color:var(--muted); font-size:10px; }
-.mu-preview-label {
+.mu-preview-label, .mu-brand-version {
   display:flex; align-items:center; justify-content:space-between; margin:19px 2px 11px; padding:8px 10px;
   border:1px solid rgba(217,189,120,.24); border-radius:9px; color:var(--gold); background:var(--gold-wash);
   font-size:10px; font-weight:700; letter-spacing:.06em;
 }
 .mu-preview-label i { width:6px; height:6px; border-radius:50%; background:var(--gold); box-shadow:0 0 0 4px rgba(217,189,120,.1); }
-.mu-nav-label { padding:0 10px; margin:11px 0 7px; color:var(--faint); font-size:10px; font-weight:700; letter-spacing:.14em; }
+.mu-brand-version { margin:13px 2px 4px; padding:4px 10px; border:0; background:transparent; color:var(--faint); font-size:9px; letter-spacing:0; }
+.mu-brand-version i { width:6px; height:6px; border-radius:50%; background:var(--success); }
+.mu-nav-label { padding:0 10px; margin:11px 0 7px; color:var(--faint); font-size:10px; font-weight:700; }
 .mu-nav { display:grid; gap:4px; }
 .mu-nav-item {
   width:100%; display:flex; align-items:center; gap:10px; text-align:right; border:1px solid transparent;
@@ -137,9 +145,11 @@
   border-radius:999px; background:var(--surface-soft); color:var(--muted); cursor:pointer; font-size:9px;
 }
 .mu-music-access { min-height:24px; padding:0 7px; gap:4px; border-radius:999px; }
+.mu-music-access.is-playing { color:var(--gold); border-color:color-mix(in srgb,var(--gold) 45%,transparent); background:var(--gold-wash); }
+.mu-music-label { white-space:nowrap; }
 .mu-music-access:hover { border-color:rgba(217,189,120,.34); color:var(--gold); }
 .mu-menu-button { display:none; width:38px; height:38px; border:1px solid var(--line); border-radius:10px; background:var(--surface-soft); cursor:pointer; }
-.mu-page { width:min(100%, 1110px); margin:0 auto; padding-top:30px; animation:mu-rise .35s ease both; }
+.mu-page { width:min(100%, var(--mu-content-width)); min-width:0; margin:0 auto; padding-top:30px; }
 @keyframes mu-rise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 .mu-page-head { display:flex; justify-content:space-between; align-items:flex-end; gap:22px; margin:0 0 24px; }
 .mu-eyebrow { color:var(--gold); font-family:"DM Mono",monospace; font-size:9px; letter-spacing:.18em; text-transform:uppercase; }
@@ -151,7 +161,7 @@
 
 .mu-hero {
   min-height:294px; position:relative; display:grid; grid-template-columns:minmax(0,1.13fr) minmax(250px,.87fr);
-  overflow:hidden; border:1px solid var(--line-strong); border-radius:19px; background:var(--surface);
+  overflow:hidden; border:1px solid var(--line-strong); border-radius:var(--mu-card-radius); background:var(--surface);
   box-shadow:var(--shadow); isolation:isolate;
 }
 .mu-hero::before {
@@ -185,10 +195,12 @@
   border-radius:50%; background:radial-gradient(circle at 50% 45%, color-mix(in srgb,var(--gold) 16%, transparent), color-mix(in srgb,var(--accent) 12%, transparent) 46%, transparent 72%);
   filter:blur(8px); pointer-events:none;
 }
-.mu-hero-emblem-mark {
-  position:relative; font-size:44px; line-height:1; color:var(--gold);
-  text-shadow:0 0 26px color-mix(in srgb,var(--gold) 45%, transparent);
+.mu-hero-emblem-portrait {
+  position:relative; z-index:1; display:block; width:clamp(142px,17vw,190px); aspect-ratio:4/5;
+  object-fit:cover; object-position:center 30%; border:1px solid color-mix(in srgb,var(--gold) 70%,white);
+  border-radius:48% 48% 24px 24px; box-shadow:0 0 0 5px color-mix(in srgb,var(--gold) 12%,transparent),0 18px 44px rgba(0,0,0,.38),0 0 38px rgba(217,189,120,.2);
 }
+.mu-hero-emblem-lockup { position:relative; z-index:1; display:grid; justify-items:center; gap:5px; }
 .mu-hero-emblem-name {
   position:relative; font-size:clamp(22px,2.6vw,30px); font-weight:800; letter-spacing:.34em; text-indent:.34em;
   color:var(--ink); direction:ltr;
@@ -207,8 +219,8 @@
   background:linear-gradient(180deg, var(--gold), color-mix(in srgb,var(--accent) 70%, transparent));
   transition:height .3s ease;
 }
-.mu-panel { border:1px solid var(--line); border-radius:15px; background:color-mix(in srgb,var(--surface) 92%, transparent); box-shadow:0 12px 36px rgba(0,0,0,.08); }
-.mu-install-grid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(270px,.75fr); gap:16px; margin-top:17px; }
+.mu-panel { min-width:0; border:1px solid var(--line); border-radius:var(--mu-card-radius); background:color-mix(in srgb,var(--surface) 92%, transparent); box-shadow:0 12px 36px rgba(0,0,0,.08); }
+.mu-install-grid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(270px,.75fr); gap:var(--mu-space); margin-top:17px; }
 .mu-panel-inner { padding:20px; }
 .mu-panel-title { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 14px; }
 .mu-panel-title h2, .mu-panel-title h3 { margin:0; font-size:14px; }
@@ -275,8 +287,8 @@
 .mu-state-chip.disconnected { border-color:rgba(224,185,114,.22); color:var(--warning); }
 .mu-state-chip.bad { border-color:rgba(217,137,145,.22); color:var(--danger); }
 .mu-state-chip small { color:var(--muted); }
-.mu-grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-.mu-grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.mu-grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--mu-space); }
+.mu-grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--mu-space); }
 .mu-dashboard-stats { margin:0 0 15px; }
 .mu-stat { min-height:110px; position:relative; padding:16px; overflow:hidden; }
 .mu-stat::after { content:""; position:absolute; width:80px; height:80px; left:-25px; bottom:-35px; border-radius:50%; background:var(--accent-wash); filter:blur(5px); }
@@ -359,11 +371,42 @@
 .mu-drawer-backdrop { display:none; }
 .mu-toast { position:fixed; z-index:40; bottom:22px; left:22px; max-width:min(380px,calc(100vw - 32px)); padding:12px 15px; border:1px solid var(--line-strong); border-radius:11px; background:var(--surface-raised); color:var(--ink); box-shadow:var(--shadow); font-size:10px; animation:mu-rise .2s ease both; }
 .mu-hidden-audio { display:none; }
+.mu-music-admin { margin-top:12px; }
+.mu-music-admin-links { display:flex; gap:6px; align-items:center; }
+.mu-music-admin-links a { text-decoration:none; }
+.mu-music-settings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:end; margin:14px 0; }
+.mu-music-settings label { display:grid; grid-template-columns:1fr auto; gap:8px; color:var(--muted); font-size:10px; }
+.mu-music-settings input { grid-column:1/-1; width:100%; accent-color:var(--gold); }
+.mu-music-upload { position:relative; display:inline-flex; align-items:center; overflow:hidden; cursor:pointer; }
+.mu-music-upload input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.mu-music-track-list { display:grid; gap:9px; margin-top:14px; }
+.mu-music-track { border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--surface-soft); }
+.mu-music-track-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.mu-music-track-head small { display:block; margin-top:4px; color:var(--faint); font-size:9px; }
+.mu-music-track-actions { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.mu-music-track-actions .mu-btn-quiet { min-height:29px; padding:0 8px; font-size:9px; }
+.mu-music-track-actions .danger { color:var(--danger); }
+.mu-music-enable { min-height:29px; border:1px solid var(--line); border-radius:99px; padding:0 9px; color:var(--muted); background:transparent; cursor:pointer; font:inherit; font-size:9px; }
+.mu-music-enable.on { border-color:var(--success); color:var(--success); background:color-mix(in srgb,var(--success) 10%,transparent); }
+.mu-music-sites { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-top:10px; color:var(--muted); font-size:9px; }
+.mu-music-sites label { display:inline-flex; align-items:center; gap:4px; }
+.mu-music-sites input { accent-color:var(--gold); }
 .mu-loading-bar { height:2px; overflow:hidden; background:var(--line); border-radius:2px; }
 .mu-loading-bar span { display:block; width:27%; height:100%; border-radius:inherit; background:var(--accent); opacity:.7; }
+.mu-dashboard-tabs { display:flex; gap:7px; margin:-7px 0 16px; padding:4px; border:1px solid var(--line); border-radius:12px; background:var(--surface-soft); width:max-content; max-width:100%; }
+.mu-dashboard-tabs button { min-height:36px; padding:0 14px; border:1px solid transparent; border-radius:9px; color:var(--muted); background:transparent; cursor:pointer; font-size:11px; font-weight:700; }
+.mu-dashboard-tabs button[aria-selected="true"] { color:var(--ink); border-color:var(--line-strong); background:var(--surface-raised); box-shadow:0 4px 14px rgba(0,0,0,.1); }
+.mu-dashboard-groups { min-width:0; }
+.mu-skeleton-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--mu-space); }
+.mu-skeleton-card { min-height:118px; padding:17px; display:flex; flex-direction:column; justify-content:center; gap:11px; }
+.mu-skeleton-line { display:block; width:82%; height:10px; border-radius:999px; background:linear-gradient(90deg,var(--surface-soft),var(--line),var(--surface-soft)); background-size:200% 100%; animation:mu-shimmer 1.35s ease-in-out infinite; }
+.mu-skeleton-line.short { width:34%; }
+.mu-skeleton-line.medium { width:58%; }
+@keyframes mu-shimmer { to { background-position:-200% 0; } }
 
 @media (max-width: 980px) {
-  .mu-shell { grid-template-columns:220px minmax(0,1fr); }
+  .mu { --mu-sidebar-width:220px; --mu-space:12px; }
+  .mu-shell { grid-template-columns:var(--mu-sidebar-width) minmax(0,1fr); }
   .mu-sidebar { padding-inline:13px; }
   .mu-main { padding-inline:22px; }
   .mu-hero { grid-template-columns:minmax(0,1.08fr) minmax(220px,.92fr); }
@@ -384,21 +427,30 @@
   .mu-crumb { margin-right:auto; }
   .mu-top-actions { gap:6px; }
   .mu-live-pill { display:none; }
-  .mu-music-access { width:24px; min-width:24px; min-height:20px; justify-content:center; padding:0; font-size:0; }
-  .mu-music-access span { font-size:10px; }
+  .mu-music-access { width:34px; min-width:34px; min-height:34px; justify-content:center; padding:0; font-size:0; }
+  .mu-music-access > span:first-child { font-size:13px; }
+  .mu-music-label { display:none; }
   .mu-page { padding-top:23px; }
   .mu-page-head { align-items:flex-start; flex-direction:column; gap:10px; margin-bottom:17px; }
   .mu-page-head h1 { font-size:24px; }
   .mu-hero { min-height:0; grid-template-columns:1fr; }
   .mu-hero-copy { padding:24px 21px 8px; }
-  .mu-hero-emblem { display:none; }
+  .mu-hero-emblem { flex-direction:row; justify-content:flex-start; gap:15px; padding:8px 21px 22px; text-align:right; }
+  .mu-hero-emblem-portrait { width:66px; aspect-ratio:4/5; border-radius:35% 35% 13px 13px; box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 12%,transparent),0 8px 22px rgba(0,0,0,.3); }
+  .mu-hero-emblem-lockup { justify-items:start; }
+  .mu-hero-emblem-name { font-size:17px; }
+  .mu-hero-emblem-sub { font-size:9px; }
+  .mu-hero-emblem-line { width:50px; margin:0 0 0 auto; }
   .mu-install-grid, .mu-settings-layout { grid-template-columns:1fr; }
   .mu-grid-3 { grid-template-columns:1fr; }
   .mu-categories { grid-template-columns:1fr; }
   .mu-page-head .mu-search { width:100%; }
   .mu-footer { margin-top:24px; }
+  .mu-skeleton-grid { grid-template-columns:1fr; }
 }
 @media (max-width: 430px) {
+  .mu-dashboard-tabs { width:100%; }
+  .mu-dashboard-tabs button { flex:1; }
   .mu-main { padding-inline:12px; }
   .mu-topbar { gap:8px; }
   .mu-preview-pill { padding:6px 8px; font-size:9px; }
@@ -481,6 +533,7 @@ select.mu-phone-input, .mu-mini-select { appearance:auto; color:var(--ink); back
 .mu-avatar { width:30px; height:30px; border-radius:50%; object-fit:cover; flex:none; border:1px solid var(--line-strong); }
 .mu-avatar.ph { display:grid; place-items:center; background:var(--accent-wash); color:var(--accent); font-size:12px; font-weight:700; }
 @media (max-width:640px) { .mu-msg { max-width:96%; } .mu-code-value { font-size:20px; } .mu-rows li { flex-direction:column; align-items:flex-start; } }
+@media (max-width:640px) { .mu-music-settings { grid-template-columns:1fr; } .mu-music-track-head { align-items:flex-start; flex-direction:column; } .mu-music-track-actions { width:100%; } }
 
 /* ━━━━━━━━━━ جروبات البوت: بطاقات زجاجية ━━━━━━━━━━ */
 .mu-grp-list { display: flex; flex-direction: column; gap: 12px; }

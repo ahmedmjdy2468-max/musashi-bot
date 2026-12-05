@@ -1,0 +1,55 @@
+.mst-audio-dock {
+  position: fixed !important;
+  inset-inline-start: 14px !important;
+  bottom: 14px !important;
+  z-index: 1000 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: auto !important;
+  max-width: calc(100vw - 28px) !important;
+  direction: rtl !important;
+}
+
+.mst-audio-btn {
+  appearance: none !important;
+  min-height: 42px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 0 13px !important;
+  border: 1px solid rgba(196,181,253,.3) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg,rgba(36,26,59,.97),rgba(13,10,25,.96)) !important;
+  color: #f3eaff !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.1) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform .16s,border-color .18s,box-shadow .18s !important;
+}
+
+.mst-audio-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245,197,66,.6) !important;
+  box-shadow: 0 10px 26px rgba(0,0,0,.4),0 0 14px rgba(168,85,247,.2) !important;
+}
+
+.mst-audio-btn:active { transform: scale(.97); }
+.mst-audio-btn.is-on { color: #fde68a !important; border-color: rgba(245,197,66,.52) !important; }
+.mst-audio-btn.is-off { color: #c4bdd1 !important; background: linear-gradient(145deg,rgba(27,23,38,.94),rgba(13,11,20,.94)) !important; }
+.mst-audio-btn:focus-visible { outline: 2px solid #fde68a !important; outline-offset: 3px !important; }
+.mst-audio-icon { width: 17px; font-size: 16px; line-height: 1; text-align: center; }
+.mst-audio-dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: #70677c; }
+.mst-audio-btn.is-on .mst-audio-dot { background: #6ee7b7; box-shadow: 0 0 9px rgba(110,231,183,.8); }
+
+@media (max-width: 480px) {
+  .mst-audio-dock { inset-inline-start: 10px !important; bottom: 10px !important; gap: 6px !important; }
+  .mst-audio-btn { min-height: 40px !important; padding: 0 10px !important; border-radius: 13px !important; font-size: 11px !important; }
+}

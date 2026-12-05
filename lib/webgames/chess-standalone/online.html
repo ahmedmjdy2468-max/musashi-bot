@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10130f">
+  <title>شطرنج أونلاين — MUSASHI</title>
+  <link rel="stylesheet" href="./online.css">
+  <script type="module" src="./online.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="head">
+      <a href="./" class="back">← الشطرنج</a>
+      <div><p>ساحة موساشي</p><h1>شطرنج أونلاين</h1></div>
+      <span class="connection" id="connection">غير متصل</span>
+    </header>
+
+    <section class="panel lobby" id="lobby">
+      <h2>ابدأ غرفة أو انضم إلى صديق</h2>
+      <p>أنشئ غرفة وأرسل رمزها. على صديقك فتح صفحة الشطرنج من رابط البوت الخاص به ثم إدخال الرمز.</p>
+      <div class="row">
+        <button class="primary" id="createRoom">إنشاء غرفة</button>
+        <input id="roomCode" maxlength="8" autocomplete="off" placeholder="رمز الغرفة" aria-label="رمز الغرفة">
+        <button id="joinRoom">انضمام</button>
+        <button id="watchRoom">مشاهدة</button>
+      </div>
+      <p class="notice" id="notice" role="status" aria-live="polite"></p>
+      <div class="invite" id="invite" hidden><span>رمز الدعوة</span><strong id="inviteCode"></strong><button id="copyCode">نسخ الرمز</button></div>
+    </section>
+
+    <section class="panel match" id="match" hidden>
+      <div class="match-head">
+        <div><span class="label">الغرفة</span><strong id="matchCode">—</strong></div>
+        <span id="matchStatus" class="status">بانتظار اللاعب الثاني</span>
+        <button id="copyInvite">نسخ رمز الغرفة</button>
+      </div>
+      <div id="outcome" class="outcome" role="status" aria-live="polite" hidden>
+        <span id="outcomeIcon" class="outcome-icon" aria-hidden="true">🏆</span>
+        <span class="outcome-copy"><strong id="outcomeTitle"></strong><small id="outcomeDetail"></small></span>
+        <button id="closeOutcome" class="outcome-close" type="button" aria-label="إخفاء نتيجة المباراة">×</button>
+      </div>
+      <div class="players">
+        <div class="player"><span>♚</span><div><b id="blackName">الأسود</b><small>الأسود</small></div><strong class="clock" id="blackClock">10:00</strong></div>
+        <div class="player"><span>♔</span><div><b id="whiteName">الأبيض</b><small>الأبيض</small></div><strong class="clock" id="whiteClock">10:00</strong></div>
+      </div>
+      <div class="layout">
+        <div id="board" class="board" role="grid" aria-label="رقعة شطرنج أونلاين"></div>
+        <aside class="side">
+          <div class="actions">
+            <button id="offerDraw">طلب تعادل</button>
+            <button id="acceptDraw" hidden>قبول التعادل</button>
+            <button id="declineDraw" hidden>رفض التعادل</button>
+            <button id="resign" class="danger">استسلام</button>
+          </div>
+          <h2>الدردشة</h2>
+          <div id="chatLog" class="chat-log" aria-live="polite"></div>
+          <form id="chatForm" class="chat-form"><input id="chatInput" maxlength="240" placeholder="اكتب رسالة" aria-label="رسالة الدردشة"><button>إرسال</button></form>
+        </aside>
+      </div>
+      <p class="privacy">المحرك في الخادم هو صاحب القرار في قانونية كل نقلة. عند انقطاع الاتصال، أعد فتح الرابط نفسه للعودة أو للمشاهدة.</p>
+    </section>
+  </main>
+  <script src="/ui/musashi-ui.js" defer></script>
+</body>
+</html>

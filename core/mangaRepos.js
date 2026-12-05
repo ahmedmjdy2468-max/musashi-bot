@@ -1,7 +1,7 @@
 /**
  * 📦 MUSASHI BOT · core/mangaRepos.js
  * مستودعات المصادر بنمط تاتشيومي (Tachiyomi extension repos):
- * - المستودعات الجاهزة مدمجة + يستطيع العضو إضافة مستودعاته (نفس روابط تاتشيومي).
+ * - العضو يضيف مستودعاته بنفسه (نفس روابط تاتشيومي).
  * - الجلب: <base>/index.min.json (فهرس الإضافات القياسي) مع تخزين مؤقت 10 دقائق.
  * - استعراض مصادر تاتشيومي (بحث + لغة). التفعيل يتطلب مرآة MangaDex API فقط.
  *   لإضافة مانجا بحرية بلا MangaDex استخدم core/mangaFreeRepos.js (مستودعات حرة).
@@ -16,19 +16,12 @@ import {
   testSource,
 } from "./mangaSourcesUser.js";
 
-export const USER_REPOS_MAX = 4;
+export const USER_REPOS_MAX = 50;
 export const REPO_INDEX_TIMEOUT_MS = 10000;
 export const REPO_INDEX_TTL_MS = 10 * 60 * 1000;
 export const REPO_BROWSE_LIMIT = 60;
 
-export const DEFAULT_REPOS = [
-  {
-    id: "mr-keiyoushi",
-    url: "https://raw.githubusercontent.com/keiyoushi/extensions/repo",
-    name: "مستودع Keiyoushi (تاتشيومي/ميهون الرسمي)",
-    builtin: true,
-  },
-];
+export const DEFAULT_REPOS = [];
 
 const LANG_NAMES = {
   ar: "عربي",
@@ -88,7 +81,7 @@ export function listRepos(jid) {
   const userRepos = Array.isArray(mine)
     ? mine.map((r) => ({ ...r, builtin: false }))
     : [];
-  return [...DEFAULT_REPOS.map((r) => ({ ...r })), ...userRepos];
+  return userRepos;
 }
 
 export function findRepo(jid, repoRef) {

@@ -48,7 +48,7 @@ test("WU1) musashi-ui.js يُقدَّم من /ui/musashi-ui.js ويحوي الم
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers["Content-Type"], "text/javascript; charset=utf-8");
   const src = String(res.body);
-  for (const needle of ["victory", "confetti", "levelup", "MusashiUI", "AudioContext", "musashi_sfx", "musashi_music", "vibrate", "startAmbient", "mst-flash"]) {
+  for (const needle of ["victory", "confetti", "levelup", "MusashiUI", "AudioContext", "musashi_sfx", "musashi_music", "vibrate", "mountMusicPlayer", "loadMusicList", "mst-flash"]) {
     assert.ok(src.includes(needle), `ينقص ${needle} من الواجهة الموحدة`);
   }
   for (const sfxName of ["click", "coin", "win", "lose", "levelup", "rare"]) {

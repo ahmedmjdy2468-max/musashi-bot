@@ -7,6 +7,7 @@ import {
   circled,
   sectionBar,
   commandLine,
+  descriptionLine,
   creditLine,
   plainCreditLine,
   footerBar,
@@ -42,6 +43,7 @@ test("menuStyle: section bars and boxes match the requested layout", () => {
 
   const line = commandLine(3, "ترايد", ".");
   assert.equal(line, "> *❸ ➥/ترايد*");
+  assert.equal(descriptionLine("شرح مختصر"), "_شرح مختصر_");
 
   const box = infoBox(["🌐 : Attack on Titan", "النوع : مانجا 📚"]);
   assert.match(box, /╭─+╮/);
@@ -68,9 +70,9 @@ test("menu: category chunks render numbered ➥ command lines with credits foote
   assert.match(text, new RegExp(`\u{1d671}\u{1d688}\u2507${monoExpected}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 });
 
-test("menu: detailed formatCommandBlock (no index) keeps transparent explanation", () => {
+test("menu: detailed formatCommandBlock places a lighter italic description under the bold command", () => {
   const block = formatCommandBlock({ cmd: "شبح", usage: "شبح [تشغيل|ايقاف]", desc: "شرح طويل", ownerOnly: true });
-  assert.match(block, /🔹 \*\.شبح \[تشغيل\|ايقاف\]\* 👑\n> /);
+  assert.match(block, /🔹 \*\.شبح \[تشغيل\|ايقاف\]\* 👑\n_شرح طويل_/);
 });
 
 test("downloads: apk modules render spark/box outputs with credits", async () => {

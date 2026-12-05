@@ -4,14 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#10130f">
-    <meta name="description" content="لعبة شطرنج عربية مستقلة — العب ضد الذكاء الاصطناعي أو مع صديق على الجهاز نفسه.">
+    <meta name="description" content="شطرنج موساشي — العب محلياً أو افتح غرفة أونلاين مع صديق.">
     <title>شطرنج — ساحة اللعب</title>
     <link rel="stylesheet" href="./style.css">
     <script type="module" src="./app.js"></script>
+    <script src="/ui/musashi-ui.js" defer></script>
   </head>
   <body>
     <div class="app-shell">
       <header class="topbar">
+        <img class="topbar-art" src="/assets/musashi/musashi3.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">
         <a class="brand" href="./" aria-label="شطرنج، الصفحة الرئيسية">
           <span class="brand-mark" aria-hidden="true">♞</span>
           <span class="brand-copy">
@@ -20,7 +22,12 @@
           </span>
         </a>
         <div class="topbar-actions">
-          <span class="offline-badge"><i></i> تعمل دون اتصال</span>
+          <a class="icon-button online-room-link" id="onlineRoomLink" href="./online.html" aria-label="غرف الشطرنج أونلاين" title="غرف الشطرنج أونلاين">
+            <span class="online-room-icon" aria-hidden="true">♟</span>
+            <span class="online-room-long">غرف أونلاين</span>
+            <span class="online-room-short">أونلاين</span>
+          </a>
+          <span class="offline-badge"><i></i> اللعب المحلي متاح</span>
           <button class="icon-button" id="soundToggle" type="button" aria-label="إيقاف الصوت" aria-pressed="true" title="الصوت">
             <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7m2.5-9.5a8.5 8.5 0 0 1 0 12"/></svg>
             <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm5 4 5 6m0-6-5 6"/></svg>
@@ -132,12 +139,12 @@
                 <span aria-hidden="true">＋</span><span>مباراة جديدة</span>
               </button>
             </div>
-            <p class="sidebar-note">اختر قطعة ثم المربع الذي تريد نقلها إليه. النقاط الخضراء توضح النقلات القانونية.</p>
+      <p class="sidebar-note">اختر قطعة ثم المربع الذي تريد نقلها إليه. النقاط الخضراء توضح النقلات القانونية.</p>
           </aside>
         </section>
       </main>
 
-      <footer class="footer"><span>♞</span> شطرنج مستقل <i></i> لا حسابات ولا بيانات تُرسل إلى خادم</footer>
+      <footer class="footer"><span>♞</span> شطرنج موساشي <i></i> اللعب المحلي لا يرسل بيانات إلى الخادم</footer>
     </div>
 
     <dialog class="promotion-dialog" id="promotionDialog" aria-labelledby="promotionTitle">

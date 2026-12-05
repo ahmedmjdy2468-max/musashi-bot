@@ -1,6 +1,6 @@
 /**
  * 🔱 MUSASHI BOT · core/arabicAliases.js
- * مرادفات عربية إضافية للأوامر — كل الأوامر في البوت عربية بالكامل.
+ * مرادفات إضافية للأوامر العربية، مع أسماء إنجليزية قصيرة لأوامر دليل الألعاب.
  */
 
 export const ARABIC_ALIASES = {
@@ -20,6 +20,10 @@ export const ARABIC_ALIASES = {
   "تحويل_لصوت": "انطق",
   "مؤثر_صدى": "صدى",
   "مؤثر_روبوت": "روبوت",
+  "games": "الالعاب",
+  "game": "لعب",
+  "randomgame": "لعب",
+  "findgame": "بحث_لعبة",
 };
 
 export function registerArabicAliases(client, { logger = console } = {}) {

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import "./musashi.css";
 import { useOwner } from "./useOwner";
-import { ConnectPanel, SiteStats, installSteps, DashboardPage, CommandsPage, GroupChatPage, ComplaintsPage, DevChatPage, ChannelPage, DevConsolePage, OwnerGroupsPage } from "./pages";
+import { ConnectPanel, SiteStats, installSteps, DashboardPage, CommandsPage, GroupChatPage, ComplaintsPage, DevChatPage, ChannelPage, DevConsolePage } from "./pages";
 
 type Destination =
   | "install"
@@ -25,7 +25,6 @@ type Palette = {
 const destinations: { id: Destination; icon: string; label: string }[] = [
   { id: "install", icon: "🤖", label: "تنصيب البوت" },
   { id: "dashboard", icon: "🎛", label: "لوحة التحكم" },
-  { id: "groups", icon: "👥", label: "جروباتي" },
   { id: "commands", icon: "📜", label: "الأوامر" },
   { id: "group", icon: "💬", label: "الشات الجماعي" },
   { id: "complaints", icon: "📮", label: "الشكاوى" },
@@ -34,6 +33,21 @@ const destinations: { id: Destination; icon: string; label: string }[] = [
   { id: "customize", icon: "🎨", label: "تخصيص الموقع" },
   { id: "devConsole", icon: "🔐", label: "لوحة المطور" },
 ];
+
+type DashboardTab = "overview" | "groups";
+type RouteState = { destination: Destination; dashboardTab: DashboardTab };
+const destinationIds = new Set<Destination>(destinations.map((item) => item.id));
+
+function readRoute(): RouteState {
+  const route = window.location.hash.replace(/^#\/?/, "");
+  if (route === "groups" || route === "dashboard/groups") return { destination: "dashboard", dashboardTab: "groups" };
+  if (destinationIds.has(route as Destination)) return { destination: route as Destination, dashboardTab: "overview" };
+  return { destination: "install", dashboardTab: "overview" };
+}
+
+function routeKey(route: RouteState) {
+  return route.destination === "dashboard" && route.dashboardTab === "groups" ? "dashboard/groups" : route.destination;
+}
 
 const palettes: Palette[] = [
   { id: "scarlet", label: "قرمز الساموراي", color: "#ef8090", wash: "#7a3543" },
@@ -108,7 +122,10 @@ function EmptyState({
 }
 
 export function MusashiInstall() {
-  const [destination, setDestination] = useState<Destination>("install");
+  const initialRoute = useRef<RouteState | null>(null);
+  if (!initialRoute.current) initialRoute.current = readRoute();
+  const [destination, setDestination] = useState<Destination>(initialRoute.current.destination);
+  const [dashboardTab, setDashboardTab] = useState<DashboardTab>(initialRoute.current.dashboardTab);
   const owner = useOwner();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [phone, setPhone] = useState("");
@@ -122,13 +139,50 @@ export function MusashiInstall() {
   const [search, setSearch] = useState("");
   const [protectedPreview, setProtectedPreview] = useState(false);
   const [toast, setToast] = useState("");
-  const [musicPlaying, setMusicPlaying] = useState(false);
-  const [musicVolume, setMusicVolume] = useState(0.14);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
-  const audioRef = useRef<HTMLAudioElement>(null);
   const clickAudioRef = useRef<AudioContext | null>(null);
   const uploadUrlRef = useRef<string | null>(null);
   const toastTimer = useRef<number | null>(null);
+  const scrollPositions = useRef(new Map<string, number>());
+  const currentRoute = useRef<RouteState>(initialRoute.current);
+  const restoreScroll = useRef<number | null>(null);
+
+  useEffect(() => {
+    window.history.scrollRestoration = "auto";
+    const initial = readRoute();
+    const canonicalHash = `#${routeKey(initial)}`;
+    if (window.location.hash !== canonicalHash) window.history.replaceState({ destination: initial.destination, dashboardTab: initial.dashboardTab, scrollY: window.scrollY }, "", canonicalHash);
+    else window.history.replaceState({ ...(window.history.state ?? {}), destination: initial.destination, dashboardTab: initial.dashboardTab, scrollY: window.scrollY }, "", window.location.href);
+    const saveScroll = () => {
+      const key = routeKey(currentRoute.current);
+      const scrollY = window.scrollY;
+      scrollPositions.current.set(key, scrollY);
+    };
+    const onPopState = () => {
+      const next = readRoute();
+      restoreScroll.current = null;
+      console.info("[musashi-route-pop]", routeKey(next), scrollPositions.current.get(routeKey(next)), window.history.state?.scrollY);
+      setDestination(next.destination);
+      setDashboardTab(next.dashboardTab);
+      setDrawerOpen(false);
+    };
+    window.addEventListener("scroll", saveScroll, { passive: true });
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("scroll", saveScroll);
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const next = { destination, dashboardTab };
+    currentRoute.current = next;
+    if (restoreScroll.current !== null) {
+      const top = restoreScroll.current;
+      restoreScroll.current = null;
+      window.requestAnimationFrame(() => window.scrollTo(0, top));
+    }
+  }, [destination, dashboardTab]);
 
   useEffect(() => {
     try {
@@ -163,10 +217,6 @@ export function MusashiInstall() {
       JSON.stringify({ palette, mode, clickSound, brightness, sceneId }),
     );
   }, [palette, mode, clickSound, brightness, sceneId, preferencesLoaded]);
-
-  useEffect(() => {
-    if (audioRef.current) audioRef.current.volume = musicVolume;
-  }, [musicVolume]);
 
   useEffect(
     () => () => {
@@ -213,9 +263,22 @@ export function MusashiInstall() {
 
   const nav = (id: string) => goTo(id as Destination);
   const goTo = (id: Destination) => {
-    setDestination(id);
+    const next: RouteState = id === "groups"
+      ? { destination: "dashboard", dashboardTab: "groups" }
+      : { destination: id, dashboardTab: "overview" };
+    const current = currentRoute.current;
+    if (routeKey(current) === routeKey(next)) { setDrawerOpen(false); return; }
+    const currentScroll = window.scrollY;
+    console.info("[musashi-route-go]", routeKey(current), currentScroll, routeKey(next));
+    scrollPositions.current.set(routeKey(current), currentScroll);
+    window.history.replaceState({ ...(window.history.state ?? {}), destination: current.destination, dashboardTab: current.dashboardTab, scrollY: currentScroll }, "", window.location.href);
+    restoreScroll.current = scrollPositions.current.get(routeKey(next)) ?? 0;
+    const hash = next.dashboardTab === "groups" ? "#dashboard/groups" : `#${next.destination}`;
+    window.history.pushState({ destination: next.destination, dashboardTab: next.dashboardTab, scrollY: restoreScroll.current }, "", hash);
+    currentRoute.current = next;
+    setDestination(next.destination);
+    setDashboardTab(next.dashboardTab);
     setDrawerOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const uploadBackground = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -237,22 +300,6 @@ export function MusashiInstall() {
     }
   };
 
-  const toggleMusic = async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (musicPlaying) {
-      audio.pause();
-      setMusicPlaying(false);
-      return;
-    }
-    try {
-      await audio.play();
-      setMusicPlaying(true);
-    } catch {
-      showToast("ملف الموسيقى غير متاح حالياً.");
-    }
-  };
-
   const pageTitle = destinations.find((item) => item.id === destination)?.label ?? "تنصيب البوت";
   const filteredCategories = commandCategories.filter((category) =>
     `${category.title} ${category.description}`.includes(search.trim()),
@@ -269,14 +316,14 @@ export function MusashiInstall() {
         />
         <aside className={`mu-sidebar ${drawerOpen ? "open" : ""}`} aria-label="التنقل الرئيسي">
           <div className="mu-brand">
-            <img className="mu-brand-mark mu-brand-mark-img" src={`${import.meta.env.BASE_URL}images/musashi/logo.svg`} alt="MUSASHI" />
+            <img className="mu-brand-mark mu-brand-mark-img" src={`${import.meta.env.BASE_URL}images/musashi/sky-samurai.jpg`} alt="MUSASHI" />
             <div>
               <div className="mu-brand-title">MUSASHI <span>BOT</span></div>
               <div className="mu-brand-tag">لوحة تحكم البوت الفرعي</div>
             </div>
           </div>
-          <div className="mu-preview-label"><span>MUSASHI BOT · v5.0</span><i /></div>
-          <div className="mu-nav-label">مسارات الواجهة</div>
+          <div className="mu-brand-version"><span>إصدار الموقع 5</span><i /></div>
+          <div className="mu-nav-label">القائمة</div>
           <nav className="mu-nav">
             {destinations.map((item) => (
               <button
@@ -314,7 +361,7 @@ export function MusashiInstall() {
             <section className="mu-page">
               <div className="mu-page-head">
                 <div>
-                  <div className="mu-eyebrow">MUSASHI BOT · SUB-BOT SETUP</div>
+                  <div className="mu-eyebrow">إعداد البوت</div>
                   <h1>ابدأ من هنا، بخطوة واضحة.</h1>
                   <p>اضبط إعداداتك بخطوة واحدة واضحة: أدخل رقم واتساب، أكّد الربط من واتساب، ويشتغل بوتك الفرعي فوراً.</p>
                 </div>
@@ -323,9 +370,9 @@ export function MusashiInstall() {
 
               <div className="mu-hero" style={sceneStyle}>
                 <div className="mu-hero-copy">
-                  <div className="mu-eyebrow">MUSASHI BOT · V5.0</div>
+                  <div className="mu-eyebrow">مرحباً بك في موساشي</div>
                   <h2 className="mu-hero-title">جهّز اتصالك.<br /><em>ثم دع البوت يتكلم.</em></h2>
-                  <p>مساحة عربية لإعداد البوت الفرعي ومتابعته. الإقران والحالة والإحصاءات تأتي مباشرة من بوتك.</p>
+                  <p>اربط رقمك، ثم تابع حالة البوت وإحصاءاته من لوحة واحدة.</p>
                   <div className="mu-slogan">بوتك الفرعي برقمك… بضغطة واحدة</div>
                   <div className="mu-hero-actions">
                     <button className="mu-btn-primary" type="button" onClick={() => { setShowSteps(true); document.getElementById("mu-connect-card")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>
@@ -335,9 +382,11 @@ export function MusashiInstall() {
                   </div>
                 </div>
                 <div className="mu-hero-emblem" aria-hidden="true">
-                  <img className="mu-hero-emblem-mark mu-hero-emblem-img" src={`${import.meta.env.BASE_URL}images/musashi/logo.svg`} alt="" aria-hidden="true" />
-                  <span className="mu-hero-emblem-name">MUSASHI</span>
-                  <span className="mu-hero-emblem-sub">BOT · V5.0</span>
+                  <img className="mu-hero-emblem-portrait" src={`${import.meta.env.BASE_URL}images/musashi/sky-samurai.jpg`} alt="" aria-hidden="true" />
+                  <div className="mu-hero-emblem-lockup">
+                    <span className="mu-hero-emblem-name">MUSASHI</span>
+                    <span className="mu-hero-emblem-sub">BOT · V5.0</span>
+                  </div>
                   <span className="mu-hero-emblem-line" />
                 </div>
               </div>
@@ -356,12 +405,11 @@ export function MusashiInstall() {
               </div>
 
               <SiteStats />
-              <div className="mu-footer"><span><b>MUSASHI BOT</b> · مساحة الإعداد</span><span>v5.0</span></div>
+              <div className="mu-footer"><span><b>MUSASHI BOT</b> · مساحة الإعداد</span><span>إدارة بوتك في مكان واحد</span></div>
             </section>
           )}
 
-          {destination === "dashboard" && <DashboardPage owner={owner} goTo={nav} toast={showToast} />}
-          {destination === "groups" && <OwnerGroupsPage owner={owner} goTo={nav} toast={showToast} />}
+          {destination === "dashboard" && <DashboardPage owner={owner} goTo={nav} toast={showToast} groupsTab={dashboardTab === "groups"} />}
 
           {destination === "commands" && <CommandsPage />}
 
@@ -375,7 +423,7 @@ export function MusashiInstall() {
 
           {destination === "customize" && (
             <section className="mu-page">
-              <div className="mu-page-head"><div><div className="mu-eyebrow">VISUAL ARMOURY</div><h1>تخصيص الموقع</h1><p>غيّر مظهر الموقع. تُحفظ التفضيلات محلياً على هذا الجهاز.</p></div><div className="mu-preview-pill">تفضيلات محلية</div></div>
+              <div className="mu-page-head"><div><div className="mu-eyebrow">مظهر الموقع</div><h1>تخصيص الموقع</h1><p>غيّر الألوان والخلفية والصوت. تُحفظ تفضيلاتك على هذا الجهاز.</p></div><div className="mu-preview-pill">تفضيلات هذا الجهاز</div></div>
               <div className="mu-settings-layout">
                 <div>
                   <section className="mu-panel mu-setting-section">
@@ -416,15 +464,8 @@ export function MusashiInstall() {
                     <div className="mu-toggle-row"><div className="mu-toggle-text"><strong>حفظ التفضيلات</strong><small>{preferencesLoaded ? "محفوظة محلياً على هذا الجهاز" : "جارٍ تحميل تفضيلات الجهاز"}</small></div><span style={{ color: "var(--success)", fontSize: 10 }}>● محلي</span></div>
                   </section>
                   <section className="mu-panel mu-setting-section">
-                    <div className="mu-panel-title"><div><h2>موسيقى هادئة</h2><p style={{ margin: "4px 0 0" }}>لا يبدأ التشغيل تلقائياً.</p></div><span className="mu-section-icon">♫</span></div>
-                    <div className="mu-audio-card">
-                      <div className="mu-audio-meta"><div className="mu-album-mark">月</div><div><strong>Pan's Labyrinth Lullaby</strong><small>Juliana Chahayed</small><small>Pan's Labyrinth Lullaby - Single · 2025 · Alternative Folk</small></div></div>
-                      <div className="mu-audio-controls">
-                        <button type="button" onClick={toggleMusic}>{musicPlaying ? "إيقاف مؤقت" : "تشغيل"}</button>
-                        <label className="mu-range-row" style={{ flex: 1, margin: 0 }}><span>الصوت</span><input type="range" min="0" max="0.35" step="0.01" value={musicVolume} onChange={(event) => setMusicVolume(Number(event.currentTarget.value))} /><span className="mu-range-value">{Math.round(musicVolume * 100)}%</span></label>
-                      </div>
-                      <p className="mu-music-note">تشغيل يدوي وبمستوى منخفض.</p>
-                    </div>
+                    <div className="mu-panel-title"><div><h2>مشغّل الموسيقى</h2><p style={{ margin: "4px 0 0" }}>تحكم موحّد من زر ♫ الصغير في الشريط العلوي.</p></div><span className="mu-section-icon">♫</span></div>
+                    <div className="mu-audio-card"><p className="mu-music-note">قائمة مشتركة بين الموقع والألعاب. لا يبدأ الصوت تلقائياً، ويُحفظ مستوى الصوت والكتم والمقطع الحالي على هذا الجهاز.</p></div>
                   </section>
                 </div>
               </div>
@@ -436,13 +477,6 @@ export function MusashiInstall() {
         </main>
       </div>
       {toast && <div className="mu-toast" role="status">{toast}</div>}
-      <audio
-        ref={audioRef}
-        className="mu-hidden-audio"
-        src={`${import.meta.env.BASE_URL}images/musashi/pans-labyrinth-lullaby.mp3`}
-        preload="none"
-        onEnded={() => setMusicPlaying(false)}
-      />
     </div>
   );
 }

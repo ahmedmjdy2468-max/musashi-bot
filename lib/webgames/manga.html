@@ -28,12 +28,16 @@
   }
   .topbar .brand p { font-size:10.5px; color:var(--dim); }
   .icbtn {
-    width:38px; height:38px; border-radius:12px; border:1px solid var(--line); background:var(--card);
+    width:48px; height:48px; flex:0 0 48px; border-radius:15px; border:1px solid var(--line); background:rgba(255,255,255,.055);
     color:var(--txt); font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;
-    transition:transform .15s ease, border-color .2s ease, background .2s ease; backdrop-filter:blur(10px);
+    transition:transform .16s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease; backdrop-filter:blur(10px);
   }
-  .icbtn:active { transform:scale(.92); }
+  .icbtn:hover { border-color:rgba(245,197,66,.48); background:rgba(245,197,66,.09); }
+  .icbtn:active { transform:scale(.96); }
   .icbtn.on { color:var(--gold); border-color:rgba(240,180,41,.5); }
+  button:focus-visible, [role="button"]:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline:3px solid rgba(245,197,66,.72); outline-offset:2px;
+  }
   .searchbox { display:flex; gap:8px; margin:10px 0 4px; }
   .searchbox input {
     flex:1; background:var(--card); border:1px solid var(--line); border-radius:14px; color:var(--txt);
@@ -41,17 +45,26 @@
   }
   .searchbox input:focus { border-color:rgba(240,180,41,.55); }
   .searchbox button {
-    border:none; border-radius:14px; padding:0 18px; font-family:inherit; font-weight:800; font-size:13px;
-    background:linear-gradient(135deg,var(--goldDark,#B45309),var(--gold)); color:#151000; cursor:pointer; box-shadow:0 0 14px rgba(245,197,66,.28);
+    min-height:48px; border:1px solid transparent; border-radius:15px; padding:0 18px; font-family:inherit; font-weight:800; font-size:13px;
+    background:linear-gradient(135deg,#F6D978,var(--gold)); color:#211707; cursor:pointer; box-shadow:0 5px 16px rgba(245,197,66,.16);
+    transition:transform .16s ease, box-shadow .2s ease, filter .2s ease;
   }
-  .tabs { display:flex; gap:6px; margin:12px 0 2px; overflow-x:auto; scrollbar-width:none; }
-  .tabs::-webkit-scrollbar { display:none; }
+  .searchbox button:hover,.abtn.gold:hover { filter:brightness(1.06); box-shadow:0 7px 18px rgba(245,197,66,.2); }
+  .searchbox button:active,.abtn:active,.tab:active { transform:translateY(1px) scale(.985); }
+  .tabs { display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.5fr); gap:10px; margin:14px 0 6px; align-items:stretch; }
+  .tabCluster { min-width:0; padding:10px 11px 11px; border:1px solid rgba(255,255,255,.085); border-radius:17px;
+    background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018)); }
+  .tabClusterHead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:0 3px 8px; }
+  .tabClusterHead strong { font-size:11px; font-weight:900; color:var(--txt); }
+  .tabClusterHead span { font-size:9.5px; color:var(--dim); }
+  .tabList { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0; }
   .tab {
     border:1px solid var(--line); background:var(--card); color:var(--dim); border-radius:99px;
-    padding:7px 14px; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;
-    transition:all .18s ease;
+    min-height:48px; padding:8px 13px; font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer; white-space:nowrap;
+    transition:color .18s ease,border-color .18s ease,background .18s ease,transform .16s ease; scroll-snap-align:start;
   }
-  .tab.active { color:#151000; background:linear-gradient(135deg,var(--goldDark,#B45309),var(--gold)); border-color:transparent; box-shadow:0 0 14px rgba(245,197,66,.3); }
+  .tab:hover { color:var(--txt); border-color:rgba(245,197,66,.38); }
+  .tab.active { color:#211707; background:linear-gradient(135deg,#F6D978,var(--gold)); border-color:transparent; box-shadow:0 4px 14px rgba(245,197,66,.16); }
   .hero {
     margin-top:12px; border-radius:18px; border:1px solid rgba(245,197,66,.4); padding:14px; cursor:pointer;
     background:linear-gradient(125deg, rgba(245,197,66,.14), rgba(124,58,237,.12)); position:relative; overflow:hidden;
@@ -94,13 +107,18 @@
   .chip2.gold { color:var(--gold); border-color:rgba(240,180,41,.45); }
   .abtns { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
   .abtn {
-    border:1px solid var(--line); background:var(--card); color:var(--txt); border-radius:12px;
-    padding:9px 14px; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer; transition:all .18s ease;
+    min-height:48px; display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    border:1px solid var(--line); background:rgba(255,255,255,.055); color:var(--txt); border-radius:14px;
+    padding:9px 15px; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;
+    transition:transform .16s ease,background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;
   }
-  .abtn.gold { background:linear-gradient(135deg,#b8860b,var(--gold)); color:#151000; border-color:transparent; }
-  .abtn.violet { background:linear-gradient(135deg,#6d28d9,var(--violet)); color:#fff; border-color:transparent; }
+  .abtn:hover { border-color:rgba(168,85,247,.55); background:rgba(168,85,247,.1); }
+  .abtn.gold { background:linear-gradient(135deg,#F6D978,var(--gold)); color:#211707; border-color:transparent; box-shadow:0 4px 14px rgba(245,197,66,.14); }
+  .abtn.violet { background:linear-gradient(135deg,#7C3AED,#9B5CF6); color:#fff; border-color:transparent; box-shadow:0 4px 14px rgba(124,58,237,.2); }
   .abtn.on { color:var(--gold); border-color:rgba(240,180,41,.55); }
-  .abtn.danger { color:var(--crimson); border-color:rgba(224,69,94,.45); }
+  .abtn.danger { color:#FF9AA9; border-color:rgba(239,68,68,.36); background:rgba(239,68,68,.07); }
+  .abtn.danger:hover { background:rgba(239,68,68,.14); border-color:rgba(239,68,68,.6); }
+  button:disabled { cursor:not-allowed; opacity:.48; filter:saturate(.5); }
   .chlist { margin-top:12px; }
   .chrow {
     display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; margin-top:7px;
@@ -111,7 +129,7 @@
   .chrow .cnum { font-weight:800; color:var(--gold); }
   .chrow .cmeta { font-size:10px; color:var(--dim); }
   .addrow { display:flex; gap:8px; margin-top:10px; }
-  .addrow input {
+  .addrow input { min-height:48px;
     flex:1; background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:12px; color:var(--txt);
     padding:10px 12px; font-family:inherit; font-size:12.5px; outline:none;
   }
@@ -154,14 +172,54 @@
   .bbadge{display:inline-block;padding:1px 8px;border-radius:99px;background:rgba(240,180,41,.16);color:#f0b429;font-size:10px;font-weight:700;vertical-align:middle}
   .bbadge.nsfw{background:rgba(239,68,68,.18);color:#f87171}
   #repoLang{max-width:120px;border-radius:10px;padding:9px 10px;background:rgba(10,12,24,.7);color:#eef1f8;border:1px solid rgba(255,255,255,.14)}
-  .prGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%}
-  .prGrid.c4{grid-template-columns:repeat(4,1fr)}
-  .pcard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 8px;text-align:center}
-  .pcard b{display:block;font-size:20px;color:#f0b429}
-  .pcard span{font-size:11px;color:rgba(255,255,255,.6)}
-  .pbars{display:flex;align-items:flex-end;gap:4px;height:70px;width:100%;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:14px}
-  .pbar{flex:1;background:linear-gradient(180deg,#f0b429,#c98a12);border-radius:4px 4px 0 0;min-height:2px}
-  .prow{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 12px;font-size:12px;width:100%}
+  #grid.profile-view{display:block}
+  .profHero{text-align:right;padding:18px;border-radius:22px;border:1px solid rgba(168,85,247,.28);
+    background:radial-gradient(320px 180px at 100% 0%,rgba(124,58,237,.2),transparent 72%),linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
+    margin-bottom:14px;position:relative;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,.2)}
+  .profHero::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,rgba(245,197,66,.4),transparent)}
+  .profIdentity{display:flex;align-items:center;gap:16px;min-width:0}
+  .profInfo{flex:1;min-width:0}
+  .profEyebrow{font-size:10px;letter-spacing:.08em;color:var(--gold);font-weight:800;margin-bottom:2px}
+  .profAvatar{width:92px;height:92px;flex:0 0 92px;border-radius:28px;margin:0;border:2px solid rgba(245,197,66,.62);
+    box-shadow:0 0 0 5px rgba(245,197,66,.06),0 10px 28px rgba(124,58,237,.3);overflow:hidden;background:linear-gradient(135deg,#1a1230,#2a1a4a);
+    display:flex;align-items:center;justify-content:center;font-size:34px;cursor:pointer;position:relative;color:var(--txt);padding:0}
+  .profAvatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .profAvatar .editHint{position:absolute;inset:auto 0 0 0;background:rgba(5,4,14,.78);font-size:10px;padding:4px;color:#fff}
+  .profName{font-size:20px;font-weight:900;line-height:1.35;margin-top:1px;overflow-wrap:anywhere}
+  .profRank{font-size:12px;color:var(--gold);font-weight:800;margin-top:4px}
+  .profBio{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.8;max-width:480px}
+  .profPrivacy{display:inline-flex;align-items:center;gap:8px;margin-top:10px;min-height:48px;padding:8px 14px;border-radius:99px;
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);color:var(--dim);font:inherit;font-size:11px;cursor:pointer;transition:.18s ease}
+  .profPrivacy:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.24);color:var(--txt)}
+  .profPrivacy .dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 10px currentColor}
+  .profPrivacy.pub .dot{background:#34D399;color:#34D399}.profPrivacy.priv .dot{background:#FBBF24;color:#FBBF24}
+  .profActionRow{display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+  .profActionRow .abtn{min-width:148px}
+  .profActionHint{font-size:10.5px;color:var(--dim)}
+  .profEdit{margin-top:14px;display:flex;flex-direction:column;gap:9px;text-align:right;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(4,3,12,.38)}
+  .profEdit input,.profEdit textarea{width:100%;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.13);color:var(--txt);
+    border-radius:13px;padding:11px 13px;font-family:inherit;font-size:13px;outline:none;transition:border-color .18s ease,background .18s ease}
+  .profEdit input:focus,.profEdit textarea:focus{border-color:rgba(245,197,66,.56);background:rgba(255,255,255,.07)}
+  .profEdit textarea{min-height:78px;resize:vertical}
+  .profEdit .row{display:flex;gap:8px}
+  .profSec{margin:20px 2px 10px;font-size:13px;font-weight:800;color:var(--txt);display:flex;align-items:center;gap:8px}
+  .profSec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(168,85,247,.34),transparent)}
+  .prGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%}
+  .pcard{min-width:0;min-height:100px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;
+    background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.09);border-radius:17px;padding:13px 14px;text-align:right}
+  .pcard .picon{font-size:14px;opacity:.85}
+  .pcard b{display:block;max-width:100%;font-size:20px;line-height:1.3;color:#F6D978;overflow-wrap:anywhere}
+  .pcard span:last-child{font-size:10.5px;color:var(--dim)}
+  .pbars{display:flex;align-items:flex-end;gap:5px;height:96px;width:100%;padding:10px 9px 0;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:16px}
+  .pbar{flex:1;min-width:3px;background:linear-gradient(180deg,#F6D978,#A855F7);border-radius:7px 7px 2px 2px;min-height:3px;box-shadow:0 0 12px rgba(168,85,247,.12)}
+  .prow{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:11px 13px;font-size:12px;width:100%;margin-top:7px}
+  .prow > span:first-child{min-width:0;overflow-wrap:anywhere}
+  .miniCovers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  .miniCover{transition:transform .18s ease,border-color .18s ease,background .18s ease}
+  .miniCover:hover{transform:translateY(-3px);border-color:rgba(245,197,66,.38);background:rgba(255,255,255,.075)}
+  @media(min-width:640px){.prGrid.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.profHero{padding:22px}.profAvatar{width:104px;height:104px;flex-basis:104px}}
+  @media(max-width:420px){.profHero{padding:15px}.profIdentity{gap:12px}.profAvatar{width:76px;height:76px;flex-basis:76px;border-radius:23px}.profName{font-size:17px}.profRank{font-size:11px}.profBio{font-size:11px}.profActionRow{align-items:flex-start;flex-direction:column}.profActionRow .abtn{width:100%}.profActionHint{padding-inline:2px}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
   .prank{text-align:center;font-size:14px;color:#f0b429;font-weight:800}
   .ai-fab { position:fixed; bottom:22px; left:16px; width:52px; height:52px; border-radius:50%; border:1px solid var(--line, rgba(255,255,255,.12));
     background:linear-gradient(135deg, #7c3aed, #db2777); font-size:24px; cursor:pointer; z-index:90;
@@ -173,57 +231,59 @@
   .ai-panel.open { display:flex; }
   .ai-head { display:flex; justify-content:space-between; align-items:center; padding:11px 14px; border-bottom:1px solid rgba(255,255,255,.12); }
   .ai-head b { font-size:14px; }
-  .ai-head button { background:none; border:none; color:rgba(255,255,255,.55); font-size:16px; cursor:pointer; }
+  .ai-head button { min-width:48px; min-height:48px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:13px; color:rgba(255,255,255,.75); font-size:16px; cursor:pointer; }
   .ai-log { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; min-height:120px; }
   .ai-msg { max-width:86%; padding:9px 12px; border-radius:14px; font-size:13px; line-height:1.6; white-space:pre-wrap; word-break:break-word; }
   .ai-msg.bot { align-self:flex-start; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); }
   .ai-msg.user { align-self:flex-end; background:linear-gradient(90deg,#7c3aed,#db2777); color:#fff; font-weight:600; }
   .ai-msg.typing { color:rgba(255,255,255,.5); font-style:italic; }
   .ai-quick { display:flex; gap:6px; padding:0 12px 8px; flex-wrap:wrap; }
-  .ai-quick button { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); color:#fff; border-radius:99px;
-    padding:5px 10px; font-size:11px; cursor:pointer; font-family:inherit; }
+  .ai-quick button { min-height:48px; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.12); color:#fff; border-radius:99px;
+    padding:7px 12px; font-size:11px; cursor:pointer; font-family:inherit; transition:background .18s ease,border-color .18s ease; }
+  .ai-quick button:hover { background:rgba(124,58,237,.18); border-color:rgba(168,85,247,.38); }
   .ai-form { display:flex; gap:8px; padding:10px 12px 12px; border-top:1px solid rgba(255,255,255,.12); }
   .ai-form input { flex:1; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.12); color:#fff; border-radius:12px;
     padding:9px 12px; font-size:13px; font-family:inherit; outline:none; }
-  .ai-form button { background:linear-gradient(90deg,#7c3aed,#db2777); border:none; color:#fff; font-weight:800;
+  .ai-form button { min-height:48px; background:linear-gradient(120deg,#7c3aed,#9b5cf6); border:none; color:#fff; font-weight:800;
     border-radius:12px; padding:9px 16px; font-size:13px; cursor:pointer; font-family:inherit; }
   /* ——— تحسينات إضافية + مستودعات موساشي الحرة ——— */
   @keyframes mstFadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
-  .tabs { position:sticky; top:0; z-index:30; padding:8px 0 6px;
-    background:linear-gradient(rgba(8,9,15,.94), rgba(8,9,15,.78) 70%, transparent); backdrop-filter:blur(10px); }
+  .tabs { position:relative; z-index:2; padding:0; background:none; backdrop-filter:none; }
   .coverCard:hover { border-color:rgba(240,180,41,.45); }
   .fradd { display:flex; gap:8px; margin:2px 0 12px; }
   .fradd input { flex:1; background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:12px;
     color:var(--txt); padding:11px 13px; font-family:inherit; font-size:12.5px; outline:none; }
   .fradd input:focus { border-color:rgba(240,180,41,.55); }
+  #grid.free-repos-view { display:block; }
+  #grid.free-repos-view > * { min-width:0; }
+  #grid.free-repos-view .fradd { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; align-items:stretch; }
+  #grid.free-repos-view .fradd input { width:100%; min-width:0; }
+  #grid.free-repos-view .srcrow { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:8px 0; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.045); }
+  #grid.free-repos-view .srcrow > div { min-width:0; overflow-wrap:anywhere; }
+  #grid.free-repos-view .srcrow > span { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  #grid.free-repos-view .item.glass { padding:12px 14px; }
+  #grid.free-repos-view .item .top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .featured-site-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin:10px 0 18px; }
+  .featured-site { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:102px; padding:13px; border:1px solid rgba(240,180,41,.2); border-radius:15px; background:linear-gradient(135deg,rgba(124,58,237,.14),rgba(255,255,255,.045)); }
+  .featured-site b { font-size:14px; }
+  .featured-site small { color:var(--dim); font-size:11px; }
+  .featured-site a { margin-top:auto; text-decoration:none; }
+  .source-summary { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin:8px 0 12px; color:var(--dim); font-size:11px; }
+  .source-summary .source-pill { border:1px solid var(--line); border-radius:99px; padding:4px 9px; background:rgba(255,255,255,.045); }
+  .source-summary .source-pill.off { opacity:.48; }
+  @media(max-width:639px) {
+    #grid.free-repos-view .fradd { grid-template-columns:minmax(0,1fr); }
+    #grid.free-repos-view .fradd .abtn { width:100%; }
+    #grid.free-repos-view .srcrow { align-items:flex-start; flex-direction:column; }
+    #grid.free-repos-view .srcrow > span { flex-wrap:wrap; }
+  }
   .frhint { font-size:11px; color:var(--dim); margin:2px 2px 10px; line-height:1.9;
     border:1px solid rgba(240,180,41,.25); border-radius:12px; padding:9px 12px;
     background:linear-gradient(120deg, rgba(240,180,41,.07), rgba(139,92,246,.06)); }
   .frback { display:flex; align-items:center; gap:8px; margin:2px 0 10px; }
   .frback .abtn { padding:7px 12px; }
 
-  /* ——— ملف شخصي كامل ——— */
-  .profHero{text-align:center;padding:18px 12px 14px;border-radius:18px;border:1px solid rgba(168,85,247,.35);
-    background:linear-gradient(160deg,rgba(124,58,237,.22),rgba(245,197,66,.08));margin-bottom:12px;position:relative}
-  .profAvatar{width:88px;height:88px;border-radius:50%;margin:0 auto 10px;border:3px solid rgba(245,197,66,.55);
-    box-shadow:0 0 22px rgba(124,58,237,.4);overflow:hidden;background:linear-gradient(135deg,#1a1230,#2a1a4a);
-    display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer;position:relative}
-  .profAvatar img{width:100%;height:100%;object-fit:cover;display:block}
-  .profAvatar .editHint{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.55);font-size:10px;padding:3px;color:#fff}
-  .profName{font-size:18px;font-weight:900;margin-top:2px}
-  .profRank{font-size:12.5px;color:var(--gold);font-weight:800;margin-top:3px}
-  .profBio{font-size:12.5px;color:var(--dim);margin-top:8px;line-height:1.7;max-width:320px;margin-inline:auto}
-  .profPrivacy{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:7px 14px;border-radius:99px;
-    background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:12px;cursor:pointer}
-  .profPrivacy .dot{width:8px;height:8px;border-radius:50%}
-  .profPrivacy.pub .dot{background:#10B981} .profPrivacy.priv .dot{background:#F59E0B}
-  .profEdit{margin-top:12px;display:flex;flex-direction:column;gap:8px;text-align:right}
-  .profEdit input,.profEdit textarea{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--txt);
-    border-radius:12px;padding:10px 12px;font-family:inherit;font-size:13px;outline:none}
-  .profEdit textarea{min-height:64px;resize:vertical}
-  .profEdit .row{display:flex;gap:8px}
-  .profSec{margin:16px 0 8px;font-size:13px;font-weight:800;color:var(--gold);display:flex;align-items:center;gap:6px}
-  .profSec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(245,197,66,.35),transparent)}
+  /* أغلفة ومقتطفات الأعمال داخل الملف */
   .miniCovers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .miniCover{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer}
   .miniCover .ph{aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;font-size:22px;
@@ -231,6 +291,13 @@
   .miniCover .ph img{width:100%;height:100%;object-fit:cover}
   .miniCover .t{font-size:10.5px;padding:5px 6px;font-weight:700;line-height:1.35;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:34px}
+  @media (min-width:640px) and (max-width:899px){.wrap{max-width:760px;padding:18px 20px 42px}.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.tabs{grid-template-columns:1fr}.tabList{gap:7px}}
+  @media (min-width:900px){.wrap{max-width:1200px;padding:24px 30px 48px}.grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:18px}.searchbox{max-width:760px;margin-inline:auto}.topbar{padding:14px 4px 8px}.topbar .brand h1{font-size:24px}}
+  @media (max-width:520px){.tabs{grid-template-columns:1fr;gap:8px;margin-top:10px}.tabCluster{padding:9px}.tabClusterHead{margin-bottom:7px}.tabList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tab{width:100%;min-width:0;white-space:normal;text-align:center;padding:8px 6px;font-size:11px;line-height:1.25}.tabCluster:first-child .tabList{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .commentBox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .commentBox textarea{width:100%;min-height:72px;resize:vertical;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:10px;font:inherit;font-size:12px}
+  .commentItem{margin-top:8px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .commentItem small{display:block;color:var(--dim);font-size:10px;margin-bottom:4px}
 
 </style>
 </head>
@@ -242,8 +309,7 @@
       <p>اقرأ ما تشاء — مستودعاتك الخاصة + أرففك</p>
     </div>
     <button class="icbtn" id="btnNight" title="الوضع الليلي">🌙</button>
-    <button class="icbtn" id="btnShelves" title="أرففي">🗂️</button>
-    <button class="icbtn" id="btnSources" title="مستودعاتي">📦</button>
+    <button class="icbtn" id="btnSources" title="إضافة أو إدارة مصدر" aria-label="إضافة أو إدارة مصدر">📦</button>
   </div>
 
   <div class="searchbox">
@@ -251,14 +317,28 @@
     <button id="btnSearch">🔍 بحث</button>
   </div>
 
-  <div class="tabs" id="tabs">
-    <button class="tab active" data-scope="popular">🔥 شائع</button>
-    <button class="tab" data-scope="latest">🆕 أحدث</button>
-    <button class="tab" data-scope="library">📖 مكتبتي</button>
-    <button class="tab" data-scope="shelf">🗂️ أرففي</button>
-    <button class="tab" data-scope="freerepos">📦 مصادري</button>
-    <button class="tab" data-scope="profile">📊 ملفي</button>
-  </div>
+  <nav class="tabs" id="tabs" aria-label="أقسام مكتبة المانجا">
+    <section class="tabCluster" aria-label="اكتشاف الأعمال">
+      <div class="tabClusterHead"><strong>اكتشف</strong><span>تصفّح وواصل أعمالك</span></div>
+      <div class="tabList">
+        <button class="tab active" data-scope="popular" aria-pressed="true">🔥 شائع</button>
+        <button class="tab" data-scope="latest" aria-pressed="false">🆕 الأحدث</button>
+        <button class="tab" data-scope="library" aria-pressed="false">📖 مكتبتي</button>
+        <button class="tab" data-scope="freerepos" aria-pressed="false">📦 مستودعاتك</button>
+      </div>
+    </section>
+    <section class="tabCluster" aria-label="قوائم القراءة والملف الشخصي">
+      <div class="tabClusterHead"><strong>مساحتك</strong><span>قوائمك وإحصاءاتك</span></div>
+      <div class="tabList">
+        <button class="tab" data-scope="reading" aria-pressed="false">▶️ أقرأ الآن</button>
+        <button class="tab" data-scope="planned" aria-pressed="false">📝 سأقرأ</button>
+        <button class="tab" data-scope="completed" aria-pressed="false">✅ مكتمل</button>
+        <button class="tab" data-scope="dropped" aria-pressed="false">⏸️ متروك</button>
+        <button class="tab" data-scope="shelf" aria-pressed="false">🗂️ أرففي</button>
+        <button class="tab" data-scope="profile" aria-pressed="false">📊 ملفي</button>
+      </div>
+    </section>
+  </nav>
 
   <div id="heroBox"></div>
   <div class="grid" id="grid"></div>
@@ -283,6 +363,16 @@
     <button class="abtn" id="dFav">🤍 مفضلة</button>
     <button class="abtn" id="dFollow">➕ متابعة</button>
     <button class="abtn" id="dShelfAdd">🗂️ حفظ في رف</button>
+    <button class="abtn" id="dSuggest">🎁 رشّح لصديق</button>
+  </div>
+  <div class="addrow"><label for="readingStatus" class="note">قائمة القراءة</label><select id="readingStatus" class="abtn">
+    <option value="none">بدون حالة</option><option value="reading">أقرأ الآن</option><option value="planned">سأقرأ</option><option value="completed">مكتمل</option><option value="dropped">متروك</option>
+  </select></div>
+  <div class="commentBox">
+    <h3>💬 تعليقات القراء</h3>
+    <div class="addrow"><textarea id="commentInput" maxlength="400" placeholder="اكتب رأيك باحترام — الروابط غير مسموحة"></textarea></div>
+    <button class="abtn gold" id="commentSend">إضافة تعليق</button>
+    <div id="commentList"><div class="empty">لا توجد تعليقات بعد.</div></div>
   </div>
   <div class="chlist" id="dChapters"><div class="empty">⏳ جارٍ جلب الفصول...</div></div>
 </div>
@@ -306,7 +396,7 @@
     <input id="srcUrl" placeholder="https://mirror.example.com" dir="ltr" maxlength="120">
     <button class="abtn gold" id="btnSrcAdd">➕ أضف</button>
   </div>
-  <p class="note">📡 هذا القسم لمرايا MangaDex فقط. لإضافة أي مانجا بدون MangaDex استخدم تبويب <b>📦 مستودعاتي</b> (مستودع JSON حر).</p>
+  <p class="note">📡 لا تفتح المكتبة أي موقع خارجي. فعّل مصدراً متوافقاً أو أضف مستودعاً يوفّر صفحات مسموحاً بعرضها داخل القارئ.</p>
   <div class="reposhead">📦 متاجر تاتشيومي</div>
   <div id="reposList"></div>
   <div class="addrow">
@@ -327,7 +417,7 @@
     </div>
     <div id="repoItems"></div>
   </div>
-  <p class="note">📦 مستودعات تاتشيومي للاستعراض فقط — التفعيل يحتاج مرآة MangaDex. لإضافة أعمالك بحرية استخدم تبويب <b>مستودعاتي</b> (JSON حر بلا MangaDex). 18+ ممنوع. الحد: 4 مستودعات.</p>
+  <p class="note">📦 المستودعات الاختيارية قد تحتاج محوّلاً متوافقاً. 18+ ممنوع.</p>
 </div>
 
 <div id="reader">
@@ -424,7 +514,7 @@
   const TOKEN = params.get("t") || "";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-  let STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], repoSources:[], repos:[], shelves:[], freeRepos:[], madaraSites:[] };
+  let STATE = { ok:false, night:false, favorites:[], following:[], lastRead:null, sources:[], repoSources:[], repos:[], shelves:[], readingLists:{}, suggestions:[], freeRepos:[], madaraSites:[] };
   let scope = "popular";
   let cur = { details:null, chapters:[], mangaId:null };
   let reader = { pages:[], idx:0, mangaId:null, title:"", chapter:"" };
@@ -461,11 +551,26 @@
   function renderHero() {
     const lr = STATE.lastRead;
     if (!lr?.id) { $("heroBox").innerHTML = ""; return; }
+    const progress = STATE.resumeProgress || {};
+    const pageText = Number(progress.totalPages) > 0
+      ? ' — توقفت عند الصفحة ' + (Number(progress.page || 0) + 1) + ' من ' + Number(progress.totalPages)
+      : "";
     $("heroBox").innerHTML =
       '<div class="hero" id="heroCard"><div class="hlabel">⏯️ متابعة القراءة</div>' +
       '<div class="htitle">' + esc(lr.title || "بدون عنوان") + '</div>' +
-      '<div class="hsub">وصلت إلى الفصل ' + esc(lr.chapter || "؟") + ' — اضغط لكمل من حيث توقفت</div></div>';
-    $("heroCard").onclick = () => openDetails(lr.id, lr.title);
+      '<div class="hsub">توقفت عند الفصل ' + esc(lr.chapter || "؟") + esc(pageText) + ' — اضغط للمتابعة</div></div>';
+    $("heroCard").onclick = resumeReading;
+  }
+
+  async function resumeReading() {
+    const lr = STATE.lastRead;
+    if (!lr?.id) return;
+    await openDetails(lr.id, lr.title);
+    const progress = STATE.resumeProgress || {};
+    const wanted = String(progress.chapter || lr.chapter || "");
+    const chapter = (cur.chapters || []).find((item) => String(item.chapter || "") === wanted);
+    if (!chapter) { toast("لم أجد الفصل المحفوظ في هذا المصدر؛ اختر الفصل يدوياً."); return; }
+    await openReader(chapter.id, chapter.chapter, Number(progress.page || 0));
   }
 
   function coverHtml(item) {
@@ -475,12 +580,15 @@
 
   function cardHtml(item, extra) {
     const id = item.ref || item.id;
-    return '<div class="coverCard" data-id="' + esc(id) + '" data-t="' + esc(item.title || "") + '">' +
+    const catalogOnly = item.sourceReading === "external" || Boolean(item.externalUrl);
+    return '<div class="coverCard' + (catalogOnly ? ' catalogOnly' : '') + '" data-id="' + esc(id) + '" data-t="' + esc(item.title || "") + '"' + (catalogOnly ? ' data-catalog-only="1"' : '') + '>' +
       coverHtml(item) + '<div class="ct">' + esc(item.title || "بدون عنوان") + "</div>" +
-      '<div class="cs">' + esc(extra || item.sourceLabel || "") + "</div></div>";
+      '<div class="cs">' + esc(extra || item.sourceLabel || "") + (catalogOnly ? ' · فهرس فقط' : "") + "</div></div>";
   }
 
   function renderGrid(items, extraFn) {
+    $("grid").classList.remove("free-repos-view");
+    $("grid").classList.remove("profile-view");
     $("grid").innerHTML = items.map((it, i) => cardHtml(it, extraFn ? extraFn(it) : null)).join("");
     $("empty").style.display = items.length ? "none" : "block";
     if (!items.length) $("empty").textContent = "لا توجد نتائج بعد.";
@@ -489,12 +597,16 @@
 
   function bindCards() {
     document.querySelectorAll(".coverCard").forEach((el) => {
-      el.onclick = () => openDetails(el.dataset.id, el.dataset.t);
+      el.onclick = () => el.dataset.catalogOnly
+        ? toast("هذا المصدر يعرض الفهرس فقط؛ القراءة لا تخرج من موقع MUSASHI.")
+        : openDetails(el.dataset.id, el.dataset.t);
     });
   }
 
   async function browse() {
-    $("heroBox").innerHTML = "";
+    $("grid").classList.remove("profile-view");
+    if (scope === "freerepos") renderHero();
+    else $("heroBox").innerHTML = "";
     $("grid").innerHTML = "";
     $("empty").style.display = "block";
     $("empty").textContent = "⏳ جارٍ الجلب...";
@@ -505,16 +617,27 @@
         renderGrid(STATE.favorites.map((f) => ({ ...f, ref:f.id })), () => "❤️ مفضلة");
         return;
       }
+      if (["reading", "planned", "completed", "dropped"].includes(scope)) {
+        const list = STATE.readingLists?.[scope] || [];
+        const label = { reading:"▶️ أقرأ الآن", planned:"📝 سأقرأ", completed:"✅ مكتمل", dropped:"⏸️ متروك" }[scope];
+        renderGrid(list.map((item) => ({ ...item, ref:item.id })), () => label);
+        return;
+      }
       if (scope === "shelf") {
         if (!STATE.shelves.length) { $("empty").textContent = "لا توجد أرفف بعد — أنشئ رفك من 🗂️."; return; }
         renderGrid(STATE.shelves.flatMap((s) => (s.items || []).map((i) => ({ ...i, ref:i.id, sourceLabel:s.name }))), (it) => it.sourceLabel);
         return;
       }
       if (scope === "freerepos") { renderFreeRepos(); return; }
-      const r = await fetch("/api/manga/browse?scope=" + scope + (scope === "search" ? "&q=" + encodeURIComponent($("q").value.trim()) : ""))
+      const r = await fetch("/api/manga/browse?scope=" + scope + "&t=" + encodeURIComponent(TOKEN) + (scope === "search" ? "&q=" + encodeURIComponent($("q").value.trim()) : ""))
         .then((x) => x.json());
       if (!r?.ok) throw new Error(r?.error || "خطأ");
+      if (Array.isArray(r.sources) && r.sources.length) {
+        const label = scope === "latest" ? "أحدث الأعمال" : scope === "search" ? "نتائج البحث" : "الأعمال الشائعة";
+        $("heroBox").innerHTML = '<div class="source-summary"><b>' + label + ' · ' + r.sources.length + ' من مصادرك</b>' + r.sources.map((source) => '<span class="source-pill ' + (source.ok ? '' : 'off') + '" title="' + esc(source.ok ? (source.count === undefined ? 'مصدر مضاف' : (source.count + ' نتيجة')) : 'المصدر غير متاح الآن') + '">' + esc(source.label) + '</span>').join('') + '</div>';
+      }
       renderGrid(r.results || []);
+      if (!(r.results || []).length) $("empty").textContent = r.emptyMessage || "لا توجد نتائج بعد — أضف مصادرك من «مصادري».";
     } catch (e) {
       $("empty").textContent = "⚠️ " + (e.message === "unauthorized" ? "جلسة منتهية" : "تعذّر الوصول إلى المصادر الآن.");
     }
@@ -524,6 +647,8 @@
     if (String(id || "").startsWith("fr") && String(id || "").includes(":")) return openFreeDetails(id, title);
     openSheet("detailSheet");
     cur = { details:null, chapters:[], mangaId:id };
+    const statusLists = STATE.readingLists || {};
+    $("readingStatus").value = Object.keys(statusLists).find((key) => (statusLists[key] || []).some((item) => item.id === id)) || "none";
     $("dName").textContent = title || "...";
     $("dCover").innerHTML = "📁";
     $("dMeta").textContent = "";
@@ -535,6 +660,7 @@
       fetch("/api/manga/details?id=" + encodeURIComponent(id)).then((x) => x.json()).catch(() => null),
       fetch("/api/manga/chapters?id=" + encodeURIComponent(id)).then((x) => x.json()).catch(() => null),
     ]);
+    loadComments(id).catch(() => {});
     if (d?.ok) {
       cur.details = d.details;
       $("dName").textContent = d.details.title || title || "—";
@@ -558,6 +684,32 @@
     }
     syncDetailButtons();
   }
+
+  async function loadComments(id) {
+    const box = $("commentList");
+    if (!TOKEN) { box.innerHTML = '<div class="empty">افتح القارئ من واتساب لعرض التعليقات.</div>'; return; }
+    const r = await fetch("/api/manga/comments?id=" + encodeURIComponent(id) + "&t=" + encodeURIComponent(TOKEN)).then((x) => x.json()).catch(() => null);
+    if (!r?.ok) { box.innerHTML = '<div class="empty">تعذّر تحميل التعليقات.</div>'; return; }
+    box.innerHTML = (r.comments || []).map((c) => '<div class="commentItem"><small>' + esc(c.name) + ' · ' + new Date(c.at).toLocaleDateString('ar') + (r.owner ? ' <button class="abtn danger" data-comment-delete="' + esc(c.id) + '">حذف</button>' : '') + '</small>' + esc(c.text) + '</div>').join("") || '<div class="empty">لا توجد تعليقات بعد.</div>';
+    box.querySelectorAll("[data-comment-delete]").forEach((b) => { b.onclick = async () => { const out = await act({ op:"comment_delete", mangaId:id, commentId:b.dataset.commentDelete }); if (out?.ok) loadComments(id); }; });
+  }
+  $("commentSend").onclick = async () => {
+    const id = cur.mangaId;
+    const text = $("commentInput").value.trim();
+    const out = await act({ op:"comment_add", mangaId:id, title:cur.details?.title || "", text });
+    if (out?.ok) { $("commentInput").value = ""; loadComments(id); toast("تم نشر تعليقك."); }
+  };
+  $("dSuggest").onclick = async () => {
+    if (!TOKEN) return toast("افتح القارئ من واتساب أولاً.");
+    const phone = prompt("رقم واتساب الصديق مع رمز الدولة:");
+    if (!phone) return;
+    const out = await act({ op:"suggest", recipient:phone, mangaId:cur.mangaId, title:cur.details?.title || "" });
+    if (out?.ok) toast("وصل اقتراحك إلى مكتبته.");
+  };
+  $("readingStatus").onchange = async () => {
+    const out = await act({ op:"reading_status", mangaId:cur.mangaId, title:cur.details?.title || "", coverUrl:cur.details?.coverUrl || "", status:$("readingStatus").value });
+    if (out?.ok) { STATE.readingLists = out.readingLists; toast("تم تحديث قائمة القراءة."); }
+  };
 
   function renderChapters() {
     const fav = STATE.favorites.some((f) => f.id === cur.mangaId);
@@ -718,7 +870,7 @@
     if (!r?.ok) return;
     browseState = { repoId:(r.repo && r.repo.id) || repoId, items:r.items || [] };
     renderRepoItems();
-    toast("📦 " + r.total + " مصدرًا — التفعيل لمرايا MangaDex فقط. للمانجا الحرة استخدم تبويب مستودعاتي.");
+    toast("📦 " + r.total + " مصدرًا — استعرض المصادر المتاحة أو أضف مستودع JSON متوافقًا.");
   }
 
   function renderRepoItems() {
@@ -783,12 +935,21 @@
 
   /* ── مواقع Madara + مستودعات حرة ── */
   function renderFreeRepos() {
+    $("grid").classList.add("free-repos-view");
     $("empty").style.display = "none";
     const sites = STATE.madaraSites || [];
     const list = STATE.freeRepos || [];
+    const links = STATE.siteLinks || [];
     let html = '';
 
-    html += '<div class="frhint">🌐 <b>مواقع Madara</b> — الصق رابط الموقع (مثل تطبيقات القراءة). يشتغل البحث والفصول مباشرة إذا الموقع متاح وبدون Cloudflare. الحد: 8 مواقع.</div>';
+    html += '<div class="frhint"><b>مصادرك أنت</b> — لا توجد مواقع جاهزة مفروضة. أضف مصادرك بحرية؛ ولعرض الأعمال والقراءة داخل الموقع يجب أن يكون المصدر بصيغة JSON أو Madara أو API متوافقاً. الروابط العادية تُحفظ كمرجع فقط.</div>';
+    html += '<div class="frhint"><b>حفظ رابط مرجعي</b> — يخزن العنوان في قائمتك فقط؛ لا يستورد الأعمال أو الفصول ولا يشغّل القارئ تلقائياً. للقراءة داخل الموقع استخدم مستودع JSON أو مصدراً متوافقاً.</div>';
+    html += '<div class="fradd"><input id="siteUrl" placeholder="https://موقع.example" dir="ltr" maxlength="500"><input id="siteLabel" placeholder="اسم المرجع (اختياري)" maxlength="60"><button class="abtn gold" id="btnSiteAdd">حفظ كمرجع</button></div>';
+    if (links.length) {
+      html += links.map((link) => '<div class="srcrow"><div><div class="sn">🔖 ' + esc(link.label) + '</div><div class="ss" dir="ltr">' + esc(link.url) + '</div><div class="ss">رابط مرجعي فقط — لا يجلب محتوى أو فصولاً</div></div><span><button class="abtn danger" data-link-rm="' + esc(link.id) + '">حذف</button></span></div>').join('');
+    } else html += '<div class="empty" style="padding:12px">لم تضف مواقع بعد.</div>';
+
+    html += '<div class="frhint" style="margin-top:16px">🧩 <b>مواقع Madara المتوافقة</b> — أضف أي موقع يستخدم هذا النظام ليظهر في بحث مصادرك. الحد الآمن: 50 موقعاً.</div>';
     html += '<div class="fradd"><input id="madaraUrl" placeholder="https://example-manga.com" dir="ltr" maxlength="200"><button class="abtn gold" id="btnMadaraAdd">➕ أضف موقع</button></div>';
     if (sites.length) {
       html += sites.map((s) =>
@@ -800,7 +961,7 @@
       html += '<div class="empty" style="padding:12px">لا مواقع Madara بعد — أضف دومين موقع مانجا مبني على Madara.</div>';
     }
 
-    html += '<div class="frhint" style="margin-top:16px">🏪 <b>مستودعات JSON حرة</b> — بدون MangaDex. ارفع ملف JSON بروابط الصور مباشرة.</div>';
+    html += '<div class="frhint" style="margin-top:16px">📚 <b>مستودعات JSON</b> — أضف رابط ملف JSON متوافقاً لعرض الأعمال والفصول داخل القارئ. أي رابط موقع عادي يُحفظ في القسم أعلاه.</div>';
     html += '<div class="fradd"><input id="freeRepoUrl" placeholder="https://.../repo.json" dir="ltr" maxlength="300"><button class="abtn gold" id="btnFreeRepoAdd">➕ أضف مستودع</button></div>';
     if (list.length) {
       html += list.map((r) =>
@@ -814,6 +975,18 @@
     }
 
     $("grid").innerHTML = html;
+
+    $("btnSiteAdd") && ($("btnSiteAdd").onclick = async () => {
+      const url = ($("siteUrl")?.value || "").trim();
+      const label = ($("siteLabel")?.value || "").trim();
+      if (!url) return toast("أدخل رابط الموقع أولاً.");
+      const r = await act({ op:"site_link_add", url, label });
+      if (r?.ok) { STATE.siteLinks = r.links; renderFreeRepos(); toast("تم حفظ رابط الموقع."); }
+    });
+    $("grid").querySelectorAll("[data-link-rm]").forEach((b) => { b.onclick = async () => {
+      const r = await act({ op:"site_link_remove", linkId:b.dataset.linkRm });
+      if (r?.ok) { STATE.siteLinks = r.links; renderFreeRepos(); }
+    }; });
 
     $("btnMadaraAdd") && ($("btnMadaraAdd").onclick = async () => {
       const url = ($("madaraUrl")?.value || "").trim();
@@ -856,8 +1029,11 @@
   async function openFreeRepo(repoId, q) {
     $("heroBox").innerHTML =
       '<div class="frback"><button class="abtn" id="frBack">→ المستودعات</button>' +
-      '<span class="bbadge">📚 أعمال هذا المستودع فقط</span></div>';
+      '<span class="bbadge">📚 مستودع مستقل</span></div>' +
+      '<div class="searchbox"><input id="frSearch" placeholder="ابحث داخل هذا المستودع" value="' + esc(q || "") + '"><button id="frSearchBtn">بحث</button></div>';
     $("frBack").onclick = () => renderFreeRepos();
+    $("frSearchBtn").onclick = () => openFreeRepo(repoId, $("frSearch").value.trim());
+    $("frSearch").onkeydown = (e) => { if (e.key === "Enter") openFreeRepo(repoId, $("frSearch").value.trim()); };
     $("grid").innerHTML = "";
     $("empty").style.display = "block";
     $("empty").textContent = "⏳ أجلب أعمال المستودع...";
@@ -892,6 +1068,9 @@
     }
     cur.details = r.details;
     cur.chapters = r.chapters || [];
+    const statusLists = STATE.readingLists || {};
+    $("readingStatus").value = Object.keys(statusLists).find((key) => (statusLists[key] || []).some((item) => item.id === id)) || "none";
+    loadComments(id).catch(() => {});
     $("dName").textContent = r.details.title || title || "—";
     $("dCover").innerHTML = r.details.coverUrl ? '<img src="' + esc(r.details.coverUrl) + '" alt="">' : "📁";
     const bits = [];
@@ -905,7 +1084,7 @@
     syncDetailButtons();
   }
 
-  async function openReader(chapterId, chapterNum) {
+  async function openReader(chapterId, chapterNum, startPage = 0) {
     if (!chapterId) return;
     $("reader").classList.add("show");
     $("rTitle").textContent = (cur.details?.title || cur.mangaId) + (chapterNum ? " — فصل " + chapterNum : "");
@@ -926,6 +1105,15 @@
       '<img loading="lazy" data-i="' + i + '" src="' + esc(u) + '" alt="">'
     ).join("");
     $("rPages").onscroll = onReaderScroll;
+    const targetIndex = Math.max(0, Math.min(urls.length - 1, Math.floor(Number(startPage) || 0)));
+    lastSave = 0;
+    saveProgress(targetIndex);
+    if (targetIndex > 0) requestAnimationFrame(() => {
+      const box = $("rPages");
+      const target = box.querySelector('img[data-i="' + targetIndex + '"]');
+      if (target) box.scrollTop += target.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      onReaderScroll();
+    });
   }
 
   function onReaderScroll() {
@@ -987,6 +1175,8 @@
 
   /* ── الملف الشخصي للقارئ ── */
   async function renderProfileTab() {
+    $("grid").classList.remove("free-repos-view");
+    $("grid").classList.add("profile-view");
     $("empty").style.display = "none";
     if (!TOKEN) { $("grid").innerHTML = '<div class="empty">افتح الرابط من زر .مانجا_ويب لعرض ملفك.</div>'; return; }
     $("grid").innerHTML = '<div class="empty">⏳ جارٍ جلب ملفك الشخصي...</div>';
@@ -1000,14 +1190,14 @@
     const privacyCls = p.isPublic ? "pub" : "priv";
     const privacyTxt = p.isPublic ? "عام — يظهر للآخرين" : "خاص — أنت فقط";
     const cards = [
-      ["⏱️", p.hoursRead + " ساعة", "ساعات القراءة"],
+      ["⏱️", p.hoursRead + " ساعة", "وقت القراءة"],
       ["📖", p.chaptersRead, "فصل مقروء"],
-      ["⏰", (p.minutesToday || 0) + " د", "قراءة اليوم"],
-      ["🔥", (p.dayStreak || 0) + " يوم", "سلسلة الأيام"],
-      ["❤️", p.favorites ?? p.favoritesCount ?? 0, "مفضلة"],
-      ["🔔", p.following ?? p.followingCount ?? 0, "متابعات"],
-      ["📚", p.worksStarted || 0, "أعمال مبدوءة"],
-      ["🗂️", p.shelves || 0, "رفوف"],
+      ["◷", (p.minutesToday || 0) + " د", "قراءة اليوم"],
+      ["🔥", (p.dayStreak || 0) + " يوم", "سلسلة القراءة"],
+      ["♥", p.favorites ?? p.favoritesCount ?? 0, "أعمال مفضلة"],
+      ["＋", p.following ?? p.followingCount ?? 0, "أعمال متابَعة"],
+      ["▤", p.worksStarted || 0, "أعمال بدأتَها"],
+      ["▦", p.shelves || 0, "أرففك"],
     ];
     const maxSec = Math.max(60, ...(p.days || []).map((d) => d.seconds));
     const bars = (p.days || []).map((d) =>
@@ -1029,24 +1219,31 @@
     ).join("") || '<div class="empty">لا سجل قراءة بعد — ابدأ الآن!</div>';
 
     $("grid").innerHTML =
-      '<div class="profHero">' +
-        '<div class="profAvatar" id="profAvatarBtn" title="تغيير الصورة">' + avatar + '<div class="editHint">تغيير</div></div>' +
-        '<div class="profName" id="profNameView">' + esc(name) + '</div>' +
-        '<div class="profRank">' + esc(p.rank || "") + '</div>' +
-        '<div class="profBio" id="profBioView">' + esc(p.bio || "أضف وصفاً قصيراً عن ذوقك في المانجا…") + '</div>' +
-        '<div class="profPrivacy ' + privacyCls + '" id="profPrivacyBtn"><span class="dot"></span><span>' + privacyTxt + '</span></div>' +
+      '<section class="profHero" aria-label="ملف القارئ">' +
+        '<div class="profIdentity">' +
+          '<button type="button" class="profAvatar" id="profAvatarBtn" aria-label="تغيير صورة الملف الشخصي">' + avatar + '<span class="editHint">تغيير الصورة</span></button>' +
+          '<div class="profInfo"><div class="profEyebrow">ملف القارئ</div>' +
+            '<div class="profName" id="profNameView">' + esc(name) + '</div>' +
+            '<div class="profRank">' + esc(p.rank || "") + '</div>' +
+            '<div class="profBio" id="profBioView">' + esc(p.bio || "أضف وصفاً قصيراً عن ذوقك في المانجا…") + '</div>' +
+            '<button type="button" class="profPrivacy ' + privacyCls + '" id="profPrivacyBtn" aria-pressed="' + Boolean(p.isPublic) + '"><span class="dot" aria-hidden="true"></span><span>' + privacyTxt + '</span></button>' +
+          '</div>' +
+        '</div>' +
         '<div class="profEdit" id="profEditBox" style="display:none">' +
           '<input id="profNameIn" maxlength="32" placeholder="اسم العرض" value="' + esc(p.displayName || "") + '">' +
           '<textarea id="profBioIn" maxlength="180" placeholder="وصف قصير (حتى 180 حرف)">' + esc(p.bio || "") + '</textarea>' +
           '<input id="profAvatarIn" maxlength="400" placeholder="رابط صورة (https://...)" dir="ltr" value="' + esc(p.avatarUrl || "") + '">' +
           '<div class="row">' +
-            '<button class="abtn gold" id="profSaveBtn" style="flex:1">💾 حفظ</button>' +
+            '<button class="abtn gold" id="profSaveBtn" style="flex:1">حفظ التعديلات</button>' +
             '<button class="abtn" id="profCancelBtn">إلغاء</button>' +
           '</div>' +
         '</div>' +
-        '<button class="abtn" id="profEditToggle" style="margin-top:10px">✏️ تعديل الملف</button>' +
-      '</div>' +
-      '<div class="prGrid c4">' + cards.map(([i, v, l]) => '<div class="pcard"><b>' + i + " " + v + '</b><span>' + l + '</span></div>').join("") + '</div>' +
+        '<div class="profActionRow"><button class="abtn gold" id="profEditToggle" aria-expanded="false">✏️ تعديل الملف</button><span class="profActionHint">غيّر اسم العرض أو صورتك، وتحكّم بخصوصية ملفك.</span></div>' +
+      '</section>' +
+      '<div class="profSec">📊 ملخص قراءتك</div>' +
+      '<div class="prGrid c4">' + cards.map(([i, v, l]) => '<article class="pcard"><span class="picon" aria-hidden="true">' + i + '</span><b>' + esc(v) + '</b><span>' + esc(l) + '</span></article>').join("") + '</div>' +
+      '<div class="profSec">🎁 اقتراحات وصلتك</div>' +
+      ((STATE.suggestions || []).map((s) => '<div class="prow" data-suggest-id="' + esc(s.mangaId) + '" data-suggest-title="' + esc(s.title) + '"><span>📘 ' + esc(s.title) + '</span><span class="cmeta">من ' + esc(s.fromName) + '</span></div>').join("") || '<div class="empty">لا توجد اقتراحات بعد.</div>') +
       '<div class="profSec">⭐ آخر 3 مفضلة</div>' +
       miniList(p.lastFavorites, "لا مفضلات بعد — أضف من تفاصيل العمل") +
       '<div class="profSec">🔔 آخر 3 متابعات</div>' +
@@ -1061,10 +1258,12 @@
     const editToggle = $("profEditToggle");
     if (editToggle) {
       editToggle.onclick = () => {
-        editBox.style.display = editBox.style.display === "none" ? "flex" : "none";
+        const opening = editBox.style.display === "none";
+        editBox.style.display = opening ? "flex" : "none";
+        editToggle.setAttribute("aria-expanded", String(opening));
       };
     }
-    if ($("profCancelBtn")) $("profCancelBtn").onclick = () => { editBox.style.display = "none"; };
+    if ($("profCancelBtn")) $("profCancelBtn").onclick = () => { editBox.style.display = "none"; editToggle?.setAttribute("aria-expanded", "false"); };
     if ($("profSaveBtn")) {
       $("profSaveBtn").onclick = async () => {
         const body = {
@@ -1094,6 +1293,7 @@
     if ($("profAvatarBtn")) {
       $("profAvatarBtn").onclick = () => {
         editBox.style.display = "flex";
+        editToggle?.setAttribute("aria-expanded", "true");
         $("profAvatarIn")?.focus();
       };
     }
@@ -1105,10 +1305,15 @@
         else if (id) location.hash = "id=" + encodeURIComponent(id);
       };
     });
+    $("grid").querySelectorAll("[data-suggest-id]").forEach((el) => { el.onclick = () => openDetails(el.dataset.suggestId, el.dataset.suggestTitle); });
   }
 
   function setTab() {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.scope === scope));
+    document.querySelectorAll(".tab").forEach((t) => {
+      const active = t.dataset.scope === scope;
+      t.classList.toggle("active", active);
+      t.setAttribute("aria-pressed", String(active));
+    });
   }
   document.querySelectorAll(".tab").forEach((t) => {
     t.onclick = () => { scope = t.dataset.scope; setTab(); browse(); };
@@ -1120,18 +1325,18 @@
     const r = await act({ op:"night" });
     if (r?.ok) { STATE.night = r.night; refreshNight(); }
   };
-  $("btnShelves").onclick = () => openSheet("shelvesSheet");
-  $("btnSources").onclick = () => {
-    scope = "freerepos";
-    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.scope === "freerepos"));
-    if (typeof browse === "function") browse();
-  };
+  $("btnSources").onclick = () => openSheet("sourcesSheet");
 
+  let lastReaderActivity = 0;
+  const markReaderActivity = () => { if ($("reader").classList.contains("show")) lastReaderActivity = Date.now(); };
+  $("rPages").addEventListener("scroll", markReaderActivity, { passive:true });
+  $("reader").addEventListener("pointerdown", markReaderActivity, { passive:true });
+  document.addEventListener("keydown", markReaderActivity);
   setInterval(() => {
-    if (!TOKEN) return;
-    if (!$("reader").classList.contains("show")) return;
-    act({ op:"reading_time", seconds:60 }).catch(() => {});
-  }, 60000);
+    if (!TOKEN || !$("reader").classList.contains("show") || document.visibilityState !== "visible") return;
+    if (!lastReaderActivity || Date.now() - lastReaderActivity > 90_000) return;
+    act({ op:"reading_time" }).catch(() => {});
+  }, 30000);
 
   loadState().then(browse);
 })();

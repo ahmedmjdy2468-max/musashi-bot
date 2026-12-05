@@ -8,9 +8,10 @@
  */
 
 import { displayJid } from "./privacy.js";
-import { newChessGame, chessPlayMove, chessStatus, chessBoard64, chessMovesAlgebraic } from "./chessEngine.js";
+import { newChessGame, chessPlayMove, chessStatus, chessBoard64, chessMovesAlgebraic, chessFen } from "./chessEngine.js";
 
 export const ROOM_TTL_MS = 30 * 60 * 1000;
+export const CHESS_CLOCK_MS = 10 * 60 * 1000;
 export const MAX_ROOMS = 40;
 export const TRIVIA_ROUNDS = 10;
 export const TRIVIA_POINTS = 10;
@@ -147,7 +148,11 @@ function baseInitState(game) {
     const qs = pickTriviaRounds();
     return { qs, qi: 0, wrong: {}, revealed: null, finished: false, scores: {} };
   }
-  if (game === "chess") return { pos: newChessGame(), winner: null, reason: null, round: 1, scores: [0, 0] };
+  if (game === "chess") return {
+    pos: newChessGame(), winner: null, reason: null, round: 1, scores: [0, 0],
+    clock: { remainingMs: [CHESS_CLOCK_MS, CHESS_CLOCK_MS], runningSince: null },
+    drawOffer: null, chat: [], chatSentAt: {},
+  };
   return {};
 }
 
@@ -194,7 +199,10 @@ export function joinGameRoom(roomId, { jid, name = "" } = {}, { now = Date.now()
   if (room.players.length >= meta.maxPlayers) return { ok: false, error: `الغرفة مكتملة (${meta.maxPlayers} لاعبين).` };
   room.players.push({ jid: who, name: cleanText(name, 24) || displayJid(who) });
   room.updatedAt = now;
-  if (room.players.length >= meta.minPlayers && room.status === "waiting") room.status = "playing";
+  if (room.players.length >= meta.minPlayers && room.status === "waiting") {
+    room.status = "playing";
+    if (room.game === "chess") room.state.clock.runningSince = now;
+  }
   return { ok: true, room: publicRoom(room, who) };
 }
 
@@ -246,7 +254,69 @@ export function roomSnapshot(roomId, jid, { now = Date.now() } = {}) {
   pruneRooms(now);
   const room = roomsRoot().get(String(roomId || ""));
   if (!room) return { ok: false, error: "الغرفة غير موجودة أو انتهت صلاحيتها." };
+  if (room.game === "chess") settleChessClock(room, now);
+  room.updatedAt = now;
   return { ok: true, room: publicRoom(room, String(jid || "")) };
+}
+
+function settleChessClock(room, now) {
+  const s = room.state;
+  if (!s.clock || room.status !== "playing" || s.winner != null || s.clock.runningSince == null) return false;
+  const side = s.pos.turn;
+  const elapsed = Math.max(0, now - s.clock.runningSince);
+  s.clock.remainingMs[side] = Math.max(0, s.clock.remainingMs[side] - elapsed);
+  s.clock.runningSince = now;
+  if (s.clock.remainingMs[side] > 0) return false;
+  s.winner = 1 - side;
+  s.reason = "timeout";
+  s.clock.runningSince = null;
+  room.status = "ended-round";
+  room.updatedAt = now;
+  return true;
+}
+
+/** إجراءات الشطرنج التي لا تغيّر اللوح: استسلام، عرض/قبول التعادل، ودردشة. */
+export function chessRoomAction(roomId, jid, action, value = "", { now = Date.now() } = {}) {
+  pruneRooms(now);
+  const room = roomsRoot().get(String(roomId || ""));
+  if (!room || room.game !== "chess") return { ok: false, error: "غرفة الشطرنج غير موجودة." };
+  const who = String(jid || "");
+  const idx = room.players.findIndex((p) => p.jid === who);
+  if (idx < 0) return { ok: false, error: "هذا الإجراء للاعبين داخل الغرفة فقط." };
+  settleChessClock(room, now);
+  const s = room.state;
+  if (action === "chat") {
+    const text = cleanText(value, 240);
+    if (!text) return { ok: false, error: "اكتب رسالة قصيرة أولاً." };
+    if (now - (s.chatSentAt[who] || 0) < 800) return { ok: false, error: "انتظر قليلاً قبل إرسال رسالة أخرى." };
+    s.chatSentAt[who] = now;
+    s.chat.push({ name: room.players[idx].name, text, at: now });
+    if (s.chat.length > 60) s.chat.splice(0, s.chat.length - 60);
+  } else if (action === "resign") {
+    if (s.winner != null || room.status !== "playing") return { ok: false, error: "المباراة منتهية." };
+    s.winner = 1 - idx;
+    s.reason = "resignation";
+    s.clock.runningSince = null;
+    room.status = "ended-round";
+  } else if (action === "offer-draw") {
+    if (s.winner != null || room.status !== "playing") return { ok: false, error: "المباراة منتهية." };
+    if (s.drawOffer === idx) return { ok: false, error: "أرسلت عرض تعادل بالفعل." };
+    s.drawOffer = idx;
+  } else if (action === "accept-draw") {
+    if (s.drawOffer == null || s.drawOffer === idx || s.winner != null) return { ok: false, error: "لا يوجد عرض تعادل من اللاعب الآخر." };
+    s.winner = "draw";
+    s.reason = "agreement";
+    s.drawOffer = null;
+    s.clock.runningSince = null;
+    room.status = "ended-round";
+  } else if (action === "decline-draw") {
+    if (s.drawOffer == null || s.drawOffer === idx) return { ok: false, error: "لا يوجد عرض تعادل لقبوله أو رفضه." };
+    s.drawOffer = null;
+  } else {
+    return { ok: false, error: "إجراء غير معروف." };
+  }
+  room.updatedAt = now;
+  return { ok: true, room: publicRoom(room, who) };
 }
 
 function publicRoom(room, viewer) {
@@ -311,6 +381,10 @@ function maskedState(room, myIdx) {
       lastSan: s.pos.sans[s.pos.sans.length - 1] || null,
       history: s.pos.sans.slice(-30),
       legal: st.over ? [] : chessMovesAlgebraic(s.pos),
+      fen: chessFen(s.pos),
+      clock: { remainingMs: [...s.clock.remainingMs], runningSince: s.clock.runningSince },
+      drawOffer: s.drawOffer == null ? null : { from: room.players[s.drawOffer]?.name || "الخصم", mine: s.drawOffer === myIdx },
+      chat: s.chat.slice(-30),
     };
   }
   return s;
@@ -449,10 +523,13 @@ export function applyRoomMove(roomId, jid, move = {}, { now = Date.now() } = {})
   }
 
   if (room.game === "chess") {
+    if (settleChessClock(room, now)) return { ok: false, error: "انتهى وقتك.", room: publicRoom(room, who) };
     if (move.rematch && s.winner != null) {
       s.pos = newChessGame();
       s.winner = null;
       s.reason = null;
+      s.clock = { remainingMs: [CHESS_CLOCK_MS, CHESS_CLOCK_MS], runningSince: now };
+      s.drawOffer = null;
       s.round = s.round + 1;
       room.status = "playing";
       return { ok: true, room: publicRoom(room, who) };
@@ -462,6 +539,8 @@ export function applyRoomMove(roomId, jid, move = {}, { now = Date.now() } = {})
     if (s.pos.turn !== myIdx) return { ok: false, error: "ليست دورك الآن." };
     const played = chessPlayMove(s.pos, { from: move.from, to: move.to, promo: move.promo });
     if (!played.ok) return { ok: false, error: played.error || "نقلة غير قانونية." };
+    s.clock.runningSince = played.status.over ? null : now;
+    s.drawOffer = null;
     if (played.status.over) {
       s.winner = played.status.result === "draw" ? "draw" : (played.status.result === "w" ? 0 : 1);
       s.reason = played.status.reason;
