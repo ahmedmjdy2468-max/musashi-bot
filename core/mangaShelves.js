@@ -9,6 +9,7 @@
 export const SHELF_MAX = 6;
 export const SHELF_NAME_MAX = 24;
 export const SHELF_ITEMS_MAX = 50;
+export const READING_STATUSES = Object.freeze(["reading", "planned", "completed", "dropped"]);
 
 function shelvesRoot() {
   if (!global.db) global.db = {};
@@ -37,6 +38,31 @@ export function listShelves(jid) {
     ...s,
     items: Array.isArray(s.items) ? s.items.map((i) => ({ ...i })) : [],
   }));
+}
+
+export function listReadingStatuses(jid) {
+  const root = shelvesRoot();
+  const store = global.db.manga.readingStatuses && typeof global.db.manga.readingStatuses === "object" ? global.db.manga.readingStatuses : {};
+  const statuses = store[jid] && typeof store[jid] === "object" ? store[jid] : {};
+  return Object.fromEntries(READING_STATUSES.map((status) => [status,
+    Object.entries(statuses).filter(([, item]) => item?.status === status).map(([id, item]) => ({ id, ...item })),
+  ]));
+}
+
+export function setReadingStatus(jid, mangaId, status, item = {}, { now = Date.now() } = {}) {
+  const id = cleanMeta(mangaId, 120);
+  if (!id) return { ok: false, error: "معرّف العمل مفقود." };
+  if (status !== "none" && !READING_STATUSES.includes(status)) return { ok: false, error: "حالة القراءة غير صالحة." };
+  shelvesRoot();
+  global.db.manga.readingStatuses ??= {};
+  const statuses = global.db.manga.readingStatuses[jid] ??= {};
+  if (status === "none") delete statuses[id];
+  else {
+    if (!statuses[id] && Object.keys(statuses).length >= 500) return { ok: false, error: "وصلت إلى حد 500 عملاً في قوائم القراءة." };
+    statuses[id] = { status, title: cleanMeta(item.title, 80) || id, coverUrl: cleanMeta(item.coverUrl, 300), updatedAt: now };
+  }
+  global.db.touch?.();
+  return { ok: true, readingLists: listReadingStatuses(jid) };
 }
 
 export function shelfCreate(jid, rawName, { now = Date.now() } = {}) {
@@ -95,5 +121,5 @@ export function shelfRemoveItem(jid, shelfId, mangaId) {
 }
 
 export function resetMangaShelvesForTests() {
-  if (global.db?.manga) delete global.db.manga.shelves;
+  if (global.db?.manga) { delete global.db.manga.shelves; delete global.db.manga.readingStatuses; }
 }

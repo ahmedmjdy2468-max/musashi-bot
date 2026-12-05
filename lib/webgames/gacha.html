@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>بوابة الغاتشا — MUSASHI BOT</title>
+<title>غَاتْشَا مُوسَاشِي — MUSASHI BOT</title>
+<link rel="stylesheet" href="/ui/musashi-audio.css">
 <style>
   :root {
     --bg1:#07040F; --bg2:#120A24;
@@ -23,11 +24,14 @@
     padding:16px 12px 36px;
   }
   h1 {
-    font-size:24px; font-weight:900;
-    background:linear-gradient(90deg, var(--purple2), #fff, var(--gold));
+    width:100%; font-size:24px; font-weight:900; line-height:1.5;
+    background:linear-gradient(100deg, #FDE68A 0%, #fff 42%, #E9D5FF 72%, #FDE68A 100%);
     -webkit-background-clip:text; background-clip:text; color:transparent;
-    text-shadow:0 0 20px rgba(168,85,247,.4); text-align:center; letter-spacing:1px;
+    -webkit-text-fill-color:transparent;
+    text-shadow:0 2px 16px rgba(168,85,247,.48), 0 0 24px rgba(245,197,66,.2);
+    text-align:center; letter-spacing:0;
   }
+  h1::after { content:""; display:block; width:74px; height:3px; margin:7px auto 0; border-radius:999px; background:linear-gradient(90deg,#A855F7,#FDE68A); box-shadow:0 0 14px rgba(245,197,66,.38); }
   #banner {
     width:100%; max-width:520px;
     background:linear-gradient(135deg, rgba(124,58,237,.32), rgba(30,27,75,.75) 50%, rgba(245,197,66,.12));
@@ -38,6 +42,10 @@
   #banner .btitle { font-size:17px; font-weight:800; color:#e9d5ff; }
   #banner .bchar { font-size:16px; margin-top:5px; color:var(--gold2); font-weight:800; text-shadow:0 0 12px rgba(245,197,66,.35); }
   #banner .bepics { font-size:12.5px; color:#c4b5fd; margin-top:5px; }
+  .banner-layout { display:grid; grid-template-columns:132px minmax(0,1fr); align-items:center; gap:clamp(14px,3vw,28px); text-align:center; }
+  .banner-art { width:132px; height:148px; padding:4px; border-radius:22px; background:linear-gradient(145deg,#fde68a,#a855f7 55%,#312e81); box-shadow:0 0 28px rgba(168,85,247,.36),0 0 18px rgba(245,197,66,.18); overflow:hidden; }
+  .banner-art img { display:block; width:100%; height:100%; object-fit:cover; object-position:center 24%; border-radius:18px; }
+  .banner-copy { min-width:0; }
   #hud { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; font-size:13.5px; color:#ddd; font-weight:700; }
   #hud .chip {
     background:rgba(255,255,255,.07); border:1px solid rgba(168,85,247,.3);
@@ -131,33 +139,122 @@
     #actions button.pull { flex:1 1 40%; }
   }
   .credit { font-size:10px; color:rgba(255,255,255,.32); margin-top:8px; text-align:center; }
+  /* لمسات إضافية لهوية موساشي وتفاعل أوضح على الجوال */
+  body { padding-top:22px; gap:16px; }
+  #banner { position:relative; overflow:hidden; box-shadow:0 14px 38px rgba(0,0,0,.28),0 0 30px rgba(168,85,247,.22),inset 0 1px rgba(255,255,255,.1); }
+  #banner::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.09) 48%,transparent 70%); transform:translateX(-110%); animation:bannerSweep 7s ease-in-out infinite; }
+  @keyframes bannerSweep { 0%,60% { transform:translateX(-110%); } 85%,100% { transform:translateX(110%); } }
+  .chip { transition:transform .16s,border-color .16s,background .16s; }
+  .chip:hover { transform:translateY(-2px); border-color:rgba(245,197,66,.55)!important; background:rgba(255,255,255,.1)!important; }
+  .gate { min-height:40px; }
+  button.pull { box-shadow:0 8px 24px rgba(0,0,0,.24); }
+  button.pull:focus-visible,.gate:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+  #stage { transition:border-color .25s,box-shadow .25s; }
+  #stage:has(.wishCard.r-أسطورية),#stage:has(.wishCard.r-سرية) { border-color:rgba(245,197,66,.78); box-shadow:0 12px 44px rgba(0,0,0,.42),0 0 34px rgba(245,197,66,.2); }
+  .wishCard { backdrop-filter:blur(8px); }
+  #collection .mini { transition:transform .14s,border-color .14s; }
+  #collection .mini:hover { transform:translateY(-2px); border-color:rgba(245,197,66,.6); }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important; } }
+  /* MUSASHI · واجهة أوضح للسحب والمخزون */
+  body { width:min(100%,880px); margin:0 auto; align-items:stretch; padding:clamp(18px,3vw,30px) 14px 50px; gap:16px; }
+  h1 { width:100%; font-size:clamp(21px,3.3vw,29px); letter-spacing:.2px; }
+  #banner { max-width:none; padding:clamp(18px,3vw,26px); border-radius:22px; }
+  #banner .btitle { font-size:clamp(18px,2.5vw,22px); }
+  #banner .bchar { font-size:clamp(14px,2vw,17px); line-height:1.8; }
+  #banner .bepics { line-height:1.8; }
+  .banner-layout { grid-template-columns:clamp(92px,16vw,132px) minmax(0,1fr); }
+  .banner-art { width:clamp(92px,16vw,132px); height:clamp(108px,18vw,148px); }
+  #hud { width:100%; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+  #hud .chip { min-width:0; padding:10px 8px; border-radius:14px; text-align:center; line-height:1.65; }
+  #gates,#actions,#status,#stage,#collection,#dev { width:100%; max-width:none; }
+  #gates { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:9px; }
+  .gate { min-height:50px; display:grid; place-content:center; gap:3px; font-family:inherit; font-size:13px; font-weight:700; line-height:1.5; border-radius:15px; }
+  .gate.sel { transform:translateY(-2px); }
+  #actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+  button.pull { min-width:0; padding:12px 10px; font-size:13px; border-radius:15px; }
+  #status { min-height:36px; padding:8px 12px; border:1px solid rgba(168,85,247,.18); border-radius:12px; background:rgba(255,255,255,.035); color:#d8cced; line-height:1.6; }
+  #stage { min-height:260px; border-radius:22px; background:radial-gradient(ellipse at center,rgba(124,58,237,.17),transparent 55%),linear-gradient(155deg,#1a1230,#0a0713); }
+  .stage-hint { position:relative; z-index:1; display:grid; justify-items:center; gap:6px; color:#d8c7f4; text-align:center; }
+  .stage-hint span { color:var(--gold); font-size:34px; text-shadow:0 0 25px rgba(245,197,66,.65); animation:hintFloat 2.4s ease-in-out infinite; }
+  .stage-hint b { font-size:15px; }
+  .stage-hint small { color:var(--dim); font-size:11px; }
+  @keyframes hintFloat { 50% { transform:translateY(-5px); } }
+  #stageHint[hidden] { display:none; }
+  #stage::after { content:"✦"; position:absolute; inset:14px 18px auto auto; color:rgba(245,197,66,.5); font-size:18px; text-shadow:0 0 18px rgba(245,197,66,.5); }
+  #stage.beam { animation:stagePulse .75s ease-out; }
+  @media (max-width:480px) {
+    .banner-layout { grid-template-columns:78px minmax(0,1fr); gap:12px; }
+    .banner-art { width:78px; height:100px; padding:3px; border-radius:16px; }
+    .banner-art img { border-radius:13px; }
+    #banner .btitle { font-size:16px; }
+    #banner .bchar { font-size:13px; }
+    #banner .bepics { font-size:11px; }
+  }
+  #stage.beam::before { z-index:0; background:radial-gradient(circle at 50% 52%,rgba(255,255,255,.55),rgba(168,85,247,.18) 22%,transparent 62%); }
+  #stage[data-rarity="أسطورية"],#stage[data-rarity="سرية"] { border-color:rgba(245,197,66,.75); }
+  #stage[data-rarity="سرية"] { border-color:rgba(248,113,113,.85); box-shadow:0 0 36px rgba(248,113,113,.22),inset 0 0 65px rgba(248,113,113,.08); }
+  @keyframes stagePulse { 0% { filter:brightness(1.8); transform:scale(.995); } 100% { filter:brightness(1); transform:scale(1); } }
+  #wish { position:relative; z-index:1; gap:12px; padding:18px; }
+  .wishCard { width:clamp(112px,16vw,136px); min-height:122px; display:flex; flex-direction:column; justify-content:center; border-radius:17px; background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.035)); }
+  .wishCard .cname { line-height:1.55; overflow-wrap:anywhere; }
+  .wishCard .canime { line-height:1.5; }
+  #collection { max-height:390px; overflow:auto; align-content:flex-start; padding:12px; border:1px solid rgba(168,85,247,.22); border-radius:18px; background:rgba(10,7,18,.58); }
+  #collection .mini { flex:1 1 170px; max-width:240px; display:grid; gap:5px; padding:11px 12px; border-radius:13px; text-align:right; color:var(--txt); line-height:1.55; }
+  #collection .mini.r-نادرة { border-color:rgba(96,165,250,.72); }
+  #collection .mini.r-ملحمية { border-color:rgba(192,132,252,.82); }
+  #collection .mini.r-أسطورية { border-color:rgba(251,191,36,.88); box-shadow:0 0 15px rgba(251,191,36,.16); }
+  #collection .mini.r-سرية { border-color:rgba(248,113,113,.9); box-shadow:0 0 18px rgba(248,113,113,.18); }
+  .inv-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .inv-top b { font-size:12px; }
+  .inv-rarity { font-size:10px; color:#ddd; }
+  .inv-meta { font-size:10px; color:#aaa; }
+  #dev { padding:clamp(14px,3vw,22px); border-radius:22px; }
+  #dev h2 { margin-top:4px; font-size:16px; }
+  .credit { position:static; margin-top:0; }
+  @media (max-width:600px) {
+    body { padding:16px 10px calc(30px + env(safe-area-inset-bottom)); gap:12px; }
+    #hud { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #hud .chip:nth-child(5) { grid-column:1/-1; }
+    #actions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    button.pull { font-size:12px; padding:11px 7px; }
+    #stage { min-height:220px; }
+    #wish { gap:8px; padding:12px 8px; }
+    .wishCard { width:calc((100% - 20px) / 3); min-width:85px; padding-inline:5px; }
+    #collection .mini { flex-basis:140px; }
+  }
 </style>
 </head>
 <body>
-<h1>🎴 بوابة الغاتشا المتحركة 🎴</h1>
+<h1>غَاتْشَا مُوسَاشِي</h1>
+<p class="gacha-gate-title">بوابة الغاتشا — القدر — SHUKUMEI (宿命)</p>
 <div id="banner">
-  <div class="btitle" id="bTitle">...جاري التحميل</div>
-  <div class="bchar" id="bChar"></div>
-  <div class="bepics" id="bEpics"></div>
+  <div class="banner-layout">
+    <div class="banner-art"><img src="/assets/musashi/musashi1.webp" alt="موساشي، بطل الغاتشا" width="480" height="480" loading="lazy" decoding="async"></div>
+    <div class="banner-copy">
+      <div class="btitle" id="bTitle">...جاري التحميل</div>
+      <div class="bchar" id="bChar"></div>
+      <div class="bepics" id="bEpics"></div>
+    </div>
+  </div>
 </div>
 <div id="hud">
   <div class="chip">🍪 <span id="cookies">0</span></div>
   <div class="chip">✨ <span id="dust">0</span></div>
-  <div class="chip">🎮 القدر — SHUKUMEI (宿命) <span id="pity">0/30</span></div>
-  <div class="chip">⚖️ <span id="fifty">50/50</span></div>
+  <div class="chip">🎮 عداد الضمان <span id="pity">0/30</span></div>
+  <div class="chip">⚖️ ضمان المميز <span id="fifty">50/50</span></div>
   <div class="chip">🃏 المجموعة <span id="collCount">0</span></div>
 </div>
 <div id="gates"></div>
 <div id="actions">
   <button class="pull" id="pull1">🎴 سحب ×1</button>
   <button class="pull" id="pull10">✨ سحب ×10</button>
-  <button class="pull" id="toggleColl" style="background:linear-gradient(90deg,#334155,#475569);">📚 مجموعتي</button>
-  <button class="pull" id="toggleDev" style="background:linear-gradient(90deg,#6d28d9,#8b5cf6);">🛠️ تطويري</button>
+  <button class="pull" id="toggleColl" aria-expanded="false" style="background:linear-gradient(90deg,#334155,#475569);">📚 مجموعتي</button>
+  <button class="pull" id="toggleDev" aria-expanded="false" style="background:linear-gradient(90deg,#6d28d9,#8b5cf6);">🛠️ تطويري</button>
 </div>
-<div id="status"></div>
-<div id="stage"><div id="wish"></div></div>
-<div id="collection"></div>
-<div id="dev">
+<div id="status" aria-live="polite"></div>
+<div id="stage" aria-label="نتائج السحب"><div id="stageHint" class="stage-hint"><span>✦</span><b>اختر بوابة وابدأ السحب</b><small>ستظهر شخصياتك هنا مع توضيح الندرة والضمان</small></div><div id="wish"></div></div>
+<div id="collection" role="region" aria-label="مخزون الشخصيات" aria-live="polite"></div>
+<div id="dev" role="region" aria-label="تطوير الشخصيات والآثار">
   <h2>🛠️ مركز التطوير</h2>
   <div id="devMats" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div>
   <div class="dupeinfo">♻️ النسخ المكررة تُصرف تلقائياً عند السحب: برج الشخصية (C1→C6) + استرداد كوكيز 10%.
@@ -174,14 +271,17 @@
   const TOKEN = qs.get("t") || "";
   const PLAYER = qs.get("u") || "";
   const RARITY_CLASS = { "عادية":"", "نادرة":"r-نادرة", "ملحمية":"r-ملحمية", "أسطورية":"r-أسطورية", "سرية":"r-سرية" };
-  const state = { tier: "مميز", tiers: [], busy: false, devData: null };
+  const state = { tier: "برونزي", tiers: [], busy: false, devData: null };
   const $ = (id) => document.getElementById(id);
+  function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" })[char]);
+  }
 
   async function loadState() {
     try {
       const r = await fetch(`/api/gacha/state?token=${encodeURIComponent(TOKEN)}`);
       const data = await r.json();
-      if (!data.ok) return;
+      if (!data.ok) { $("status").textContent = data.error || "تعذّر تحميل بيانات الغاتشا."; return; }
       $("bTitle").textContent = data.banner.title;
       $("bChar").textContent = `👑 المميزة: ${data.banner.featuredChar.name} (${data.banner.featuredChar.anime})`;
       $("bEpics").textContent = "🎯 معزّزات: " + data.banner.featuredEpics.map((c) => c.name).join(" · ");
@@ -191,17 +291,19 @@
       $("fifty").textContent = data.pity.guaranteedFeatured ? "مضمون ✅" : "50/50 🎲";
       $("collCount").textContent = data.collection.length;
       state.tiers = data.tiers;
+      if (!state.tiers.some((tier) => tier.key === state.tier)) state.tier = state.tiers[0]?.key || "برونزي";
       renderGates();
       renderCollection(data.collection);
       renderDev(data);
-    } catch {}
+    } catch { $("status").textContent = "تعذّر الاتصال بالبوت — أعد فتح رابط الغاتشا من واتساب."; }
   }
 
   function renderGates() {
     const box = $("gates");
     box.innerHTML = "";
     state.tiers.forEach((t) => {
-      const b = document.createElement("div");
+      const b = document.createElement("button");
+      b.type = "button";
       b.className = "gate" + (t.key === state.tier ? " sel" : "");
       b.textContent = `${t.key} — ${t.cost}`;
       b.title = `${t.label} · ×10: ${t.multiCost}`;
@@ -216,8 +318,9 @@
     if (!chars.length) { box.innerHTML = `<div class="mini">مجموعتك فارغة — ابدأ السحب!</div>`; return; }
     chars.forEach((c) => {
       const d = document.createElement("div");
-      d.className = "mini";
-      d.textContent = `${c.name} · ${c.rarity} · ⚡${c.power}`;
+      d.className = "mini " + (RARITY_CLASS[c.rarity] || "");
+      d.innerHTML = '<div class="inv-top"><b>' + esc(c.name) + (c.isFavorite ? " ⭐" : "") + '</b><span class="inv-rarity">' + esc(c.rarity) + '</span></div>' +
+        '<div class="inv-meta">' + esc(c.element || "عنصر غير محدد") + " · Lv." + (Number(c.level) || 1) + " · ⚡" + (Number(c.power) || 0) + "</div>";
       box.appendChild(d);
     });
   }
@@ -225,20 +328,23 @@
   function renderPulls(pulls, bestIndex) {
     const wish = $("wish");
     const stage = $("stage");
+    const winnerIndex = Math.max(0, Math.min(pulls.length - 1, Number(bestIndex) || 0));
+    const best = pulls[winnerIndex];
+    $("stageHint").hidden = true;
+    stage.dataset.rarity = best?.rarity || "";
     stage.classList.remove("beam"); void stage.offsetWidth; stage.classList.add("beam");
     wish.innerHTML = "";
     pulls.forEach((p, i) => {
       const d = document.createElement("div");
-      d.className = "wishCard " + (RARITY_CLASS[p.rarity] || "") + (i === bestIndex ? " glow" : "");
+      d.className = "wishCard " + (RARITY_CLASS[p.rarity] || "") + (i === winnerIndex ? " glow" : "");
       d.style.animationDelay = `${Math.min(i * 0.09, 1.1)}s`;
       const tag = p.isNew ? "🆕 جديد" : p.isDuplicate ? `♻️ ${p.constellationLevel || "C+"}` : "";
       const pityMark = p.hitHardPity ? " 🔥" : p.hitSoftPity ? " ✨" : "";
-      d.innerHTML = `<div class="stars">${p.stars || ""}${pityMark}</div><div class="cname">${p.name}</div><div class="canime">${p.anime}</div>${tag ? `<div class="tag">${tag}</div>` : ""}`;
+      d.innerHTML = '<div class="stars">' + esc(p.stars || "") + pityMark + '</div><div class="cname">' + esc(p.name) + '</div><div class="canime">' + esc(p.anime) + '</div>' + (tag ? '<div class="tag">' + esc(tag) + "</div>" : "");
       wish.appendChild(d);
     });
-    const best = pulls[bestIndex];
-    if (best && best.rarity === "أسطورية") if (typeof MusashiUI !== "undefined") MusashiUI.victory();
-    else if (best && best.rarity === "ملحمية") if (typeof MusashiUI !== "undefined") MusashiUI.sfx.rare();
+    if (best?.rarity === "أسطورية" && typeof MusashiUI !== "undefined") MusashiUI.victory();
+    else if (["ملحمية", "سرية"].includes(best?.rarity) && typeof MusashiUI !== "undefined") MusashiUI.sfx.rare();
   }
 
   async function doPull(count) {
@@ -253,13 +359,13 @@
         body: JSON.stringify({ token: TOKEN, tier: state.tier, count }),
       });
       const data = await r.json();
-      if (!data.ok) { $("status").textContent = `❌ ${data.error || "تعذّر السحب"}`; return; }
+      if (!data.ok || !Array.isArray(data.pulls) || !data.pulls.length) { $("status").textContent = "❌ " + (data.error || "لم تصل نتائج سحب صالحة."); return; }
       renderPulls(data.pulls, data.bestIndex);
       const best = data.pulls[data.bestIndex];
-      $("status").textContent = `✨ ${best ? best.name : ""} · 🍪 المتبقي ${data.remainingCookies} · ✨ +${data.dustGained} · 🎮 القدر ${data.pityCounter}`;
+      $("status").textContent = "✨ " + (best ? best.name : "") + " · 🍪 المتبقي " + data.remainingCookies + " · ✨ +" + data.dustGained + " · 🎮 الضمان " + data.pityCounter;
       loadState();
     } catch {
-      $("status").textContent = "❌ تعذّر الاتصال بالبوت";
+      $("status").textContent = "❌ تعذّر الاتصال بالبوت — لم يتغير رصيدك.";
     } finally {
       state.busy = false;
       $("pull1").disabled = $("pull10").disabled = false;
@@ -311,7 +417,9 @@
 
   $("toggleDev").onclick = () => {
     const d = $("dev");
-    d.style.display = d.style.display === "flex" ? "none" : "flex";
+    const open = d.style.display !== "flex";
+    d.style.display = open ? "flex" : "none";
+    $("toggleDev").setAttribute("aria-expanded", String(open));
   };
   window.dev = dev;
 
@@ -319,7 +427,9 @@
   $("pull10").onclick = () => doPull(10);
   $("toggleColl").onclick = () => {
     const c = $("collection");
-    c.style.display = c.style.display === "flex" ? "none" : "flex";
+    const open = c.style.display !== "flex";
+    c.style.display = open ? "flex" : "none";
+    $("toggleColl").setAttribute("aria-expanded", String(open));
   };
 
   loadState();
@@ -328,3 +438,4 @@
   <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>
+

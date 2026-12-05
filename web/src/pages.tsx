@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { ApiError, get, post, patch, del, listen, fmtDate, fmtTime, type J } from "./api";
 import type { Owner } from "./useOwner";
 
@@ -23,12 +23,22 @@ function Err({ text }: { text: string }) {
   return text ? <div className="mu-form-error" role="alert">{text}</div> : null;
 }
 
+function PageSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="mu-skeleton-grid" role="status" aria-label="جارٍ تحميل المحتوى">
+      {Array.from({ length: rows }, (_, index) => <div className="mu-panel mu-skeleton-card" key={index}>
+        <span className="mu-skeleton-line short" /><span className="mu-skeleton-line medium" /><span className="mu-skeleton-line" />
+      </div>)}
+    </div>
+  );
+}
+
 /* ───────────── التنصيب ───────────── */
 
 export function SiteStats() {
   const [s, setS] = useState<J | null>(null);
   useEffect(() => { get("/api/stats").then(setS).catch(() => setS(null)); }, []);
-  const v = (n?: number) => (s ? String(n) : "—");
+  const v = (n?: number) => (typeof n === "number" && Number.isFinite(n) ? String(n) : "—");
   return (
     <div className="mu-grid-3 mu-dashboard-stats" style={{ marginTop: 15 }}>
       <div className="mu-panel mu-stat"><span className="mu-stat-icon">◈</span><span className="mu-stat-label">أماكن متاحة</span><strong className="mu-stat-value live">{v(s?.available)}</strong><span className="mu-stat-foot">من أصل {s ? s.total : "—"}</span></div>
@@ -169,14 +179,14 @@ function LoginFlow({ owner, goTo }: { owner: Owner; goTo: Common["goTo"] }) {
 
 const STATE_LABEL: Record<string, string> = { connected: "متصل ✅", stopped: "متوقف ⏸", disconnected: "منفصل ⚠️", pairing: "قيد الإقران", none: "غير معروف" };
 
-export function DashboardPage({ owner, goTo, toast }: Common) {
+export function DashboardPage({ owner, goTo, toast, groupsTab = false }: Common & { groupsTab?: boolean }) {
   const [d, setD] = useState<J | null>(null);
   const [ann, setAnn] = useState<J[]>([]);
   const authed = Boolean(owner.me?.authenticated);
 
   const load = () => get("/api/owner/dashboard").then(setD).catch(() => { void owner.refresh(); });
   useEffect(() => { if (authed) void load(); else setD(null); }, [authed, owner.me?.state]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { get("/api/announcements").then((r) => setAnn(r.items)).catch(() => {}); }, []);
+  useEffect(() => { get("/api/announcements").then((r) => setAnn(Array.isArray(r.items) ? r.items : [])).catch(() => setAnn([])); }, []);
   useEffect(() => {
     if (!authed) return;
     return listen("/api/owner/stream", { announcement: (a) => setAnn((l) => [a, ...l]) });
@@ -189,11 +199,17 @@ export function DashboardPage({ owner, goTo, toast }: Common) {
 
   return (
     <section className="mu-page">
-      <Head eyebrow="OWNER OVERVIEW" title="لوحة التحكم" text="حالة بوتك وإحصاءاته وسجل أحداثه."
+      <Head eyebrow="مساحة المالك" title="لوحة التحكم" text="تابع حالة بوتك وأدر إعداداته ومجموعاته."
         aside={authed ? <button className="mu-btn-quiet" type="button" onClick={() => void owner.logout()}>تسجيل الخروج</button> : undefined} />
       {ann[0] && <div className="mu-note" style={{ marginBottom: 14 }}><span className="mu-note-symbol">📢</span><span><b>إعلان المطور:</b> {ann[0].text}</span></div>}
 
-      {owner.loading ? <div className="mu-panel mu-panel-inner"><Empty symbol="…" title="جارٍ التحميل" text="" /></div>
+      <div className="mu-dashboard-tabs" role="tablist" aria-label="أقسام لوحة التحكم">
+        <button type="button" role="tab" aria-selected={!groupsTab} onClick={() => goTo("dashboard")}>نظرة عامة</button>
+        <button type="button" role="tab" aria-selected={groupsTab} onClick={() => goTo("groups")}>جروباتي</button>
+      </div>
+
+      {groupsTab ? <OwnerGroupsPage owner={owner} goTo={goTo} toast={toast} embedded />
+        : owner.loading ? <PageSkeleton rows={3} />
         : !authed ? <LoginFlow owner={owner} goTo={goTo} />
         : (
           <>
@@ -252,10 +268,10 @@ export function CommandsPage() {
 
   return (
     <section className="mu-page">
-      <Head eyebrow="COMMAND LIBRARY" title="دليل الأوامر" text={data ? `${data.total} أمراً في ${data.categories.length} تصنيفات.` : "جارٍ التحميل…"}
+      <Head eyebrow="مكتبة الأوامر" title="دليل الأوامر" text={data ? `${data.total} أمراً في ${data.categories.length} تصنيفات.` : "جارٍ تحميل الأوامر…"}
         aside={<label className="mu-search"><span aria-hidden="true">⌕</span><input value={q} onChange={(e) => setQ(e.currentTarget.value)} placeholder="ابحث في التصنيفات" aria-label="ابحث في تصنيفات الأوامر" /></label>} />
       <Err text={err} />
-      {open ? (
+      {!data && !err ? <PageSkeleton rows={6} /> : open ? (
         <div className="mu-panel mu-panel-inner">
           <div className="mu-panel-title"><h2>{open.icon} {open.title} <small>({open.count})</small></h2><button className="mu-btn-quiet" type="button" onClick={() => setOpen(null)}>رجوع</button></div>
           <ul className="mu-cmd-list">{open.commands.map((c: J) => <li key={c.name}><code dir="ltr">{c.name}</code><span>{c.desc || "—"}</span></li>)}</ul>
@@ -318,7 +334,7 @@ export function GroupChatPage() {
 
   return (
     <section className="mu-page">
-      <Head eyebrow="GROUP CHAT" title="الشات الجماعي" text="غرفة لحظية لمجتمع البوت. الروابط والألفاظ المسيئة ممنوعة." />
+      <Head eyebrow="تواصل المجتمع" title="الشات الجماعي" text="مساحة مباشرة لمجتمع البوت. لا يُسمح بالروابط أو الإساءة." />
       {me === undefined ? null : !me ? (
         <form className="mu-panel mu-panel-inner mu-login" onSubmit={join}>
           <div className="mu-panel-title"><h2>ادخل الغرفة</h2></div>
@@ -397,7 +413,7 @@ export function ComplaintsPage({ owner }: Common) {
 
   return (
     <section className="mu-page">
-      <Head eyebrow="SUPPORT INBOX" title="الشكاوى" text="أرسل شكواك للمطور مباشرة (حتى 3 يومياً) وتابع حالتها وردّه." />
+      <Head eyebrow="مساعدة ودعم" title="الشكاوى" text="أرسل للمطور حتى ثلاث شكاوى يومياً، وتابع الرد عليها." />
       <div className="mu-install-grid">
         <form className="mu-panel mu-panel-inner" onSubmit={submit}>
           <div className="mu-panel-title"><h2>شكوى جديدة</h2></div>
@@ -444,7 +460,7 @@ export function DevChatPage({ owner, goTo }: Common) {
   };
   return (
     <section className="mu-page">
-      <Head eyebrow="DEVELOPER CONTACT" title="محادثة المطور" text="محادثة خاصة بينك وبين المطور، لا يراها غيركما." />
+      <Head eyebrow="تواصل مباشر" title="محادثة المطور" text="محادثة خاصة بينك وبين المطور." />
       {!authed ? (
         <div className="mu-panel mu-panel-inner"><Empty symbol="🔐" title="تحتاج الدخول أولاً" text="هذه المحادثة متاحة لأصحاب البوتات بعد دخول لوحة التحكم." />
           <div className="mu-actions-row" style={{ justifyContent: "center" }}><button className="mu-btn-primary" type="button" onClick={() => goTo("dashboard")}>دخول اللوحة</button></div></div>
@@ -476,7 +492,7 @@ export function ChannelPage() {
   useEffect(() => { get("/api/channel").then(setC).catch(() => setC({ url: null, announcements: [] })); }, []);
   return (
     <section className="mu-page">
-      <Head eyebrow="OFFICIAL CHANNEL" title="قناة البوت" text="القناة الرسمية على واتساب وإعلانات المطور." />
+      <Head eyebrow="تابع الجديد" title="قناة البوت" text="القناة الرسمية على واتساب، وفيها إعلانات المطور." />
       <div className="mu-panel mu-panel-inner" style={{ marginBottom: 14 }}>
         <div className="mu-panel-title"><h2>📢 قناة واتساب الرسمية</h2></div>
         {c?.url ? <a className="mu-btn-primary" href={c.url} target="_blank" rel="noopener noreferrer">فتح القناة</a>
@@ -493,15 +509,15 @@ export function ChannelPage() {
 
 /* ───────────── لوحة المطور ───────────── */
 
-type Tab = "overview" | "bots" | "groups" | "users" | "system" | "complaints" | "chats" | "announce" | "chat" | "backups" | "audit" | "settings" | "events";
-const TABS: [Tab, string][] = [["overview", "نظرة عامة"], ["bots", "البوتات"], ["groups", "جروبات البوت"], ["users", "المستخدمون"], ["system", "السيرفر"], ["complaints", "الشكاوى"], ["chats", "المحادثات"], ["announce", "الإعلانات"], ["chat", "الشات"], ["backups", "النسخ الاحتياطية"], ["audit", "سجل التدقيق"], ["settings", "إعدادات المطور"], ["events", "السجل"]];
+type Tab = "overview" | "bots" | "groups" | "users" | "system" | "complaints" | "chats" | "announce" | "chat" | "backups" | "audit" | "music" | "settings" | "events";
+const TABS: [Tab, string][] = [["overview", "نظرة عامة"], ["bots", "البوتات"], ["groups", "جروبات البوت"], ["users", "المستخدمون"], ["system", "السيرفر"], ["complaints", "الشكاوى"], ["chats", "المحادثات"], ["announce", "الإعلانات"], ["chat", "الشات"], ["backups", "النسخ الاحتياطية"], ["audit", "سجل التدقيق"], ["music", "الموسيقى"], ["settings", "إعدادات المطور"], ["events", "السجل"]];
 
 export function DevConsolePage({ toast }: Common) {
   const [auth, setAuth] = useState<boolean | null>(null);
   const [enabled, setEnabled] = useState(true);
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(() => new URLSearchParams(window.location.search).get("devTab") === "music" ? "music" : "overview");
   useEffect(() => { get("/api/dev/me").then((r) => { setAuth(r.authenticated); setEnabled(r.enabled); }).catch(() => setAuth(false)); }, []);
   const login = async (e: FormEvent) => {
     e.preventDefault(); setErr("");
@@ -509,7 +525,7 @@ export function DevConsolePage({ toast }: Common) {
   };
   return (
     <section className="mu-page">
-      <Head eyebrow="RESTRICTED ACCESS" title="لوحة المطور" text="إدارة البوتات والشكاوى والمحادثات والإعلانات."
+      <Head eyebrow="للمطور" title="لوحة المطور" text="إدارة البوتات والشكاوى والمحادثات والإعلانات."
         aside={auth ? <button className="mu-btn-quiet" type="button" onClick={async () => { await post("/api/dev/logout"); setAuth(false); }}>خروج</button> : undefined} />
       {auth === null ? null : !auth ? (
         <form className="mu-panel mu-panel-inner mu-login" onSubmit={login}>
@@ -534,6 +550,7 @@ export function DevConsolePage({ toast }: Common) {
           {tab === "chat" && <DevChatMod toast={toast} />}
           {tab === "backups" && <DevBackups toast={toast} />}
           {tab === "audit" && <DevAudit />}
+          {tab === "music" && <DevMusic toast={toast} />}
           {tab === "settings" && <DevSettings toast={toast} />}
           {tab === "events" && <DevEvents />}
         </>
@@ -729,8 +746,8 @@ function DevSystem() {
   return (
     <>
       <div className="mu-grid-3">
-        <div className="mu-panel mu-stat"><span className="mu-stat-icon">🧠</span><span className="mu-stat-label">RAM</span><strong className="mu-stat-value live">{sys.ram.pct}%</strong><span className="mu-stat-foot">{fmtBytes(sys.ram.total - sys.ram.free)} مستخدم من {fmtBytes(sys.ram.total)}</span></div>
-        <div className="mu-panel mu-stat"><span className="mu-stat-icon">⚙️</span><span className="mu-stat-label">CPU</span><strong className="mu-stat-value live">{sys.cpu.pct}%</strong><span className="mu-stat-foot">{sys.cpu.cores} نواة · حمولة {Number(sys.cpu.load1).toFixed(2)}</span></div>
+        <div className="mu-panel mu-stat"><span className="mu-stat-icon">🧠</span><span className="mu-stat-label">الذاكرة</span><strong className="mu-stat-value live">{sys.ram.pct}%</strong><span className="mu-stat-foot">{fmtBytes(sys.ram.total - sys.ram.free)} مستخدم من {fmtBytes(sys.ram.total)}</span></div>
+        <div className="mu-panel mu-stat"><span className="mu-stat-icon">⚙️</span><span className="mu-stat-label">المعالج</span><strong className="mu-stat-value live">{sys.cpu.pct}%</strong><span className="mu-stat-foot">{sys.cpu.cores} نواة · الحمل {Number(sys.cpu.load1).toFixed(2)}</span></div>
         <div className="mu-panel mu-stat"><span className="mu-stat-icon">🗄️</span><span className="mu-stat-label">قاعدة البيانات</span><strong className="mu-stat-value live">{fmtBytes(sys.db.size)}</strong><span className="mu-stat-foot">{sys.db.events} حدث · {sys.db.backups} نسخة احتياطية</span></div>
         <div className="mu-panel mu-stat"><span className="mu-stat-icon">⏱️</span><span className="mu-stat-label">مدة تشغيل المنصة</span><strong className="mu-stat-value live">{upH}س {upM}د</strong><span className="mu-stat-foot">{sys.platform} · Node {sys.node}</span></div>
         <div className="mu-panel mu-stat"><span className="mu-stat-icon">🔗</span><span className="mu-stat-label">اتصالات مباشرة</span><strong className="mu-stat-value live">{sys.connections.devConsole}</strong><span className="mu-stat-foot">لوحة المطور · {sys.connections.installWatchers} متابعة تنصيب</span></div>
@@ -856,6 +873,102 @@ function DevSettings({ toast }: { toast: (m: string) => void }) {
   );
 }
 
+const MUSIC_SITE_LABELS: Record<string, string> = { all: "كل المواقع", install: "التنصيب", games: "الألعاب", gacha: "الجاتشا", bank: "البنك", chess: "الشطرنج", manga: "المانجا", hub: "مركز الألعاب" };
+
+function DevMusic({ toast }: { toast: (m: string) => void }) {
+  const [data, setData] = useState<J | null>(null);
+  const [volume, setVolume] = useState(0.25);
+  const [maxVolume, setMaxVolume] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [previewId, setPreviewId] = useState("");
+  const audio = useRef<HTMLAudioElement>(null);
+  const load = () => get("/api/dev/music").then((r) => {
+    setData(r); setVolume(Number(r.volume ?? 0.25)); setMaxVolume(Number(r.maxVolume ?? 1)); setErr("");
+  }).catch((e) => setErr(errMsg(e)));
+  useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const tracks = (data?.tracks || []) as J[];
+  const run = async (fn: () => Promise<unknown>, message: string) => {
+    setBusy(true); setErr("");
+    try { await fn(); await load(); toast(message); }
+    catch (e) { setErr(errMsg(e)); }
+    finally { setBusy(false); }
+  };
+  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0]; event.currentTarget.value = "";
+    if (!file) return;
+    const ext = file.name.split(".").pop()?.toLowerCase();
+    const mime = file.type || ({ mp3: "audio/mpeg", ogg: "audio/ogg", m4a: "audio/mp4", wav: "audio/wav" } as Record<string, string>)[ext || ""] || "";
+    if (file.size > 10 * 1024 * 1024) { setErr("حجم المقطع يتجاوز 10 ميغابايت."); return; }
+    setBusy(true); setErr("");
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || "")); reader.onerror = () => reject(new Error("تعذّرت قراءة الملف.")); reader.readAsDataURL(file);
+      });
+      await post("/api/dev/music", { name: file.name.replace(/\.[^.]+$/, "").slice(0, 60), mime, data: dataUrl });
+      await load(); toast("رُفع المقطع وأُضيف معطّلاً. استمع إليه ثم فعّله للنشر.");
+    } catch (e) { setErr(errMsg(e)); }
+    finally { setBusy(false); }
+  };
+  const preview = async (track: J) => {
+    const player = audio.current;
+    if (!player) return;
+    if (previewId === track.id) { player.pause(); setPreviewId(""); return; }
+    setPreviewId(String(track.id)); player.src = track.builtIn ? String(track.url) : `/api/dev/music/${encodeURIComponent(String(track.id))}/audio`; player.load();
+    try { await player.play(); } catch { setErr("تعذّر تشغيل المعاينة في المتصفح."); setPreviewId(""); }
+  };
+  const updateTrack = (track: J, patchValue: J, message = "حُفظ إعداد المقطع.") => run(async () => { await patch(`/api/dev/music/${encodeURIComponent(String(track.id))}`, patchValue); }, message);
+  const move = async (track: J, delta: number) => {
+    const next = [...tracks]; const i = next.findIndex((x) => x.id === track.id); const j = i + delta;
+    if (i < 0 || j < 0 || j >= next.length) return;
+    [next[i], next[j]] = [next[j], next[i]];
+    await run(async () => { await patch("/api/dev/music/order", { ids: next.map((x) => x.id) }); }, "تغيّر ترتيب قائمة الموسيقى.");
+  };
+  const saveSettings = () => run(async () => { await patch("/api/dev/music/settings", { volume, maxVolume }); }, "حُفظت إعدادات الصوت.");
+  return (
+    <>
+      <div className="mu-panel mu-panel-inner mu-music-admin">
+        <div className="mu-panel-title"><div><h2>♫ مكتبة الموسيقى المشتركة</h2><p>قائمة واحدة للموقع والألعاب، والتشغيل اليدوي فقط.</p></div><span className="mu-music-admin-links"><a className="mu-btn-quiet" href="/music-admin">الصفحة المباشرة</a><button className="mu-btn-quiet" type="button" onClick={() => void load()}>تحديث</button></span></div>
+        <div className="mu-music-settings">
+          <label>الصوت الافتراضي <b>{Math.round(volume * 100)}%</b><input type="range" min="0" max="1" step="0.01" value={volume} onChange={(e) => setVolume(Number(e.currentTarget.value))} /></label>
+          <label>أعلى صوت للمستخدم <b>{Math.round(maxVolume * 100)}%</b><input type="range" min="0" max="1" step="0.01" value={maxVolume} onChange={(e) => setMaxVolume(Number(e.currentTarget.value))} /></label>
+          <button className="mu-btn-primary" type="button" disabled={busy || volume > maxVolume} onClick={() => void saveSettings()}>حفظ الإعدادات</button>
+        </div>
+        {volume > maxVolume && <p className="mu-form-error">الصوت الافتراضي لا يمكن أن يتجاوز الحد الأقصى.</p>}
+        <label className="mu-btn-quiet mu-music-upload">＋ رفع مقطع صوتي<input type="file" accept=".mp3,.ogg,.m4a,.wav,audio/mpeg,audio/ogg,audio/mp4,audio/wav" onChange={(e) => void upload(e)} disabled={busy} /></label>
+        <p className="mu-small-print">MP3 / OGG / M4A / WAV · حتى 10 ميغابايت. يُرفع المقطع معطّلاً كي تتم معاينته قبل إتاحته.</p>
+        <Err text={err} />
+        <div className="mu-music-track-list">
+          {tracks.map((track, index) => (
+            <article className="mu-music-track" key={String(track.id)}>
+              <div className="mu-music-track-head"><div><b>{String(track.name || "مقطع بلا اسم")}</b><small>{track.builtIn ? "مقطع أساسي" : `${Math.ceil(Number(track.size || 0) / 1024)} كيلوبايت`}</small></div>
+                <div className="mu-music-track-actions">
+                  <button className="mu-btn-quiet" type="button" aria-label={`معاينة ${track.name}`} onClick={() => void preview(track)}>{previewId === track.id ? "إيقاف" : "معاينة"}</button>
+                  <button className="mu-btn-quiet" type="button" aria-label={`تحريك ${track.name} للأعلى`} disabled={index === 0 || busy} onClick={() => void move(track, -1)}>↑</button><button className="mu-btn-quiet" type="button" aria-label={`تحريك ${track.name} للأسفل`} disabled={index === tracks.length - 1 || busy} onClick={() => void move(track, 1)}>↓</button>
+                  {!track.builtIn && <><button className={`mu-music-enable ${track.enabled ? "on" : ""}`} type="button" role="switch" aria-checked={Boolean(track.enabled)} aria-label={`${track.enabled ? "تعطيل" : "تفعيل"} ${track.name}`} disabled={busy} onClick={() => void updateTrack(track, { enabled: !track.enabled }, track.enabled ? "عُطّل المقطع." : "فُعّل المقطع.")}>{track.enabled ? "مفعّل" : "معطّل"}</button>
+                    <button className="mu-btn-quiet danger" type="button" aria-label={`حذف ${track.name}`} disabled={busy} onClick={() => { if (confirm(`حذف مقطع «${track.name}»؟`)) void run(async () => { await del(`/api/dev/music/${encodeURIComponent(String(track.id))}`); }, "حُذف المقطع."); }}>حذف</button></>}
+                </div>
+              </div>
+              {!track.builtIn && <div className="mu-music-sites"><span>يظهر في:</span>{Object.entries(MUSIC_SITE_LABELS).map(([site, label]) => {
+                const checked = (track.sites as string[] || ["all"]).includes(site);
+                return <label key={site}><input type="checkbox" checked={checked} disabled={busy} onChange={(e) => {
+                  let sites = [...((track.sites as string[]) || ["all"])];
+                  if (site === "all" && e.currentTarget.checked) sites = ["all"];
+                  else { sites = sites.filter((x) => x !== "all"); if (e.currentTarget.checked) sites.push(site); else sites = sites.filter((x) => x !== site); }
+                  if (!sites.length) sites = ["install"];
+                  void updateTrack(track, { sites });
+                }} />{label}</label>;
+              })}</div>}
+            </article>
+          ))}
+          {!tracks.length && <Empty symbol="♫" title="لا توجد مقاطع" text="ارفع أول مقطع صوتي للبدء." />}
+        </div>
+        <audio ref={audio} preload="none" onEnded={() => setPreviewId("")} onError={() => { if (previewId) setErr("تعذّرت قراءة ملف المعاينة."); setPreviewId(""); }} />
+      </div>
+    </>
+  );
+}
+
 /* ━━━━━━━━━━━━━━━━ جروبات البوت — إدارة جروبات واتساب من اللوحة ━━━━━━━━━━━━━━━━ */
 
 type GrpItem = {
@@ -882,13 +995,13 @@ function DevGroups({ toast }: { toast: (m: string) => void }) {
 }
 
 /* صفحة «جروباتي» — نفس إدارة الجروبات لكن لصاحب البوت: بوتك أنت فقط وجلستك أنت فقط */
-export function OwnerGroupsPage({ owner, goTo, toast }: Common) {
+export function OwnerGroupsPage({ owner, goTo, toast, embedded = false }: Common & { embedded?: boolean }) {
   const authed = Boolean(owner.me?.authenticated);
   return (
-    <section className="mu-page">
-      <Head eyebrow="OWNER GROUPS" title="جروباتي" text="شغّل أو أوقف بوتك في أي جروب، واضبط ميزات كل جروب بشكل مستقل (الغاتشا، البنك، الترحيب، الحماية…)."
-        aside={authed ? <button className="mu-btn-quiet" type="button" onClick={() => void owner.logout()}>تسجيل الخروج</button> : undefined} />
-      {owner.loading ? <div className="mu-panel mu-panel-inner"><Empty symbol="…" title="جارٍ التحميل" text="" /></div>
+    <section className={embedded ? "mu-dashboard-groups" : "mu-page"}>
+      {!embedded && <Head eyebrow="إدارة المجموعات" title="جروباتي" text="شغّل البوت أو أوقفه في مجموعاتك، واضبط ميزات كل مجموعة على حدة."
+        aside={authed ? <button className="mu-btn-quiet" type="button" onClick={() => void owner.logout()}>تسجيل الخروج</button> : undefined} />}
+      {owner.loading ? <PageSkeleton rows={2} />
         : !authed ? <LoginFlow owner={owner} goTo={goTo} />
         : <GroupsManager toast={toast} fixedBase="/api/owner" />}
     </section>
@@ -976,7 +1089,8 @@ function GroupsManager({ toast, bots = null, fixedBase = "" }: { toast: (m: stri
         <span className="mu-small-print">الإيقاف لا يُخرج البوت من الجروب — يوقف الرد والتفاعل فقط.</span>
       </div>
 
-      {!fixedBase && !botId ? <Empty symbol="👥" title="لا بوتات" text="نصّب بوتًا أولًا لتظهر جروباته هنا." /> :
+      {!fixedBase && !botId ? <Empty symbol="👥" title="لا توجد بوتات منصّبة" text="نصّب بوتاً أولاً لتظهر مجموعاته هنا." /> :
+        busy && !loadedOnce ? <PageSkeleton rows={3} /> :
         loadedOnce && pageItems.length === 0 ? <Empty symbol="∘" title="لا جروبات" text={items.length === 0 ? "البوت ليس في أي جروب، أو غير متصل حاليًا." : "لا نتائج مطابقة للبحث/التصفية."} /> : (
           <div className="mu-grp-list">
             {pageItems.map((g) => (

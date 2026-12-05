@@ -252,11 +252,12 @@ function tagResult(result, adapter) {
  * بحث موحّد في كل المصادر مع تجاهل المتعطل (allSettled) وإزالة التكرار.
  * @returns {Promise<{results: Array, sourcesTried: Array, sourcesFailed: Array}>}
  */
-export async function searchAll(query, { limitPerSource = 6, timeoutMs = 12000 } = {}) {
+export async function searchAll(query, { limitPerSource = 6, timeoutMs = 12000, sourceIds } = {}) {
   const sourcesTried = [];
   const sourcesFailed = [];
 
-  const adapters = [...ADAPTERS];
+  const allowed = Array.isArray(sourceIds) ? new Set(sourceIds.map(String)) : null;
+  const adapters = ADAPTERS.filter((adapter) => !allowed || allowed.has(adapter.id));
   const settled = await Promise.allSettled(
     adapters.map(async (adapter) => {
       const res = await withTimeout(adapter.search(query, { limit: limitPerSource }), timeoutMs, adapter.id.toUpperCase());

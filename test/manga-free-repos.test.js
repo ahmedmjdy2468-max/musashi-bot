@@ -220,10 +220,12 @@ test("FR4) الويب: state يضم freeRepos + freerepo_add برابط سيء �
   assert.equal(unknownOp.res.statusCode, 400);
 });
 
-test("FR5) الواجهة: تبويب «مستودعاتي» + مسارات free-index/free-manga في manga.html", () => {
+test("FR5) الواجهة: تبويب «مستودعاتك» ومجموعات التنقل + مسارات المستودعات الحرة", () => {
   const html = fs.readFileSync(path.join(process.cwd(), "lib", "webgames", "manga.html"), "utf8");
   assert.ok(html.includes('data-scope="freerepos"'), "التبويب مفقود");
-  assert.ok(html.includes("مستودعاتي"));
+  assert.ok(html.includes("مستودعاتك"));
+  assert.ok(html.includes('aria-label="اكتشاف الأعمال"'));
+  assert.ok(html.includes('aria-label="قوائم القراءة والملف الشخصي"'));
   assert.ok(html.includes("/api/manga/free-index"));
   assert.ok(html.includes("/api/manga/free-manga"));
   assert.ok(html.includes("openFreeDetails"));

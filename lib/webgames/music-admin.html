@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>إدارة الموسيقى — MUSASHI</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 0,#38264d,#120d1a 55%);color:#f5effa;font:15px system-ui,'Segoe UI',sans-serif}.card{width:min(500px,100%);padding:26px;border:1px solid #705a7f;border-radius:20px;background:#1b1422;box-shadow:0 20px 55px #0008;text-align:center}.mark{font-size:38px;color:#e4c879}h1{margin:6px 0 10px;font-size:22px}p{color:#c1b6c9;line-height:1.8}.action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:linear-gradient(135deg,#ead49a,#c7a75e);color:#21182a;font-weight:800;text-decoration:none;cursor:pointer}.status{min-height:22px;color:#e4c879;font-size:12px}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="mark" aria-hidden="true">♫</div>
+    <h1>إدارة موسيقى MUSASHI</h1>
+    <p id="message">أتحقق من جلسة المطور…</p>
+    <div class="status" id="status" aria-live="polite"></div>
+    <a id="open" class="action" href="/?devTab=music#devConsole" hidden>فتح لوحة الموسيقى</a>
+  </main>
+  <script src="/ui/musashi-ui.js" defer></script>
+  <script src="/ui/music-admin.js" defer></script>
+</body>
+</html>

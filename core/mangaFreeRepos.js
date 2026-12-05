@@ -17,7 +17,7 @@
  * - التخزين: global.db.manga.freeRepos[jid] = [{id,url,name,addedAt}] — UltraDB.
  */
 
-export const FREE_REPOS_MAX = 5;
+export const FREE_REPOS_MAX = 50;
 export const FREE_FETCH_TIMEOUT_MS = 10000;
 export const FREE_CACHE_TTL_MS = 10 * 60 * 1000;
 export const FREE_REPO_MAX_BYTES = 3 * 1024 * 1024;

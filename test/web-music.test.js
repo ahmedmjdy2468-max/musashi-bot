@@ -32,7 +32,7 @@ async function boot() {
       let json = null; try { json = await r.json(); } catch { /* ملف صوتي */ }
       return { status: r.status, json, headers: r.headers };
     };
-    return { get: (u) => call("GET", u), post: (u, b) => call("POST", u, b ?? {}), del: (u) => call("DELETE", u), jar };
+    return { get: (u) => call("GET", u), post: (u, b) => call("POST", u, b ?? {}), patch: (u, b) => call("PATCH", u, b ?? {}), del: (u) => call("DELETE", u), jar };
   };
   return { store, base, client, dataFile, dir, close: () => { dispose(); server.closeAllConnections(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); } };
 }
@@ -89,15 +89,21 @@ test("M4: رفع أغنية من لوحة المطور + بثها + حذفها",
     const c = t.client();
     await c.post("/api/dev/login", { password: PW });
     // رفع: base64 لبيانات صوتية وهمية (1024+ بايت)
-    const data = Buffer.alloc(2048, 7).toString("base64");
+    const bytes = Buffer.alloc(2048, 7);
+    bytes.write("ID3", 0, "ascii");
+    const data = bytes.toString("base64");
     const up = await c.post("/api/dev/music", { name: "أغنية تجريبية", mime: "audio/mpeg", data });
     assert.equal(up.status, 200);
     assert.ok(up.json.track.id);
     assert.match(up.json.track.url, /\/api\/music\/.+\/audio$/);
     const track = up.json.track;
-    // المكتبة العامة تتضمنها
+    // المقطع الجديد خاص بالمعاينة ولا يظهر للزوار حتى نشره
     const pub = await t.client().get("/api/music");
-    assert.ok(pub.json.tracks.some((x) => x.id === track.id));
+    assert.ok(!pub.json.tracks.some((x) => x.id === track.id));
+    const publish = await c.patch(`/api/dev/music/${track.id}`, { enabled: true, sites: ["all"] });
+    assert.equal(publish.status, 200);
+    const pubEnabled = await t.client().get("/api/music");
+    assert.ok(pubEnabled.json.tracks.some((x) => x.id === track.id));
     // بث الملف
     const audio = await fetch(t.base + track.url);
     assert.equal(audio.status, 200);
@@ -164,9 +170,12 @@ test("M7: الواجهة المبنية الجديدة في web/dist تتواف�
   assert.ok(cssName, "dist/index.html يُحمّل CSS مبني");
   assert.ok(!fs.existsSync(path.join(root, "web", "dist", "assets", "index-BO-0165y.js")), "البناء القديم حُذف");
   const js = fs.readFileSync(path.join(root, "web", "dist", "assets", jsName), "utf8");
-  for (const ep of ["/api/music", "/api/chat/music-access", "/api/dev/music/settings", "/api/chat/me"]) {
+  for (const ep of ["/api/dev/music", "/api/dev/music/settings"]) {
     assert.ok(js.includes(ep), `الواجهة تستدعي ${ep} — والخادم يوفّره`);
   }
+  assert.match(html, /shared\/musashi-ui\.js/);
+  const sharedUi = fs.readFileSync(path.join(root, "lib", "webgames", "musashi-ui.js"), "utf8");
+  assert.match(sharedUi, /\/api\/music\?/);
   // الصور الخمس المرجعية موجودة في dist
   for (const img of ["autumn-samurai.jpg", "forest-samurai.jpg", "samurai-crow.jpg", "sky-samurai.jpg", "sunset-samurai.jpg"]) {
     assert.ok(fs.existsSync(path.join(root, "web", "dist", "images", "musashi", img)), img);

@@ -8,9 +8,11 @@
  */
 
 import { displayJid } from "./privacy.js";
-import { newChessGame, chessPlayMove, chessStatus, chessBoard64, chessMovesAlgebraic } from "./chessEngine.js";
+import { identitiesMatch } from "./identity.js";
+import { newChessGame, chessPlayMove, chessStatus, chessBoard64, chessMovesAlgebraic, chessFen } from "./chessEngine.js";
 
 export const ROOM_TTL_MS = 30 * 60 * 1000;
+export const CHESS_CLOCK_MS = 10 * 60 * 1000;
 export const MAX_ROOMS = 40;
 export const TRIVIA_ROUNDS = 10;
 export const TRIVIA_POINTS = 10;
@@ -147,7 +149,11 @@ function baseInitState(game) {
     const qs = pickTriviaRounds();
     return { qs, qi: 0, wrong: {}, revealed: null, finished: false, scores: {} };
   }
-  if (game === "chess") return { pos: newChessGame(), winner: null, reason: null, round: 1, scores: [0, 0] };
+  if (game === "chess") return {
+    pos: newChessGame(), winner: null, reason: null, round: 1, scores: [0, 0],
+    clock: { remainingMs: [CHESS_CLOCK_MS, CHESS_CLOCK_MS], runningSince: null },
+    drawOffer: null, chat: [], chatSentAt: {},
+  };
   return {};
 }
 
@@ -160,7 +166,41 @@ function pickTriviaRounds(count = TRIVIA_ROUNDS) {
   return idxs.slice(0, Math.min(count, idxs.length));
 }
 
-export function createGameRoom(game, { jid, name = "" } = {}, { now = Date.now() } = {}) {
+/** أسماء بديلة (LID/الهاتف/لاحقات الأجهزة) تُخزَّن مع كل لاعب لمطابقة الهوية الواحدة بأشكالها المتعددة. */
+function cleanAliases(aliases) {
+  if (!Array.isArray(aliases)) return [];
+  const out = [];
+  for (const a of aliases) {
+    const v = cleanText(a, 64);
+    if (v && !out.includes(v)) out.push(v);
+  }
+  return out.slice(0, 6);
+}
+
+/** فهرس اللاعب بمطابقة jid أو أي اسم بديل مسجّل أو نفس الرقم المجرد (هوية واحدة بأشكال مختلفة). */
+function playerIndexOf(room, who, aliases = []) {
+  const candidates = [String(who || ""), ...(Array.isArray(aliases) ? aliases : [])].filter(Boolean);
+  for (let i = 0; i < room.players.length; i++) {
+    const player = room.players[i];
+    const targets = [player.jid, ...(Array.isArray(player.aliases) ? player.aliases : [])].filter(Boolean);
+    for (const c of candidates) {
+      if (targets.includes(c)) return i;
+      for (const t of targets) {
+        if (c !== t && identitiesMatch([c], [t])) return i;
+      }
+    }
+  }
+  return -1;
+}
+
+/** تحديث هوية مقعد لاعب قائم (عندما يعود بمعرّف مكافئ جديد) مع دمج الأسماء البديلة. */
+function refreshSeatIdentity(player, who, aliases = []) {
+  if (player.jid !== who) player.jid = who;
+  const merged = cleanAliases([...(player.aliases || []), who, ...aliases]);
+  player.aliases = merged.filter((a) => a !== player.jid);
+}
+
+export function createGameRoom(game, { jid, name = "", aliases = [] } = {}, { now = Date.now() } = {}) {
   pruneRooms(now);
   const meta = ROOM_GAMES[String(game || "")];
   if (!meta) return { ok: false, error: "لعبة غرف غير معروفة." };
@@ -173,29 +213,50 @@ export function createGameRoom(game, { jid, name = "" } = {}, { now = Date.now()
     code: newRoomCode(now),
     game,
     host: who,
-    players: [{ jid: who, name: cleanText(name, 24) || displayJid(who) }],
+    players: [{ jid: who, name: cleanText(name, 24) || displayJid(who), aliases: cleanAliases(aliases) }],
     state: baseInitState(game),
     status: game === "trivia" ? "playing" : "waiting",
     createdAt: now,
     updatedAt: now,
   };
   store.set(id, room);
-  return { ok: true, roomId: id, code: room.code, room: publicRoom(room, who) };
+  return { ok: true, roomId: id, code: room.code, room: publicRoom(room, who, aliases) };
 }
 
-export function joinGameRoom(roomId, { jid, name = "" } = {}, { now = Date.now() } = {}) {
+export function joinGameRoom(roomId, { jid, name = "", aliases = [], reclaim = false } = {}, { now = Date.now() } = {}) {
   pruneRooms(now);
   const room = roomsRoot().get(String(roomId || ""));
   if (!room) return { ok: false, error: "الغرفة غير موجودة أو انتهت صلاحيتها." };
   const who = cleanText(jid, 64);
   if (!who) return { ok: false, error: "هوية اللاعب مفقودة." };
   const meta = ROOM_GAMES[room.game];
-  if (room.players.some((p) => p.jid === who)) return { ok: true, room: publicRoom(room, who), rejoined: true };
-  if (room.players.length >= meta.maxPlayers) return { ok: false, error: `الغرفة مكتملة (${meta.maxPlayers} لاعبين).` };
-  room.players.push({ jid: who, name: cleanText(name, 24) || displayJid(who) });
+  const existingIdx = playerIndexOf(room, who, aliases);
+  if (existingIdx >= 0) {
+    refreshSeatIdentity(room.players[existingIdx], who, aliases);
+    room.updatedAt = now;
+    return { ok: true, room: publicRoom(room, who, aliases), rejoined: true };
+  }
+  if (room.players.length >= meta.maxPlayers) {
+    // استعادة المقعد: عاد اللاعب بمعرّف مكافئ جديد (LID مقابل رقم الهاتف) بعد فقدان جلسته —
+    // نطابق الاسم المعروض حرفياً لنعيد له مقعده بدل تركه متفرجاً معطَّل الأزرار.
+    if (reclaim) {
+      const want = cleanText(name, 24);
+      const seat = room.players.find((p) => p.name && p.name === want);
+      if (seat) {
+        refreshSeatIdentity(seat, who, aliases);
+        room.updatedAt = now;
+        return { ok: true, room: publicRoom(room, who, aliases), reclaimed: true };
+      }
+    }
+    return { ok: false, error: `الغرفة مكتملة (${meta.maxPlayers} لاعبين).` };
+  }
+  room.players.push({ jid: who, name: cleanText(name, 24) || displayJid(who), aliases: cleanAliases(aliases) });
   room.updatedAt = now;
-  if (room.players.length >= meta.minPlayers && room.status === "waiting") room.status = "playing";
-  return { ok: true, room: publicRoom(room, who) };
+  if (room.players.length >= meta.minPlayers && room.status === "waiting") {
+    room.status = "playing";
+    if (room.game === "chess") room.state.clock.runningSince = now;
+  }
+  return { ok: true, room: publicRoom(room, who, aliases) };
 }
 
 /** الانضمام بكود الغرفة القصير (إضافة — يفوّض إلى joinGameRoom). */
@@ -242,16 +303,79 @@ export function listPublicRooms({ game = "" } = {}) {
   return out.sort((a, b) => b.at - a.at).slice(0, 20);
 }
 
-export function roomSnapshot(roomId, jid, { now = Date.now() } = {}) {
+export function roomSnapshot(roomId, jid, { now = Date.now(), aliases = [] } = {}) {
   pruneRooms(now);
   const room = roomsRoot().get(String(roomId || ""));
   if (!room) return { ok: false, error: "الغرفة غير موجودة أو انتهت صلاحيتها." };
-  return { ok: true, room: publicRoom(room, String(jid || "")) };
+  if (room.game === "chess") settleChessClock(room, now);
+  room.updatedAt = now;
+  return { ok: true, room: publicRoom(room, String(jid || ""), aliases) };
 }
 
-function publicRoom(room, viewer) {
+function settleChessClock(room, now) {
+  const s = room.state;
+  if (!s.clock || room.status !== "playing" || s.winner != null || s.clock.runningSince == null) return false;
+  const side = s.pos.turn;
+  const elapsed = Math.max(0, now - s.clock.runningSince);
+  s.clock.remainingMs[side] = Math.max(0, s.clock.remainingMs[side] - elapsed);
+  s.clock.runningSince = now;
+  if (s.clock.remainingMs[side] > 0) return false;
+  s.winner = 1 - side;
+  s.reason = "timeout";
+  s.clock.runningSince = null;
+  room.status = "ended-round";
+  room.updatedAt = now;
+  return true;
+}
+
+/** إجراءات الشطرنج التي لا تغيّر اللوح: استسلام، عرض/قبول التعادل، ودردشة. */
+export function chessRoomAction(roomId, jid, action, value = "", { now = Date.now(), aliases = [] } = {}) {
+  pruneRooms(now);
+  const room = roomsRoot().get(String(roomId || ""));
+  if (!room || room.game !== "chess") return { ok: false, error: "غرفة الشطرنج غير موجودة." };
+  const who = String(jid || "");
+  const idx = playerIndexOf(room, who, aliases);
+  if (idx < 0) return { ok: false, error: "هذا الإجراء للاعبين داخل الغرفة فقط." };
+  refreshSeatIdentity(room.players[idx], who, aliases);
+  settleChessClock(room, now);
+  const s = room.state;
+  if (action === "chat") {
+    const text = cleanText(value, 240);
+    if (!text) return { ok: false, error: "اكتب رسالة قصيرة أولاً." };
+    if (now - (s.chatSentAt[who] || 0) < 800) return { ok: false, error: "انتظر قليلاً قبل إرسال رسالة أخرى." };
+    s.chatSentAt[who] = now;
+    s.chat.push({ name: room.players[idx].name, text, at: now });
+    if (s.chat.length > 60) s.chat.splice(0, s.chat.length - 60);
+  } else if (action === "resign") {
+    if (s.winner != null || room.status !== "playing") return { ok: false, error: "المباراة منتهية." };
+    s.winner = 1 - idx;
+    s.reason = "resignation";
+    s.clock.runningSince = null;
+    room.status = "ended-round";
+  } else if (action === "offer-draw") {
+    if (s.winner != null || room.status !== "playing") return { ok: false, error: "المباراة منتهية." };
+    if (s.drawOffer === idx) return { ok: false, error: "أرسلت عرض تعادل بالفعل." };
+    s.drawOffer = idx;
+  } else if (action === "accept-draw") {
+    if (s.drawOffer == null || s.drawOffer === idx || s.winner != null) return { ok: false, error: "لا يوجد عرض تعادل من اللاعب الآخر." };
+    s.winner = "draw";
+    s.reason = "agreement";
+    s.drawOffer = null;
+    s.clock.runningSince = null;
+    room.status = "ended-round";
+  } else if (action === "decline-draw") {
+    if (s.drawOffer == null || s.drawOffer === idx) return { ok: false, error: "لا يوجد عرض تعادل لقبوله أو رفضه." };
+    s.drawOffer = null;
+  } else {
+    return { ok: false, error: "إجراء غير معروف." };
+  }
+  room.updatedAt = now;
+  return { ok: true, room: publicRoom(room, who) };
+}
+
+function publicRoom(room, viewer, aliases = []) {
   const meta = ROOM_GAMES[room.game];
-  const myIdx = room.players.findIndex((p) => p.jid === viewer);
+  const myIdx = playerIndexOf(room, viewer, aliases);
   return {
     id: room.id,
     code: room.code || "",
@@ -311,6 +435,10 @@ function maskedState(room, myIdx) {
       lastSan: s.pos.sans[s.pos.sans.length - 1] || null,
       history: s.pos.sans.slice(-30),
       legal: st.over ? [] : chessMovesAlgebraic(s.pos),
+      fen: chessFen(s.pos),
+      clock: { remainingMs: [...s.clock.remainingMs], runningSince: s.clock.runningSince },
+      drawOffer: s.drawOffer == null ? null : { from: room.players[s.drawOffer]?.name || "الخصم", mine: s.drawOffer === myIdx },
+      chat: s.chat.slice(-30),
     };
   }
   return s;
@@ -352,13 +480,14 @@ function rpsResult(a, b) {
 const RPS_VALID = new Set(["rock", "paper", "scissors"]);
 
 /** تنفيذ حركة/اختيار/جواب داخل الغرفة مع كل التحقق. */
-export function applyRoomMove(roomId, jid, move = {}, { now = Date.now() } = {}) {
+export function applyRoomMove(roomId, jid, move = {}, { now = Date.now(), aliases = [] } = {}) {
   pruneRooms(now);
   const room = roomsRoot().get(String(roomId || ""));
   if (!room) return { ok: false, error: "الغرفة غير موجودة أو انتهت صلاحيتها." };
   const who = String(jid || "");
-  const myIdx = room.players.findIndex((p) => p.jid === who);
+  const myIdx = playerIndexOf(room, who, aliases);
   if (myIdx < 0) return { ok: false, error: "انضم للغرفة أولًا قبل اللعب." };
+  refreshSeatIdentity(room.players[myIdx], who, aliases);
   room.updatedAt = now;
   const s = room.state;
 
@@ -449,10 +578,13 @@ export function applyRoomMove(roomId, jid, move = {}, { now = Date.now() } = {})
   }
 
   if (room.game === "chess") {
+    if (settleChessClock(room, now)) return { ok: false, error: "انتهى وقتك.", room: publicRoom(room, who) };
     if (move.rematch && s.winner != null) {
       s.pos = newChessGame();
       s.winner = null;
       s.reason = null;
+      s.clock = { remainingMs: [CHESS_CLOCK_MS, CHESS_CLOCK_MS], runningSince: now };
+      s.drawOffer = null;
       s.round = s.round + 1;
       room.status = "playing";
       return { ok: true, room: publicRoom(room, who) };
@@ -462,6 +594,8 @@ export function applyRoomMove(roomId, jid, move = {}, { now = Date.now() } = {})
     if (s.pos.turn !== myIdx) return { ok: false, error: "ليست دورك الآن." };
     const played = chessPlayMove(s.pos, { from: move.from, to: move.to, promo: move.promo });
     if (!played.ok) return { ok: false, error: played.error || "نقلة غير قانونية." };
+    s.clock.runningSince = played.status.over ? null : now;
+    s.drawOffer = null;
     if (played.status.over) {
       s.winner = played.status.result === "draw" ? "draw" : (played.status.result === "w" ? 0 : 1);
       s.reason = played.status.reason;

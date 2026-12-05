@@ -467,30 +467,78 @@ export function createApp({ cfg, store, adapter }) {
   });
 
   // ─────────────── مكتبة موسيقى الموقع ───────────────
-  const musicDir = path.join(path.dirname(path.resolve(cfg.dataFile || ".")), "music");
+  const musicDir = cfg.dataFile
+    ? path.join(path.dirname(path.resolve(cfg.dataFile)), "music")
+    : path.join(os.tmpdir(), `musashi-web-music-${process.pid}`);
   fs.mkdirSync(musicDir, { recursive: true });
+  const MUSIC_SITES = new Set(["install", "games", "gacha", "bank", "chess", "manga", "hub"]);
+  const MUSIC_MAX_BYTES = 10 * 1024 * 1024;
   const musicState = () => {
-    const st = (db.settings.music ||= { required: false, tracks: [] });
-    if (typeof st.volume !== "number" || !(st.volume >= 0 && st.volume <= 1)) st.volume = 0.5;
+    const st = (db.settings.music ||= { required: false, volume: 0.25, maxVolume: 1, autoplayAllowed: false, tracks: [] });
+    if (!Array.isArray(st.tracks)) st.tracks = [];
+    if (typeof st.volume !== "number" || !(st.volume >= 0 && st.volume <= 1)) st.volume = 0.25;
+    if (typeof st.maxVolume !== "number" || !(st.maxVolume >= 0 && st.maxVolume <= 1) || st.maxVolume === 0.6) st.maxVolume = 1;
+    if (!Number.isInteger(st.builtinOrder) || st.builtinOrder < 0) st.builtinOrder = 0;
+    st.autoplayAllowed = false;
+    st.tracks = st.tracks.map((t, i) => ({
+      ...t,
+      enabled: t.enabled !== false,
+      sites: Array.isArray(t.sites) && t.sites.length ? t.sites.filter((x) => x === "all" || MUSIC_SITES.has(x)) : ["all"],
+      order: Number.isInteger(t.order) ? t.order : i,
+    }));
     return st;
   };
   const BUILTIN_TRACK = { id: "built-in", name: "موسيقى موساشي الهادئة", url: "/images/musashi/pans-labyrinth-lullaby.mp3", builtIn: true };
-  const AUDIO_EXT = { "audio/mpeg": ".mp3", "audio/mp3": ".mp3", "audio/ogg": ".ogg", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/mp4": ".m4a", "audio/m4a": ".m4a", "audio/aac": ".aac", "audio/webm": ".webm" };
-  const musicTrack = (t) => t.file
-    ? { id: t.id, name: t.name, url: `/api/music/${encodeURIComponent(t.id)}/audio` }
-    : { id: t.id, name: t.name, url: t.url, builtIn: true };
+  const AUDIO_EXT = { "audio/mpeg": ".mp3", "audio/ogg": ".ogg", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/mp4": ".m4a", "audio/m4a": ".m4a" };
+  const publicMusicTrack = (t) => t.file
+    ? { id: t.id, name: t.name, url: `/api/music/${encodeURIComponent(t.id)}/audio`, mime: t.mime }
+    : { id: t.id, name: t.name, url: t.url, builtIn: true, mime: "audio/mpeg" };
+  const adminMusicTrack = (t) => ({ ...publicMusicTrack(t), enabled: t.enabled !== false, sites: t.sites || ["all"], order: t.order || 0, size: t.size || 0 });
+  const adminMusicList = (st) => [adminMusicTrack({ ...BUILTIN_TRACK, order: st.builtinOrder, sites: ["all"] }), ...st.tracks.map(adminMusicTrack)].sort((a, b) => a.order - b.order);
+  const writeAudioResponse = (req, res, track) => {
+    if (!track?.file || !/^[a-f0-9]{24}\.(?:mp3|ogg|m4a|wav)$/i.test(track.file)) return bad(res, 404, "TRACK", "المقطع غير موجود.");
+    const file = path.resolve(musicDir, track.file);
+    if (!file.startsWith(path.resolve(musicDir) + path.sep) || !fs.existsSync(file)) return bad(res, 404, "TRACK", "المقطع غير موجود.");
+    const size = fs.statSync(file).size;
+    const range = String(req.headers.range || "");
+    let start = 0; let end = size - 1; let status = 200;
+    if (range) {
+      const match = range.match(/^bytes=(\d*)-(\d*)$/);
+      if (!match || (!match[1] && !match[2])) { res.setHeader("Content-Range", `bytes */${size}`); return res.status(416).end(); }
+      if (!match[1]) { const suffix = Number(match[2]); start = Math.max(0, size - suffix); }
+      else start = Number(match[1]);
+      if (match[1] && match[2]) end = Math.min(size - 1, Number(match[2]));
+      if (start >= size || end < start) { res.setHeader("Content-Range", `bytes */${size}`); return res.status(416).end(); }
+      status = 206;
+    }
+    res.status(status);
+    res.setHeader("Content-Type", track.mime || "application/octet-stream");
+    res.setHeader("Accept-Ranges", "bytes");
+    res.setHeader("Content-Length", end - start + 1);
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    if (status === 206) res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
+    if (req.method === "HEAD") return res.end();
+    fs.createReadStream(file, { start, end }).on("error", () => { if (!res.headersSent) res.status(500); res.end(); }).pipe(res);
+  };
+  const isAudioBuffer = (mime, data) => {
+    if (mime === "audio/ogg") return data.subarray(0, 4).toString("ascii") === "OggS";
+    if (mime === "audio/wav" || mime === "audio/x-wav") return data.subarray(0, 4).toString("ascii") === "RIFF" && data.subarray(8, 12).toString("ascii") === "WAVE";
+    if (mime === "audio/mp4" || mime === "audio/m4a") return data.subarray(4, 8).toString("ascii") === "ftyp";
+    return mime === "audio/mpeg" && (data.subarray(0, 3).toString("ascii") === "ID3" || (data[0] === 0xff && (data[1] & 0xe0) === 0xe0));
+  };
 
   app.get("/api/music", (req, res) => {
     const st = musicState();
-    res.json({ required: !!st.required, volume: st.volume, tracks: [BUILTIN_TRACK, ...st.tracks.map(musicTrack)] });
+    const site = MUSIC_SITES.has(String(req.query.site || "")) ? String(req.query.site) : "all";
+    const uploaded = st.tracks.filter((t) => t.enabled && (t.sites.includes("all") || t.sites.includes(site)));
+    const builtIn = { ...publicMusicTrack(BUILTIN_TRACK), order: st.builtinOrder };
+    const tracks = [builtIn, ...uploaded.map((t) => ({ ...publicMusicTrack(t), order: t.order }))].sort((a, b) => a.order - b.order);
+    res.json({ required: !!st.required, volume: st.volume, defaultVolume: st.volume, maxVolume: st.maxVolume, autoplayAllowed: false, tracks });
   });
   app.get("/api/music/:id/audio", (req, res) => {
     const t = musicState().tracks.find((x) => x.id === req.params.id);
-    const file = t && t.file ? path.join(musicDir, t.file) : null;
-    if (!file || !fs.existsSync(file)) return bad(res, 404, "TRACK", "الأغنية غير موجودة.");
-    res.setHeader("Content-Type", t.mime || "audio/mpeg");
-    res.setHeader("Cache-Control", "public, max-age=3600");
-    fs.createReadStream(file).pipe(res);
+    if (!t || !t.enabled) return bad(res, 404, "TRACK", "المقطع غير متاح.");
+    return writeAudioResponse(req, res, t);
   });
 
   // ───────── لوحة المطور ─────────
@@ -921,50 +969,102 @@ export function createApp({ cfg, store, adapter }) {
   // ─────────────── إدارة مكتبة الموسيقى (لوحة المطور) ───────────────
   dev.get("/music", (req, res) => {
     const st = musicState();
-    res.json({ required: !!st.required, volume: st.volume, tracks: [BUILTIN_TRACK, ...st.tracks.map(musicTrack)] });
+    res.json({ required: !!st.required, volume: st.volume, maxVolume: st.maxVolume, autoplayAllowed: false, sites: [...MUSIC_SITES], tracks: adminMusicList(st) });
+  });
+  dev.get("/music/:id/audio", (req, res) => {
+    const t = musicState().tracks.find((x) => x.id === req.params.id);
+    if (!t) return bad(res, 404, "TRACK", "المقطع غير موجود.");
+    return writeAudioResponse(req, res, t);
   });
   dev.post("/music", (req, res) => {
+    const uploadLimit = limiter.hit(`music-upload:${req.ip}`, 8, 15 * 60_000);
+    if (!uploadLimit.ok) return bad(res, 429, "SLOW", "وصلت إلى حد الرفع المؤقت. حاول لاحقاً.", { retryAfter: uploadLimit.retryAfter });
     const name = cleanText(req.body?.name, 60);
     if (name.length < 2) return bad(res, 400, "NAME", "اسم الأغنية بين 2 و60 حرفاً.");
     const mime = String(req.body?.mime || "").toLowerCase().split(";")[0].trim();
-    if (!AUDIO_EXT[mime]) return bad(res, 400, "MIME", "صيغة الصوت غير مدعومة (mp3/ogg/wav/m4a/aac/webm).");
+    if (!AUDIO_EXT[mime]) return bad(res, 400, "MIME", "الصيغ المدعومة: MP3 وOGG وM4A وWAV.");
     const raw = String(req.body?.data || "");
     const b64 = raw.includes(",") ? raw.slice(raw.indexOf(",") + 1) : raw;
-    const size = b64 ? Math.floor(b64.length * 3 / 4) : 0;
-    if (size < 1024) return bad(res, 400, "DATA", "بيانات الأغنية مفقودة أو غير صالحة.");
-    if (size > 10 * 1024 * 1024) return bad(res, 413, "TOO_BIG", "حجم الأغنية يجب أن يكون أقل من 10 ميغابايت.");
+    if (!b64 || b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) return bad(res, 400, "DATA", "ترميز المقطع غير صالح.");
+    const data = Buffer.from(b64, "base64");
+    const size = data.length;
+    if (size < 1024 || data.length !== size) return bad(res, 400, "DATA", "بيانات المقطع مفقودة أو غير صالحة.");
+    if (size > MUSIC_MAX_BYTES) return bad(res, 413, "TOO_BIG", "حجم المقطع يجب ألا يتجاوز 10 ميغابايت.");
+    if (!isAudioBuffer(mime, data)) return bad(res, 400, "MIME", "محتوى الملف لا يطابق صيغة الصوت المحددة.");
     const st = musicState();
     if (st.tracks.length >= 20) return bad(res, 400, "LIMIT", "الحد الأقصى 20 أغنية في المكتبة.");
-    const id = randomToken(8);
+    const id = crypto.randomBytes(12).toString("hex");
     const file = `${id}${AUDIO_EXT[mime]}`;
-    try { fs.writeFileSync(path.join(musicDir, file), Buffer.from(b64, "base64")); }
-    catch (e) { return bad(res, 500, "IO", "تعذّر حفظ الأغنية."); }
-    st.tracks.push({ id, name, file, mime });
+    try { fs.writeFileSync(path.join(musicDir, file), data, { flag: "wx", mode: 0o600 }); }
+    catch { return bad(res, 500, "IO", "تعذّر حفظ المقطع."); }
+    st.tracks.push({ id, name, file, mime, size, enabled: false, sites: ["all"], order: st.tracks.length });
     store.save();
     audit("music_upload", name, "ok", `${Math.round(size / 1024)}KB`);
-    res.json({ ok: true, track: musicTrack(st.tracks[st.tracks.length - 1]) });
+    res.json({ ok: true, track: adminMusicTrack(st.tracks[st.tracks.length - 1]) });
   });
   // الواجهة المبنية (dist) تستدعي PATCH — يسجَّل المسار للطريقتين معاً (إصلاح مفتاح «الإلزامية»)
   const musicSettings = (req, res) => {
     const st = musicState();
     if (req.body?.required !== undefined) st.required = Boolean(req.body.required);
-    if (req.body?.volume !== undefined) {
-      const v = Number(req.body.volume);
-      if (!Number.isFinite(v) || v < 0 || v > 1) return bad(res, 400, "VOLUME", "مستوى الصوت يجب أن يكون بين 0 و 1.");
-      st.volume = Math.round(v * 100) / 100;
+    for (const [key, field, label] of [["volume", "volume", "الصوت الافتراضي"], ["maxVolume", "maxVolume", "الحد الأقصى للصوت"]]) {
+      if (req.body?.[key] === undefined) continue;
+      const v = Number(req.body[key]);
+      if (!Number.isFinite(v) || v < 0 || v > 1) return bad(res, 400, "VOLUME", `${label} يجب أن يكون بين 0 و 1.`);
+      st[field] = Math.round(v * 100) / 100;
     }
+    if (req.body?.volume !== undefined && req.body?.maxVolume === undefined && st.volume > st.maxVolume) st.volume = st.maxVolume;
+    if (req.body?.maxVolume !== undefined && st.volume > st.maxVolume) st.volume = st.maxVolume;
     store.save();
-    audit("music_settings", "required", "ok", `${st.required ? "إلزامية" : "اختيارية"} · مستوى الصوت ${Math.round(st.volume * 100)}%`);
-    res.json({ ok: true, required: st.required, volume: st.volume });
+    audit("music_settings", "music", "ok", `الصوت ${Math.round(st.volume * 100)}% · الحد الأعلى ${Math.round(st.maxVolume * 100)}%`);
+    res.json({ ok: true, required: st.required, volume: st.volume, maxVolume: st.maxVolume, autoplayAllowed: false });
   };
   dev.post("/music/settings", musicSettings);
   dev.patch("/music/settings", musicSettings);
+  dev.patch("/music/order", (req, res) => {
+    const actionLimit = limiter.hit(`music-order:${req.ip}`, 30, 15 * 60_000);
+    if (!actionLimit.ok) return bad(res, 429, "SLOW", "طلبات ترتيب كثيرة. حاول بعد قليل.", { retryAfter: actionLimit.retryAfter });
+    const ids = req.body?.ids;
+    const st = musicState();
+    const allIds = ["built-in", ...st.tracks.map((t) => t.id)];
+    if (!Array.isArray(ids) || ids.length !== allIds.length || new Set(ids).size !== ids.length || ids.some((id) => !allIds.includes(id))) return bad(res, 400, "ORDER", "ترتيب المقاطع غير صالح.");
+    const byId = new Map(st.tracks.map((t) => [t.id, t]));
+    ids.forEach((id, order) => { if (id === "built-in") st.builtinOrder = order; else byId.get(id).order = order; });
+    st.tracks.sort((a, b) => a.order - b.order);
+    store.save();
+    audit("music_reorder", "playlist", "ok", `${ids.length} مقطع`);
+    res.json({ ok: true, tracks: adminMusicList(st) });
+  });
+  dev.patch("/music/:id", (req, res) => {
+    const actionLimit = limiter.hit(`music-edit:${req.ip}`, 40, 15 * 60_000);
+    if (!actionLimit.ok) return bad(res, 429, "SLOW", "طلبات إدارة كثيرة. حاول بعد قليل.", { retryAfter: actionLimit.retryAfter });
+    const st = musicState();
+    const t = st.tracks.find((x) => x.id === req.params.id);
+    if (!t) return bad(res, 404, "TRACK", "المقطع غير موجود.");
+    if (req.body?.enabled !== undefined) t.enabled = Boolean(req.body.enabled);
+    if (req.body?.name !== undefined) {
+      const name = cleanText(req.body.name, 60);
+      if (name.length < 2) return bad(res, 400, "NAME", "اسم المقطع بين 2 و60 حرفاً.");
+      t.name = name;
+    }
+    if (req.body?.sites !== undefined) {
+      if (!Array.isArray(req.body.sites) || req.body.sites.length < 1 || req.body.sites.some((site) => site !== "all" && !MUSIC_SITES.has(site))) return bad(res, 400, "SITES", "اختر موقعاً واحداً على الأقل من المواقع المتاحة.");
+      t.sites = [...new Set(req.body.sites)];
+    }
+    store.save();
+    audit("music_update", t.name, "ok", `${t.enabled ? "مفعّل" : "متوقف"} · ${t.sites.join(",")}`);
+    res.json({ ok: true, track: adminMusicTrack(t) });
+  });
   dev.delete("/music/:id", (req, res) => {
+    const actionLimit = limiter.hit(`music-delete:${req.ip}`, 20, 15 * 60_000);
+    if (!actionLimit.ok) return bad(res, 429, "SLOW", "طلبات حذف كثيرة. حاول بعد قليل.", { retryAfter: actionLimit.retryAfter });
     const st = musicState();
     const i = st.tracks.findIndex((x) => x.id === req.params.id);
     if (i < 0) return bad(res, 404, "TRACK", "الأغنية غير موجودة.");
     const [t] = st.tracks.splice(i, 1);
-    if (t.file) { try { fs.rmSync(path.join(musicDir, t.file), { force: true }); } catch { /* تجاهل */ } }
+    if (t.file && /^[a-f0-9]{24}\.(?:mp3|ogg|m4a|wav)$/i.test(t.file)) {
+      const file = path.resolve(musicDir, t.file);
+      if (file.startsWith(path.resolve(musicDir) + path.sep)) { try { fs.rmSync(file, { force: true }); } catch { /* تجاهل */ } }
+    }
     store.save();
     audit("music_delete", t.name, "ok");
     res.json({ ok: true });
@@ -975,6 +1075,22 @@ export function createApp({ cfg, store, adapter }) {
   app.use("/api", (req, res) => bad(res, 404, "NOT_FOUND", "المسار غير موجود."));
 
   // ───────── الملفات الثابتة (الواجهة) ─────────
+  app.get("/shared/musashi-ui.js", (_req, res) => {
+    const sharedUi = new URL("../../lib/webgames/musashi-ui.js", import.meta.url);
+    res.type("text/javascript").set("Cache-Control", "no-cache").send(fs.readFileSync(sharedUi));
+  });
+  app.get("/ui/musashi-ui.js", (_req, res) => {
+    const sharedUi = new URL("../../lib/webgames/musashi-ui.js", import.meta.url);
+    res.type("text/javascript").set("Cache-Control", "no-cache").send(fs.readFileSync(sharedUi));
+  });
+  app.get("/ui/music-admin.js", (_req, res) => {
+    const musicAdminScript = new URL("../../lib/webgames/music-admin.js", import.meta.url);
+    res.type("text/javascript").set("Cache-Control", "no-cache").send(fs.readFileSync(musicAdminScript));
+  });
+  app.get("/music-admin", (_req, res) => {
+    const musicAdminPage = new URL("../../lib/webgames/music-admin.html", import.meta.url);
+    res.type("html").set("Cache-Control", "no-store").send(fs.readFileSync(musicAdminPage));
+  });
   const dist = path.resolve(cfg.distDir);
   if (fs.existsSync(dist)) {
     app.use("/assets", express.static(path.join(dist, "assets"), { immutable: true, maxAge: "1y" }));

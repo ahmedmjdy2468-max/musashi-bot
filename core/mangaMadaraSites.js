@@ -12,7 +12,7 @@ import {
 } from "./mangasources/madara.js";
 import { registerCustomAdapter, clearCustomAdapters } from "./mangasources/index.js";
 
-export const MADARA_SITES_MAX = 8;
+export const MADARA_SITES_MAX = 50;
 
 function sitesRoot() {
   if (!global.db) global.db = {};

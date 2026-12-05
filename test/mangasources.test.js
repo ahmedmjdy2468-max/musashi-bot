@@ -194,6 +194,17 @@ test("searchAll يوحّد النتائج ويزيل التكرار عبر alsoO
   engine.resetAdapters();
 });
 
+test("searchAll يقصر البحث على معرفات المصادر التي اختارها المستخدم", async () => {
+  engine.setAdaptersForTests([
+    makeAdapter("mine", "مصدر المستخدم", [{ ref: "mine:1", title: "نتيجتي" }]),
+    makeAdapter("other", "مصدر آخر", [{ ref: "other:1", title: "نتيجة أخرى" }]),
+  ]);
+  const data = await engine.searchAll("نتيجة", { sourceIds: ["mine"] });
+  assert.deepEqual(data.sourcesTried, ["mine"]);
+  assert.deepEqual(data.results.map((item) => item.ref), ["mine:1"]);
+  engine.resetAdapters();
+});
+
 test("searchAll يستمر عندما يتعطل مصدر ويسجّل حالته", async () => {
   engine.setAdaptersForTests([
     makeAdapter("good", "Good", [{ ref: "good:1", title: "عمل متاح", titleEn: "Available" }]),

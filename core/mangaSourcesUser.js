@@ -2,18 +2,84 @@
  * 📡 MUSASHI BOT · core/mangaSourcesUser.js
  * مصادر شخصية يضيفها العضو بنفسه من ويب المانها:
  * - كل مصدر = مرآة متوافقة مع MangaDex API (نفس المسارات) بعنوان HTTPS يختاره العضو.
- * - الحد الأقصى 3 مصادر لكل عضو، لا تكرار، ولا تجاوز لأنظمة أي مصدر (استخدام API الرسمي فقط).
+ * - حتى 50 مصدراً يضيفها كل عضو، بلا تكرار، مع فحص HTTPS وDNS ومنع العناوين الداخلية.
  * - اختبار المصدر قبل الإضافة (/ping) وتسجيل المُحوّل ديناميكياً في محرك المصادر.
  * التخزين: global.db.manga.userSources[jid] = [{id, baseUrl, label, addedAt}] — UltraDB بلا فقدان بيانات.
  */
 
 import { parseManga } from "./mangadex.js";
 import { registerCustomAdapter, clearCustomAdapters } from "./mangasources/index.js";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+import https from "node:https";
 
-export const USER_SOURCES_MAX = 3;
-export const REPO_SOURCES_MAX = 8;
+export const USER_SOURCES_MAX = 50;
+export const REPO_SOURCES_MAX = 50;
 const BASE_MAX_LEN = 120;
 const TEST_TIMEOUT_MS = 8000;
+let resolveHost = lookup;
+let httpGet = requestPinnedHttpsGet;
+
+function isPrivateAddress(address) {
+  const ip = String(address || "").toLowerCase().split("%")[0];
+  if (isIP(ip) === 4) {
+    const [a, b, c] = ip.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127)
+      || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
+      || (a === 192 && (b === 0 || b === 168)) || (a === 198 && (b === 18 || b === 19));
+  }
+  if (isIP(ip) === 6) {
+    return ip === "::" || ip === "::1" || ip.startsWith("fc") || ip.startsWith("fd")
+      || ip.startsWith("fe8") || ip.startsWith("fe9") || ip.startsWith("fea") || ip.startsWith("feb")
+      || ip.startsWith("ff") || ip.startsWith("::ffff:");
+  }
+  return true;
+}
+
+async function assertPublicTarget(base) {
+  const u = new URL(base);
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (u.username || u.password || /(^|\.)(localhost|local|internal|test)$/i.test(host)) throw new Error("MIRROR_HOST_BLOCKED");
+  if (isIP(host)) {
+    if (isPrivateAddress(host)) throw new Error("MIRROR_HOST_BLOCKED");
+    return { address: host, family: isIP(host) };
+  }
+  const records = await resolveHost(host, { all: true, verbatim: true });
+  if (!records.length || records.some((record) => isPrivateAddress(record.address))) throw new Error("MIRROR_HOST_BLOCKED");
+  return records[0];
+}
+
+export function setMangaHostResolverForTests(resolver = lookup) {
+  resolveHost = resolver;
+}
+
+export function setMangaHttpGetForTests(client = requestPinnedHttpsGet) {
+  httpGet = client;
+}
+
+function requestPinnedHttpsGet(url, { target, timeoutMs = TEST_TIMEOUT_MS, maxBytes = 2 * 1024 * 1024 } = {}) {
+  const parsed = new URL(url);
+  const hostname = parsed.hostname.replace(/^\[|\]$/g, "");
+  return new Promise((resolve, reject) => {
+    const request = https.get(parsed, {
+      timeout: timeoutMs,
+      servername: isIP(hostname) ? undefined : hostname,
+      lookup: (_host, _options, callback) => callback(null, target.address, target.family),
+      headers: { Accept: "application/json, text/plain;q=0.9, */*;q=0.8", "User-Agent": "MUSASHI-Manga/1.0" },
+    }, (response) => {
+      const chunks = [];
+      let size = 0;
+      response.on("data", (chunk) => {
+        size += chunk.length;
+        if (size > maxBytes) { request.destroy(new Error("MIRROR_RESPONSE_TOO_LARGE")); return; }
+        chunks.push(chunk);
+      });
+      response.on("end", () => resolve({ status: response.statusCode || 0, body: Buffer.concat(chunks).toString("utf8") }));
+    });
+    request.on("timeout", () => request.destroy(new Error("MIRROR_TIMEOUT")));
+    request.on("error", reject);
+  });
+}
 
 function sourcesRoot() {
   if (!global.db) global.db = {};
@@ -129,9 +195,11 @@ export async function testSource(rawBaseUrl) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TEST_TIMEOUT_MS);
   try {
-    const res = await fetch(`${base}/ping`, { signal: controller.signal });
-    const text = (await res.text().catch(() => "")).trim().toLowerCase();
-    if (!res.ok) return { ok: false, error: `المصدر رد بحالة HTTP ${res.status}.` };
+    const target = await assertPublicTarget(base);
+    const res = await httpGet(`${base}/ping`, { target, timeoutMs: TEST_TIMEOUT_MS });
+    if (res.status >= 300 && res.status < 400) return { ok: false, error: "تحويلات المصدر غير مسموحة لأسباب أمنية." };
+    const text = String(res.body || "").trim().toLowerCase();
+    if (res.status < 200 || res.status >= 300) return { ok: false, error: `المصدر رد بحالة HTTP ${res.status}.` };
     if (text && !text.includes("pong")) return { ok: false, error: "الاستجابة ليست من نقطة MangaDex API متوافقة." };
     return { ok: true, latencyMs: Date.now() - started, baseUrl: base, label: safeHost(base) };
   } catch (e) {
@@ -152,9 +220,11 @@ async function mirrorGet(base, path, params = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) throw new Error(`MIRROR_HTTP_${res.status}`);
-    return await res.json();
+    const target = await assertPublicTarget(base);
+    const res = await httpGet(url, { target, timeoutMs: 15000 });
+    if (res.status >= 300 && res.status < 400) throw new Error("MIRROR_REDIRECT_BLOCKED");
+    if (res.status < 200 || res.status >= 300) throw new Error(`MIRROR_HTTP_${res.status}`);
+    return JSON.parse(res.body);
   } finally {
     clearTimeout(timer);
   }
@@ -269,6 +339,8 @@ export function unregisterCustomAdapters() {
 
 export function resetMangaSourcesUserForTests() {
   unregisterCustomAdapters();
+  resolveHost = lookup;
+  httpGet = requestPinnedHttpsGet;
   if (global.db?.manga) {
     delete global.db.manga.userSources;
     delete global.db.manga.repoSources;

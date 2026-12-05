@@ -29,6 +29,12 @@ export function commandLine(index, usage, prefix = ".") {
   return `> *${circled(index)} ➥/${usage}*`;
 }
 
+/** وصف خفيف أسفل اسم الأمر؛ واتساب لا يوفّر لوناً شفافاً للنص. */
+export function descriptionLine(description) {
+  const text = String(description || "").replace(/\s+/g, " ").trim();
+  return text ? `_${text}_` : "";
+}
+
 export function creditLine() {
   return `𝐁𝐘┇${DEVELOPER.name}`;
 }
@@ -64,6 +70,7 @@ export default {
   circled,
   sectionBar,
   commandLine,
+  descriptionLine,
   creditLine,
   plainCreditLine,
   footerBar,

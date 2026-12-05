@@ -4,7 +4,7 @@
  * - كل أمر يظهر منفرداً وتحته شرح واضح وشفاف (اقتباس واتساب `> ...`) يشرح بالتفصيل ماذا يفعل الأمر وكيف يُستخدم.
  */
 import { IDENTITY, OFFICIAL_CHANNEL, OFFICIAL_SITE, getThemeImage, createAdReplyContext } from "../../core/theme.js";
-import { MENU_BORDER, commandLine, footerBar, menuCreditFooter, creditLine } from "../../core/menuStyle.js";
+import { MENU_BORDER, commandLine, descriptionLine, footerBar, menuCreditFooter, creditLine } from "../../core/menuStyle.js";
 import { resolveInstanceOwner, isInstanceOwner, isDeveloper } from "../../core/config.js";
 import { getCommandDoc } from "../../core/commandDocs.js";
 import { renderMenuBannerCard } from "../../core/design/cards.js";
@@ -134,8 +134,8 @@ export function collectCommandsByCategory(bot, { isOwnerUser = false, isAdminUse
 
 export function formatCommandBlock(item, prefix = ".", index = 0) {
   const tag = item.ownerOnly ? " 👑" : item.adminOnly ? " 🛡️" : "";
-  if (index > 0) return `${commandLine(index, item.usage, prefix)}${tag}`;
-  return `🔹 *${prefix}${item.usage}*${tag}\n> ${item.desc}`;
+  const command = index > 0 ? `${commandLine(index, item.usage, prefix)}${tag}` : `🔹 *${prefix}${item.usage}*${tag}`;
+  return [command, descriptionLine(item.desc)].filter(Boolean).join("\n");
 }
 
 function chunkBlocks(header, blocks, footer, maxLen = 3600) {
@@ -211,7 +211,7 @@ export function formatCategoryChunks(cat, items, prefix = ".") {
   ].join("\n");
   const blocks = items.map((item, idx) => {
     const tag = item.ownerOnly ? " \ud83d\udc51" : item.adminOnly ? " \ud83d\udee1\ufe0f" : "";
-    return `┃ ⌯${circled(idx + 1)}\ufe0e︙ *${prefix}${item.usage}*${tag}\n> ${item.desc}`;
+    return `┃ ⌯${circled(idx + 1)}\ufe0e︙ *${prefix}${item.usage}*${tag}\n${descriptionLine(item.desc)}`;
   });
   const footer = [
     frame,
@@ -257,7 +257,7 @@ function formatAllChunks(grouped, { prefix, isOwnerUser }) {
     ].join("\n");
     const blocks = items.map((item, idx) => {
       const tag = item.ownerOnly ? " 👑" : item.adminOnly ? " 🛡️" : "";
-      return `┃ ⌯${circled(idx + 1)}\uFE0E\uFE19 *${prefix}${item.usage}*${tag}\n> ${item.desc}`;
+      return `┃ ⌯${circled(idx + 1)}\uFE0E\uFE19 *${prefix}${item.usage}*${tag}\n${descriptionLine(item.desc)}`;
     });
     allChunks.push(...chunkBlocks(header, blocks, menuCreditFooter(), 3500));
   }

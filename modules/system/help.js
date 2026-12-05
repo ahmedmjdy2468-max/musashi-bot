@@ -3,6 +3,7 @@ import { findClosestCommand, normalizeCommandKey } from "../../core/normalizeAra
 import { getCommandDoc } from "../../core/commandDocs.js";
 import { parseFeatureToggleIntent } from "../../core/features.js";
 import { CATEGORIES } from "./menu.js";
+import { descriptionLine } from "../../core/menuStyle.js";
 
 const BUILTIN_HELP_EXAMPLES = {
   اوامر: { desc: "عرض القائمة الرئيسية لأوامر البوت أو قسم محدد", example: ".اوامر أو .اوامر 10" },
@@ -111,7 +112,7 @@ const handler = async (m, { bot, args, command, prefix = "." }) => {
     }
 
     const lines = matches.slice(0, 12).map(
-      (it) => `🔹 *${prefix}${it.primary}* (${it.cat})\n> ${it.doc}`
+      (it) => `🔹 *${prefix}${it.primary}* (${it.cat})\n${descriptionLine(it.doc)}`
     );
     return m.reply([
       `╭─┈─┈─⟞ 🔎 نتائج البحث عن «${query}» (${matches.length}) ⟝─┈─┈─╮`,
@@ -150,8 +151,8 @@ const handler = async (m, { bot, args, command, prefix = "." }) => {
     const actionWord = toggleIntent.enabled ? "تشغيل وتفعيل" : "إيقاف وتعطيل";
     return m.reply([
       `╭─━─┈─┈─⟞ 📖 شرح أمر التحكم ⟝─┈─┈─━─╮`,
-      `┃ 🔹 الأمر الرسمي: *${prefix}${toggleIntent.enabled ? "تفعيل" : "إيقاف"} ${f.label}*`,
-      `┃ 📝 *الوصف:* يقوم بـ ${actionWord} ميزة *${f.label}* (${f.description}) بشكل مستقل لهذه المجموعة مع الحفظ الدائم في قاعدة البيانات.`,
+      `┃ 🔹 *${prefix}${toggleIntent.enabled ? "تفعيل" : "إيقاف"} ${f.label}*`,
+      descriptionLine(`يقوم بـ ${actionWord} ميزة ${f.label} (${f.description}) بشكل مستقل لهذه المجموعة مع الحفظ الدائم في قاعدة البيانات.`),
       `┃ 🔄 *أسماء بديلة متوافقة:* \`${prefix}تفعيل ${f.label}\` · \`${prefix}إيقاف ${f.label}\` · \`${prefix}تعطيل ${f.label}\` · \`${prefix}تشغيل ${f.label}\``,
       `┃ 🔐 *الصلاحية:* ${f.scope === "global" ? "👑 مالك البوت فقط" : "🛡️ مشرفي المجموعة / المالك"}`,
       `╰─━─┈─┈─⟞ 🟣 ⟝─┈─┈─━─╯`,
@@ -241,8 +242,9 @@ const handler = async (m, { bot, args, command, prefix = "." }) => {
   if (!permissions.length) permissions.push("🌐 متاح للجميع");
 
   const lines = [
-    `╭─┈─┈─⟞ 📖 شرح الأمر: .${primaryName} ⟝─┈─┈─╮`,
-    `┃ 📝 *الوصف:* ${description}`,
+    `╭─┈─┈─⟞ 📖 شرح الأمر ⟝─┈─┈─╮`,
+    `┃ 🔹 *${prefix}${primaryName}*`,
+    descriptionLine(description),
     `┃ 📂 *القسم:* ${catName}`,
     aliases.length
       ? `┃ 🔄 *أسماء بديلة:* ${aliases.slice(0, 8).map((a) => `\`.${a}\``).join(" ، ")}`
