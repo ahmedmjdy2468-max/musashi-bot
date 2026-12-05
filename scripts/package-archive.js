@@ -17,7 +17,9 @@
 //  3. يفشل بصوت عالٍ إن لم توجد ملفات إلزامية (BUILD_INFO, package.json,
 //     index.js, assets/musashi/*) أو إذا كان عدد الملفات < 10.
 //  4. لا يتضمن node_modules أو .git أو حزم ZIP سابقة أو مخلفات البيئة.
-//  5. يتضمن .env و state/ (بيانات التشغيل الحقيقية) كما في الحزم السابقة.
+//  5. يتضمن .env و state/ (بيانات التشغيل الحقيقية) كما في الحزم السابقة،
+//     باستثناء state/database.json (قاعدة البيانات الحية) لحماية بيانات النشر القائم
+//     من المحو عند فك الضغط فوق نسخة قائمة — البوت ينشئها تلقائياً إن غابت.
 // ══════════════════════════════════════════════════════════════
 
 import fs from "node:fs";
@@ -60,6 +62,8 @@ const SKIP_DIRS = new Set([
   ".tmp", "tmp", "logs", "session", "sessions", ".github_sessions",
 ]);
 const SKIP_FILES = new Set([".gitignore", ".npmrc", ".dockerignore"]);
+// ملفات حية لا تُغلَّف أبداً — فك الضغط فوق نشر قائم لن يمحو بيانات المستخدمين
+const SKIP_REL = new Set(["state/database.json", "musashi-bot/state/database.json"]);
 const SKIP_EXT = new Set([".zip", ".tar.gz", ".tgz", ".log"]);
 
 function walk(dir, base = dir, acc = []) {
@@ -78,6 +82,7 @@ function walk(dir, base = dir, acc = []) {
       walk(abs, base, acc);
     } else if (ent.isFile()) {
       if (SKIP_FILES.has(ent.name)) continue;
+      if (SKIP_REL.has(rel)) continue;
       if (SKIP_EXT.has(path.extname(ent.name))) continue;
       if (rel.endsWith(".tar.gz")) continue;
       acc.push({ abs, rel });
