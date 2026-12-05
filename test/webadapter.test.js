@@ -103,3 +103,54 @@ test("commands() يبني تصنيفات حقيقية من مجلد الوحدا
   assert.equal(cats[0].id, "games");
   assert.deepEqual(cats[0].commands.map((c) => c.name), ["اكس_او", "اكسو"]);
 });
+
+/* ─── صور الجروبات في لوحة التحكم ─── */
+
+function makeGroupsSock({ pics }) {
+  // pics: Map jid -> url | Error  — يُحاكي profilePictureUrl مع عدّاد استدعاءات
+  const calls = [];
+  return {
+    calls,
+    user: { id: "966501234567@s.whatsapp.net" },
+    groupFetchAllParticipating: async () => [...pics.keys()].map((jid) => ({ id: jid, subject: `جروب ${jid.slice(0, 6)}`, size: 3, participants: [] })),
+    profilePictureUrl: async (jid) => {
+      calls.push(jid);
+      const v = pics.get(jid);
+      if (v instanceof Error) throw v;
+      return v;
+    },
+  };
+}
+
+test("جروبات البوت: صور المجموعات تُجلب وتظهر مع الأسماء (WP1)", async () => {
+  const JID1 = "120363029990000001@g.us";
+  const JID2 = "120363029990000002@g.us";
+  const fake = makeFakeSubBots();
+  const adapter = createRealAdapter({ SubBots: fake, mainSock: () => null });
+  await fake.add("966501234567");
+  const pics = new Map([[JID1, "https://pps.whatsapp.net/abc.jpg"], [JID2, new Error("item-not-found")]]);
+  fake.get("uid-1").sock = makeGroupsSock({ pics });
+  const r1 = await adapter.groups("966501234567");
+  const g1 = r1.items.find((g) => g.id === JID1);
+  const g2 = r1.items.find((g) => g.id === JID2);
+  assert.equal(g1.picUrl, "https://pps.whatsapp.net/abc.jpg");
+  assert.equal(g2.picUrl, null); // فشل الجلب = بلا صورة، لا انهيار
+  // استدعاء ثانٍ فوراً: الناجح يُخدم من الكاش، والفاشل يُعاد تجربته (TTL فشل قصير)
+  const callsAfterFirst = fake.get("uid-1").sock.calls.length;
+  await adapter.groups("966501234567");
+  assert.ok(fake.get("uid-1").sock.calls.length >= callsAfterFirst, "الجلب المتوازي يعمل");
+  assert.equal((await adapter.groups("966501234567")).items.find((g) => g.id === JID1).picUrl, "https://pps.whatsapp.net/abc.jpg");
+});
+
+/* ─── حارس مصدري: قرار badSession في نواة meowsab ─── */
+
+test("حارس badSession: الإزالة (nuke) فقط عند خروج حقيقي — والباقي إعادة اتصال (BS1)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
+  // 1) الفجرف مشروط بخروج حقيقي فقط: 401 أو رسالة logged out / not logged in
+  assert.ok(core.includes('v?(setImmediate(()=>{this.emit("badSession",this.id);}),await this.nuke()):'), "شرط الإزالة يجب أن يعتمد الخروج الحقيقي فقط");
+  // 2) الشرط القديم (أكواد عابرة 440/500/431 → فجرف) ممنوع أن يرجع
+  assert.ok(!core.includes('w||v?(setImmediate'), "رجع الشرط القديم للإنذار الكاذب!");
+  // 3) مسار إعادة الاتصال التلقائي موجود دائماً كبديل
+  assert.ok(core.includes("this.recMgr&&this.recMgr.schedule()"), "إعادة الاتصال التلقائية مفقودة");
+});

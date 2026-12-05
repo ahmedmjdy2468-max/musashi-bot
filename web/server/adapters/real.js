@@ -10,6 +10,8 @@ import { isGroupActive, setGroupActive, groupActivityMap } from "../../../core/g
 // كاش صور الجروبات (jid -> {url, ts}) — تُحدَّث كل 30 دقيقة وتُجلب بلا إخفاق (null عند الفشل)
 const picCache = new Map();
 const PIC_TTL = 30 * 60_000;
+// الفشل يُخزَّن مؤقتاً لمُدّة قصيرة فقط حتى تُعاد محاولة جلب الصورة سريعاً في المرة التالية
+const PIC_FAIL_TTL = 3 * 60_000;
 const digits = (s) => String(s || "").replace(/\D/g, "");
 
 /**
@@ -259,7 +261,8 @@ export function createRealAdapter({ SubBots, mainSock, modulesDir } = {}) {
           picUrl: picCache.get(jid)?.url || null,
         });
         const cached = picCache.get(jid);
-        if (!cached || Date.now() - cached.ts > PIC_TTL) picJobs.push(jid);
+        const ttl = cached?.url ? PIC_TTL : PIC_FAIL_TTL;
+        if (!cached || Date.now() - cached.ts > ttl) picJobs.push(jid);
       }
 
       // صور الجروبات: جلب متوازٍ بصبر (بمهلة قصيرة) وتخزين مؤقت — الفشل يعني null فقط
