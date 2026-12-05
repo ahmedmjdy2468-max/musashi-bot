@@ -489,7 +489,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token: TOKEN, question: q, history: hist }),
       });
-      const data = await r.json().catch(() => ({ ok: false, error: "رد غير صالح" }));
+      const data = await r.json().catch(() => ({ ok: false, error: "تعذّر قراءة رد الخادم (HTTP " + r.status + ") — أعد المحاولة بعد قليل." }));
       if (data.ok && data.reply) {
         add("bot", data.reply);
         hist.push({ role: "user", content: q }, { role: "assistant", content: data.reply });
@@ -531,10 +531,23 @@
     const opts = body
       ? { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ ...body, token:TOKEN }) }
       : {};
-    const r = await fetch(path, opts);
-    const data = await r.json().catch(() => ({ ok:false, error:"رد غير صالح" }));
-    if (r.status === 401) { toast("⛔ " + (data.error || "جلسة منتهية — أعد إرسال .مانجا_ويب")); throw new Error("unauthorized"); }
-    return data;
+    // مهلة عميل 45 ثانية — أطول من أطول عملية خادمية (تفعيل مصدر ≈ 16ث) لكنها تمنع التعليق الأبدي
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 45000);
+    try {
+      const r = await fetch(path, { ...opts, signal: ctrl.signal });
+      const data = await r.json().catch(() => ({
+        ok: false,
+        error: "تعذّر قراءة رد الخادم (HTTP " + r.status + ") — قد يكون الطلب تجاوز وقت بروكسي الاستضافة أو انقطع. أعد المحاولة بعد قليل.",
+      }));
+      if (r.status === 401) { toast("⛔ " + (data.error || "جلسة منتهية — أعد إرسال .مانجا_ويب")); throw new Error("unauthorized"); }
+      return data;
+    } catch (e) {
+      if (e && e.name === "AbortError") return { ok:false, error:"انتهت مهلة الطلب (45 ثانية) — الخادم تأخّر كثيراً. أعد المحاولة." };
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   function refreshNight() {

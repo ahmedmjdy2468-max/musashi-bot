@@ -17,7 +17,9 @@ import {
 } from "./mangaSourcesUser.js";
 
 export const USER_REPOS_MAX = 50;
-export const REPO_INDEX_TIMEOUT_MS = 10000;
+// تم تقليلها من 10000 إلى 8000: أطول مسار repo_enable = فهرس (8ث) + ping (8ث) ≈ 16ث
+// حتى لا يقطع بروكسي الاستضافة الطلب الطويل (كان يرجع HTML فيظهر «رد غير صالح»).
+export const REPO_INDEX_TIMEOUT_MS = 8000;
 export const REPO_INDEX_TTL_MS = 10 * 60 * 1000;
 export const REPO_BROWSE_LIMIT = 60;
 
@@ -173,16 +175,19 @@ export async function fetchRepoIndex(repoUrl, { now = Date.now() } = {}) {
   if (!base) return { ok: false, error: "رابط مستودع غير صالح — يجب أن يكون HTTPS." };
   const hit = repoCache.get(base);
   if (hit && now - hit.at < REPO_INDEX_TTL_MS) return { ok: true, entries: hit.entries, cached: true };
+  // جلب الملفين بالتوازي بدل تسلسلياً — سقف الزمن 8 ثوانٍ بدل 20
+  const [primary, fallback] = await Promise.all([
+    fetchJsonCandidate(`${base}/index.json`),
+    fetchJsonCandidate(`${base}/index.min.json`),
+  ]);
   let parsed = null;
   let lastStatus = 0;
   let aborted = false;
-  for (const file of ["index.json", "index.min.json"]) {
-    const r = await fetchJsonCandidate(`${base}/${file}`);
-    if (r.ok) {
-      parsed = parseIndexData(r.data);
-      if (Array.isArray(parsed) && parsed.length) break;
-      parsed = null;
-    } else {
+  for (const r of [primary, fallback]) {
+    if (!parsed && r.ok) {
+      const candidate = parseIndexData(r.data);
+      if (Array.isArray(candidate) && candidate.length) { parsed = candidate; break; }
+    } else if (!r.ok) {
       if (r.abort) aborted = true;
       else lastStatus = r.status;
     }
