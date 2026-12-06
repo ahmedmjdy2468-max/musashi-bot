@@ -299,3 +299,20 @@ test("VT1: fetchLatestWaWebVersion returns the real current WA Web revision (liv
     t.skip("network unavailable: " + String(e?.message || e).slice(0, 80));
   }
 });
+
+test("PS4b: version helper hardening (env override, static recent fallback, ver in diagnostics, attempts init)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
+  // 1) env override WA_WEB_VERSION
+  assert.ok(core.includes('process.env.WA_WEB_VERSION||""'), "WA_WEB_VERSION env override mafqood");
+  assert.ok(core.includes('src="env WA_WEB_VERSION"'), "env source label mafqood");
+  // 2) static recent fallback as last resort (server may block web.whatsapp.com)
+  assert.ok(core.includes("static-recent-fallback"), "static recent fallback mafqood");
+  assert.ok(core.includes("v=[2,3000,1057620564]"), "recent captured revision mafqood");
+  // 3) diagnostics include used WA Web version at disconnect time
+  assert.ok(core.includes("ver=${__waVerCache?.join"), "ver in disconnect diagnostics mafqood");
+  // 4) reconnectAttempts initialized in constructor (first transient close retries in 3s, not 60s cooldown)
+  assert.ok(core.includes("this.reconnectAttempts=0;"), "reconnectAttempts init mafqood");
+  // 5) prominent boxed version log
+  assert.ok(core.includes("WA Web version: ${__waVerCache.join"), "boxed version log mafqood");
+});
