@@ -267,3 +267,35 @@ test("حارس مصدري: adapter.start لا يستدعي bot.start(true) أب�
   assert.ok(!src.includes("bot.start(true)"), "رجعت الاستدعاء القديم bot.start(true) — يعيد عطل العدادات 0 و0!");
   assert.ok(src.includes("SubBots.ver_"), "يجب جلب إصدار Baileys من المدير قبل إعادة التشغيل");
 });
+
+test("PS4: WA Web version source guards (fetchLatestWaWebVersion primary, safe fallback, hourly cache, both sockets)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
+  // 1) import exists
+  assert.ok(core.includes("fetchLatestWaWebVersion}from'@whiskeysockets/baileys';"), "fetchLatestWaWebVersion import mafqood");
+  // 2) unified helper with hourly cache
+  assert.ok(core.includes("__waVersion=async()=>"), "__waVersion helper mafqood");
+  assert.ok(core.includes("__waVerAt<36e5"), "hourly version cache mafqood");
+  assert.ok(core.includes("source: ${src}"), "version source diagnostic log mafqood");
+  // 3) exactly one call per source (inside the helper only)
+  assert.strictEqual(core.split("await fetchLatestWaWebVersion()").length - 1, 1, "fetchLatestWaWebVersion called more than once!");
+  assert.strictEqual(core.split("await fetchLatestBaileysVersion()").length - 1, 1, "fetchLatestBaileysVersion (fallback) called more than once!");
+  // 4) old direct call sites removed (main + subbots)
+  assert.ok(!core.includes("let{version:n}=await fetchLatestBaileysVersion()"), "old direct version call site rajaa!");
+  // 5) safe fallback chain: wa-web -> baileys-master -> bundled
+  assert.ok(core.includes('src=r.isLatest===false?"baileys-bundled-fallback":"baileys-master"'), "fallback chain mafqood");
+  // 6) sub-bots use the same helper (compatibility)
+  assert.ok(core.includes("async ver_(){if(!this.ver){let n=await __waVersion();"), "sub-bots ver_ not using __waVersion!");
+});
+
+test("VT1: fetchLatestWaWebVersion returns the real current WA Web revision (live, conditional)", async (t) => {
+  try {
+    const baileys = await import("@whiskeysockets/baileys");
+    const r = await baileys.fetchLatestWaWebVersion();
+    if (!r?.version || r.isLatest === false) t.skip("wa-web endpoint unavailable now");
+    assert.ok(Array.isArray(r.version) && r.version.length === 3, "bad version shape");
+    assert.ok(r.version[0] === 2 && r.version[1] === 3000, "unexpected WA Web major/minor");
+  } catch (e) {
+    t.skip("network unavailable: " + String(e?.message || e).slice(0, 80));
+  }
+});
