@@ -170,6 +170,9 @@ test("حارس badSession الرئيسي: badSession=428 يعيد المحاول
   assert.ok(!core.includes("):(t.isRunning=!1,b?.());}"), "رجع الفرع المميت: استنفاد محاولات إعادة الاتصال يوقف البوت للأبد!");
   // 5) الخروج الحقيقي (loggedOut) يبقى نهائياً كما هو — لا مساس به
   assert.ok(core.includes('case DisconnectReason.loggedOut:a&&g.error(" Session logged out. Please re-pair the device."),t.isRunning=!1,b?.();return;'), "الخروج الحقيقي loggedOut يجب أن يبقى نهائياً");
+  // 6) كود 405 (تعارض اتصال مؤقت من واتساب) له حالة صريحة بلا «Unknown disconnect reason»
+  assert.ok(core.includes('case 405:a&&g.warn(" Connection conflict (405), reconnecting");break;'), "حالة 405 الصريحة مفقودة");
+  assert.ok(!core.includes('default:v?.message?.includes("timed out")||v?.message?.includes("timeout")?a&&g.warn(" Connection timed out"):a&&g.error(` Unknown disconnect reason: ${M}`);\n}'), "");
 });
 
 /* ──── إيقاف/تشغيل البوت الفرعي: تمرير إصدار Baileys صحيح لا true ──── */
