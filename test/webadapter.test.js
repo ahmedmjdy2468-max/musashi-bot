@@ -309,8 +309,8 @@ test("PS4b: version helper hardening (env override, static recent fallback, ver 
   assert.ok(core.includes('process.env.WA_WEB_VERSION||""'), "WA_WEB_VERSION env override mafqood");
   assert.ok(core.includes('src="env WA_WEB_VERSION"'), "env source label mafqood");
   // 2) static recent fallback as last resort (server may block web.whatsapp.com)
-  assert.ok(core.includes("static-recent-fallback"), "static recent fallback mafqood");
-  assert.ok(core.includes("v=[2,3000,1057620564]"), "recent captured revision mafqood");
+  assert.ok(core.includes("static-bundled-fallback"), "static bundled fallback mafqood");
+  assert.ok(core.includes("v=[2,3000,1043857760]"), "bundled working revision mafqood");
   // 3) diagnostics include used WA Web version at disconnect time
   assert.ok(core.includes("ver=${__waVerCache?.join"), "ver in disconnect diagnostics mafqood");
   // 4) reconnectAttempts initialized in constructor (first transient close retries in 3s, not 60s cooldown)
@@ -346,4 +346,15 @@ test("PS6: pairing request is never silent (waiting diagnostics, endless 60s ret
   assert.ok(core.includes('else{g.warn(" ♾️ لم يكتمل الربط بعد — سيُعاد طلب كود الربط تلقائياً كل 60 ثانية");this._pairTimer=setTimeout(reqPair,6e4);}'), "endless 60s pairing retry mafqood");
   // 5) إرشاد عربي عند loggedOut
   assert.ok(core.includes("لاستعادة الربط"), "loggedOut arabic guidance mafqood");
+});
+
+test("PS7: bundled Baileys version is the default (live wa-web fetch is opt-in via WA_VERSION_LIVE)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
+  // 1) live fetch gated behind explicit env flag
+  assert.ok(core.includes('if(!v&&String(process.env.WA_VERSION_LIVE||"").trim().toLowerCase()==="true"){try{let r=await fetchLatestWaWebVersion()'), "live version fetch not gated behind WA_VERSION_LIVE!");
+  // 2) default chain = env override -> Baileys bundled (matches old working versions)
+  assert.ok(core.includes("v=[2,3000,1043857760]"), "bundled working revision mafqood");
+  // 3) old live-first order must not return
+  assert.ok(!core.includes('if(!v){try{let r=await fetchLatestWaWebVersion()'), "live-first order rajaa!");
 });
