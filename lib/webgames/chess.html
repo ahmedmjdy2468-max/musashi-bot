@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>شطرنج — MUSASHI BOT</title>
 <style>
-  :root { --gold:#f0b429; --txt:#eef1f8; --dim:rgba(238,241,248,.55); --line:rgba(255,255,255,.12); --card:rgba(255,255,255,.055); --light:#c9b78a; --dark:#6d5a3e; }
+  :root { --gold:#f0b429; --txt:#eef1f8; --dim:rgba(238,241,248,.55); --line:rgba(255,255,255,.12); --card:rgba(255,255,255,.055); --light:#c9b78a; --dark:#6d5a3e; --cell:min(11vw, 54px); }
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
   body { min-height:100vh; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt);
     background:radial-gradient(1200px 600px at 80% -10%, rgba(224,69,94,.15), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(240,180,41,.09), transparent 55%), linear-gradient(160deg,#07080f,#0d1226);
@@ -26,8 +26,8 @@
   #topRow, #bottomRow { width:min(96vw,460px); display:flex; align-items:center; justify-content:space-between; font-size:13px; color:var(--dim); min-height:22px; }
   .tray { direction:ltr; letter-spacing:1px; font-size:16px; min-height:22px; color:var(--txt); }
   #boardWrap { background:rgba(109,90,62,.25); border:1px solid var(--line); border-radius:14px; padding:6px; }
-  #board { display:grid; grid-template-columns:repeat(8, min(11vw, 54px)); direction:ltr; }
-  .sq { aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:calc(min(11vw, 54px) * .78); line-height:1; cursor:pointer; position:relative; }
+  #board { display:grid; grid-template-columns:repeat(8, var(--cell)); direction:ltr; }
+  .sq { height:var(--cell); display:flex; align-items:center; justify-content:center; font-size:calc(var(--cell) * .78); line-height:1; cursor:pointer; position:relative; }
   .sq.light { background:var(--light); } .sq.dark { background:var(--dark); }
   .sq .pc { filter:drop-shadow(0 2px 2px rgba(0,0,0,.45)); transition:transform .12s; z-index:2; }
   .sq.w .pc { color:#fff; text-shadow:0 0 2px #000, 0 1px 3px rgba(0,0,0,.6); }
@@ -57,6 +57,35 @@
   .prRow { display:flex; justify-content:space-between; align-items:center; gap:6px; background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:10px; padding:7px 10px; font-size:12px; }
   .win { color:#4ade80; } .loss { color:#f87171; } .draw { color:#facc15; }
   .credit { position:fixed; bottom:8px; left:0; right:0; text-align:center; font-size:11px; color:rgba(255,255,255,.4); }
+
+  /* ── تكيّف الجوال: شطرنج مريح على الشاشات الصغيرة ── */
+  @media (max-width: 420px) {
+    body { padding:12px 8px 70px; gap:10px; }
+    h1 { font-size:20px; }
+    :root { --cell:min(11.2vw, 50px); }
+    #modeScreen, #roomScreen { width:min(94vw,420px); padding:14px; }
+    .modebtn { font-size:15px; padding:12px; }
+    #st { font-size:14px; }
+    #topRow, #bottomRow { font-size:12px; }
+    .tray { font-size:14px; }
+    #histBox { max-height:90px; font-size:12px; padding:8px 10px; }
+    button.go { font-size:14px; padding:9px 16px; }
+    #promoBox button { width:56px; height:56px; font-size:32px; }
+    #prBig .pts { font-size:28px; }
+    .prCard b { font-size:15px; }
+    .prRow { font-size:11px; padding:6px 8px; }
+  }
+  @media (max-width: 340px) {
+    :root { --cell:min(11vw, 44px); }
+    .lvl { font-size:12px; padding:8px 2px; }
+  }
+  /* شاشات قصيرة بالعرض الأفقي: صغّر اللوح حتى لا يقصّ */
+  @media (max-height: 480px) and (orientation: landscape) {
+    body { padding:8px 12px 46px; gap:6px; }
+    h1 { font-size:16px; }
+    :root { --cell:min(10vh, 46px); }
+    #histBox { max-height:56px; }
+  }
 </style>
 </head>
 <body>
