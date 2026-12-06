@@ -157,39 +157,26 @@ test("حارس badSession: الإزالة (nuke) فقط عند خروج حقيق
 
 /* ─── حارس مصدري: العميل الرئيسي لا يموت عند badSession ولا بعد استنفاد المحاولات ─── */
 
-test("حارس badSession الرئيسي: badSession=428 يعيد المحاولة واستنفاد المحاولات يخفف إلى 60 ثانية بلا موت نهائي (BS5)", async () => {
+test("BS5-OLD: سلوك النسخة القديمة — loggedOut و badSession يوقفان الجلسة نهائياً بلا استرداد تلقائي", async () => {
   const { readFileSync } = await import("node:fs");
   const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
-  // 1) النمط القديم المميت: badSession يوقف العميل الرئيسي نهائياً — ممنوع أن يرجع
-  assert.ok(!core.includes('case DisconnectReason.badSession:a&&g.error(" Bad session"),t.isRunning=!1,b?.();return;'), "رجع النمط المميت القديم: badSession يقتل العميل الرئيسي بلا إعادة اتصال!");
-  // 2) النمط الجديد: badSession يسقط في مسار إعادة المحاولة (break لا return)
-  assert.ok(core.includes('case DisconnectReason.badSession:a&&g.error(" Bad session"),a&&g.warn(" attempting session recovery");break;'), "معالجة badSession الجديدة (إعادة محاولة) مفقودة");
-  // 3) استنفاد maxReconnectAttempts لم يعد موتاً نهائياً: تهدئة 60 ثانية ثم restart مع تصفير العداد
-  assert.ok(core.includes("t.reconnectAttempts=0,t.restart(!0);},6e4)"), "تهدئة 60 ثانية بعد استنفاد المحاولات مفقودة");
-  // 4) الفرع المميت القديم عند استنفاد المحاولات ممنوع أن يرجع
-  assert.ok(!core.includes("):(t.isRunning=!1,b?.());}"), "رجع الفرع المميت: استنفاد محاولات إعادة الاتصال يوقف البوت للأبد!");
-  // 5) الخروج الحقيقي (loggedOut) يبقى نهائياً كما هو — لا مساس به
-  assert.ok(core.includes('case DisconnectReason.loggedOut:a&&g.error(" Session logged out. Please re-pair the device."'), "الخروج الحقيقي loggedOut يجب أن يبقى نهائياً");
-  assert.ok(core.includes('t.isRunning=!1,b?.();return;case DisconnectReason.connectionClosed'), "loggedOut يوقف الجلسة نهائياً (بلا إعادة اتصال)");
-  // 6) كود 405 (تعارض اتصال مؤقت من واتساب) له حالة صريحة بلا «Unknown disconnect reason»
-  assert.ok(core.includes('case 405:a&&g.warn(" Connection conflict (405), reconnecting");break;'), "حالة 405 الصريحة مفقودة");
+  assert.ok(core.includes('case DisconnectReason.loggedOut:a&&g.error(" Session logged out. Please re-pair the device."),t.isRunning=!1,b?.();return;'), "loggedOut يجب أن يبقى نهائياً");
+  assert.ok(core.includes('case DisconnectReason.badSession:a&&g.error(" Bad session"),t.isRunning=!1,b?.();return;'), "badSession يوقف الجلسة (سلوك القديم)");
+  assert.ok(!core.includes("_everOpened"), "استرداد الجلسة (آلية جديدة) موجود في النواة!");
 });
 
-/* ─── حارس مصدري: طلب كود الاقتران لا يحترق أثناء انقطاع الاتصال ─── */
-
-test("حارس الاقتران: طلب الكود ينتظر فتح الاتصال ويجرّب 12 مرة بفاصل 8 ثوانٍ (PS1)", async () => {
+test("حارس الاقتران: الآلية الأصلية القديمة حرفياً — أول محاولة 3.5 ثانية، 3 محاولات كل 4 ثوانٍ، كود عشوائي، بلا أي حراس (PS1-OLD)", async () => {
   const { readFileSync } = await import("node:fs");
   const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
-  // 1) الحارس: لا طلب كود إلا والاتصال مفتوح فعلاً (readyState=1) + خطّاف فوري عند فتح ws + استطلاع سريع 500ms
-  assert.ok(core.includes('if(this.sock.ws?.readyState!==1){this._pairWait=(this._pairWait||0)+1;'), "harees readyState l taleb kod al-eqtiraan mafqood");
-  assert.ok(core.includes('if(!this.sock.ws.__pairHook){this.sock.ws.__pairHook=1;this.sock.ws.once?.("open",()=>setTimeout(reqPair,300));}this._pairTimer=setTimeout(reqPair,500);return;}'), "khataaf ws open + estetlaa 500ms mafqood");
-  assert.ok(!core.includes("setTimeout(reqPair,3e3)"), "رجع الاستطلاع البطيء القديم 3 ثوانٍ الذي يفوّت نافذة فتح الاتصال!");
-  assert.ok(!core.includes("setTimeout(reqPair,3500)"), "رجع التأخير الأولي القديم 3.5 ثانية!");
-  // 2) المحاولات رُفعت إلى 12 بفاصل 8 ثوانٍ بدل 3×4 ثوانٍ
-  assert.ok(core.includes("Pairing attempt ${tries}/12 failed"), "عدّاد محاولات الاقتران 12 مفقود");
-  assert.ok(core.includes("if(tries<12){let dl=Math.min(6e4,8e3*Math.pow(1.5,tries-1));this._pairTimer=setTimeout(reqPair,dl);}"), "backoff tadreeji bayn mohawelaat al-eqtiraan (8s x1.5 hatta 60s) mafqood");
-  // 3) النمط القديم المُنهِك (3 محاولات فقط) ممنوع أن يرجع
-  assert.ok(!core.includes("Pairing attempt ${tries}/3 failed"), "رجع النمط القديم: 3 محاولات اقتران فقط ثم استسلام!");
+  assert.ok(core.includes("setTimeout(reqPair,3500)"), "التأخير الأولي 3500ms مفقود");
+  assert.ok(core.includes("Pairing attempt ${tries}/3 failed"), "رسالة 3 محاولات مفقودة");
+  assert.ok(core.includes("if(tries<3)setTimeout(reqPair,4e3);"), "إعادة المحاولة كل 4 ثوانٍ مفقودة");
+  assert.ok(core.includes("Pairing Code"), "تنسيق عرض الكود مفقود");
+  // لا كود مخصص ولا حراس جديدة — النسخة القديمة حرفياً
+  assert.ok(!core.includes("PC=PC.length===8"), "كود مخصص موجود في النواة!");
+  assert.ok(!core.includes("__reqPair"), "خطّاف qr موجود!");
+  assert.ok(!core.includes("this.sock.ws?.readyState!==1"), "حارس readyState موجود!");
+  assert.ok(!core.includes("_pairTimer"), "مؤقت _pairTimer (آلية جديدة) موجود!");
 });
 
 test("حارس الاقتران البديل: PRINT_QR يُمرَّر للعميل الرئيسي لعرض QR في الكونسول (PS2)", async () => {
@@ -198,37 +185,6 @@ test("حارس الاقتران البديل: PRINT_QR يُمرَّر للعمي
   assert.ok(idx.includes('String(process.env.PRINT_QR || "").trim().toLowerCase() === "true"'), "قراءة PRINT_QR من البيئة مفقودة في index.js");
   assert.ok(idx.includes("printQR: PRINT_QR"), "تمرير printQR للعميل الرئيسي مفقود في index.js");
 });
-
-test("PS3: connection lifecycle guards (single socket, stale-pairing cleanup, fixed 8-char code, exponential backoff, diagnostics, full ws teardown)", async () => {
-  const { readFileSync } = await import("node:fs");
-  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
-  // 1) start() re-entrancy guard
-  assert.ok(core.includes("if(this._starting)return void g.warn"), "start() re-entrancy guard mafqood");
-  assert.ok(core.includes("this._starting=true;"), "_starting raise mafqood");
-  assert.ok(core.includes("schedule(),this._starting=false;}}}"), "_starting reset on failed start mafqood");
-  assert.ok(core.includes("async stop(){this._starting=false;await this.cleanup();}"), "_starting reset on stop mafqood");
-  // 2) ROOT CAUSE of 405: stale failed-pairing residue cleanup (unregistered sessions ONLY - no auth deletion)
-  assert.ok(core.includes("if(!i&&(s.creds.pairingCode||s.creds.me)){s.creds.pairingCode=void 0;s.creds.me=void 0;"), "stale pairing residue cleanup mafqood");
-  // 3) fixed 8-char pairing code (like old versions)
-  assert.ok(core.includes("PC=PC.length===8?PC:void 0;"), "fixed pairing code validation mafqood");
-  assert.ok(core.includes('requestPairingCode(String(this.config.phoneNumber).replace(/\\D/g,""),PC)'), "fixed code passed to requestPairingCode mafqood");
-  // 4) generation guard kills stale pairing timers after restart
-  assert.ok(core.includes("let gen=this._startGen=(this._startGen||0)+1;"), "connection generation bump mafqood");
-  assert.ok(core.includes("if(gen!==this._startGen||!this.sock||s.creds?.registered)return;"), "generation guard in reqPair mafqood");
-  // 5) full old-ws teardown before new connection
-  assert.ok(core.includes("pws?.removeAllListeners?.()"), "old ws removeAllListeners mafqood");
-  assert.ok(core.includes("pws&&pws.readyState!==3&&pws.terminate()"), "hung ws terminate mafqood");
-  assert.ok(!core.includes("Se(this.sock),this.sock.ws?.close(),this.sock=null"), "old incomplete ws teardown rajaa!");
-  // 6) exponential reconnect backoff capped at 60s (no fast infinite loop)
-  assert.ok(core.includes("Math.min(6e4,f*Math.pow(1.6,t.reconnectAttempts-1))"), "exponential reconnect backoff mafqood");
-  // 7) disconnect diagnostics log
-  assert.ok(core.includes("Disconnect: code=${M} msg="), "disconnect diagnostics log mafqood");
-  // 8) qr-event pairing hook + double-request guard
-  assert.ok(core.includes("a?.qr&&!this.__pairReq&&this.__reqPair"), "qr-event pairing hook mafqood");
-  assert.ok(core.includes("if(this.__pairReq)return;"), "double-request guard mafqood");
-});
-
-/* ──── إيقاف/تشغيل البوت الفرعي: تمرير إصدار Baileys صحيح لا true ──── */
 
 test("اقتران ثم إيقاف ثم تشغيل: يُمرَّر إصدار Baileys صحيحاً والحالة تعود متصلة (SB2)", async () => {
   const fake = makeFakeSubBots();
@@ -270,24 +226,14 @@ test("حارس مصدري: adapter.start لا يستدعي bot.start(true) أب�
   assert.ok(src.includes("SubBots.ver_"), "يجب جلب إصدار Baileys من المدير قبل إعادة التشغيل");
 });
 
-test("PS4: WA Web version source guards (fetchLatestWaWebVersion primary, safe fallback, hourly cache, both sockets)", async () => {
+test("PS4-OLD: مصدر الإصدار الأصلي القديم — استدعاء مباشر لfetchLatestBaileysVersion بلا مساعد حي", async () => {
   const { readFileSync } = await import("node:fs");
   const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
-  // 1) import exists
-  assert.ok(core.includes("fetchLatestWaWebVersion}from'@whiskeysockets/baileys';"), "fetchLatestWaWebVersion import mafqood");
-  // 2) unified helper with hourly cache
-  assert.ok(core.includes("__waVersion=async()=>"), "__waVersion helper mafqood");
-  assert.ok(core.includes("__waVerAt<36e5"), "hourly version cache mafqood");
-  assert.ok(core.includes("source: ${src}"), "version source diagnostic log mafqood");
-  // 3) exactly one call per source (inside the helper only)
-  assert.strictEqual(core.split("await fetchLatestWaWebVersion()").length - 1, 1, "fetchLatestWaWebVersion called more than once!");
-  assert.strictEqual(core.split("await fetchLatestBaileysVersion()").length - 1, 1, "fetchLatestBaileysVersion (fallback) called more than once!");
-  // 4) old direct call sites removed (main + subbots)
-  assert.ok(!core.includes("let{version:n}=await fetchLatestBaileysVersion()"), "old direct version call site rajaa!");
-  // 5) safe fallback chain: wa-web -> baileys-master -> bundled
-  assert.ok(core.includes('src=r.isLatest===false?"baileys-bundled-fallback":"baileys-master"'), "fallback chain mafqood");
-  // 6) sub-bots use the same helper (compatibility)
-  assert.ok(core.includes("async ver_(){if(!this.ver){let n=await __waVersion();"), "sub-bots ver_ not using __waVersion!");
+  assert.ok(core.includes("let{version:n}=await fetchLatestBaileysVersion()"), "استدعاء الإصدار المباشر القديم مفقود");
+  assert.ok(!core.includes("__waVersion"), "مساعد الإصدار الحي موجود في النواة!");
+  assert.ok(!core.includes("fetchLatestWaWebVersion"), "الجلب الحي موجود في النواة!");
+  // البوتات الفرعية تمرر الإصدار نفسه
+  assert.ok(core.includes("async ver_()"), "ver_ للبوتات الفرعية مفقود");
 });
 
 test("VT1: fetchLatestWaWebVersion returns the real current WA Web revision (live, conditional)", async (t) => {
@@ -302,59 +248,3 @@ test("VT1: fetchLatestWaWebVersion returns the real current WA Web revision (liv
   }
 });
 
-test("PS4b: version helper hardening (env override, static recent fallback, ver in diagnostics, attempts init)", async () => {
-  const { readFileSync } = await import("node:fs");
-  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
-  // 1) env override WA_WEB_VERSION
-  assert.ok(core.includes('process.env.WA_WEB_VERSION||""'), "WA_WEB_VERSION env override mafqood");
-  assert.ok(core.includes('src="env WA_WEB_VERSION"'), "env source label mafqood");
-  // 2) static recent fallback as last resort (server may block web.whatsapp.com)
-  assert.ok(core.includes("static-bundled-fallback"), "static bundled fallback mafqood");
-  assert.ok(core.includes("v=[2,3000,1043857760]"), "bundled working revision mafqood");
-  // 3) diagnostics include used WA Web version at disconnect time
-  assert.ok(core.includes("ver=${__waVerCache?.join"), "ver in disconnect diagnostics mafqood");
-  // 4) reconnectAttempts initialized in constructor (first transient close retries in 3s, not 60s cooldown)
-  assert.ok(core.includes("this.reconnectAttempts=0;"), "reconnectAttempts init mafqood");
-  // 5) prominent boxed version log
-  assert.ok(core.includes("WA Web version: ${__waVerCache.join"), "boxed version log mafqood");
-});
-
-test("PS5: corrupt-session auto-recovery (428 streak before any open, rename-only, once per process)", async () => {
-  const { readFileSync } = await import("node:fs");
-  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
-  // 1) successful open marks the session as ever-opened and resets the rejection streak
-  assert.ok(core.includes("t._everOpened=true,t._termStreak=0,"), "open tracking mafqood");
-  // 2) streak counts only 428 terminations that happen BEFORE any successful open (registered sessions never touched)
-  assert.ok(core.includes("if((M===428||M===405||M===515)&&!t._everOpened){t._termStreak=(t._termStreak||0)+1;"), "rejection streak counting mafqood");
-  // 3) recovery triggers once only, after 3 consecutive rejections
-  assert.ok(core.includes("if(t._termStreak>=3&&!t._termRecovered){t._termRecovered=true;"), "one-shot recovery guard mafqood");
-  // 4) session folder is RENAMED (never deleted) to a .corrupt- backup
-  assert.ok(core.includes('vn.existsSync(spx))vn.renameSync(spx,spx+".corrupt-"+Date.now())'), "rename-only session backup mafqood");
-  assert.ok(!core.includes('rmSync(spx') && !core.includes('rmdirSync(spx'), "session folder deletion detected!");
-});
-
-test("PS6: pairing request is never silent (waiting diagnostics, endless 60s retry, no-give-up)", async () => {
-  const { readFileSync } = await import("node:fs");
-  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
-  // 1) رسالة انتظار عند تأخر فتح الاتصال 10 ثوانٍ
-  assert.ok(core.includes("if(this._pairWait===20)g.warn"), "pair waiting diagnostic (10s) mafqood");
-  // 2) رسالة تشخيصية عند 60 ثانية بلا فتح
-  assert.ok(core.includes("if(this._pairWait===120)g.error"), "pair stuck diagnostic (60s) mafqood");
-  // 3) تصفير عدّاد الانتظار عند طلب الكود فعلياً
-  assert.ok(core.includes("this.__pairReq=1;this._pairWait=0;tries++;"), "pairWait reset on request mafqood");
-  // 4) لا استسلام: بعد 12 محاولة يُعاد الطلب كل 60 ثانية
-  assert.ok(core.includes('else{g.warn(" ♾️ لم يكتمل الربط بعد — سيُعاد طلب كود الربط تلقائياً كل 60 ثانية");this._pairTimer=setTimeout(reqPair,6e4);}'), "endless 60s pairing retry mafqood");
-  // 5) إرشاد عربي عند loggedOut
-  assert.ok(core.includes("لاستعادة الربط"), "loggedOut arabic guidance mafqood");
-});
-
-test("PS7: bundled Baileys version is the default (live wa-web fetch is opt-in via WA_VERSION_LIVE)", async () => {
-  const { readFileSync } = await import("node:fs");
-  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
-  // 1) live fetch gated behind explicit env flag
-  assert.ok(core.includes('if(!v&&String(process.env.WA_VERSION_LIVE||"").trim().toLowerCase()==="true"){try{let r=await fetchLatestWaWebVersion()'), "live version fetch not gated behind WA_VERSION_LIVE!");
-  // 2) default chain = env override -> Baileys bundled (matches old working versions)
-  assert.ok(core.includes("v=[2,3000,1043857760]"), "bundled working revision mafqood");
-  // 3) old live-first order must not return
-  assert.ok(!core.includes('if(!v){try{let r=await fetchLatestWaWebVersion()'), "live-first order rajaa!");
-});
