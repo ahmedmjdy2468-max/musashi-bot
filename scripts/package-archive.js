@@ -17,9 +17,12 @@
 //  3. يفشل بصوت عالٍ إن لم توجد ملفات إلزامية (BUILD_INFO, package.json,
 //     index.js, assets/musashi/*) أو إذا كان عدد الملفات < 10.
 //  4. لا يتضمن node_modules أو .git أو حزم ZIP سابقة أو مخلفات البيئة.
-//  5. يتضمن .env و state/ (بيانات التشغيل الحقيقية) كما في الحزم السابقة،
+//  5. يتضمن state/ (بيانات التشغيل الحقيقية)،
 //     باستثناء state/database.json (قاعدة البيانات الحية) لحماية بيانات النشر القائم
 //     من المحو عند فك الضغط فوق نسخة قائمة — البوت ينشئها تلقائياً إن غابت.
+//  6. لا يتضمن .env إطلاقاً — ملف البيئة الخاص بالمالك (مفاتيح المنافذ والتشفير)
+//     يجب ألا يُطمس عند فك الضغط فوق نسخة قائمة؛ فقده كان يُفسد GAMES_PORT
+//     وWEB_SECRET وSESSION_SECRET وDEV_PASSWORD_HASH في النشر الحي.
 // ══════════════════════════════════════════════════════════════
 
 import fs from "node:fs";
@@ -61,7 +64,7 @@ const SKIP_DIRS = new Set([
   "node_modules", ".git", ".vibe", ".cache", ".npm",
   ".tmp", "tmp", "logs", "session", "sessions", ".github_sessions",
 ]);
-const SKIP_FILES = new Set([".gitignore", ".npmrc", ".dockerignore"]);
+const SKIP_FILES = new Set([".gitignore", ".npmrc", ".dockerignore", ".env"]);
 // ملفات حية لا تُغلَّف أبداً — فك الضغط فوق نشر قائم لن يمحو بيانات المستخدمين
 const SKIP_REL = new Set(["state/database.json", "musashi-bot/state/database.json"]);
 const SKIP_EXT = new Set([".zip", ".tar.gz", ".tgz", ".log"]);
