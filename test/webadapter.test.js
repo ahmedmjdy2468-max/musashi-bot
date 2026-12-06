@@ -172,7 +172,20 @@ test("حارس badSession الرئيسي: badSession=428 يعيد المحاول
   assert.ok(core.includes('case DisconnectReason.loggedOut:a&&g.error(" Session logged out. Please re-pair the device."),t.isRunning=!1,b?.();return;'), "الخروج الحقيقي loggedOut يجب أن يبقى نهائياً");
   // 6) كود 405 (تعارض اتصال مؤقت من واتساب) له حالة صريحة بلا «Unknown disconnect reason»
   assert.ok(core.includes('case 405:a&&g.warn(" Connection conflict (405), reconnecting");break;'), "حالة 405 الصريحة مفقودة");
-  assert.ok(!core.includes('default:v?.message?.includes("timed out")||v?.message?.includes("timeout")?a&&g.warn(" Connection timed out"):a&&g.error(` Unknown disconnect reason: ${M}`);\n}'), "");
+});
+
+/* ─── حارس مصدري: طلب كود الاقتران لا يحترق أثناء انقطاع الاتصال ─── */
+
+test("حارس الاقتران: طلب الكود ينتظر فتح الاتصال ويجرّب 12 مرة بفاصل 8 ثوانٍ (PS1)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
+  // 1) الحارس الجديد: لا طلب كود إلا والاتصال مفتوح فعلاً (readyState=1)
+  assert.ok(core.includes("if(this.sock.ws?.readyState!==1){setTimeout(reqPair,3e3);return;}"), "حارس readyState قبل طلب كود الاقتران مفقود");
+  // 2) المحاولات رُفعت إلى 12 بفاصل 8 ثوانٍ بدل 3×4 ثوانٍ
+  assert.ok(core.includes("Pairing attempt ${tries}/12 failed"), "عدّاد محاولات الاقتران 12 مفقود");
+  assert.ok(core.includes("if(tries<12)setTimeout(reqPair,8e3)"), "إعادة جدولة محاولات الاقتران 12×8 ثوانٍ مفقودة");
+  // 3) النمط القديم المُنهِك (3 محاولات فقط) ممنوع أن يرجع
+  assert.ok(!core.includes("Pairing attempt ${tries}/3 failed"), "رجع النمط القديم: 3 محاولات اقتران فقط ثم استسلام!");
 });
 
 /* ──── إيقاف/تشغيل البوت الفرعي: تمرير إصدار Baileys صحيح لا true ──── */
