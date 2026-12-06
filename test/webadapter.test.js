@@ -155,6 +155,23 @@ test("حارس badSession: الإزالة (nuke) فقط عند خروج حقيق
   assert.ok(core.includes("this.recMgr&&this.recMgr.schedule()"), "إعادة الاتصال التلقائية مفقودة");
 });
 
+/* ─── حارس مصدري: العميل الرئيسي لا يموت عند badSession ولا بعد استنفاد المحاولات ─── */
+
+test("حارس badSession الرئيسي: badSession=428 يعيد المحاولة واستنفاد المحاولات يخفف إلى 60 ثانية بلا موت نهائي (BS5)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
+  // 1) النمط القديم المميت: badSession يوقف العميل الرئيسي نهائياً — ممنوع أن يرجع
+  assert.ok(!core.includes('case DisconnectReason.badSession:a&&g.error(" Bad session"),t.isRunning=!1,b?.();return;'), "رجع النمط المميت القديم: badSession يقتل العميل الرئيسي بلا إعادة اتصال!");
+  // 2) النمط الجديد: badSession يسقط في مسار إعادة المحاولة (break لا return)
+  assert.ok(core.includes('case DisconnectReason.badSession:a&&g.error(" Bad session"),a&&g.warn(" attempting session recovery");break;'), "معالجة badSession الجديدة (إعادة محاولة) مفقودة");
+  // 3) استنفاد maxReconnectAttempts لم يعد موتاً نهائياً: تهدئة 60 ثانية ثم restart مع تصفير العداد
+  assert.ok(core.includes("t.reconnectAttempts=0,t.restart(!0);},6e4)"), "تهدئة 60 ثانية بعد استنفاد المحاولات مفقودة");
+  // 4) الفرع المميت القديم عند استنفاد المحاولات ممنوع أن يرجع
+  assert.ok(!core.includes("):(t.isRunning=!1,b?.());}"), "رجع الفرع المميت: استنفاد محاولات إعادة الاتصال يوقف البوت للأبد!");
+  // 5) الخروج الحقيقي (loggedOut) يبقى نهائياً كما هو — لا مساس به
+  assert.ok(core.includes('case DisconnectReason.loggedOut:a&&g.error(" Session logged out. Please re-pair the device."),t.isRunning=!1,b?.();return;'), "الخروج الحقيقي loggedOut يجب أن يبقى نهائياً");
+});
+
 /* ──── إيقاف/تشغيل البوت الفرعي: تمرير إصدار Baileys صحيح لا true ──── */
 
 test("اقتران ثم إيقاف ثم تشغيل: يُمرَّر إصدار Baileys صحيحاً والحالة تعود متصلة (SB2)", async () => {
