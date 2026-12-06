@@ -451,7 +451,13 @@ export async function testMadaraSite(rawOrigin) {
       return { ok: false, error: "الموقع محمي (Cloudflare/تحدّي) — لا يمكن إضافته حالياً." };
     }
     if (e?.name === "AbortError") return { ok: false, error: "انتهت مهلة الاتصال بالموقع." };
-    return { ok: false, error: e?.message || "تعذّر الوصول للموقع." };
+    const cause = String(e?.cause?.code || e?.code || "");
+    if (/ENOTFOUND|EAI_AGAIN/i.test(cause)) return { ok: false, error: "لم أستطع الوصول للموقع — تعذّر حل عنوانه. تأكد أن الرابط مكتوب صحيحاً." };
+    if (/ECONNREFUSED/i.test(cause)) return { ok: false, error: "الموقع رفض الاتصال — قد يكون معطلاً أو يحجب السيرفرات." };
+    if (/CERT/i.test(cause)) return { ok: false, error: "شهادة الأمان (HTTPS) في هذا الموقع غير سليمة." };
+    if (/^MADARA_HTTP_404$/i.test(e?.message || "")) return { ok: false, error: "الموقع رد 404 (غير موجود) — تأكد أن الرابط صحيح ويعمل من المتصفح." };
+    if (/^MADARA_HTTP_5\d\d$/i.test(e?.message || "")) return { ok: false, error: `الموقع يعطي عطلاً مؤقتاً (${String(e.message).replace("MADARA_HTTP_", "")}) — أعد المحاولة بعد قليل.` };
+    return { ok: false, error: `تعذّر الوصول للموقع (${e?.message || "خطأ شبكة"}) — تأكد أن الرابط HTTPS يعمل من المتصفح.` };
   }
 }
 

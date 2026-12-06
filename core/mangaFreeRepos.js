@@ -79,6 +79,16 @@ function isBlockedHost(hostname) {
 export function normalizeFreeRepoUrl(raw) {
   let s = String(raw || "").trim();
   if (!s) return null;
+  // لصق رابط صفحة GitHub (blob/raw) — حوّله تلقائياً إلى رابط الملف الخام
+  s = s.replace(
+    /^https?:\/\/(?:www\.)?github\.com\/([^/\s]+)\/([^/\s]+)\/(?:blob|raw)\/([^/\s]+)\/(.+)$/i,
+    "https://raw.githubusercontent.com/$1/$2/$3/$4",
+  );
+  // بلا بروتوكول (مثل raw.githubusercontent.com/.../repo.json) — أضف https تلقائياً
+  if (!/^https?:\/\//i.test(s)) {
+    if (/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/|$)/i.test(s)) s = "https://" + s;
+    else return null;
+  }
   if (!/^https:\/\//i.test(s)) return null;
   try {
     const u = new URL(s);
@@ -245,19 +255,31 @@ async function defaultFetchText(url) {
 /** جلب + تحقّق مستودع حر. fetchImpl قابل للحقن للاختبارات (بلا شبكة). */
 export async function fetchFreeRepoDoc(url, { fetchImpl = defaultFetchText } = {}) {
   let text;
+  const host = safeHost(url);
   try {
     text = await fetchImpl(url);
   } catch (e) {
     const msg = String(e?.message || "");
+    const cause = String(e?.cause?.code || e?.code || e?.cause?.message || "");
     if (msg === "too-large") return { ok: false, error: `حجم المستودع يتجاوز الحد الأقصى (${Math.round(FREE_REPO_MAX_BYTES / 1048576)}MB).` };
     if (/abort|timeout/i.test(msg)) return { ok: false, error: "انتهت مهلة جلب المستودع — تأكد أن الرابط يعمل." };
-    return { ok: false, error: "تعذّر الوصول إلى رابط المستودع — تأكد أنه HTTPS عام وصحيح." };
+    if (/ENOTFOUND|EAI_AGAIN/i.test(cause)) return { ok: false, error: `لم أستطع الوصول إلى ${host} — تعذّر حل عنوان الموقع. تأكد أن الرابط مكتوب صحيحاً.` };
+    if (/ECONNREFUSED/i.test(cause)) return { ok: false, error: `الموقع ${host} رفض الاتصال — قد يكون معطلاً أو يحجب السيرفرات.` };
+    if (/CERT/i.test(cause)) return { ok: false, error: `شهادة الأمان (HTTPS) في ${host} غير سليمة.` };
+    if (/^HTTP 404\b/i.test(msg)) return { ok: false, error: "الملف غير موجود عند هذا الرابط (404) — تأكد أن الرابط يشير إلى ملف المستودع .json مباشرة وليس صفحة ويب." };
+    if (/^HTTP 403\b/i.test(msg)) return { ok: false, error: `الموقع ${host} رفض الطلب (403) — قد يكون محمياً أو يحجب السيرفرات.` };
+    if (/^HTTP 5\d\d\b/i.test(msg)) return { ok: false, error: `الموقع ${host} يعطي عطلاً مؤقتاً (${msg.replace(/^HTTP /, "")}) — أعد المحاولة بعد قليل.` };
+    return { ok: false, error: `تعذّر الوصول إلى ${host} — تأكد أن الرابط HTTPS عام وصحيح ويعمل من المتصفح.` };
   }
   let json;
   try {
-    json = JSON.parse(text);
+    json = JSON.parse(String(text).replace(/^\uFEFF/, "").trimStart());
   } catch {
-    return { ok: false, error: "الرابط لا يُعيد JSON صالحًا — تأكد من صيغة مستودع موساشي." };
+    const head = String(text).trimStart().slice(0, 60).toLowerCase();
+    if (head.startsWith("<") || /<html|<!doctype/i.test(head)) {
+      return { ok: false, error: "هذا الرابط يُعيد صفحة ويب (HTML) وليس ملف مستودع — استخدم رابط ملف .json مباشرة (في GitHub استخدم زر Raw)." };
+    }
+    return { ok: false, error: "الرابط لا يُعيد JSON صالحًا — تأكد من صيغة مستودع موساشي (name + manga[])." };
   }
   return normalizeFreeDoc(json);
 }

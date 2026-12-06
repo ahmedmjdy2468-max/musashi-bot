@@ -232,3 +232,47 @@ test("FR5) الواجهة: تبويب «مستودعاتك» ومجموعات ا
   assert.ok(html.includes("openFreeRepo"));
   assert.ok(html.includes("@keyframes mstFadeUp"), "حركة الظهور أصبحت معرّفة");
 });
+
+/* ─── تحسينات تشخيص الأخطاء وقبول الروابط الشائعة ───
+ * شكوى ميدانية: «لا أستطيع إضافة مستودعات ولا روابط — أخطاء كل مرة».
+ * الأسباب الشائعة: لصق رابط صفحة GitHub (blob) بدل ملف raw، إهمال https://،
+ * ورسائل خطأ مبهمة لا توضح السبب (fetch failed / HTTP 404). */
+test("FR-U1) روابط GitHub blob/raw تتحول تلقائياً إلى raw.githubusercontent", () => {
+  const blob = normalizeFreeRepoUrl("https://github.com/ahmed/mangas/blob/main/repo.json");
+  assert.equal(blob, "https://raw.githubusercontent.com/ahmed/mangas/main/repo.json", "blob → raw");
+  const raw = normalizeFreeRepoUrl("https://github.com/ahmed/mangas/raw/main/repo.json");
+  assert.equal(raw, "https://raw.githubusercontent.com/ahmed/mangas/main/repo.json", "raw → raw");
+  const www = normalizeFreeRepoUrl("https://www.github.com/ahmed/mangas/blob/main/a/b.json");
+  assert.equal(www, "https://raw.githubusercontent.com/ahmed/mangas/main/a/b.json", "www + مسار متعدد");
+});
+
+test("FR-U2) الروابط بلا بروتوكول تأخذ https تلقائياً", () => {
+  assert.equal(
+    normalizeFreeRepoUrl("raw.githubusercontent.com/u/r/main/repo.json"),
+    "https://raw.githubusercontent.com/u/r/main/repo.json",
+  );
+  // ما زال يرفض HTTP الصريح وغير الروابط
+  assert.equal(normalizeFreeRepoUrl("http://cdn.example.com/r.json"), null, "يُرفض HTTP");
+  assert.equal(normalizeFreeRepoUrl("لا رابط هنا"), null);
+});
+
+test("FR-U3) رسائل الخطأ تفصّل السبب الحقيقي (404/403/5xx/DNS/HTML)", async () => {
+  const host = "https://cdn.example.com/repo.json";
+  const e404 = await fetchFreeRepoDoc(host, { fetchImpl: async () => { const x = new Error("HTTP 404"); throw x; } });
+  assert.ok(e404.error.includes("404") && e404.error.includes(".json"), "404 يوضّح أن الرابط يجب أن يشير لملف json");
+  const e403 = await fetchFreeRepoDoc(host, { fetchImpl: async () => { throw new Error("HTTP 403"); } });
+  assert.ok(e403.error.includes("403"), "403 مذكور صراحة");
+  const e5xx = await fetchFreeRepoDoc(host, { fetchImpl: async () => { throw new Error("HTTP 502"); } });
+  assert.ok(e5xx.error.includes("502") && e5xx.error.includes("عطلاً"), "502 عطل مؤقت");
+  const dns = new Error("fetch failed"); dns.cause = { code: "ENOTFOUND" };
+  const edns = await fetchFreeRepoDoc(host, { fetchImpl: async () => { throw dns; } });
+  assert.ok(edns.error.includes("cdn.example.com") && /حل عنوان|ENOTFOUND|الرابط/.test(edns.error), "DNS يذكر الموقع");
+  const html = await fetchFreeRepoDoc(host, { fetchImpl: async () => "<!DOCTYPE html><html><body>صفحة</body></html>" });
+  assert.ok(html.error.includes("HTML") && html.error.includes("Raw"), "HTML يوجّه لزر Raw");
+  const bom = await fetchFreeRepoDoc(host, {
+    fetchImpl: async () => "\uFEFF" + JSON.stringify({
+      name: "بوم", manga: [{ id: "m1", title: "عنوان", chapters: [{ id: "c1", title: "فصل", pages: ["https://img.example.com/1.jpg"] }] }],
+    }),
+  });
+  assert.ok(bom.ok && bom.name === "بوم", "BOM يُتجاهل ويُقبل الملف");
+});

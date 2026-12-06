@@ -231,3 +231,25 @@ test("MS6) GET /manga?t=TOKEN يبقى قارئ الأعضاء SPA (لم يُك�
   // صفحة SPA تختلف عن فهرس Madara — لا تحتوي بطاقات الفهرس العام
   assert.doesNotMatch(res.body, /class="page-item-detail c-tabs-item__content"/);
 });
+
+test("MD-ERR) رسائل فشل إضافة موقع Madara تفصّل السبب بالعربية", async (t) => {
+  const { testMadaraSite } = await import("../core/mangasources/madara.js");
+  const original = global.fetch;
+  t.after(() => { global.fetch = original; });
+
+  // DNS: fetch failed + cause ENOTFOUND
+  const dnsErr = new Error("fetch failed"); dnsErr.cause = { code: "ENOTFOUND" };
+  global.fetch = async () => { throw dnsErr; };
+  const rDns = await testMadaraSite("https://no-such-site-xyz.example");
+  assert.ok(rDns.error.includes("تعذّر حل عنوانه"), "DNS برسالة عربية واضحة");
+
+  // 404: MADARA_HTTP_404
+  global.fetch = async () => ({ ok: false, status: 404, text: async () => "" });
+  const r404 = await testMadaraSite("https://gone.example");
+  assert.ok(r404.error.includes("404"), "404 مذكور صراحة");
+
+  // عطل مؤقت 502
+  global.fetch = async () => ({ ok: false, status: 502, text: async () => "" });
+  const r502 = await testMadaraSite("https://broken.example");
+  assert.ok(r502.error.includes("502") && r502.error.includes("عطلاً"), "502 عطل مؤقت");
+});
