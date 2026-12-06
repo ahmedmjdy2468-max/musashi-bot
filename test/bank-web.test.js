@@ -10,6 +10,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
 
 process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 
@@ -344,4 +346,32 @@ test("B8) رابط البنك HTTPS عام فقط — بلا IP داخلي وب�
   assert.ok(parsed.searchParams.get("t"), "الرابط يحمل توكن HMAC موقّعاً");
   assert.ok(parsed.searchParams.get("c") === CHAT);
   delete process.env.GAMES_URL;
+});
+
+/* ─── حراسة نحوية: سكربتات صفحات الويب كلها تُترجم بلا أخطاء ───
+ * عطل ميداني (6f510c2): اقتباس خاطئ في سطر أزرار فلترة الوظائف بbank.html
+ * أسقط ترجمة السكربت الرئيسي كاملاً فظهر البنك غلافاً فقط بلا أي أقسام أو
+ * أزرار («البنك فاضي»). هذا الاختبار يفحص ترجمة كل <script> داخلي في كل
+ * صفحات lib/webgames/*.html ليلتقط أي خطأ نحوي قبل النشر. */
+test("BW-S1: كل سكربتات صفحات webgames تُترجم نحوياً بلا أخطاء", () => {
+  const dir = path.join(process.cwd(), "lib", "webgames");
+  const pages = fs.readdirSync(dir).filter((f) => f.endsWith(".html"));
+  assert.ok(pages.length >= 15, `عدد صفحات webgames متوقع ≥15، وجد ${pages.length}`);
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(dir, page), "utf8");
+    const scripts = [...html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    scripts.forEach((code, i) => {
+      assert.doesNotThrow(
+        () => new Function(code),
+        `صفحة ${page} script[${i}] فيها خطأ نحوي يُسقط السكربت كاملاً (الصفحة تظهر بلا أقسام)`
+      );
+    });
+  }
+});
+
+test("BW-S2: صفحة البنك تحوي أقسامها الأساسية وزر التحويل", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "lib", "webgames", "bank.html"), "utf8");
+  for (const needle of ['data-go="transfer"', "تحويل الأموال", "إيداع الأموال", "أقسام البنك", 'id="app"']) {
+    assert.ok(html.includes(needle), `عنصر مفقود من bank.html: ${needle}`);
+  }
 });

@@ -1133,7 +1133,7 @@
     const total = jobs.reduce((s, j) => s + j.count, 0);
     $("jobsFilter").innerHTML = '<div class="sub" style="margin-bottom:6px">💼 ' + jobs.length + " وظيفة متاحة · " + total + " موظف مسجّل</div>" +
       '<div class="actions">' +
-      '<button class="btn ' + (!filter ? "gold" : "gray") + ' sm" onclick="B.renderJobs(\'\')">الكل</button>" +
+      '<button class="btn ' + (!filter ? "gold" : "gray") + ' sm" onclick="B.renderJobs(\'\')">الكل</button>' +
       jobs.map((j) => '<button class="btn ' + (filter === j.id ? "gold" : "gray") + ' sm" onclick="B.renderJobs(\'' + j.id + '\')">' + j.icon + " " + esc(j.name) + "</button>").join("") +
       "</div>";
     const shown = jobs.filter((j) => !filter || j.id === filter);
