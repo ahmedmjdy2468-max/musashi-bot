@@ -316,3 +316,17 @@ test("PS4b: version helper hardening (env override, static recent fallback, ver 
   // 5) prominent boxed version log
   assert.ok(core.includes("WA Web version: ${__waVerCache.join"), "boxed version log mafqood");
 });
+
+test("PS5: corrupt-session auto-recovery (428 streak before any open, rename-only, once per process)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
+  // 1) successful open marks the session as ever-opened and resets the rejection streak
+  assert.ok(core.includes("t._everOpened=true,t._termStreak=0,"), "open tracking mafqood");
+  // 2) streak counts only 428 terminations that happen BEFORE any successful open (registered sessions never touched)
+  assert.ok(core.includes("if(M===428&&!t._everOpened){t._termStreak=(t._termStreak||0)+1;"), "428 streak counting mafqood");
+  // 3) recovery triggers once only, after 3 consecutive rejections
+  assert.ok(core.includes("if(t._termStreak>=3&&!t._termRecovered){t._termRecovered=true;"), "one-shot recovery guard mafqood");
+  // 4) session folder is RENAMED (never deleted) to a .corrupt- backup
+  assert.ok(core.includes('vn.existsSync(spx))vn.renameSync(spx,spx+".corrupt-"+Date.now())'), "rename-only session backup mafqood");
+  assert.ok(!core.includes('rmSync(spx') && !core.includes('rmdirSync(spx'), "session folder deletion detected!");
+});
