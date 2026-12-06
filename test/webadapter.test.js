@@ -169,7 +169,8 @@ test("حارس badSession الرئيسي: badSession=428 يعيد المحاول
   // 4) الفرع المميت القديم عند استنفاد المحاولات ممنوع أن يرجع
   assert.ok(!core.includes("):(t.isRunning=!1,b?.());}"), "رجع الفرع المميت: استنفاد محاولات إعادة الاتصال يوقف البوت للأبد!");
   // 5) الخروج الحقيقي (loggedOut) يبقى نهائياً كما هو — لا مساس به
-  assert.ok(core.includes('case DisconnectReason.loggedOut:a&&g.error(" Session logged out. Please re-pair the device."),t.isRunning=!1,b?.();return;'), "الخروج الحقيقي loggedOut يجب أن يبقى نهائياً");
+  assert.ok(core.includes('case DisconnectReason.loggedOut:a&&g.error(" Session logged out. Please re-pair the device."'), "الخروج الحقيقي loggedOut يجب أن يبقى نهائياً");
+  assert.ok(core.includes('t.isRunning=!1,b?.();return;case DisconnectReason.connectionClosed'), "loggedOut يوقف الجلسة نهائياً (بلا إعادة اتصال)");
   // 6) كود 405 (تعارض اتصال مؤقت من واتساب) له حالة صريحة بلا «Unknown disconnect reason»
   assert.ok(core.includes('case 405:a&&g.warn(" Connection conflict (405), reconnecting");break;'), "حالة 405 الصريحة مفقودة");
 });
@@ -180,7 +181,8 @@ test("حارس الاقتران: طلب الكود ينتظر فتح الاتص�
   const { readFileSync } = await import("node:fs");
   const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
   // 1) الحارس: لا طلب كود إلا والاتصال مفتوح فعلاً (readyState=1) + خطّاف فوري عند فتح ws + استطلاع سريع 500ms
-  assert.ok(core.includes('if(this.sock.ws?.readyState!==1){if(!this.sock.ws.__pairHook){this.sock.ws.__pairHook=1;this.sock.ws.once?.("open",()=>setTimeout(reqPair,300));}this._pairTimer=setTimeout(reqPair,500);return;}'), "harees readyState + khataaf ws open + estetlaa 500ms l taleb kod al-eqtiraan mafqood");
+  assert.ok(core.includes('if(this.sock.ws?.readyState!==1){this._pairWait=(this._pairWait||0)+1;'), "harees readyState l taleb kod al-eqtiraan mafqood");
+  assert.ok(core.includes('if(!this.sock.ws.__pairHook){this.sock.ws.__pairHook=1;this.sock.ws.once?.("open",()=>setTimeout(reqPair,300));}this._pairTimer=setTimeout(reqPair,500);return;}'), "khataaf ws open + estetlaa 500ms mafqood");
   assert.ok(!core.includes("setTimeout(reqPair,3e3)"), "رجع الاستطلاع البطيء القديم 3 ثوانٍ الذي يفوّت نافذة فتح الاتصال!");
   assert.ok(!core.includes("setTimeout(reqPair,3500)"), "رجع التأخير الأولي القديم 3.5 ثانية!");
   // 2) المحاولات رُفعت إلى 12 بفاصل 8 ثوانٍ بدل 3×4 ثوانٍ
@@ -323,10 +325,25 @@ test("PS5: corrupt-session auto-recovery (428 streak before any open, rename-onl
   // 1) successful open marks the session as ever-opened and resets the rejection streak
   assert.ok(core.includes("t._everOpened=true,t._termStreak=0,"), "open tracking mafqood");
   // 2) streak counts only 428 terminations that happen BEFORE any successful open (registered sessions never touched)
-  assert.ok(core.includes("if(M===428&&!t._everOpened){t._termStreak=(t._termStreak||0)+1;"), "428 streak counting mafqood");
+  assert.ok(core.includes("if((M===428||M===405||M===515)&&!t._everOpened){t._termStreak=(t._termStreak||0)+1;"), "rejection streak counting mafqood");
   // 3) recovery triggers once only, after 3 consecutive rejections
   assert.ok(core.includes("if(t._termStreak>=3&&!t._termRecovered){t._termRecovered=true;"), "one-shot recovery guard mafqood");
   // 4) session folder is RENAMED (never deleted) to a .corrupt- backup
   assert.ok(core.includes('vn.existsSync(spx))vn.renameSync(spx,spx+".corrupt-"+Date.now())'), "rename-only session backup mafqood");
   assert.ok(!core.includes('rmSync(spx') && !core.includes('rmdirSync(spx'), "session folder deletion detected!");
+});
+
+test("PS6: pairing request is never silent (waiting diagnostics, endless 60s retry, no-give-up)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
+  // 1) رسالة انتظار عند تأخر فتح الاتصال 10 ثوانٍ
+  assert.ok(core.includes("if(this._pairWait===20)g.warn"), "pair waiting diagnostic (10s) mafqood");
+  // 2) رسالة تشخيصية عند 60 ثانية بلا فتح
+  assert.ok(core.includes("if(this._pairWait===120)g.error"), "pair stuck diagnostic (60s) mafqood");
+  // 3) تصفير عدّاد الانتظار عند طلب الكود فعلياً
+  assert.ok(core.includes("this.__pairReq=1;this._pairWait=0;tries++;"), "pairWait reset on request mafqood");
+  // 4) لا استسلام: بعد 12 محاولة يُعاد الطلب كل 60 ثانية
+  assert.ok(core.includes('else{g.warn(" ♾️ لم يكتمل الربط بعد — سيُعاد طلب كود الربط تلقائياً كل 60 ثانية");this._pairTimer=setTimeout(reqPair,6e4);}'), "endless 60s pairing retry mafqood");
+  // 5) إرشاد عربي عند loggedOut
+  assert.ok(core.includes("لاستعادة الربط"), "loggedOut arabic guidance mafqood");
 });
