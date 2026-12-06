@@ -179,8 +179,10 @@ test("حارس badSession الرئيسي: badSession=428 يعيد المحاول
 test("حارس الاقتران: طلب الكود ينتظر فتح الاتصال ويجرّب 12 مرة بفاصل 8 ثوانٍ (PS1)", async () => {
   const { readFileSync } = await import("node:fs");
   const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
-  // 1) الحارس الجديد: لا طلب كود إلا والاتصال مفتوح فعلاً (readyState=1)
-  assert.ok(core.includes("if(this.sock.ws?.readyState!==1){setTimeout(reqPair,3e3);return;}"), "حارس readyState قبل طلب كود الاقتران مفقود");
+  // 1) الحارس: لا طلب كود إلا والاتصال مفتوح فعلاً (readyState=1) + خطّاف فوري عند فتح ws + استطلاع سريع 500ms
+  assert.ok(core.includes('if(this.sock.ws?.readyState!==1){if(!this.sock.ws.__pairHook){this.sock.ws.__pairHook=1;this.sock.ws.once?.("open",()=>setTimeout(reqPair,300));}setTimeout(reqPair,500);return;}'), "حارس readyState + خطّاف فتح فوري لطلب كود الاقتران مفقود");
+  assert.ok(!core.includes("setTimeout(reqPair,3e3)"), "رجع الاستطلاع البطيء القديم 3 ثوانٍ الذي يفوّت نافذة فتح الاتصال!");
+  assert.ok(!core.includes("setTimeout(reqPair,3500)"), "رجع التأخير الأولي القديم 3.5 ثانية!");
   // 2) المحاولات رُفعت إلى 12 بفاصل 8 ثوانٍ بدل 3×4 ثوانٍ
   assert.ok(core.includes("Pairing attempt ${tries}/12 failed"), "عدّاد محاولات الاقتران 12 مفقود");
   assert.ok(core.includes("if(tries<12)setTimeout(reqPair,8e3)"), "إعادة جدولة محاولات الاقتران 12×8 ثوانٍ مفقودة");
