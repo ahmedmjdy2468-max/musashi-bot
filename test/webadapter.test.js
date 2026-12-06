@@ -180,14 +180,50 @@ test("حارس الاقتران: طلب الكود ينتظر فتح الاتص�
   const { readFileSync } = await import("node:fs");
   const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
   // 1) الحارس: لا طلب كود إلا والاتصال مفتوح فعلاً (readyState=1) + خطّاف فوري عند فتح ws + استطلاع سريع 500ms
-  assert.ok(core.includes('if(this.sock.ws?.readyState!==1){if(!this.sock.ws.__pairHook){this.sock.ws.__pairHook=1;this.sock.ws.once?.("open",()=>setTimeout(reqPair,300));}setTimeout(reqPair,500);return;}'), "حارس readyState + خطّاف فتح فوري لطلب كود الاقتران مفقود");
+  assert.ok(core.includes('if(this.sock.ws?.readyState!==1){if(!this.sock.ws.__pairHook){this.sock.ws.__pairHook=1;this.sock.ws.once?.("open",()=>setTimeout(reqPair,300));}this._pairTimer=setTimeout(reqPair,500);return;}'), "harees readyState + khataaf ws open + estetlaa 500ms l taleb kod al-eqtiraan mafqood");
   assert.ok(!core.includes("setTimeout(reqPair,3e3)"), "رجع الاستطلاع البطيء القديم 3 ثوانٍ الذي يفوّت نافذة فتح الاتصال!");
   assert.ok(!core.includes("setTimeout(reqPair,3500)"), "رجع التأخير الأولي القديم 3.5 ثانية!");
   // 2) المحاولات رُفعت إلى 12 بفاصل 8 ثوانٍ بدل 3×4 ثوانٍ
   assert.ok(core.includes("Pairing attempt ${tries}/12 failed"), "عدّاد محاولات الاقتران 12 مفقود");
-  assert.ok(core.includes("if(tries<12)setTimeout(reqPair,8e3)"), "إعادة جدولة محاولات الاقتران 12×8 ثوانٍ مفقودة");
+  assert.ok(core.includes("if(tries<12){let dl=Math.min(6e4,8e3*Math.pow(1.5,tries-1));this._pairTimer=setTimeout(reqPair,dl);}"), "backoff tadreeji bayn mohawelaat al-eqtiraan (8s x1.5 hatta 60s) mafqood");
   // 3) النمط القديم المُنهِك (3 محاولات فقط) ممنوع أن يرجع
   assert.ok(!core.includes("Pairing attempt ${tries}/3 failed"), "رجع النمط القديم: 3 محاولات اقتران فقط ثم استسلام!");
+});
+
+test("حارس الاقتران البديل: PRINT_QR يُمرَّر للعميل الرئيسي لعرض QR في الكونسول (PS2)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const idx = readFileSync(new URL("../index.js", import.meta.url), "utf8");
+  assert.ok(idx.includes('String(process.env.PRINT_QR || "").trim().toLowerCase() === "true"'), "قراءة PRINT_QR من البيئة مفقودة في index.js");
+  assert.ok(idx.includes("printQR: PRINT_QR"), "تمرير printQR للعميل الرئيسي مفقود في index.js");
+});
+
+test("PS3: connection lifecycle guards (single socket, stale-pairing cleanup, fixed 8-char code, exponential backoff, diagnostics, full ws teardown)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const core = readFileSync(new URL("../core/meowsab.js", import.meta.url), "utf8");
+  // 1) start() re-entrancy guard
+  assert.ok(core.includes("if(this._starting)return void g.warn"), "start() re-entrancy guard mafqood");
+  assert.ok(core.includes("this._starting=true;"), "_starting raise mafqood");
+  assert.ok(core.includes("schedule(),this._starting=false;}}}"), "_starting reset on failed start mafqood");
+  assert.ok(core.includes("async stop(){this._starting=false;await this.cleanup();}"), "_starting reset on stop mafqood");
+  // 2) ROOT CAUSE of 405: stale failed-pairing residue cleanup (unregistered sessions ONLY - no auth deletion)
+  assert.ok(core.includes("if(!i&&(s.creds.pairingCode||s.creds.me)){s.creds.pairingCode=void 0;s.creds.me=void 0;"), "stale pairing residue cleanup mafqood");
+  // 3) fixed 8-char pairing code (like old versions)
+  assert.ok(core.includes("PC=PC.length===8?PC:void 0;"), "fixed pairing code validation mafqood");
+  assert.ok(core.includes('requestPairingCode(String(this.config.phoneNumber).replace(/\\D/g,""),PC)'), "fixed code passed to requestPairingCode mafqood");
+  // 4) generation guard kills stale pairing timers after restart
+  assert.ok(core.includes("let gen=this._startGen=(this._startGen||0)+1;"), "connection generation bump mafqood");
+  assert.ok(core.includes("if(gen!==this._startGen||!this.sock||s.creds?.registered)return;"), "generation guard in reqPair mafqood");
+  // 5) full old-ws teardown before new connection
+  assert.ok(core.includes("pws?.removeAllListeners?.()"), "old ws removeAllListeners mafqood");
+  assert.ok(core.includes("pws&&pws.readyState!==3&&pws.terminate()"), "hung ws terminate mafqood");
+  assert.ok(!core.includes("Se(this.sock),this.sock.ws?.close(),this.sock=null"), "old incomplete ws teardown rajaa!");
+  // 6) exponential reconnect backoff capped at 60s (no fast infinite loop)
+  assert.ok(core.includes("Math.min(6e4,f*Math.pow(1.6,t.reconnectAttempts-1))"), "exponential reconnect backoff mafqood");
+  // 7) disconnect diagnostics log
+  assert.ok(core.includes("Disconnect: code=${M} msg="), "disconnect diagnostics log mafqood");
+  // 8) qr-event pairing hook + double-request guard
+  assert.ok(core.includes("a?.qr&&!this.__pairReq&&this.__reqPair"), "qr-event pairing hook mafqood");
+  assert.ok(core.includes("if(this.__pairReq)return;"), "double-request guard mafqood");
 });
 
 /* ──── إيقاف/تشغيل البوت الفرعي: تمرير إصدار Baileys صحيح لا true ──── */

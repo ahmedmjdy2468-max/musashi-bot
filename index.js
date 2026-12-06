@@ -120,10 +120,17 @@ setInterval(() => {
 }, 30 * 60 * 1000).unref?.();
 
 /* =========== Client ========== */
+// وضع الاقتران بالـ QR البديل: PRINT_QR=true في .env يعرض رمز QR في الكونسول بدل كود الربط
+const PRINT_QR = String(process.env.PRINT_QR || "").trim().toLowerCase() === "true";
+if (PRINT_QR) {
+  console.log("[MUSASHI] وضع اقتران QR مُفعّل (PRINT_QR=true) — سيظهر رمز QR في الكونسول للمسح من واتساب.");
+}
+
 const client = new Client({
   phoneNumber: settings.botPhoneNumber,
   prefix: BOT_CONFIG.prefixes,
   fromMe: false,
+  printQR: PRINT_QR,
   owners: [
     {
       name: settings.ownerName,
