@@ -6,6 +6,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const GAME_CATALOG_PATH = path.join(ROOT, "data", "games.json");
+// كتالوج افتراضي يُشحن مع الحزمة: يُستخدم فقط إذا لم يوجد data/games.json (نشر جديد)
+// حتى لا يتعطل دليل الألعاب بـ ENOENT. ملف المستخدم الحقيقي له الأولوية دائماً.
+export const GAME_CATALOG_DEFAULT_PATH = path.join(ROOT, "data", "games.default.json");
 export const GAME_CATEGORIES = ["ألغاز", "أركيد", "سباق", "تفكير", "مهارة", "ألعاب نصية"];
 export const TEXT_GAME_ENGINES = new Set(["guess-number", "text-rps", "riddle", "quiz", "math-sprint"]);
 const LOCAL_LINK_RE = /^\/games\/[a-z0-9-]{1,48}$/;
@@ -58,18 +61,46 @@ export function hasLocalGameRoute(entry) {
   return /<meta\s+[^>]*name=["']viewport["']/i.test(fs.readFileSync(htmlPath, "utf8"));
 }
 
-export function loadGameCatalog() {
-  const stat = fs.statSync(GAME_CATALOG_PATH);
-  if (cache.mtime === stat.mtimeMs) return cache.games;
-  const games = JSON.parse(fs.readFileSync(GAME_CATALOG_PATH, "utf8"));
+function parseCatalog(games) {
   if (!Array.isArray(games)) throw new Error("ملف كتالوج الألعاب يجب أن يحتوي مصفوفة JSON.");
   const seen = new Set();
+  const valid = [];
   for (const game of games) {
-    const clean = validateGameEntry(game, []);
-    if (seen.has(clean.id)) throw new Error(`معرّف لعبة مكرر في الكتالوج: ${clean.id}`);
-    if (clean.type === "link" && clean.url.startsWith("/games/") && !hasLocalGameRoute(clean)) throw new Error(`رابط محلي غير مسجل أو صفحة غير متجاوبة: ${clean.id}`);
+    let clean;
+    try {
+      clean = validateGameEntry(game, []);
+    } catch {
+      continue; // إدخال تالف: يُتخطى بدل تعطيل الدليل كاملاً
+    }
+    if (seen.has(clean.id)) continue;
+    if (clean.type === "link" && clean.url.startsWith("/games/") && !hasLocalGameRoute(clean)) continue;
     seen.add(clean.id);
+    valid.push(clean);
   }
+  return valid;
+}
+
+export function loadGameCatalog() {
+  let stat = null;
+  try {
+    stat = fs.statSync(GAME_CATALOG_PATH);
+  } catch {
+    stat = null; // الملف غير موجود (نشر جديد) — لا نرمي الخطأ
+  }
+  if (!stat) {
+    try {
+      const defStat = fs.statSync(GAME_CATALOG_DEFAULT_PATH);
+      const defKey = `default:${defStat.mtimeMs}`;
+      if (cache.mtime === defKey) return cache.games;
+      const games = parseCatalog(JSON.parse(fs.readFileSync(GAME_CATALOG_DEFAULT_PATH, "utf8")));
+      cache = { mtime: defKey, games };
+      return games;
+    } catch {
+      return []; // لا يوجد حتى الافتراضي: كتالوج فارغ بدل انهيار الدليل
+    }
+  }
+  if (cache.mtime === stat.mtimeMs) return cache.games;
+  const games = parseCatalog(JSON.parse(fs.readFileSync(GAME_CATALOG_PATH, "utf8")));
   cache = { mtime: stat.mtimeMs, games };
   return games;
 }

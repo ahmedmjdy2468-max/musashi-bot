@@ -8,7 +8,8 @@ sub/
 tmp/
 temp/
 backups/
-data/
+data/*
+!data/games.default.json
 database.json
 database/*.json
 system/database.json

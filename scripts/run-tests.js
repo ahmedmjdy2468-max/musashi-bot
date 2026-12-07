@@ -114,6 +114,7 @@ const tasks = [
   "test/web-ui.test.js",
   "test/package-env.test.js",
   "test/circle-video.test.js",
+    "test/games-catalog-fallback.test.js",
     ],
   ],
 ];

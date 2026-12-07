@@ -1,0 +1,17 @@
+[
+  { "id": "doom", "name": "DOOM MAZE 3D", "category": "أركيد", "type": "link", "url": "/games/doom", "description": "متاهة ثلاثية الأبعاد" },
+  { "id": "sonic", "name": "سونيك العدّاء", "category": "سباق", "type": "link", "url": "/games/sonic", "description": "جري بلا توقف" },
+  { "id": "snake", "name": "الثعبان", "category": "أركيد", "type": "link", "url": "/games/snake", "description": "كلاسيك الثعبان" },
+  { "id": "xo", "name": "اكس او", "category": "تفكير", "type": "link", "url": "/games/xo", "description": "اكس او ضد البوت" },
+  { "id": "connect4", "name": "كونكت فور", "category": "تفكير", "type": "link", "url": "/games/connect4", "description": "أربعة على التوالي" },
+  { "id": "chess", "name": "شطرنج", "category": "تفكير", "type": "link", "url": "/games/chess", "description": "محرك قوانين كامل ضد البوت أو الأصدقاء" },
+  { "id": "memory", "name": "الذاكرة", "category": "تفكير", "type": "link", "url": "/games/memory", "description": "اختبر ذاكرتك" },
+  { "id": "rps", "name": "حجر ورقة مقص", "category": "مهارة", "type": "link", "url": "/games/rps", "description": "ضد البوت أو الأصدقاء" },
+  { "id": "trivia", "name": "ترافيا جماعي", "category": "ألغاز", "type": "link", "url": "/games/trivia", "description": "غرفة حتى 8 لاعبين" },
+  { "id": "gacha", "name": "بوابة الغاتشا", "category": "أركيد", "type": "link", "url": "/games/gacha", "description": "اسحب شخصيات الأنمي بسحب حقيقية" },
+  { "id": "guess-number", "name": "خمّن الرقم", "category": "ألعاب نصية", "type": "text", "url": null, "description": "خمّن الرقم السري من 1 إلى 20" },
+  { "id": "text-rps", "name": "حجر ورقة مقص نصي", "category": "ألعاب نصية", "type": "text", "url": null, "description": "حجر ورقة مقص سريع داخل المحادثة" },
+  { "id": "riddle", "name": "لغز", "category": "ألعاب نصية", "type": "text", "url": null, "description": "لغز عربي جديد في كل جولة" },
+  { "id": "quiz", "name": "سؤال سريع", "category": "ألعاب نصية", "type": "text", "url": null, "description": "سؤال معلومات عامة سريع" },
+  { "id": "math-sprint", "name": "حساب سريع", "category": "ألعاب نصية", "type": "text", "url": null, "description": "احسب بسرعة وكسب الجولة" }
+]
