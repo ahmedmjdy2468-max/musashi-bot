@@ -113,6 +113,7 @@ const tasks = [
   "test/arena-web.test.js",
   "test/web-ui.test.js",
   "test/package-env.test.js",
+  "test/circle-video.test.js",
     ],
   ],
 ];
