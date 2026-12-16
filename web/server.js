@@ -3,18 +3,23 @@ import { loadConfig, ensurePersistentSessionSecret } from "./server/config.js";
 import { createStore } from "./server/store.js";
 import { createApp } from "./server/app.js";
 import { createMockAdapter } from "./server/adapters/mock.js";
+import { installProcessGuards, logSafe } from "./server/resilience.js";
 
 // قراءة .env اختيارياً (Node >= 20.12) دون مكتبات.
 if (fs.existsSync(".env")) process.loadEnvFile?.(".env");
 
 /**
  * يشغّل الموقع. عند التضمين داخل البوت مرّر adapter حقيقياً:
- *   startWeb({ adapter: createRealAdapter({ SubBots, mainSock }) })
+ *   startWeb({ adapter: createLazyAdapter({ getSubBots, createReal, mainSock }) })
+ * exitOnSignal: true فقط عند التشغيل المستقل — داخل البوت يملك index.js
+ * الإغلاق (حفظ قاعدة البوت) فلا نزاحمه بـ process.exit.
  */
-export function startWeb({ adapter, env = process.env } = {}) {
+export function startWeb({ adapter, env = process.env, exitOnSignal = false } = {}) {
+  installProcessGuards();
   // حارس idempotent: البوت قد يبدأ الموقع من index.js ومن sub.js — لا تُشغّله مرّتين.
-  if (global.__mstWebHandle) {
-    return { server: global.__mstWebHandle, alreadyRunning: Boolean(global.__mstWebHandle.listening) };
+  // مقبض غير مستمع (فشل ربط سابق) لا يحجب إعادة المحاولة.
+  if (global.__mstWebHandle?.listening) {
+    return { server: global.__mstWebHandle, alreadyRunning: true };
   }
   const cfg = loadConfig(env);
   if (!adapter) {
@@ -23,25 +28,27 @@ export function startWeb({ adapter, env = process.env } = {}) {
   }
   const store = createStore(cfg.dataFile || null);
   // الجلسات تبقى بعد إعادة التشغيل — السر يُولَّد مرة واحدة ويُحفظ في قاعدة بيانات اللوحة
-  ensurePersistentSessionSecret(cfg, store);
+  try { ensurePersistentSessionSecret(cfg, store); }
+  catch (e) { logSafe("session-secret", e); console.error("[WEB] تعذّر حفظ سر الجلسات على القرص — الجلسات قد تنتهي عند إعادة التشغيل. تحقق من صلاحيات مجلد البيانات."); }
   const { app } = createApp({ cfg, store, adapter });
-  // ─── ربط المنفذ مع تنقّب تلقائي عند EADDRINUSE ───
-  // لو كان المنفذ مشغولاً (مثلاً خادم الألعاب أخذ 3000 لغياب GAMES_PORT،
-  // أو عملية قديمة لم تُغلق بعد) نجرّب المنفذ التالي بدلاً من الانهيار،
-  // ونحدّث SITE_PORT لكي يُوجّه بروكسي خادم الألعاب الطلبات إلى الميناء الصحيح.
+  // ─── ربط المنفذ مع تنقّب تلقائي عند EADDRINUSE + إعادة محاولة موثّقة ───
+  // المنفذ العام هو خادم الألعاب/البروكسي؛ هذا منفذ داخلي (SITE_PORT).
+  // إن فشل الربط لا نترك مقبضًا ميتًا يمنع أي محاولة لاحقة (كان سبب 502 دائم).
   let server = null;
   let portTries = 0;
+  let retryTimer = null;
   const bindSite = (port) => {
     const s = app.listen(port, cfg.host, () => {
-      if (port !== cfg.port) {
-        process.env.SITE_PORT = String(port);
-        console.log(`MUSASHI site على http://${cfg.host}:${port}  (adapter: ${cfg.adapter}) — المنفذ ${cfg.port} كان مشغولاً فتم استخدام ${port}`);
-      } else {
-        console.log(`MUSASHI site على http://${cfg.host}:${cfg.port}  (adapter: ${cfg.adapter})`);
-      }
+      process.env.SITE_PORT = String(port);
+      console.log(`MUSASHI site على http://${cfg.host}:${port}  (adapter: ${cfg.adapter})${port !== cfg.port ? ` — المنفذ ${cfg.port} كان مشغولاً فتم استخدام ${port}` : ""}`);
       if (cfg.ephemeralSecret) console.warn("⚠️ SESSION_SECRET غير مضبوط: سيُولَّد عشوائياً وتنتهي الجلسات عند كل إعادة تشغيل.");
       if (!cfg.devPasswordHash) console.warn("⚠️ DEV_PASSWORD_HASH غير مضبوط: لوحة المطور معطّلة. ولّده بـ: npm run hash-password");
     });
+    // مهلات اتصال: keep-alive أطول من مهلة Cloudflare الشائعة (60ث) حتى لا
+    // يقطع الخادم اتصالات البروكسي فيرد 502؛ مهلة الطلب نفسه في app.js.
+    s.keepAliveTimeout = 65_000;
+    s.headersTimeout = 66_000;
+    s.requestTimeout = 0; // SSE/الصوت طويل — المهلة لكل مسار في requestTimeoutMiddleware
     s.on("error", (err) => {
       if (err?.code === "EADDRINUSE" && portTries < 10) {
         portTries++;
@@ -49,16 +56,28 @@ export function startWeb({ adapter, env = process.env } = {}) {
         server = bindSite(port + 1);
         global.__mstWebHandle = server;
       } else {
-        console.error("⚠️ [WEB] خطأ خادم موقع التنصيب:", err?.code || err?.message || err);
+        logSafe("listen", err);
+        console.error(`⚠️ [WEB] تعذّر ربط موقع التنصيب على ${cfg.host}:${port} (${err?.code || err?.message}) — ستُعاد المحاولة بعد 5 ثوانٍ. إن استمر: المنفذ محجوز لعملية أخرى أو WEB_HOST غير صالح في الاستضافة.`);
+        if (global.__mstWebHandle === s) global.__mstWebHandle = undefined;
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(() => { portTries = 0; server = bindSite(cfg.port); global.__mstWebHandle = server; }, 5_000);
+        retryTimer.unref?.();
       }
     });
     return s;
   };
   server = bindSite(cfg.port);
   global.__mstWebHandle = server;
-  const stop = () => { store.flush(); server.close(() => process.exit(0)); };
-  process.on("SIGINT", stop); process.on("SIGTERM", stop);
+  if (!global.__mstWebSignalHandlers) {
+    global.__mstWebSignalHandlers = true;
+    const stop = () => {
+      try { store.flush(); } catch { /* سُجّل في store */ }
+      try { server?.close?.(); } catch {}
+      if (exitOnSignal) setTimeout(() => process.exit(0), 250).unref?.();
+    };
+    process.on("SIGINT", stop); process.on("SIGTERM", stop);
+  }
   return { server, app };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) startWeb();
+if (import.meta.url === `file://${process.argv[1]}`) startWeb({ exitOnSignal: true });

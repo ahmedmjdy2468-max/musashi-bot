@@ -335,19 +335,22 @@ function fakeRes() {
   };
 }
 
-test("CW1: صفحة /games/chess ومحرك /ui/chess-engine.js يُقدَّمان للعميل", async () => {
+test("CW1: الشطرنج الموحّد /chess/ والقديم يحوّل إليه", async () => {
   const saved = process.env.SITE_PROXY;
   process.env.SITE_PROXY = "0";
   try {
     const token = signWebToken({ u: A, c: "chat1@g.us", ttlMs: 3_600_000 });
+    const legacy = fakeRes();
+    await handleGamesWebRequest(fakeReq("GET", `/games/chess?t=${encodeURIComponent(token)}`), legacy);
+    assert.equal(legacy.statusCode, 302);
+    assert.match(String(legacy.headers.Location || ""), /^\/chess\/\?/);
+
     const pageRes = fakeRes();
-    await handleGamesWebRequest(fakeReq("GET", `/games/chess?t=${encodeURIComponent(token)}`), pageRes);
+    await handleGamesWebRequest(fakeReq("GET", `/chess/?t=${encodeURIComponent(token)}`), pageRes);
     assert.equal(pageRes.statusCode, 200);
-    const html = pageRes.body;
-    assert.ok(html.includes('lang="ar" dir="rtl"'), "الصفحة عربية RTL");
-    assert.ok(html.includes('/ui/musashi-ui.js'), "وسم musashi-ui موجود");
-    assert.ok(html.includes("غرف أونلاين"), "أنماط اللعب موجودة");
-    assert.ok(html.includes("chess-engine.js"), "يستورد المحرك");
+    assert.ok(pageRes.body.includes('lang="ar" dir="rtl"'), "الصفحة عربية RTL");
+    assert.ok(pageRes.body.includes("كيف تريد أن تلعب؟"), "شاشة اختيار وضع أولًا");
+    assert.ok(pageRes.body.includes('id="board" dir="ltr"'), "رقعة LTR للإحداثيات");
 
     const engineRes = fakeRes();
     await handleGamesWebRequest(fakeReq("GET", "/ui/chess-engine.js"), engineRes);
@@ -355,20 +358,15 @@ test("CW1: صفحة /games/chess ومحرك /ui/chess-engine.js يُقدَّما
     assert.match(String(engineRes.headers["Content-Type"] || ""), /text\/javascript/);
     assert.ok(String(engineRes.body).includes("export function newChessGame"), "المحرك ESM مُصدَّر");
 
-    for (const [file, type] of [["online.html", /text\/html/], ["online.js", /javascript/], ["online.css", /text\/css/]]) {
-      const asset = fakeRes();
-      await handleGamesWebRequest(fakeReq("GET", `/chess2/${file}`), asset);
-      assert.equal(asset.statusCode, 200, `${file} يُقدَّم من قائمة الملفات المسموحة`);
-      assert.match(String(asset.headers["Content-Type"] || ""), type);
-    }
-    const onlineUi = fakeRes();
-    await handleGamesWebRequest(fakeReq("GET", "/chess2/online.js"), onlineUi);
-    assert.match(String(onlineUi.body), /أنت الفائز/);
-    assert.match(String(onlineUi.body), /أنت الخاسر/);
-    assert.match(String(onlineUi.body), /sfx\?\.checkmate/);
-    const onlineHtml = fakeRes();
-    await handleGamesWebRequest(fakeReq("GET", "/chess2/online.html"), onlineHtml);
-    assert.match(String(onlineHtml.body), /id="outcome"/);
+    const legendRes = fakeRes();
+    await handleGamesWebRequest(fakeReq("GET", "/ui/chess-legend.js"), legendRes);
+    assert.equal(legendRes.statusCode, 200);
+    assert.ok(String(legendRes.body).includes("PUZZLES"));
+
+    const onlineLegacy = fakeRes();
+    await handleGamesWebRequest(fakeReq("GET", "/chess2/online.html"), onlineLegacy);
+    assert.equal(onlineLegacy.statusCode, 302);
+    assert.match(String(onlineLegacy.headers.Location || ""), /mode=room/);
 
     const missing = fakeRes();
     await handleGamesWebRequest(fakeReq("GET", "/games/unknown-game"), missing);

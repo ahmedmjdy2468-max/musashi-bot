@@ -11,6 +11,7 @@ import { createHub } from "./hub.js";
 import { normPhone, maskPhone, cleanText, hasLink, hasBadWord, normalizeArabic, validAvatar } from "./util.js";
 import { BAD_WORDS } from "./badwords.js";
 import { aiStatus, aiChat, saveAiSettings, AiError } from "./ai.js";
+import { classifyError, sendClassifiedError, withTimeout, safeState, healthHandler, requestTimeoutMiddleware, logSafe } from "./resilience.js";
 
 const DAY = 86_400_000;
 const OWNER_TTL = 30 * DAY;
@@ -39,23 +40,34 @@ export function createApp({ cfg, store, adapter }) {
   const botId = (phone) => sha256("bot:" + phone + cfg.sessionSecret).slice(0, 12);
   const botByPhone = (phone) => db.bots[phone];
   const botById = (id) => Object.values(db.bots).find((b) => b.id === id);
-  const stateOf = (phone) => adapter.state(phone);
+  const stateOf = (phone, fallback = "none") => safeState(adapter, phone, fallback);
   const isActive = (phone) => ACTIVE_STATES.has(stateOf(phone));
 
   function logEvent(type, phone, detail = "") {
-    db.events.push({ id: store.nextId(), ts: now(), type, phone: phone ? maskPhone(phone) : "", detail });
-    if (db.events.length > 1000) db.events.splice(0, db.events.length - 1000);
-    store.save();
-    hub.publish("dev", "event", db.events[db.events.length - 1]);
+    // التسجيل لا يكسر الطلب أبدًا (قاعدة/قرص) — كان استثناء هنا يحوّل
+    // فشل إرسال الكود نفسه إلى 500 غامض.
+    try {
+      if (!Array.isArray(db.events)) db.events = [];
+      db.events.push({ id: store.nextId(), ts: now(), type, phone: phone ? maskPhone(phone) : "", detail: String(detail || "").slice(0, 200) });
+      if (db.events.length > 1000) db.events.splice(0, db.events.length - 1000);
+      store.save();
+      hub.publish("dev", "event", db.events[db.events.length - 1]);
+    } catch (e) { logSafe("logEvent", e); }
   }
 
   // سجل تدقيق: من/ماذا/متى/النتيجة — لكل عملية إدارية في لوحة المطور
   function audit(action, target = "", result = "ok", detail = "") {
-    db.audit.push({ id: store.nextId(), ts: now(), action, target, result, detail });
-    if (db.audit.length > 2000) db.audit.splice(0, db.audit.length - 2000);
-    store.save();
-    hub.publish("dev", "audit", db.audit[db.audit.length - 1]);
+    try {
+      if (!Array.isArray(db.audit)) db.audit = [];
+      db.audit.push({ id: store.nextId(), ts: now(), action, target, result, detail });
+      if (db.audit.length > 2000) db.audit.splice(0, db.audit.length - 2000);
+      store.save();
+      hub.publish("dev", "audit", db.audit[db.audit.length - 1]);
+    } catch (e) { logSafe("audit", e); }
   }
+  // حفظ فوري آمن للعمليات التي يراها المستخدم فورًا (موسيقى/جلسة):
+  // التأجيل 250ms كان يفقد التفعيل إن سقطت العملية/أُعيد تشغيلها فورًا.
+  const persistNow = () => { try { store.flush(); return true; } catch (e) { logSafe("store.flush", e); return false; } };
   const devPasswordHash = () => db.settings.devPasswordHash || cfg.devPasswordHash || "";
 
   const sessionKey = (sid) => sha256(sid);
@@ -147,6 +159,7 @@ export function createApp({ cfg, store, adapter }) {
   app.use("/api/dev/music", express.json({ limit: "16mb" }));
   app.use("/api/chat/join", express.json({ limit: "160kb" })); // قبل /api حتى لا يرفض حد 20kb صورة الشات
   app.use("/api", express.json({ limit: "20kb" }));
+  app.use("/api", requestTimeoutMiddleware(30_000));
 
   // حماية CSRF: طلبات التعديل يجب أن تأتي من نفس الأصل.
   app.use("/api", (req, res, next) => {
@@ -222,18 +235,22 @@ export function createApp({ cfg, store, adapter }) {
   });
 
   // ───────── عام ─────────
-  app.get("/api/health", (req, res) => res.json({ ok: true, version: "5.1.0", uptimeSec: Math.floor(process.uptime()), aiConfigured: aiStatus(store).configured }));
+  // health خفيف دائم الرد (لا قاعدة/محوّل/ذكاء) — لفحص Cloudflare والاستضافة
+  app.get("/api/health", healthHandler);
+  app.get("/health", healthHandler);
 
   app.get("/api/stats", (req, res) => {
-    const bots = Object.values(db.bots);
-    const active = bots.filter((b) => ACTIVE_STATES.has(stateOf(b.phone))).length;
-    const registered = bots.length;
-    res.json({
-      total: cfg.maxBots,
-      available: Math.max(0, cfg.maxBots - registered),
-      active,
-      disconnected: bots.filter((b) => ["disconnected", "none"].includes(stateOf(b.phone)) && b.status !== "pairing").length,
-    });
+    try {
+      const bots = Object.values(db.bots && typeof db.bots === "object" ? db.bots : {}).filter((b) => b && typeof b === "object" && b.phone);
+      // حالة كل بوت بلا رمي: محوّل مكسور يرجع لحالة السجل بدل 500 يخفي الإحصاءات
+      const st = (b) => stateOf(b.phone, b.status || "none");
+      res.json({
+        total: cfg.maxBots,
+        available: Math.max(0, cfg.maxBots - bots.length),
+        active: bots.filter((b) => ACTIVE_STATES.has(st(b))).length,
+        disconnected: bots.filter((b) => ["disconnected", "none"].includes(st(b)) && b.status !== "pairing").length,
+      });
+    } catch (e) { sendClassifiedError(res, e, "stats"); }
   });
 
   app.get("/api/announcements", (req, res) =>
@@ -242,7 +259,8 @@ export function createApp({ cfg, store, adapter }) {
     res.json({ url: cfg.channelUrl || null, announcements: db.announcements.slice(-10).reverse() }));
 
   app.get("/api/commands", (req, res) => {
-    const cats = adapter.commands() || [];
+    let cats = [];
+    try { cats = adapter.commands() || []; } catch (e) { logSafe("commands", e); }
     res.json({ total: cats.reduce((n, c) => n + c.commands.length, 0),
       categories: cats.map((c) => ({ id: c.id, icon: c.icon, title: c.title, count: c.commands.length })) });
   });
@@ -269,18 +287,18 @@ export function createApp({ cfg, store, adapter }) {
       return bad(res, 409, "FULL", "لا توجد أماكن متاحة حالياً.");
     }
     try {
-      if (existing) await adapter.cleanSession(phone); // الجلسة التالفة فقط، بيانات UltraDB تبقى
+      if (existing) await withTimeout(() => adapter.cleanSession(phone), 10_000, "cleanSession"); // الجلسة التالفة فقط، بيانات UltraDB تبقى
       const rec = existing || (db.bots[phone] = { id: botId(phone), phone, createdAt: now() });
       rec.status = "pairing"; rec.updatedAt = now();
       store.save();
       const token = randomToken(16);
       watches.set(token, { phone, exp: now() + 15 * 60_000, last: null });
       logEvent(existing ? "reinstall_requested" : "install_requested", phone);
-      await adapter.requestPair(phone, cfg.pairCode);
+      await withTimeout(() => adapter.requestPair(phone, cfg.pairCode), 30_000, "requestPair");
       res.json({ ok: true, watch: token, reinstall: Boolean(existing) });
     } catch (e) {
-      logEvent("install_failed", phone, e.message);
-      bad(res, 502, "ADAPTER", "تعذّر بدء الإقران حالياً، حاول بعد قليل.");
+      logEvent("install_failed", phone, classifyError(e, "install").error);
+      sendClassifiedError(res, e, "install");
     }
   });
 
@@ -305,11 +323,14 @@ export function createApp({ cfg, store, adapter }) {
     const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
     codes.set(phone, { hash: hmac(cfg.sessionSecret, `${phone}:${code}`), exp: now() + CODE_TTL });
     try {
-      await adapter.sendMain(phone, `🔐 رمز دخول MUSASHI: ${code}\nصالح 5 دقائق ويُستخدم مرة واحدة.\nإن لم تطلبه فتجاهل الرسالة.`);
+      await withTimeout(() => adapter.sendMain(phone, `🔐 رمز دخول MUSASHI: ${code}\nصالح 5 دقائق ويُستخدم مرة واحدة.\nإن لم تطلبه فتجاهل الرسالة.`), 12_000, "sendMain");
       logEvent("login_code_issued", phone);
     } catch (e) {
       codes.delete(phone);
-      logEvent("login_code_failed", phone, e.message);
+      logEvent("login_code_failed", phone, classifyError(e, "auth").error);
+      // سبب حقيقي لصاحب الرقم المسجل بدل نجاح وهمي/رسالة غامضة:
+      // (الرقم غير المسجل يبقى رده العام أعلاه منعًا للتعداد، والمعدل محدود)
+      return sendClassifiedError(res, e, "auth");
     }
     res.json(generic);
   });
@@ -381,7 +402,7 @@ export function createApp({ cfg, store, adapter }) {
       logEvent(`owner_${req.params.action}`, phone);
       hub.publish("dev", "bots", {});
       res.json({ ok: true, state: stateOf(phone) });
-    } catch (e) { bad(res, 502, "ADAPTER", "تعذّر تنفيذ الأمر."); }
+    } catch (e) { sendClassifiedError(res, e, "adapter"); }
   });
   app.get("/api/owner/stream", requireOwner, (req, res) =>
     hub.subscribe(req, res, `owner:${req.owner.phone}`, [["status", { status: stateOf(req.owner.phone) }]]));
@@ -502,8 +523,10 @@ export function createApp({ cfg, store, adapter }) {
   const musicDir = cfg.dataFile
     ? path.join(path.dirname(path.resolve(cfg.dataFile)), "music")
     : path.join(os.tmpdir(), `musashi-web-music-${process.pid}`);
-  fs.mkdirSync(musicDir, { recursive: true });
-  const MUSIC_SITES = new Set(["install", "games", "gacha", "bank", "chess", "manga", "hub"]);
+  let musicDirError = null;
+  try { fs.mkdirSync(musicDir, { recursive: true }); }
+  catch (e) { musicDirError = e; logSafe("music.mkdir", e); } // الموقع كله لا يسقط لأجل مجلد الموسيقى
+  const MUSIC_SITES = new Set(["install", "games", "gacha", "bank", "chess", "manga", "hub", "clanwars", "panel", "arcade"]);
   const MUSIC_MAX_BYTES = 10 * 1024 * 1024;
   const musicState = () => {
     const st = (db.settings.music ||= { required: false, volume: 0.25, maxVolume: 1, autoplayAllowed: false, tracks: [] });
@@ -515,17 +538,18 @@ export function createApp({ cfg, store, adapter }) {
     st.tracks = st.tracks.map((t, i) => ({
       ...t,
       enabled: t.enabled !== false,
-      sites: Array.isArray(t.sites) && t.sites.length ? t.sites.filter((x) => x === "all" || MUSIC_SITES.has(x)) : ["all"],
+      sites: (() => { const v = Array.isArray(t.sites) ? t.sites.filter((x) => x === "all" || MUSIC_SITES.has(x)) : []; return v.length ? v : ["all"]; })(),
       order: Number.isInteger(t.order) ? t.order : i,
     }));
     return st;
   };
   const BUILTIN_TRACK = { id: "built-in", name: "موسيقى موساشي الهادئة", url: "/images/musashi/pans-labyrinth-lullaby.mp3", builtIn: true };
-  const AUDIO_EXT = { "audio/mpeg": ".mp3", "audio/ogg": ".ogg", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/mp4": ".m4a", "audio/m4a": ".m4a" };
+  const AUDIO_EXT = { "audio/mpeg": ".mp3", "audio/mp3": ".mp3", "audio/ogg": ".ogg", "audio/opus": ".ogg", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/mp4": ".m4a", "audio/m4a": ".m4a", "audio/x-m4a": ".m4a", "audio/aac": ".m4a", "audio/x-aac": ".m4a" };
   const publicMusicTrack = (t) => t.file
     ? { id: t.id, name: t.name, url: `/api/music/${encodeURIComponent(t.id)}/audio`, mime: t.mime }
     : { id: t.id, name: t.name, url: t.url, builtIn: true, mime: "audio/mpeg" };
-  const adminMusicTrack = (t) => ({ ...publicMusicTrack(t), enabled: t.enabled !== false, sites: t.sites || ["all"], order: t.order || 0, size: t.size || 0 });
+  const trackFileExists = (t) => Boolean(t?.file && /^[a-f0-9]{24}\.(?:mp3|ogg|m4a|wav)$/i.test(t.file) && fs.existsSync(path.join(musicDir, t.file)));
+  const adminMusicTrack = (t) => ({ ...publicMusicTrack(t), enabled: t.enabled !== false, sites: t.sites || ["all"], order: t.order || 0, size: t.size || 0, ...(t.file && !trackFileExists(t) ? { missing: true } : {}) });
   const adminMusicList = (st) => [adminMusicTrack({ ...BUILTIN_TRACK, order: st.builtinOrder, sites: ["all"] }), ...st.tracks.map(adminMusicTrack)].sort((a, b) => a.order - b.order);
   const writeAudioResponse = (req, res, track) => {
     if (!track?.file || !/^[a-f0-9]{24}\.(?:mp3|ogg|m4a|wav)$/i.test(track.file)) return bad(res, 404, "TRACK", "المقطع غير موجود.");
@@ -553,7 +577,8 @@ export function createApp({ cfg, store, adapter }) {
     fs.createReadStream(file, { start, end }).on("error", () => { if (!res.headersSent) res.status(500); res.end(); }).pipe(res);
   };
   const isAudioBuffer = (mime, data) => {
-    if (mime === "audio/ogg") return data.subarray(0, 4).toString("ascii") === "OggS";
+    if (mime === "audio/ogg" || mime === "audio/opus") return data.subarray(0, 4).toString("ascii") === "OggS";
+    if (mime === "audio/aac" || mime === "audio/x-aac") return data[0] === 0xff && (data[1] & 0xf6) === 0xf0; // ADTS
     if (mime === "audio/wav" || mime === "audio/x-wav") return data.subarray(0, 4).toString("ascii") === "RIFF" && data.subarray(8, 12).toString("ascii") === "WAVE";
     if (mime === "audio/mp4" || mime === "audio/m4a") return data.subarray(4, 8).toString("ascii") === "ftyp";
     return mime === "audio/mpeg" && (data.subarray(0, 3).toString("ascii") === "ID3" || (data[0] === 0xff && (data[1] & 0xe0) === 0xe0));
@@ -562,7 +587,7 @@ export function createApp({ cfg, store, adapter }) {
   app.get("/api/music", (req, res) => {
     const st = musicState();
     const site = MUSIC_SITES.has(String(req.query.site || "")) ? String(req.query.site) : "all";
-    const uploaded = st.tracks.filter((t) => t.enabled && (t.sites.includes("all") || t.sites.includes(site)));
+    const uploaded = st.tracks.filter((t) => t.enabled && trackFileExists(t) && (t.sites.includes("all") || t.sites.includes(site)));
     const builtIn = { ...publicMusicTrack(BUILTIN_TRACK), order: st.builtinOrder };
     const tracks = [builtIn, ...uploaded.map((t) => ({ ...publicMusicTrack(t), order: t.order }))].sort((a, b) => a.order - b.order);
     res.json({ required: !!st.required, volume: st.volume, defaultVolume: st.volume, maxVolume: st.maxVolume, autoplayAllowed: false, tracks });
@@ -618,7 +643,7 @@ export function createApp({ cfg, store, adapter }) {
     const b = botById(req.params.id);
     if (!b) return bad(res, 404, "NOT_FOUND", "غير موجود.");
     try { await adapter[req.params.action](b.phone); logEvent(`dev_${req.params.action}`, b.phone); audit(`bot_${req.params.action}`, b.id); res.json({ ok: true, state: stateOf(b.phone) }); }
-    catch { bad(res, 502, "ADAPTER", "تعذّر تنفيذ الأمر."); }
+    catch (e) { sendClassifiedError(res, e, "adapter"); }
   });
   dev.delete("/bots/:id", async (req, res) => {
     const b = botById(req.params.id);
@@ -1009,12 +1034,13 @@ export function createApp({ cfg, store, adapter }) {
     return writeAudioResponse(req, res, t);
   });
   dev.post("/music", (req, res) => {
+    if (musicDirError) return sendClassifiedError(res, musicDirError, "music");
     const uploadLimit = limiter.hit(`music-upload:${req.ip}`, 8, 15 * 60_000);
     if (!uploadLimit.ok) return bad(res, 429, "SLOW", "وصلت إلى حد الرفع المؤقت. حاول لاحقاً.", { retryAfter: uploadLimit.retryAfter });
     const name = cleanText(req.body?.name, 60);
     if (name.length < 2) return bad(res, 400, "NAME", "اسم الأغنية بين 2 و60 حرفاً.");
     const mime = String(req.body?.mime || "").toLowerCase().split(";")[0].trim();
-    if (!AUDIO_EXT[mime]) return bad(res, 400, "MIME", "الصيغ المدعومة: MP3 وOGG وM4A وWAV.");
+    if (!AUDIO_EXT[mime]) return bad(res, 400, "MIME", "الصيغ المدعومة: MP3 وOGG/OPUS وM4A/AAC وWAV.");
     const raw = String(req.body?.data || "");
     const b64 = raw.includes(",") ? raw.slice(raw.indexOf(",") + 1) : raw;
     if (!b64 || b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) return bad(res, 400, "DATA", "ترميز المقطع غير صالح.");
@@ -1029,8 +1055,8 @@ export function createApp({ cfg, store, adapter }) {
     const file = `${id}${AUDIO_EXT[mime]}`;
     try { fs.writeFileSync(path.join(musicDir, file), data, { flag: "wx", mode: 0o600 }); }
     catch { return bad(res, 500, "IO", "تعذّر حفظ المقطع."); }
-    st.tracks.push({ id, name, file, mime, size, enabled: false, sites: ["all"], order: st.tracks.length });
-    store.save();
+    st.tracks.push({ id, name, file, mime, size, enabled: true, sites: ["all"], order: st.tracks.length });
+    if (!persistNow()) return bad(res, 503, "STORAGE", "رُفع الملف لكن تعذّر حفظ سجله على القرص — حرّر مساحة/صلاحيات ثم أعد الرفع.");
     audit("music_upload", name, "ok", `${Math.round(size / 1024)}KB`);
     res.json({ ok: true, track: adminMusicTrack(st.tracks[st.tracks.length - 1]) });
   });
@@ -1046,7 +1072,7 @@ export function createApp({ cfg, store, adapter }) {
     }
     if (req.body?.volume !== undefined && req.body?.maxVolume === undefined && st.volume > st.maxVolume) st.volume = st.maxVolume;
     if (req.body?.maxVolume !== undefined && st.volume > st.maxVolume) st.volume = st.maxVolume;
-    store.save();
+    if (!persistNow()) return bad(res, 503, "STORAGE", "تعذّر حفظ إعدادات الموسيقى على القرص — تحقق من مساحة الاستضافة وصلاحيات مجلد البيانات.");
     audit("music_settings", "music", "ok", `الصوت ${Math.round(st.volume * 100)}% · الحد الأعلى ${Math.round(st.maxVolume * 100)}%`);
     res.json({ ok: true, required: st.required, volume: st.volume, maxVolume: st.maxVolume, autoplayAllowed: false });
   };
@@ -1062,7 +1088,7 @@ export function createApp({ cfg, store, adapter }) {
     const byId = new Map(st.tracks.map((t) => [t.id, t]));
     ids.forEach((id, order) => { if (id === "built-in") st.builtinOrder = order; else byId.get(id).order = order; });
     st.tracks.sort((a, b) => a.order - b.order);
-    store.save();
+    if (!persistNow()) return bad(res, 503, "STORAGE", "تعذّر حفظ ترتيب الموسيقى على القرص — تحقق من مساحة الاستضافة وصلاحيات مجلد البيانات.");
     audit("music_reorder", "playlist", "ok", `${ids.length} مقطع`);
     res.json({ ok: true, tracks: adminMusicList(st) });
   });
@@ -1082,7 +1108,7 @@ export function createApp({ cfg, store, adapter }) {
       if (!Array.isArray(req.body.sites) || req.body.sites.length < 1 || req.body.sites.some((site) => site !== "all" && !MUSIC_SITES.has(site))) return bad(res, 400, "SITES", "اختر موقعاً واحداً على الأقل من المواقع المتاحة.");
       t.sites = [...new Set(req.body.sites)];
     }
-    store.save();
+    if (!persistNow()) return bad(res, 503, "STORAGE", "تعذّر حفظ تفعيل/إعداد المقطع على القرص — تحقق من مساحة الاستضافة وصلاحيات مجلد البيانات ثم أعد التفعيل.");
     audit("music_update", t.name, "ok", `${t.enabled ? "مفعّل" : "متوقف"} · ${t.sites.join(",")}`);
     res.json({ ok: true, track: adminMusicTrack(t) });
   });
@@ -1093,6 +1119,7 @@ export function createApp({ cfg, store, adapter }) {
     const i = st.tracks.findIndex((x) => x.id === req.params.id);
     if (i < 0) return bad(res, 404, "TRACK", "الأغنية غير موجودة.");
     const [t] = st.tracks.splice(i, 1);
+    persistNow();
     if (t.file && /^[a-f0-9]{24}\.(?:mp3|ogg|m4a|wav)$/i.test(t.file)) {
       const file = path.resolve(musicDir, t.file);
       if (file.startsWith(path.resolve(musicDir) + path.sep)) { try { fs.rmSync(file, { force: true }); } catch { /* تجاهل */ } }
@@ -1107,24 +1134,28 @@ export function createApp({ cfg, store, adapter }) {
   app.use("/api", (req, res) => bad(res, 404, "NOT_FOUND", "المسار غير موجود."));
 
   // ───────── الملفات الثابتة (الواجهة) ─────────
+  const sendSharedFile = (res, url, type) => {
+    try { res.type(type).set("Cache-Control", "no-cache").send(fs.readFileSync(url)); }
+    catch (e) { logSafe("shared-file", e); bad(res, 404, "NOT_FOUND", "الملف المطلوب غير موجود على الخادم — حدّث نسخة البوت كاملة ثم أعد التشغيل."); }
+  };
   app.get("/shared/musashi-ui.js", (_req, res) => {
     const sharedUi = new URL("../../lib/webgames/musashi-ui.js", import.meta.url);
-    res.type("text/javascript").set("Cache-Control", "no-cache").send(fs.readFileSync(sharedUi));
+    sendSharedFile(res, sharedUi, "text/javascript");
   });
   app.get("/ui/musashi-ui.js", (_req, res) => {
     const sharedUi = new URL("../../lib/webgames/musashi-ui.js", import.meta.url);
-    res.type("text/javascript").set("Cache-Control", "no-cache").send(fs.readFileSync(sharedUi));
+    sendSharedFile(res, sharedUi, "text/javascript");
   });
   app.get("/ui/music-admin.js", (_req, res) => {
     const musicAdminScript = new URL("../../lib/webgames/music-admin.js", import.meta.url);
-    res.type("text/javascript").set("Cache-Control", "no-cache").send(fs.readFileSync(musicAdminScript));
+    sendSharedFile(res, musicAdminScript, "text/javascript");
   });
   app.get("/music-admin", (_req, res) => {
     const musicAdminPage = new URL("../../lib/webgames/music-admin.html", import.meta.url);
-    res.type("html").set("Cache-Control", "no-store").send(fs.readFileSync(musicAdminPage));
+    sendSharedFile(res, musicAdminPage, "html");
   });
   const dist = path.resolve(cfg.distDir);
-  if (fs.existsSync(dist)) {
+  if (fs.existsSync(path.join(dist, "index.html"))) {
     app.use("/assets", express.static(path.join(dist, "assets"), { immutable: true, maxAge: "1y" }));
     app.use(express.static(dist, { maxAge: "1h", index: false }));
     app.use((req, res) => {
@@ -1132,23 +1163,31 @@ export function createApp({ cfg, store, adapter }) {
       res.setHeader("Cache-Control", "no-cache");
       res.sendFile(path.join(dist, "index.html"));
     });
+  } else {
+    logSafe("dist", new Error(`واجهة الموقع غير مبنية/غير موجودة في ${dist} — ابنِها: cd web && npm install && npm run build`));
+    app.use((req, res) => {
+      if (req.path.startsWith("/api/")) return bad(res, 404, "NOT_FOUND", "المسار غير موجود.");
+      res.status(503).type("html").send("<!doctype html><html lang=\"ar\" dir=\"rtl\"><meta charset=\"utf-8\"><title>موساشي</title><body style=\"font-family:sans-serif;text-align:center;padding:3rem\"><h1>واجهة الموقع غير مبنية على الخادم</h1><p>واجهة التنصيب غير موجودة في مجلد dist — على صاحب الاستضافة بناء الواجهة (cd web ثم npm run build) أو رفع نسخة كاملة تتضمن web/dist، ثم إعادة تشغيل البوت. واجهة API والبوت نفسه يعملان.</p></body></html>");
+    });
   }
 
   // ───────── أخطاء ─────────
   app.use((err, req, res, next) => {
-    if (err.type === "entity.too.large") return bad(res, 413, "TOO_LARGE", "الطلب كبير جداً.");
-    if (err instanceof SyntaxError) return bad(res, 400, "JSON", "JSON غير صالح.");
-    console.error("[error]", err);
-    bad(res, 500, "INTERNAL", "خطأ داخلي.");
+    if (res.headersSent || res.writableEnded) { try { res.end(); } catch {} return; }
+    if (err?.type === "entity.too.large") return bad(res, 413, "TOO_LARGE", "الطلب كبير جداً — صغّر حجم الملف/الطلب ثم حاول مجددًا.");
+    if (err instanceof SyntaxError) return bad(res, 400, "JSON", "بيانات الطلب غير صالحة — حدّث الصفحة وحاول مجددًا.");
+    sendClassifiedError(res, err, "internal");
   });
 
   // تنظيف دوري
   const sweep = setInterval(() => {
-    const t = now();
-    for (const [k, s] of Object.entries(db.sessions)) if (s.exp < t) delete db.sessions[k];
-    for (const [k, w] of watches) if (w.exp < t) { watches.delete(k); hub.close(`watch:${k}`); }
-    for (const [k, c] of codes) if (c.exp < t) codes.delete(k);
-    store.save();
+    try {
+      const t = now();
+      for (const [k, s] of Object.entries(db.sessions || {})) if (!s || s.exp < t) delete db.sessions[k];
+      for (const [k, w] of watches) if (w.exp < t) { watches.delete(k); hub.close(`watch:${k}`); }
+      for (const [k, c] of codes) if (c.exp < t) codes.delete(k);
+      store.save();
+    } catch (e) { logSafe("sweep", e); }
   }, 60_000);
   sweep.unref();
 

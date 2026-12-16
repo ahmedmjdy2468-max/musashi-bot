@@ -4,7 +4,7 @@ import type { Owner } from "./useOwner";
 
 type Common = { owner: Owner; goTo: (id: string) => void; toast: (m: string) => void };
 
-const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "حدث خطأ غير متوقع.");
+const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "تعذّر إكمال الطلب في المتصفح — حدّث الصفحة وحاول مجددًا.");
 
 function Empty({ symbol, title, text }: { symbol: string; title: string; text: string }) {
   return (
@@ -67,7 +67,7 @@ export function ConnectPanel({ owner, goTo, toast, onPhase }: Common & { onPhase
     setError(""); setCode(""); stop.current?.();
     setPhase("starting");
     try {
-      const r = await post("/api/install", { phone });
+      const r = await post("/api/install", { phone }, 45_000);
       setPhase("waiting");
       const pairTimer = setTimeout(() => { stop.current?.(); setPhase("closed"); setError("انتهت مهلة الإقران — حاول تجهيز الإقران من جديد."); }, 180_000);
       stop.current = listen(`/api/install/events?t=${encodeURIComponent(r.watch)}`, {
@@ -883,7 +883,7 @@ function DevSettings({ toast }: { toast: (m: string) => void }) {
   );
 }
 
-const MUSIC_SITE_LABELS: Record<string, string> = { all: "كل المواقع", install: "التنصيب", games: "الألعاب", gacha: "الجاتشا", bank: "البنك", chess: "الشطرنج", manga: "المانجا", hub: "مركز الألعاب" };
+const MUSIC_SITE_LABELS: Record<string, string> = { all: "كل المواقع", install: "التنصيب", games: "الألعاب", gacha: "الجاتشا", bank: "البنك", chess: "الشطرنج", manga: "المانجا", hub: "مركز الألعاب", clanwars: "العشائر", panel: "اللوحة", arcade: "الأركيد" };
 
 function DevMusic({ toast }: { toast: (m: string) => void }) {
   const [data, setData] = useState<J | null>(null);
@@ -908,7 +908,7 @@ function DevMusic({ toast }: { toast: (m: string) => void }) {
     const file = event.currentTarget.files?.[0]; event.currentTarget.value = "";
     if (!file) return;
     const ext = file.name.split(".").pop()?.toLowerCase();
-    const mime = file.type || ({ mp3: "audio/mpeg", ogg: "audio/ogg", m4a: "audio/mp4", wav: "audio/wav" } as Record<string, string>)[ext || ""] || "";
+    const mime = (file.type || "").split(";")[0] || ({ mp3: "audio/mpeg", ogg: "audio/ogg", opus: "audio/ogg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav" } as Record<string, string>)[ext || ""] || "";
     if (file.size > 10 * 1024 * 1024) { setErr("حجم المقطع يتجاوز 10 ميغابايت."); return; }
     setBusy(true); setErr("");
     try {
@@ -916,7 +916,7 @@ function DevMusic({ toast }: { toast: (m: string) => void }) {
         const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || "")); reader.onerror = () => reject(new Error("تعذّرت قراءة الملف.")); reader.readAsDataURL(file);
       });
       await post("/api/dev/music", { name: file.name.replace(/\.[^.]+$/, "").slice(0, 60), mime, data: dataUrl });
-      await load(); toast("رُفع المقطع وأُضيف معطّلاً. استمع إليه ثم فعّله للنشر.");
+      await load(); toast("رُفع المقطع وهو مفعّل الآن في كل المواقع. افتح أي صفحة واضغط ▶ أو أي مكان لتشغيله.");
     } catch (e) { setErr(errMsg(e)); }
     finally { setBusy(false); }
   };
@@ -938,15 +938,15 @@ function DevMusic({ toast }: { toast: (m: string) => void }) {
   return (
     <>
       <div className="mu-panel mu-panel-inner mu-music-admin">
-        <div className="mu-panel-title"><div><h2>♫ مكتبة الموسيقى المشتركة</h2><p>قائمة واحدة للموقع والألعاب، والتشغيل اليدوي فقط.</p></div><span className="mu-music-admin-links"><a className="mu-btn-quiet" href="/music-admin">الصفحة المباشرة</a><button className="mu-btn-quiet" type="button" onClick={() => void load()}>تحديث</button></span></div>
+        <div className="mu-panel-title"><div><h2>♫ مكتبة الموسيقى المشتركة</h2><p>قائمة واحدة لكل الصفحات. الرفع = تفعيل فوري، والتشغيل يبدأ بأول ضغطة (سياسة المتصفح).</p></div><span className="mu-music-admin-links"><a className="mu-btn-quiet" href="/music-admin">الصفحة المباشرة</a><button className="mu-btn-quiet" type="button" onClick={() => void load()}>تحديث</button></span></div>
         <div className="mu-music-settings">
           <label>الصوت الافتراضي <b>{Math.round(volume * 100)}%</b><input type="range" min="0" max="1" step="0.01" value={volume} onChange={(e) => setVolume(Number(e.currentTarget.value))} /></label>
           <label>أعلى صوت للمستخدم <b>{Math.round(maxVolume * 100)}%</b><input type="range" min="0" max="1" step="0.01" value={maxVolume} onChange={(e) => setMaxVolume(Number(e.currentTarget.value))} /></label>
           <button className="mu-btn-primary" type="button" disabled={busy || volume > maxVolume} onClick={() => void saveSettings()}>حفظ الإعدادات</button>
         </div>
         {volume > maxVolume && <p className="mu-form-error">الصوت الافتراضي لا يمكن أن يتجاوز الحد الأقصى.</p>}
-        <label className="mu-btn-quiet mu-music-upload">＋ رفع مقطع صوتي<input type="file" accept=".mp3,.ogg,.m4a,.wav,audio/mpeg,audio/ogg,audio/mp4,audio/wav" onChange={(e) => void upload(e)} disabled={busy} /></label>
-        <p className="mu-small-print">MP3 / OGG / M4A / WAV · حتى 10 ميغابايت. يُرفع المقطع معطّلاً كي تتم معاينته قبل إتاحته.</p>
+        <label className="mu-btn-quiet mu-music-upload">＋ رفع مقطع صوتي<input type="file" accept=".mp3,.ogg,.opus,.m4a,.aac,.wav,audio/*" onChange={(e) => void upload(e)} disabled={busy} /></label>
+        <p className="mu-small-print">MP3 / OGG / OPUS / M4A / AAC / WAV · حتى 10 ميغابايت. يُرفع المقطع مفعّلًا في كل المواقع فورًا — عطّله بالزر إن أردت. المتصفح يمنع الصوت التلقائي: يبدأ بأول ضغطة ▶ أو أي ضغطة في الصفحة.</p>
         <Err text={err} />
         <div className="mu-music-track-list">
           {tracks.map((track, index) => (
@@ -955,7 +955,7 @@ function DevMusic({ toast }: { toast: (m: string) => void }) {
                 <div className="mu-music-track-actions">
                   <button className="mu-btn-quiet" type="button" aria-label={`معاينة ${track.name}`} onClick={() => void preview(track)}>{previewId === track.id ? "إيقاف" : "معاينة"}</button>
                   <button className="mu-btn-quiet" type="button" aria-label={`تحريك ${track.name} للأعلى`} disabled={index === 0 || busy} onClick={() => void move(track, -1)}>↑</button><button className="mu-btn-quiet" type="button" aria-label={`تحريك ${track.name} للأسفل`} disabled={index === tracks.length - 1 || busy} onClick={() => void move(track, 1)}>↓</button>
-                  {!track.builtIn && <><button className={`mu-music-enable ${track.enabled ? "on" : ""}`} type="button" role="switch" aria-checked={Boolean(track.enabled)} aria-label={`${track.enabled ? "تعطيل" : "تفعيل"} ${track.name}`} disabled={busy} onClick={() => void updateTrack(track, { enabled: !track.enabled }, track.enabled ? "عُطّل المقطع." : "فُعّل المقطع.")}>{track.enabled ? "مفعّل" : "معطّل"}</button>
+                  {!track.builtIn && <><button className={`mu-music-enable ${track.enabled ? "on" : ""}`} type="button" role="switch" aria-checked={Boolean(track.enabled)} aria-label={`${track.enabled ? "تعطيل" : "تفعيل"} ${track.name}`} disabled={busy} onClick={() => void updateTrack(track, { enabled: !track.enabled }, track.enabled ? "عُطّل المقطع." : "فُعّل المقطع.")}>{track.enabled ? "مفعّل ✓ — اضغط للتعطيل" : "▶ اضغط للتفعيل"}</button>
                     <button className="mu-btn-quiet danger" type="button" aria-label={`حذف ${track.name}`} disabled={busy} onClick={() => { if (confirm(`حذف مقطع «${track.name}»؟`)) void run(async () => { await del(`/api/dev/music/${encodeURIComponent(String(track.id))}`); }, "حُذف المقطع."); }}>حذف</button></>}
                 </div>
               </div>

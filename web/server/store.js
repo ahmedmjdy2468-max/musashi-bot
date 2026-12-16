@@ -22,6 +22,16 @@ export function createStore(file) {
   if (file) {
     try {
       data = { ...EMPTY(), ...JSON.parse(fs.readFileSync(file, "utf8")) };
+      // تطبيع الأشكال: نسخة مستعادة/معدّلة يدويًا بحقول null كانت تُسقط
+      // /api/stats وكل مسار يفترض كائنًا/مصفوفة.
+      const empty = EMPTY();
+      for (const k of Object.keys(empty)) {
+        const wantArray = Array.isArray(empty[k]);
+        if (wantArray ? !Array.isArray(data[k]) : (typeof data[k] !== typeof empty[k] || data[k] === null)) {
+          console.error(`[store] حقل ${k} بشكل غير صالح — أُعيد لقيمته الفارغة دون مسح بقية البيانات.`);
+          data[k] = empty[k];
+        }
+      }
     } catch (e) {
       if (e.code !== "ENOENT") {
         // لا نمسح قاعدة تالفة بصمت: نحفظها جانبًا للاسترجاع اليدوي
@@ -32,20 +42,33 @@ export function createStore(file) {
     }
   }
   let timer = null;
+  let lastFlushErrorAt = 0;
   const flush = () => {
-    if (!file) return;
+    if (!file) return true;
     clearTimeout(timer);
     timer = null;
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    const tmp = file + ".tmp";
-    fs.writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 });
-    fs.renameSync(tmp, file);
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const tmp = file + ".tmp";
+      fs.writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 });
+      fs.renameSync(tmp, file);
+      return true;
+    } catch (e) {
+      // كان هذا يرمي داخل مؤقّت save() فيقتل العملية (502). الآن: سجل واضح
+      // بمعدل محدود + إعادة محاولة، والبيانات باقية في الذاكرة.
+      if (Date.now() - lastFlushErrorAt > 60_000) {
+        lastFlushErrorAt = Date.now();
+        console.error(`[store] تعذّر حفظ قاعدة موقع التنصيب (${e.code || e.message}) — تحقق من مساحة الاستضافة وصلاحيات مجلد البيانات. ستُعاد المحاولة تلقائيًا.`);
+      }
+      if (!timer) { timer = setTimeout(() => { try { flush(); } catch {} }, 5_000); timer.unref?.(); }
+      throw e;
+    }
   };
   return {
     data,
     nextId: () => data.seq++,
     save() {
-      if (file && !timer) timer = setTimeout(flush, 250);
+      if (file && !timer) { timer = setTimeout(() => { try { flush(); } catch { /* سُجّل وجُدولت إعادة المحاولة */ } }, 250); timer.unref?.(); }
     },
     flush,
   };

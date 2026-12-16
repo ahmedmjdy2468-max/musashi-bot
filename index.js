@@ -29,6 +29,7 @@ import { startAntiBotVerificationSweeper } from "./core/antiBot.js";
 import { startTrustedAdminSweeper } from "./core/trustedAdmins.js";
 import { startErrorWatcher } from "./lib/errorWatcher.js";
 import { installMediaQueue } from "./lib/mediaQueue.js";
+import { installProcessGuards } from "./web/server/resilience.js";
 
 // ميزات Al-Jin و ChisatoBOT السلبية (الشبح · الكشف التلقائي · مراقبة الحالات · مضاد المكالمات)
 import { handleGhostMessage } from "./modules/stealth/ghost.js";
@@ -305,6 +306,42 @@ client.start = async (...args) => {
   return result;
 };
 
+// الموقع العام يقلع فورًا ولا ينتظر اكتمال اتصال واتساب: كان تعليق/فشل
+// client.start() يترك المنفذ مغلقًا فيرد Cloudflare بـ502 وتبدو كل
+// الطلبات «خطأ غير متوقع». المحوّل الكسول يفعّل التنصيب عند جاهزية SubBots،
+// وقبلها يرد health/الإحصاءات ورسائل «جارٍ التهيئة/الرئيسي غير متصل» الصادقة.
+async function startPublicWebEarly() {
+  try {
+    const games = startGamesWebServer();
+    logInfo("GAMES", `🌐 خادم الويب العام يعمل على المنفذ ${games.port} (GAMES_PORT أو PORT الاستضافة أو 3000)`);
+  } catch (error) { logError("GAMES", error); }
+  if (process.env.WEB_ENABLED === "false") return;
+  try {
+    const { startWeb } = await import("./web/server.js");
+    const { createRealAdapter } = await import("./web/server/adapters/real.js");
+    const { createLazyAdapter } = await import("./web/server/adapters/lazy.js");
+    startWeb({
+      adapter: createLazyAdapter({
+        getSubBots: () => global.subBots,
+        createReal: createRealAdapter,
+        mainSock: () => client?.sock,
+        modulesDir: new URL("./modules/", import.meta.url).pathname,
+      }),
+      env: {
+        ...process.env,
+        BOT_ADAPTER: process.env.BOT_ADAPTER || "real",
+        SUB_PAIR_CODE: process.env.SUB_PAIR_CODE || "ABCD1234",
+        PORT: process.env.SITE_PORT || "3001",
+        HOST: process.env.WEB_HOST || "127.0.0.1",
+        NODE_ENV: process.env.WEB_NODE_ENV || "development",
+        DIST_DIR: process.env.DIST_DIR || "./web/dist",
+      },
+    });
+    logInfo("SITE", "🌐 موقع التنصيب الداخلي يعمل (SITE_PORT أو 3001) خلف المنفذ العام");
+  } catch (error) { logError("SITE", error); }
+}
+void startPublicWebEarly();
+
 const bootSpinner = await createSpinner("جاري تهيئة نواة MUSASHI BOT وتحميل الوحدات...");
 const startPromise = client.start();
 Promise.resolve(startPromise)
@@ -360,7 +397,7 @@ Promise.resolve(startPromise)
             ...process.env,
             BOT_ADAPTER: process.env.BOT_ADAPTER || "real",
             SUB_PAIR_CODE: process.env.SUB_PAIR_CODE || "ABCD1234",
-            PORT: process.env.SITE_PORT || "3000",
+            PORT: process.env.SITE_PORT || "3001",
             HOST: process.env.WEB_HOST || "127.0.0.1",
             NODE_ENV: process.env.WEB_NODE_ENV || "development",
             DIST_DIR: process.env.DIST_DIR || "./web/dist",
@@ -393,17 +430,11 @@ Promise.resolve(startPromise)
   });
 
 /* =========== Error Handling ========== */
-process.on("uncaughtException", (e) => {
-  errorCount++;
-  trackError();
-  if (e?.message?.includes("rate-overlimit")) return;
-  logError("UNCAUGHT", e);
-});
-
-process.on("unhandledRejection", (err) => {
-  errorCount++;
-  trackError();
-  logError("REJECTION", err);
+// استثناء واحد لا يقتل البوت/الموقع، لكن سيلًا منه يعني عملية زومبي ترد
+// 502 — عندها حفظ + خروج ليعيد مشرف الاستضافة التشغيل نظيفًا.
+installProcessGuards({
+  onError: (_kind, e) => { errorCount++; try { trackError(); } catch {} if (e?.message?.includes("rate-overlimit")) return; },
+  onFatal: () => { try { global.db?.flushSync?.(); } catch {} process.exit(1); },
 });
 
 for (const sig of ["SIGTERM", "SIGINT"]) {

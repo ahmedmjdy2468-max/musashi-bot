@@ -12,7 +12,7 @@ import { ensureBankAccount } from "../../lib/bankWeb.js";
 import { getGameHistory } from "../../core/casino.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
-const HUB_COMMANDS = ["هاب", "المركز"];
+const HUB_COMMANDS = ["هاب", "المركز", "مركز_الألعاب", "مركز_الالعاب", "العاب_ويب", "ألعاب_ويب"];
 
 function winsFromHistory(history) {
   return history.filter((h) => h?.result === "فوز").length;
@@ -42,8 +42,9 @@ async function sendHub(m, conn) {
     `> 🎮 جولاتك: *${history.length}* · انتصاراتك: *${wins}*`,
     lastLine,
     "",
-    "> 🎲 *ألعاب:* دووم · XO · سونيك · ثعبان · ذاكرة",
-    "> 🏦 *أنظمة:* البنك · متجر الأسلحة · الغاتشا",
+    "> 🆕 *الأركيد الجديد:* سودوكو · ذاكرة · 2048 · كلمات · ألغام · ثعبان · تتريس (أو *.أركيد_جديد*)",
+    "> 🎲 *ألعاب ويب:* شطرنج · دووم · XO · كونكت · حجر ورقة · ترافيا · سونيك",
+    "> 🏦 *أنظمة:* عشائر · غاتشا · أسلحة · بنك · top · مانجا",
     "> 🎰 *كازينو:* روليت · ألغام",
     url ? "> ♾️ الرابط مفتوح دائماً — لا تنتهي صلاحيته" : "> ⚙️ خدمة ويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
     MENU_BORDER,
@@ -57,12 +58,12 @@ async function sendHub(m, conn) {
       conn,
       targetJid,
       {
-        title: "🕹️ هاب MUSASHI",
+        title: "🎮 مركز ألعاب MUSASHI",
         body,
         fallbackBody: bodyWithLink,
         footer: IDENTITY.signature,
         buttons: [
-          ...(url ? [openWebviewButton("🕹️ افتح الهاب", url)] : []),
+          ...(url ? [openWebviewButton("🎮 افتح مركز الألعاب", url)] : []),
           ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
           quickReplyButton("🏦 البنك", ".بنك"),
           quickReplyButton("⚔️ الأسلحة", ".الاسلحة"),
@@ -79,9 +80,9 @@ async function sendHub(m, conn) {
 
 const handler = async (m, { conn }) => sendHub(m, conn);
 
-handler.command = ["هاب", "المركز"];
-handler.usage = ["هاب", "المركز"];
-handler.example = ".هاب";
+handler.command = HUB_COMMANDS;
+handler.usage = ["مركز_الألعاب", "هاب"];
+handler.example = ".مركز_الألعاب";
 handler.category = "games";
 handler.desc = "هاب الألعاب الموحَّد — كل ألعاب البوت والبنك ومتجر الأسلحة والغاتشا والكازينو (روليت وألغام) في صفحة ويب واحدة تُفتح داخل واتساب، مع إحصائياتك وسجل جولاتك.";
 handler.usePrefix = true;
