@@ -753,7 +753,7 @@
     <div class="view" id="v-transfer">
       <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>💸 تحويل الأموال</h2></div>
       <div class="infobox" id="transferInfo"></div>
-      <input class="field" id="transferTo" type="tel" inputmode="numeric" placeholder="رقم العضو المستلم (بدون +)" maxlength="20">
+      <input class="field" id="transferTo" type="text" placeholder="Bank ID ‏(MUS-XXXX-XXXX) أو رقم العضو" maxlength="24" autocomplete="off">
       <div class="quick" id="transferQuick"></div>
       <input class="field" id="transferAmt" type="number" inputmode="numeric" placeholder="المبلغ بالكوكيز">
       <button class="btn purple" id="transferGo" style="width:100%">💸 تحويل الآن</button>
@@ -1439,8 +1439,8 @@
   /* ───── أزرار المباشرة ───── */
 
   $("transferGo").addEventListener("click", () => {
-    const toRaw = String($("transferTo").value || "").replace(/[^+\d]/g, "").replace(/^\+/, "");
-    if (!/^\d{6,20}$/.test(toRaw)) { toast("أدخل رقم عضو صحيح (6-20 رقماً دون +)", "err"); return; }
+    const toRaw = String($("transferTo").value || "").trim().toUpperCase();
+    if (!/^MUS-[A-HJ-KM-NP-Z2-9]{4}-[A-HJ-KM-NP-Z2-9]{4}$/.test(toRaw) && !/^\+?\d{7,15}$/.test(toRaw.replace(/[\s()-]/g, ""))) { toast("أدخل Bank ID بصيغة MUS-XXXX-XXXX أو رقم عضو كامل", "err"); return; }
     const L = STATE.limits || {};
     const amt = amountFrom("transferAmt", 0);
     if (!amt || amt < (L.transferMin || 50)) { toast("الحد الأدنى للتحويل " + fmt(L.transferMin || 50) + " كوكيز", "err"); return; }
@@ -1449,7 +1449,7 @@
     const net = amt - fee;
     openModal({
       title: "💸 تأكيد التحويل",
-      bodyHtml: '<p style="font-size:13px;line-height:2.1">إرسال <b style="color:var(--gold2)">' + fmt(amt) + "</b> كوكيز إلى <b dir=\"ltr\">+" + esc(toRaw) + "</b>" +
+      bodyHtml: '<p style="font-size:13px;line-height:2.1">إرسال <b style="color:var(--gold2)">' + fmt(amt) + "</b> كوكيز إلى <b dir=\"ltr\">" + esc(toRaw) + "</b>" +
         "<br>الضريبة (" + Math.round((L.transferFee || 0.05) * 100) + "%): " + fmt(fee) + " كوكيز" +
         "<br>المستلم يصله: <b style=\"color:var(--gold2)\">" + fmt(net) + "</b> كوكيز</p>",
       confirmText: "تأكيد التحويل 💸",
