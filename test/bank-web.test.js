@@ -148,7 +148,7 @@ test("B2) الحالة تعرض أرصدة حقيقية من UltraDB وقسم ا
     assert.equal(state.client.bank, 0);
     assert.equal(state.client.total, 2500);
     assert.match(state.client.accountNumber, /^MUS-/);
-    assert.equal(state.client.accountNumber.length, 8);
+    assert.match(state.client.accountNumber, /^MUS-[A-Z0-9]{4}-[A-Z0-9]{4}$/); // صيغة Bank ID منذ PR33
     assert.equal(state.isOwner, false);
     assert.equal(state.ownerStats, null);
     assert.ok(state.commands.length > 0);

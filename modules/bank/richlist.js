@@ -1,6 +1,6 @@
 /**
  * 🔱 MUSASHI BOT · modules/bank/richlist.js
- * لوحة ترتيب أغنى محاربي الإمبراطورية حسب رصيد الكوكيز (قراءة مباشرة من UltraDB).
+ * لوحة ترتيب أغنى محاربي الإمبراطورية حسب رصيد المون (قراءة مباشرة من UltraDB).
  */
 import { IDENTITY } from "../../core/theme.js";
 import { syncUserRank } from "../../core/samurai.js";
@@ -34,13 +34,13 @@ const handler = async (m, { conn }) => {
 
   const lines = [
     "╭─┰─┰─╼ 👑 أغنياء الإمبراطورية ╾─┰─┰─╮",
-    `│ 🏦 إجمالي الثروة المتداولة: *${totalWealth}* كوكيز`,
+    `│ 🏦 إجمالي الثروة المتداولة: *${totalWealth}* مون`,
     "│",
   ];
   const mentions = []; // خصوصية: لا منشن برقم كامل في الصدارة
   rows.forEach((row, i) => {
     const medal = MEDALS[i] || `*${i + 1}.*`;
-    lines.push(`│ ${medal} ${safeUserName(global.db, row.jid)} — *${row.cookies}* 🍪`);
+    lines.push(`│ ${medal} ${safeUserName(global.db, row.jid)} — *${row.cookies}* 🪙`);
   });
   lines.push(
     "│",
@@ -58,6 +58,6 @@ const handler = async (m, { conn }) => {
 handler.command = ["ثروات", "ترتيب_الثروات"]; // الأغنياء/الصدارة في modules/bank/top.js بثروة صافية
 handler.category = "bank";
 handler.usage = ["ثروات"];
-handler.desc = "لوحة ترتيب أغنى محاربي الإمبراطورية حسب رصيد الكوكيز";
+handler.desc = "لوحة ترتيب أغنى محاربي الإمبراطورية حسب رصيد المون";
 
 export default handler;

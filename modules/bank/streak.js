@@ -19,7 +19,7 @@ const handler = async (m) => {
         ? `تقدر تستلم الهدية اليومية بعد ${formatDuration(remaining)}.`
         : "تقدر تبدأ أو تكمل سلسلتك الآن بكتابة .يومي.";
 
-    await m.reply(`🔥 *سلسلتك اليومية: ${streak} يوم*\n\n🎁 المكافأة الكبيرة كل ${DAILY_STREAK_MILESTONE} أيام متتالية: +250 XP و +15 كوكيز.\n🏁 هدفك القادم: ${nextMilestone} يوم.\n\n${claimMessage}`);
+    await m.reply(`🔥 *سلسلتك اليومية: ${streak} يوم*\n\n🎁 المكافأة الكبيرة كل ${DAILY_STREAK_MILESTONE} أيام متتالية: +250 XP و +15 مون.\n🏁 هدفك القادم: ${nextMilestone} يوم.\n\n${claimMessage}`);
 };
 
 handler.usage = ["سلسلة"];

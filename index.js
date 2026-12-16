@@ -280,6 +280,10 @@ const bindWhatsAppEvents = () => {
       // واللوحة. إعادة الاتصال نفسها تبقى بيد meowsab — لا محرك ثانٍ يزاحمه
       // فيضاعف المحاولات؛ المشرف الكامل موثّق في docs/WIRING.md.
       try {
+        // مقبس واتساب الحالي للويب (صور top عبر lib/bank/avatars.js) — يُضبط
+        // عند الفتح ويُمسح عند الإغلاق إن كان هو نفسه، فلا يُستخدم مقبس ميت.
+        if (connection === "open") global.__musashiSock = sock;
+        else if (connection === "close" && global.__musashiSock === sock) global.__musashiSock = undefined;
         const err = update?.lastDisconnect?.error;
         global.__musashiConnHealth = {
           state: connection || "unknown", at: new Date().toISOString(),

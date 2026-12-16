@@ -1,6 +1,6 @@
 /**
  * 🔱 MUSASHI BOT · modules/bank/loans.js
- * نظام القروض والسداد: اقترض كوكيز بفائدة 10% وسدّد تدريجياً.
+ * نظام القروض والسداد: اقترض مون بفائدة 10% وسدّد تدريجياً.
  * كل العمليات على السيرفر (UltraDB) مع قفل ضد السبق وسجل معاملات.
  */
 import { IDENTITY } from "../../core/theme.js";
@@ -41,7 +41,7 @@ export async function takeLoan(jid, rawAmount, { now = Date.now() } = {}) {
     if (existing > 0) {
       return {
         ok: false,
-        error: `⛔ لديك قرض قائم بمبلغ *${existing}* كوكيز (أصله ${user.loan.principal}). سدّده أولاً عبر *.سداد <مبلغ>* قبل قرض جديد.`,
+        error: `⛔ لديك قرض قائم بمبلغ *${existing}* مون (أصله ${user.loan.principal}). سدّده أولاً عبر *.سداد <مبلغ>* قبل قرض جديد.`,
       };
     }
 
@@ -52,12 +52,12 @@ export async function takeLoan(jid, rawAmount, { now = Date.now() } = {}) {
 
     const limit = maxLoanFor(user);
     if (amount < LOAN_MIN_AMOUNT) {
-      return { ok: false, error: `📉 أقل مبلغ للقرض هو *${LOAN_MIN_AMOUNT}* كوكيز.` };
+      return { ok: false, error: `📉 أقل مبلغ للقرض هو *${LOAN_MIN_AMOUNT}* مون.` };
     }
     if (amount > limit) {
       return {
         ok: false,
-        error: `🔒 حدّك الأقصى للقرض هو *${limit}* كوكيز (يتزايد مع مستواك). ارفع مستواك أو ابدأ بمبلغ أصغر. مثال: *.قرض ${limit}*`,
+        error: `🔒 حدّك الأقصى للقرض هو *${limit}* مون (يتزايد مع مستواك). ارفع مستواك أو ابدأ بمبلغ أصغر. مثال: *.قرض ${limit}*`,
       };
     }
 
@@ -91,7 +91,7 @@ export async function repayLoan(jid, rawAmount, { now = Date.now() } = {}) {
     } else {
       pay = parseAmount(raw);
       if (pay === null) {
-        return { ok: false, error: "💳 اكتب مبلغ السداد. مثال: *.سداد 200* أو *.سداد الكل* — لديك دين: *" + debt + "* كوكيز." };
+        return { ok: false, error: "💳 اكتب مبلغ السداد. مثال: *.سداد 200* أو *.سداد الكل* — لديك دين: *" + debt + "* مون." };
       }
       pay = Math.min(pay, debt);
     }
@@ -99,7 +99,7 @@ export async function repayLoan(jid, rawAmount, { now = Date.now() } = {}) {
     if (balance < LOAN_MIN_AMOUNT || pay <= 0) {
       return {
         ok: false,
-        error: `🍪 رصيدك غير كافٍ للسداد (رصيدك: *${balance}* · دينك: *${debt}*). اكسب كوكيز عبر *.وظائف* والألعاب ثم أعد المحاولة.`,
+        error: `🪙 رصيدك غير كافٍ للسداد (رصيدك: *${balance}* · دينك: *${debt}*). اكسب مون عبر *.وظائف* والألعاب ثم أعد المحاولة.`,
       };
     }
 
@@ -124,8 +124,8 @@ const handler = async (m, { command, text = "", prefix = "." }) => {
     if (!res.ok) return m.reply(res.error);
     return m.reply([
       "╭─┰─┰─╼ 🏦 تم صرف القرض ╾─┰─┰─╮",
-      `│ 💰 المبلغ المستلم: *${res.principal}* كوكيز`,
-      `│ 📈 الفائدة: *${Math.round(LOAN_INTEREST_RATE * 100)}%* — دينك الإجمالي: *${res.debt}* كوكيز`,
+      `│ 💰 المبلغ المستلم: *${res.principal}* مون`,
+      `│ 📈 الفائدة: *${Math.round(LOAN_INTEREST_RATE * 100)}%* — دينك الإجمالي: *${res.debt}* مون`,
       `│ 🛠️ السداد: *${prefix}سداد <مبلغ>* أو *${prefix}سداد الكل*`,
       `│ ⚠️ لا يمكنك طلب قرض جديد قبل سداد القائم.`,
       `╰─┰─┰─╼ ${IDENTITY.signature} ╾─┰─┰─╯`,
@@ -138,15 +138,15 @@ const handler = async (m, { command, text = "", prefix = "." }) => {
     if (res.cleared) {
       return m.reply([
         "╭─┰─┰─╼ 🎉 تم سداد كامل الدين ╾─┰─┰─╮",
-        `│ ✅ سددت *${res.paid}* كوكيز — سجلك البنكي نظيف!`,
-        `│ 🍪 رصيدك الحالي: *${res.balance}* كوكيز`,
+        `│ ✅ سددت *${res.paid}* مون — سجلك البنكي نظيف!`,
+        `│ 🪙 رصيدك الحالي: *${res.balance}* مون`,
         `╰─┰─┰─╼ ${IDENTITY.signature} ╾─┰─┰─╯`,
       ].join("\n"));
     }
     return m.reply([
       "✅ تم سداد جزئي بنجاح!",
-      `│ 💰 المبلغ: *${res.paid}* كوكيز`,
-      `│ 📉 المتبقي على دينك: *${res.remaining}* كوكيز`,
+      `│ 💰 المبلغ: *${res.paid}* مون`,
+      `│ 📉 المتبقي على دينك: *${res.remaining}* مون`,
       `> أكمل السداد عبر: *${prefix}سداد الكل*`,
     ].join("\n"));
   }
@@ -156,12 +156,12 @@ const handler = async (m, { command, text = "", prefix = "." }) => {
     if (!st.active) {
       const user = ensureUserRecord(m.sender);
       return m.reply(
-        `✅ لا يوجد عليك دين.\n> حدّك الأقصى للقرض: *${maxLoanFor(user)}* كوكيز — للتقديم: *${prefix}قرض <مبلغ>*`
+        `✅ لا يوجد عليك دين.\n> حدّك الأقصى للقرض: *${maxLoanFor(user)}* مون — للتقديم: *${prefix}قرض <مبلغ>*`
       );
     }
     return m.reply([
       "╭─┰─┰─╼ 📋 حالة القرض ╾─┰─┰─╮",
-      `│ 💸 الدين المتبقي: *${st.debt}* كوكيز (أصله ${st.principal})`,
+      `│ 💸 الدين المتبقي: *${st.debt}* مون (أصله ${st.principal})`,
       `│ 🛠️ السداد: *${prefix}سداد <مبلغ>* أو *${prefix}سداد الكل*`,
       `╰─┰─┰─╼ ${IDENTITY.signature} ╾─┰─┰─╯`,
     ].join("\n"));
@@ -171,6 +171,6 @@ const handler = async (m, { command, text = "", prefix = "." }) => {
 handler.command = ["ديوني", "قرضي"]; // قرض/سداد الجديدان في bank_ops بفوائد متوازنة
 handler.category = "bank";
 handler.usage = ["ديوني", "قرضي"]; // قرض/سداد في bank_ops — usage هنا لأوامر هذا الملف فقط
-handler.desc = "نظام القروض: اقترض كوكيز بفائدة 10% حسب مستواك وسدّد تدريجياً";
+handler.desc = "نظام القروض: اقترض مون بفائدة 10% حسب مستواك وسدّد تدريجياً";
 
 export default handler;

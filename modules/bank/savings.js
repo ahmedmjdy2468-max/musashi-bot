@@ -17,9 +17,9 @@ const handler = async (m, { command, text = "" }) => {
     if (!res.ok) return m.reply(`❌ ${res.error}`);
     return m.reply([
       `╭─┈─┈─⟢ 🏦 وديعة MUSASHI ⟣─┈─┈─╮`,
-      `┃ ✅ أودعت: *${fmt(res.deposited)}* كوكيز`,
+      `┃ ✅ أودعت: *${fmt(res.deposited)}* مون`,
       ...(res.cappedByLimit ? [`┃ ⚠️ تم تقليص المبلغ لبلوغ سقف الوديعة`] : []),
-      `┃ 💰 إجمالي وديعتك: *${fmt(res.savings)}* كوكيز`,
+      `┃ 💰 إجمالي وديعتك: *${fmt(res.savings)}* مون`,
       `┃ 👛 المحفظة: ${fmt(res.wallet)} · 🏦 البنك: ${fmt(res.bank)}`,
       `┃ 📈 ربح يومي 3% يُحتسب تلقائياً بعد 24 ساعة`,
       `╰─┈─┈─⟢ ⚔️ ⟣─┈─┈─╯`,
@@ -31,9 +31,9 @@ const handler = async (m, { command, text = "" }) => {
     if (!res.ok) return m.reply(`❌ ${res.error}`);
     return m.reply([
       `╭─┈─┈─⟢ 🏦 سحب الوديعة ⟣─┈─┈─╮`,
-      `┃ 💸 سُحبت: *${fmt(res.withdrawn)}* كوكيز إلى محفظتك`,
-      ...(res.interest > 0 ? [`┃ 🎁 منها فائدة مستحقة: *+${fmt(res.interest)}* كوكيز`] : []),
-      `┃ 👛 محفظتك الآن: *${fmt(res.wallet)}* كوكيز`,
+      `┃ 💸 سُحبت: *${fmt(res.withdrawn)}* مون إلى محفظتك`,
+      ...(res.interest > 0 ? [`┃ 🎁 منها فائدة مستحقة: *+${fmt(res.interest)}* مون`] : []),
+      `┃ 👛 محفظتك الآن: *${fmt(res.wallet)}* مون`,
       `╰─┈─┈─⟢ ⚔️ ⟣─┈─┈─╯`,
     ].join("\n"));
   }
@@ -43,7 +43,7 @@ const handler = async (m, { command, text = "" }) => {
     const last = info.lastInterestAt ? new Date(info.lastInterestAt).toLocaleString("ar-EG") : "لم تبدأ بعد";
     return m.reply([
       `╭─┈─┈─⟢ 🏦 وديعتك ⟣─┈─┈─╮`,
-      `┃ 💰 المبلغ: *${fmt(info.savings)}* / ${fmt(info.cap)} كوكيز`,
+      `┃ 💰 المبلغ: *${fmt(info.savings)}* / ${fmt(info.cap)} مون`,
       `┃ 📈 الربح: 3% يومياً (بعد 24 ساعة من آخر احتساب)`,
       `┃ ⏰ آخر فائدة: ${last}`,
       `╰─┈─┈─⟢ ⚔️ ⟣─┈─┈─╯`,
@@ -56,7 +56,7 @@ handler.command = ["سحب_الوديعة", "وديعتي"]; // وديعة ال�
 handler.usage = ["سحب_الوديعة", "وديعتي"]; // وديعة الشرائح في bank_ops
 handler.example = ".وديعة 5000";
 handler.category = "bank";
-handler.desc = "وديعة بنكية بعائد يومي 3% (سقف 100,000 كوكيز) — الفائدة تُحتسب عند أول عملية بعد 24 ساعة، مع سجل كامل في .بنك وصفحة البنك.";
+handler.desc = "وديعة بنكية بعائد يومي 3% (سقف 100,000 مون) — الفائدة تُحتسب عند أول عملية بعد 24 ساعة، مع سجل كامل في .بنك وصفحة البنك.";
 handler.usePrefix = true;
 
 export default handler;

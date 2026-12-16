@@ -119,7 +119,7 @@ function formatJobsList(prefix = ".") {
   ];
   for (const j of listJobs()) {
     lines.push(
-      `│ *${j.slot}.* ${j.icon} *${j.name}* — 🍪 *${j.salary}*/يوم${j.minLevel > 0 ? ` · 🔒 Lv.${j.minLevel}+` : ""}`
+      `│ *${j.slot}.* ${j.icon} *${j.name}* — 🪙 *${j.salary}*/يوم${j.minLevel > 0 ? ` · 🔒 Lv.${j.minLevel}+` : ""}`
     );
     lines.push(`│    > ${j.desc}`);
   }
@@ -145,7 +145,7 @@ const handler = async (m, { command, text = "", prefix = "." }) => {
     return m.reply([
       "╭─┰─┰─╼ 🎉 تم التعيين بنجاح ╾─┰─┰─╮",
       `│ 💼 وظيفتك الجديدة: ${res.job.icon} *${res.job.name}*`,
-      `│ 🍪 الراتب اليومي: *${res.job.salary}* كوكيز${prev}`,
+      `│ 🪙 الراتب اليومي: *${res.job.salary}* مون${prev}`,
       `│ ✅ استلم راتبك الآن عبر: *${prefix}راتب*`,
       `╰─┰─┰─╼ ${IDENTITY.signature} ╾─┰─┰─╯`,
     ].join("\n"));
@@ -159,7 +159,7 @@ const handler = async (m, { command, text = "", prefix = "." }) => {
       "╭─┰─┰─╼ 💰 راتبك اليومي ╾─┰─┰─╮",
       `│ 💼 ${res.job.icon} *${res.job.name}*`,
       `│ ✨ حصلت على:${badges}`,
-      `│ 🍪 +${res.grant.cookiesAdded} كوكيز · 🌟 +${res.grant.xpAdded} نقطة خبرة`,
+      `│ 🪙 +${res.grant.cookiesAdded} مون · 🌟 +${res.grant.xpAdded} نقطة خبرة`,
       `│ ⏳ الراتب القادم بعد 24 ساعة`,
       `╰─┰─┰─╼ ${IDENTITY.signature} ╾─┰─┰─╯`,
     ].join("\n"));
