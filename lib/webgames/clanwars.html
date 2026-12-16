@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ساحة موساشي الموحّدة · العشائر والغاتشا والأسلحة</title>
+<style>
+/* ===== Musashi Clan Wars v2 — هوية ساموراي داكنة فاخرة (كل البصريات أصلية CSS/SVG) =====
+   مبادئ: هرمية بالحجم والوزن قبل اللون، محايدات 90% ولمسة ذهبية واحدة،
+   زجاجية مضبوطة بحدود متدرجة، توهج للندرة فقط، حركة قصيرة محترمة. */
+:root{
+  --bg:#07080d; --bg2:#0c0e16; --panel:rgba(22,24,36,.72); --panel2:rgba(30,33,50,.82);
+  --line:rgba(212,175,55,.20); --line2:rgba(255,255,255,.08);
+  --txt:#f5f1e6; --mut:#b3ab98; --faint:#8d8776;
+  --gold:#d4af37; --gold2:#f0d27a; --gold-deep:#8a6d1f; --crimson:#c8102e; --crimson2:#ff3355;
+  --green:#3ddc97; --blue:#5ea8ff; --purple:#b388ff; --orange:#ff9a5c;
+  --r-lg:22px; --r-md:16px; --r-sm:12px;
+  --shadow:0 24px 60px rgba(0,0,0,.55),0 4px 18px rgba(0,0,0,.4);
+  --font:"Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  color:var(--txt);font-family:var(--font);min-height:100vh;padding:0 14px 56px;
+  background:
+    radial-gradient(900px 480px at 85% -120px,rgba(200,16,46,.16),transparent 60%),
+    radial-gradient(1000px 560px at 10% -160px,rgba(212,175,55,.13),transparent 62%),
+    radial-gradient(700px 500px at 50% 115%,rgba(60,50,120,.20),transparent 65%),
+    linear-gradient(180deg,#0a0b12 0%,var(--bg) 340px);
+  background-attachment:fixed;
+}
+body::before{ /* نقش موجات سيغايها أصلي خافت */
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.05;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='36' viewBox='0 0 72 36'%3E%3Cg fill='none' stroke='%23d4af37' stroke-width='1'%3E%3Ccircle cx='0' cy='36' r='34'/%3E%3Ccircle cx='0' cy='36' r='24'/%3E%3Ccircle cx='0' cy='36' r='14'/%3E%3Ccircle cx='72' cy='36' r='34'/%3E%3Ccircle cx='72' cy='36' r='24'/%3E%3Ccircle cx='72' cy='36' r='14'/%3E%3Ccircle cx='36' cy='18' r='34'/%3E%3Ccircle cx='36' cy='18' r='24'/%3E%3Ccircle cx='36' cy='18' r='14'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:72px 36px;
+}
+.wrap{max-width:1020px;margin:0 auto;position:relative;z-index:1}
+::selection{background:rgba(212,175,55,.4)}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:2px;border-radius:6px}
+
+/* ===== الهيرو ===== */
+header{position:relative;text-align:center;padding:30px 10px 4px;overflow:visible}
+.sun{position:absolute;top:6px;right:50%;transform:translateX(50%);width:190px;height:190px;border-radius:50%;
+  background:radial-gradient(circle at 50% 42%,rgba(255,51,85,.5),rgba(200,16,46,.28) 55%,transparent 72%);
+  filter:blur(2px);z-index:-1;animation:sunPulse 7s ease-in-out infinite}
+@keyframes sunPulse{0%,100%{opacity:.75;transform:translateX(50%) scale(1)}50%{opacity:1;transform:translateX(50%) scale(1.05)}}
+.crest{width:72px;height:72px;margin:0 auto 10px;display:block;filter:drop-shadow(0 10px 26px rgba(212,175,55,.35))}
+.kicker{letter-spacing:.42em;font-size:11px;color:var(--gold2);font-weight:700;text-indent:.42em}
+header h1{font-size:clamp(30px,7.4vw,56px);font-weight:900;line-height:1.15;margin-top:6px;
+  background:linear-gradient(180deg,#fff8e6 20%,var(--gold2) 58%,var(--gold-deep) 105%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 22px rgba(0,0,0,.6))}
+header .sub{color:var(--mut);margin-top:8px;font-size:14px}
+header .sub b{color:var(--txt)}
+.season-pill{display:inline-flex;gap:8px;align-items:center;margin-top:14px;padding:7px 16px;border-radius:999px;
+  background:rgba(212,175,55,.10);border:1px solid var(--line);font-size:13px;color:var(--gold2)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--crimson2);box-shadow:0 0 0 0 rgba(255,51,85,.55);animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(255,51,85,0)}100%{box-shadow:0 0 0 0 rgba(255,51,85,0)}}
+
+/* ===== شريط اللاعب والتبويبات ===== */
+.me{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 12px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel);backdrop-filter:blur(14px);
+  border:1px solid var(--line2);border-radius:999px;padding:8px 14px;font-size:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.chip b{color:var(--gold2);font-size:15px}
+.chip svg{width:17px;height:17px;flex:none}
+.tabs{position:sticky;top:12px;z-index:20;display:flex;gap:6px;justify-content:center;margin:6px auto 20px;
+  width:fit-content;max-width:100%;padding:6px;border-radius:999px;background:rgba(12,13,22,.78);
+  backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:var(--shadow)}
+.tabs button{display:inline-flex;align-items:center;gap:8px;border:1px solid transparent;background:transparent;
+  color:var(--mut);border-radius:999px;padding:11px 22px;font-weight:800;font-size:15px;cursor:pointer;
+  font-family:inherit;transition:.25s;white-space:nowrap}
+.tabs button svg{width:18px;height:18px}
+.tabs button:hover{color:var(--txt)}
+.tabs button.on{background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,#b8912a);color:#241a02;
+  box-shadow:0 8px 24px rgba(212,175,55,.35),inset 0 1px 0 rgba(255,255,255,.65)}
+
+/* ===== البطاقات ===== */
+.card{position:relative;background:linear-gradient(165deg,var(--panel2),var(--panel));
+  backdrop-filter:blur(16px);border:1px solid var(--line2);border-radius:var(--r-lg);
+  padding:22px;margin:18px 0;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.07);
+  animation:rise .55s cubic-bezier(.2,.8,.25,1) both}
+.card:nth-of-type(2){animation-delay:.06s}.card:nth-of-type(3){animation-delay:.12s}
+.card:nth-of-type(4){animation-delay:.18s}.card:nth-of-type(5){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(150deg,rgba(240,210,122,.5),transparent 34%,transparent 70%,rgba(200,16,46,.35));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.card h2{font-size:19px;font-weight:900;display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.card h2 svg{width:22px;height:22px;color:var(--gold)}
+.card h2 .sp{flex:1}
+.empty{text-align:center;color:var(--mut);padding:34px 14px;line-height:2.1;font-size:15px}
+.empty code{background:rgba(212,175,55,.1);border:1px solid var(--line);border-radius:8px;padding:2px 10px;color:var(--gold2);direction:ltr;display:inline-block;font-family:inherit}
+.mut{color:var(--mut)} .small{font-size:12.5px}
+
+/* ===== الأزرار ===== */
+button{font-family:inherit;cursor:pointer;border:1px solid var(--line2);background:rgba(255,255,255,.045);
+  color:var(--txt);border-radius:var(--r-sm);padding:11px 14px;font-size:14px;font-weight:700;
+  transition:transform .18s,border-color .18s,background .18s,box-shadow .18s}
+button:hover:not(:disabled){border-color:rgba(212,175,55,.55);background:rgba(212,175,55,.09);transform:translateY(-1px)}
+button:active:not(:disabled){transform:translateY(0) scale(.985)}
+button:disabled{opacity:.42;cursor:not-allowed}
+button.primary{background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,#b8912a);border-color:rgba(240,210,122,.8);
+  color:#241a02;box-shadow:0 10px 26px rgba(212,175,55,.28),inset 0 1px 0 rgba(255,255,255,.7)}
+button.primary:hover:not(:disabled){background:linear-gradient(180deg,#ffe9a8,var(--gold2) 55%,var(--gold));box-shadow:0 14px 32px rgba(212,175,55,.4)}
+button.danger{border-color:rgba(255,51,85,.45);color:#ffb3c0}
+button.danger:hover:not(:disabled){background:rgba(200,16,46,.16);border-color:var(--crimson2)}
+input,select{font-family:inherit;background:rgba(0,0,0,.35);color:var(--txt);border:1px solid var(--line2);
+  border-radius:var(--r-sm);padding:11px 13px;font-size:14px;transition:border-color .18s}
+input:focus,select:focus{border-color:var(--gold);outline:none}
+input{width:150px}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+
+/* ===== ساحة الحرب ===== */
+.arena{background:
+  radial-gradient(560px 240px at 50% -60px,rgba(200,16,46,.20),transparent 65%),
+  linear-gradient(165deg,rgba(38,32,52,.9),var(--panel))}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center}
+.side{text-align:center;padding:16px 12px;border-radius:var(--r-md);background:rgba(0,0,0,.28);border:1px solid var(--line2)}
+.side .banner{width:54px;height:54px;margin:0 auto 8px;display:block}
+.side .nm{font-size:clamp(17px,4.4vw,25px);font-weight:900}
+.side .hp{color:var(--mut);font-size:13px;margin:5px 0 10px}
+.side .hp b{color:var(--txt);font-size:15px}
+.shield-tag{display:inline-block;margin-top:8px;font-size:11.5px;color:#bcd7ff;background:rgba(94,168,255,.14);
+  border:1px solid rgba(94,168,255,.4);padding:3px 11px;border-radius:999px}
+.vs-badge{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;text-align:center;
+  font-weight:900;font-size:19px;color:#241a02;letter-spacing:.06em;
+  background:radial-gradient(circle at 34% 28%,#ffeec0,var(--gold) 58%,var(--gold-deep));
+  border:2px solid rgba(255,238,192,.85);
+  box-shadow:0 0 0 6px rgba(212,175,55,.14),0 16px 38px rgba(212,175,55,.35);animation:vsGlow 2.6s ease-in-out infinite}
+@keyframes vsGlow{50%{box-shadow:0 0 0 11px rgba(212,175,55,.07),0 16px 44px rgba(212,175,55,.5)}}
+.bar{height:17px;background:rgba(0,0,0,.5);border:1px solid var(--line2);border-radius:999px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-radius:999px;transition:width .7s cubic-bezier(.2,.8,.25,1);position:relative}
+.bar i::after{content:"";position:absolute;inset:0;border-radius:inherit;
+  background:linear-gradient(180deg,rgba(255,255,255,.45),transparent 55%)}
+.bar.a i{background:linear-gradient(90deg,#ff7a45,var(--crimson2))}
+.bar.b i{background:linear-gradient(90deg,#3f8cff,#8f6bff)}
+.bar.energybar i{background:linear-gradient(90deg,#ffe27a,var(--gold))}
+.bar.pity i{background:linear-gradient(90deg,#8f6bff,var(--gold2))}
+.timer{text-align:center;color:var(--mut);margin-top:14px;font-size:13.5px}
+.timer b{color:var(--gold2);font-size:15px}
+.energy{margin-top:16px}
+.energy .lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:7px}
+.energy .lbl b{color:var(--gold2)}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:11px;margin-top:16px}
+.skill{padding:16px 8px 13px;border-radius:var(--r-md);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.25));
+  position:relative;overflow:hidden}
+.skill .medal{width:52px;height:52px;margin:0 auto 9px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.22),rgba(0,0,0,.35));
+  border:1px solid var(--line);color:var(--gold2)}
+.skill .medal svg{width:26px;height:26px}
+.skill .sn{font-weight:800;font-size:14.5px;display:block}
+.skill small{display:block;color:var(--gold2);margin-top:5px;font-size:12px;font-weight:700}
+.skill small.cd{color:#ffb3c0}
+.log{max-height:264px;overflow:auto;display:flex;flex-direction:column;gap:7px;scrollbar-width:thin}
+.log div{background:rgba(0,0,0,.3);border:1px solid var(--line2);border-inline-start:3px solid var(--gold-deep);
+  border-radius:10px;padding:9px 13px;font-size:13.5px;line-height:1.7;animation:rise .4s both}
+
+/* ===== شبكات وبطاقات عناصر ===== */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:13px}
+.item{position:relative;border-radius:var(--r-md);padding:17px;background:linear-gradient(170deg,rgba(255,255,255,.055),rgba(0,0,0,.3));
+  border:1px solid var(--line2);overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.item:hover{transform:translateY(-3px);border-color:rgba(212,175,55,.45);box-shadow:0 18px 38px rgba(0,0,0,.45)}
+.item.mine{border-color:rgba(212,175,55,.75);box-shadow:0 0 0 1px rgba(212,175,55,.35),0 16px 36px rgba(212,175,55,.14)}
+.item .nm{font-weight:900;font-size:16.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.item .st{color:var(--mut);font-size:12.5px;line-height:2;margin-top:7px}
+.item .st b{color:var(--txt)}
+.item button{width:100%;margin-top:9px;padding:10px}
+.item .ribbon{position:absolute;top:13px;inset-inline-end:-34px;transform:rotate(-38deg);
+  background:linear-gradient(90deg,var(--gold-deep),var(--gold2));color:#241a02;font-size:11px;font-weight:900;
+  padding:4px 38px;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+[dir="rtl"] .item .ribbon{transform:rotate(38deg)}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:10px}
+.statgrid div{background:rgba(0,0,0,.28);border:1px solid var(--line2);border-radius:10px;padding:7px 10px;font-size:12px;color:var(--mut)}
+.statgrid b{display:block;color:var(--txt);font-size:15px;margin-top:1px}
+.rarity{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:900;padding:3px 11px;border-radius:999px;border:1px solid}
+.r-legend{color:#ffe9a8;border-color:rgba(240,210,122,.8);background:rgba(212,175,55,.16);box-shadow:0 0 16px rgba(212,175,55,.4)}
+.r-epic{color:#dcc6ff;border-color:rgba(179,136,255,.7);background:rgba(140,90,255,.15);box-shadow:0 0 14px rgba(140,90,255,.35)}
+.r-rare{color:#bcd7ff;border-color:rgba(94,168,255,.65);background:rgba(63,140,255,.14)}
+.r-common{color:#cfd3dc;border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.06)}
+.item.rframe-legend{border-color:rgba(240,210,122,.65);box-shadow:inset 0 0 34px rgba(212,175,55,.13),0 14px 34px rgba(0,0,0,.45)}
+.item.rframe-epic{border-color:rgba(179,136,255,.55);box-shadow:inset 0 0 30px rgba(140,90,255,.14),0 14px 34px rgba(0,0,0,.45)}
+.item.rframe-rare{border-color:rgba(94,168,255,.5)}
+.delta{font-size:12px;font-weight:800}.up{color:var(--green)}.down{color:#ff8296}
+.lvl{color:var(--gold2);font-weight:900}
+
+/* ===== غاتشا ===== */
+.banner-hero{position:relative;border-radius:var(--r-lg);overflow:hidden;padding:30px 22px;margin-bottom:18px;text-align:center;
+  background:
+    radial-gradient(520px 260px at 50% -70px,rgba(240,210,122,.30),transparent 65%),
+    radial-gradient(420px 240px at 88% 120%,rgba(200,16,46,.26),transparent 65%),
+    linear-gradient(160deg,#221a33,#100d1c 70%);
+  border:1px solid rgba(212,175,55,.4);box-shadow:var(--shadow)}
+.banner-hero .gate{width:92px;height:92px;margin:0 auto 8px;display:block;filter:drop-shadow(0 12px 30px rgba(212,175,55,.45))}
+.banner-hero h3{font-size:clamp(22px,5.4vw,32px);font-weight:900}
+.banner-hero h3 .g{color:var(--gold2)}
+.banner-hero p{color:var(--mut);margin-top:7px;font-size:14px}
+.banner-hero .feat{display:inline-block;margin-top:14px;padding:9px 20px;border-radius:999px;font-weight:900;
+  background:rgba(212,175,55,.14);border:1px solid rgba(240,210,122,.65);color:#ffe9a8;box-shadow:0 0 24px rgba(212,175,55,.3)}
+.rates{display:flex;flex-direction:column;gap:7px;margin-top:11px}
+.rate{display:flex;align-items:center;gap:10px;font-size:13px}
+.rate .track{flex:1;height:9px;background:rgba(0,0,0,.45);border-radius:999px;overflow:hidden;border:1px solid var(--line2)}
+.rate .track i{display:block;height:100%;border-radius:999px}
+.rate b{min-width:52px;text-align:end}
+.pity-wrap{margin:14px 0}
+.pity-wrap .lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:7px}
+.pity-wrap .lbl b{color:var(--txt)}
+.pull-btns{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.pull-btns button{margin-top:0;padding:13px 6px;font-size:14.5px}
+.cost{display:inline-flex;align-items:center;gap:5px;font-weight:900}
+.cost svg{width:15px;height:15px}
+
+/* ===== صدارة ===== */
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:11px 8px;border-bottom:1px solid var(--line2);text-align:right}
+th{color:var(--faint);font-weight:700;font-size:12px;letter-spacing:.04em}
+tbody tr{transition:background .18s} tbody tr:hover{background:rgba(212,175,55,.06)}
+.medal{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:900;font-size:13px;
+  background:rgba(255,255,255,.07);border:1px solid var(--line2)}
+.medal.m1{background:radial-gradient(circle at 34% 28%,#ffeec0,var(--gold) 60%,var(--gold-deep));color:#241a02;border-color:#ffeec0}
+.medal.m2{background:radial-gradient(circle at 34% 28%,#ffffff,#b9bec9 60%,#7d8494);color:#1c1f26;border-color:#e8ebf2}
+.medal.m3{background:radial-gradient(circle at 34% 28%,#ffd9b0,#c97e45 60%,#8a4f24);color:#2a1503;border-color:#ffd9b0}
+
+/* ===== كشف السحب والتنبيه ===== */
+#reveal{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:20px;
+  background:rgba(4,4,9,.82);backdrop-filter:blur(10px)}
+#reveal.show{display:grid}
+.reveal-box{text-align:center;max-width:640px;width:100%;animation:rise .45s cubic-bezier(.2,.9,.3,1.2) both}
+.reveal-box h3{font-size:24px;font-weight:900;margin-bottom:18px;color:var(--gold2)}
+.reveal-cards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.rcard{width:128px;padding:22px 10px 16px;border-radius:var(--r-md);background:linear-gradient(175deg,rgba(255,255,255,.09),rgba(0,0,0,.4));
+  border:1px solid var(--line);animation:flipIn .7s cubic-bezier(.2,.8,.3,1.15) both}
+.rcard .crest{width:52px;height:52px;margin-bottom:10px}
+.rcard .rn{font-weight:900;font-size:15px;line-height:1.5}
+@keyframes flipIn{from{opacity:0;transform:perspective(700px) rotateY(88deg) translateY(18px)}to{opacity:1;transform:none}}
+.reveal-box button{margin-top:22px;padding:12px 38px}
+#toast{position:fixed;bottom:20px;right:50%;transform:translateX(50%) translateY(90px);z-index:60;
+  background:rgba(24,22,36,.94);backdrop-filter:blur(14px);border:1px solid rgba(212,175,55,.6);color:var(--txt);
+  padding:13px 24px;border-radius:14px;transition:.35s cubic-bezier(.2,.8,.3,1.1);max-width:92vw;text-align:center;
+  font-size:14.5px;font-weight:700;box-shadow:var(--shadow)}
+#toast.show{transform:translateX(50%) translateY(0)}
+.shake{animation:shk .4s}
+@keyframes shk{0%,100%{transform:none}25%{transform:translateX(4px)}75%{transform:translateX(-4px)}}
+footer{text-align:center;color:var(--faint);font-size:12px;margin-top:26px;line-height:2}
+footer .crest{width:34px;height:34px;opacity:.65;margin-bottom:4px}
+
+@media(max-width:640px){
+  body{padding:0 10px 44px}
+  header{padding-top:32px}
+  .card{padding:17px 14px;border-radius:18px}
+  .vs{grid-template-columns:1fr 1fr;gap:10px}
+  .vs-badge{grid-column:1/-1;order:-1;justify-self:center;width:58px;height:58px;font-size:16px}
+  .tabs{width:100%}
+  .tabs button{flex:1;justify-content:center;padding:11px 6px;font-size:13.5px}
+  .grid{grid-template-columns:1fr}
+  .skills{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+  input{width:128px}
+  th:nth-child(4),td:nth-child(4){display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="sun" aria-hidden="true"></div>
+    <svg class="crest" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#d4af37" stroke-width="2.5"/><circle cx="50" cy="50" r="38" fill="rgba(212,175,55,.07)" stroke="rgba(212,175,55,.45)" stroke-width="1"/><g stroke="#f0d27a" stroke-width="4" stroke-linecap="round"><path d="M28 74 L72 30"/><path d="M72 74 L28 30"/></g><g fill="#f0d27a"><path d="M72 30 l7-9-12 2z"/><path d="M28 30 l-7-9 12 2z"/></g><circle cx="50" cy="50" r="7" fill="#c8102e" stroke="#f0d27a" stroke-width="2"/></svg>
+    <div class="kicker">MUSASHI · CLAN WARS</div>
+    <h1>ساحة موساشي الموحّدة</h1>
+    <p class="sub"><b>قتالات العشائر</b> · <b>الغاتشا</b> · <b>الأسلحة</b> — ويب واحد، عملة واحدة: <b>المون</b></p>
+    <span class="season-pill"><span class="live-dot" aria-hidden="true"></span> موسم <span id="season">—</span></span>
+  </header>
+  <div class="me" id="me"></div>
+  <nav class="tabs" role="tablist" aria-label="أقسام الساحة">
+    <button id="tab-clans" class="on" role="tab" onclick="setTab('clans')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20 L17 7M17 7l3-3-1 5M20 20 L7 7M7 7L4 4l1 5"/></svg>قتالات العشائر</button>
+    <button id="tab-gacha" role="tab" onclick="setTab('gacha')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21V8M20 21V8M3 8h18M6 4h12M12 8v13"/></svg>الغاتشا</button>
+    <button id="tab-weapons" role="tab" onclick="setTab('weapons')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19 L16 8M16 8l4-4-1 5-3 1M5 19l-1.5 1.5M8 16l-2.5 2.5"/></svg>الأسلحة</button>
+  </nav>
+  <main id="app"><div class="card empty">جارٍ تحميل ساحة الحرب…</div></main>
+  <footer>
+    <svg class="crest" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#d4af37" stroke-width="3"/><g stroke="#f0d27a" stroke-width="5" stroke-linecap="round"><path d="M30 72 L70 32"/><path d="M70 72 L30 32"/></g><circle cx="50" cy="50" r="8" fill="#c8102e"/></svg>
+    <div>𝐁𝐘┇AHMED MAGDI · كل النتائج تُحسب في الخادم — لا غش، لا تكرار</div>
+  </footer>
+</div>
+<div id="reveal" role="dialog" aria-modal="true" aria-label="نتيجة السحب"></div>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const token = new URLSearchParams(location.search).get("t") || "";
+let S = null, busy = false, TAB = (new URLSearchParams(location.search).get("tab")||"clans");
+function setTab(t){ TAB=t; render(); window.scrollTo({top:0,behavior:"smooth"}); }
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (v) => Number(v || 0).toLocaleString("ar-EG");
+
+/* أيقونات SVG أصلية */
+const I = {
+  coin:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(212,175,55,.18)" stroke="#d4af37" stroke-width="1.8"/><rect x="9" y="9" width="6" height="6" fill="none" stroke="#f0d27a" stroke-width="1.8"/></svg>',
+  castle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 21V10l3-2V5h3v2h4V5h3v3l3 2v11M4 21h16M10 21v-5a2 2 0 0 1 4 0v5"/></svg>',
+  vault:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.4"/><path d="M12 9v-1M12 17v-1M8.5 12.5h-1M16.5 12.5h-1"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>',
+  fire:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3c1 4-4 6-4 10a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C13.6 7.6 13 5 12 3z"/><path d="M7 21h10"/></svg>',
+  scroll:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M7 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7M7 4a2 2 0 0 0-2 2v1h4M7 20a2 2 0 0 1-2-2v-1h4M10 9h6M10 13h6"/></svg>',
+  build:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 21h16M6 21V9l6-5 6 5v12M10 21v-6h4v6"/></svg>',
+  sword:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 19 L16 8M16 8l4-4-1 5-3 1M5 19l-1.5 1.5M8 16l-2.5 2.5"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4a3 3 0 0 0 3.4 3M17 5h3a3 3 0 0 1-3.4 3M12 14v3M8.5 20h7M12 17l-2 3h4z"/></svg>',
+  gate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 21V8M20 21V8M3 8h18M6 4h12M12 8v13"/></svg>',
+  bag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 8h14l-1.2 12H6.2zM9 8a3 3 0 0 1 6 0"/></svg>',
+  shop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7l1.5-3h13L20 7M4 7h16v3a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-4-2.4zM6 13v7h12v-7"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0M16 5.4a3.4 3.4 0 0 1 0 5.6M17.8 14.8A5.5 5.5 0 0 1 20.5 20"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/></svg>',
+  spark:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 7.2L21 11l-7.2 1.8L12 20l-1.8-7.2L3 11l7.2-1.8z"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5C6 16.5 3 13.3 3 9.6A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 9 3.6c0 3.7-3 6.9-9 10.9z"/></svg>',
+};
+const SKILL_ICON = {
+  slash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19 L16 8M16 8l4-4-1 5-3 1M8 16l-2.5 2.5"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20C4 11 11 4 20 4M20 4l-6 .6M20 4l-.6 6M4 20l3.5-1L6.5 15.5z"/></svg>',
+  fire:I.fire,
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l7 2.5V11c0 5-3 8.4-7 10-4-1.6-7-5-7-10V5.5z"/></svg>',
+  heal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9.2"/></svg>',
+};
+const mon = (n) => '<span class="cost">'+I.coin+num(n)+'</span>';
+function rarityClass(txt){
+  const t = String(txt||"");
+  if(/أسطور|legend/i.test(t)) return "legend";
+  if(/ملحم|epic/i.test(t)) return "epic";
+  if(/نادر|rare/i.test(t)) return "rare";
+  return "common";
+}
+const rarityBadge = (txt) => '<span class="rarity r-'+rarityClass(txt)+'">'+esc(txt)+'</span>';
+const bannerSvg = (hue) => '<svg class="banner" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="rgba(0,0,0,.35)" stroke="'+hue+'" stroke-width="2"/><circle cx="30" cy="30" r="20" fill="none" stroke="'+hue+'" stroke-width="1" opacity=".55"/><g stroke="'+hue+'" stroke-width="3.4" stroke-linecap="round"><path d="M19 42 L41 20"/><path d="M41 42 L19 20"/></g><circle cx="30" cy="30" r="4.6" fill="#c8102e"/></svg>';
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),3400); }
+async function load(){
+  if(!token){ renderNoToken(); return; }
+  try{
+    const r = await fetch("/api/clanwars/state?t=" + encodeURIComponent(token));
+    const data = await r.json();
+    if(!r.ok || !data.ok){ $("app").innerHTML = '<div class="card empty">رابط غير صالح أو منتهٍ.<br>اطلب رابطًا جديدًا من واتساب: <code>.عشيرة ويب</code></div>'; return; }
+    S = data; render();
+  }catch{ toast("تعذّر الاتصال — إعادة المحاولة…"); }
+}
+function renderNoToken(){
+  $("app").innerHTML = '<div class="card empty">هذه الساحة تُفتح برابط موقّع من البوت.<br>اكتب في واتساب: <code>.عشيرة ويب</code></div>';
+}
+function showReveal(pulls){
+  const rv = $("reveal");
+  rv.innerHTML = '<div class="reveal-box"><h3>نتيجة السحب</h3><div class="reveal-cards">' +
+    pulls.map((p,i)=>'<div class="rcard rframe-'+rarityClass(p.badge||p.rarity)+'" style="animation-delay:'+(i*0.14)+'s">' +
+      '<svg class="crest" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#d4af37" stroke-width="3"/><g stroke="#f0d27a" stroke-width="5" stroke-linecap="round"><path d="M30 72 L70 32"/><path d="M70 72 L30 32"/></g><circle cx="50" cy="50" r="8" fill="#c8102e"/></svg>' +
+      '<div class="rn">'+esc(p.name)+'</div><div style="margin-top:9px">'+rarityBadge(p.badge||p.rarity||"")+'</div></div>').join("") +
+    '</div><button class="primary" onclick="document.getElementById(\'reveal\').classList.remove(\'show\')">متابعة</button></div>';
+  rv.classList.add("show");
+  rv.onclick = (e)=>{ if(e.target===rv) rv.classList.remove("show"); };
+}
+async function act(action, payload){
+  if(busy) return; busy = true;
+  try{
+    const r = await fetch("/api/clanwars/action", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ token, action, payload, idempotencyKey: (crypto.randomUUID ? crypto.randomUUID() : Date.now()+"-"+Math.random()) }) });
+    const data = await r.json();
+    if(!data.ok) toast(data.error || "فشلت العملية");
+    else if(data.pulls && data.pulls.length) showReveal(data.pulls);
+    else if(data.event) toast(data.event.text);
+    else toast("تم بنجاح");
+    await load();
+  }catch{ toast("خطأ في الاتصال"); }
+  busy = false;
+}
+function fmtLeft(ms){ if(ms<=0) return "انتهى"; const s=Math.floor(ms/1000); const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60; return (h?h+"س ":"")+m+"د "+ss+"ث"; }
+function render(){
+  $("season").textContent = S.season;
+  for(const t of ["clans","gacha","weapons"]){ const el=$("tab-"+t); if(el){ el.classList.toggle("on", TAB===t); el.setAttribute("aria-selected", TAB===t); } }
+  if(TAB!=="clans"){ renderArsenal(); return; }
+  const roleAr = {leader:"قائد", officer:"ضابط", member:"عضو"};
+  $("me").innerHTML =
+    '<span class="chip">'+I.coin+'رصيدك <b>'+num(S.me.balance)+'</b> مون</span>' +
+    (S.clan ? '<span class="chip">'+I.castle+esc(S.clan.name)+' · '+esc(roleAr[S.clan.role]||"")+'</span><span class="chip">'+I.vault+'الخزنة <b>'+num(S.clan.treasury)+'</b> / '+num(S.clan.treasuryCap)+'</span>' : '<span class="chip">لست في عشيرة بعد</span>');
+  let h = "";
+  if(S.war){
+    const w = S.war, pct = (x)=>Math.max(0,Math.min(100, x.hp/x.maxHp*100));
+    const side = (x,cls,hue)=>'<div class="side">'+bannerSvg(hue)+'<div class="nm">'+esc(x.name)+'</div><div class="hp">الصحة <b>'+num(x.hp)+'</b> / '+num(x.maxHp)+'</div><div class="bar '+cls+'"><i style="width:'+pct(x)+'%"></i></div>'+(x.shield?'<span class="shield-tag">درع الراية مفعّل</span>':'')+'</div>';
+    h += '<section class="card arena"><h2>'+I.fire+'ساحة الحرب الحية<span class="sp"></span><span class="season-pill" style="margin:0">الجولة '+num(w.round)+'</span></h2><div class="vs">' +
+      side(w.a,"a","#ff8296") + '<div class="vs-badge">VS</div>' + side(w.b,"b","#8fbcff") + '</div>' +
+      '<div class="timer">' + (w.status==="scheduled" ? 'تبدأ الحرب خلال <b>'+fmtLeft(w.startsAt-S.now)+'</b>' : w.status==="active" ? 'تنتهي الحرب خلال <b>'+fmtLeft(w.endsAt-S.now)+'</b>' : 'انتهت الحرب') + '</div>';
+    if(w.status==="active" && S.clan){
+      h += '<div class="energy"><div class="lbl"><span>طاقتك القتالية</span><b>'+num(S.me.energy||0)+' / ١٠٠</b></div><div class="bar energybar"><i style="width:'+(S.me.energy||0)+'%"></i></div></div><div class="skills">';
+      for(const sk of Object.values(S.catalog.skills)){
+        const cd = (S.me.cooldowns||{})[sk.id]||0, left = cd - S.now;
+        const dis = left>0 || (S.me.energy||0) < sk.energy;
+        h += '<button class="skill" '+(dis?"disabled":"")+' onclick="act(\'attack\',{skill:\''+sk.id+'\'})"><span class="medal">'+(SKILL_ICON[sk.id]||I.sword)+'</span><span class="sn">'+esc(sk.name)+'</span><small class="'+(left>0?"cd":"")+'">'+(left>0?'تبريد '+Math.ceil(left/1000)+' ث':'طاقة '+num(sk.energy))+'</small></button>';
+      }
+      h += '</div>';
+    }
+    if(w.events.length) h += '<h2 style="margin-top:22px">'+I.scroll+'سجل المعركة اللحظي</h2><div class="log">' + w.events.slice().reverse().map(e=>'<div>'+esc(e.text)+'</div>').join("") + '</div>';
+    h += '</section>';
+  } else if(S.clan){
+    const incoming = S.challenges.filter(c=>c.toId===S.clan.id);
+    h += '<section class="card arena"><h2>'+I.sword+'لا حرب قائمة</h2>' +
+      (incoming.length ? incoming.map(c=>'<div class="row" style="margin-bottom:10px"><span>عشيرة <b>'+esc(c.fromName)+'</b> تتحدّاكم!</span><button class="primary" onclick="act(\'accept\',{})">قبول الحرب</button><button class="danger" onclick="act(\'decline\',{})">رفض</button></div>').join("")
+                       : '<p class="mut">تحدَّ عشيرة من بطاقات العشائر بالأسفل (للقائد والضباط)، أو انتظر تحدّيًا واردًا.</p>') + '</section>';
+  } else {
+    h += '<section class="card empty">لست في عشيرة بعد.<br>أنشئ أو انضم من واتساب: <code>.عشيرة انشاء &lt;اسم&gt;</code> أو <code>.عشيرة انضمام &lt;اسم&gt;</code></section>';
+  }
+  if(S.clan){
+    h += '<section class="card"><h2>'+I.vault+'خزنة '+esc(S.clan.name)+'<span class="sp"></span>'+mon(S.clan.treasury)+'</h2>' +
+      '<div class="row"><input id="donateAmt" type="number" min="1" placeholder="مبلغ التبرع (مون)" aria-label="مبلغ التبرع"><button class="primary" onclick="act(\'donate\',{amount:Number(document.getElementById(\'donateAmt\').value)})">تبرّع من رصيدك</button></div>' +
+      '<h2 style="margin-top:24px">'+I.build+'مباني العشيرة</h2><div class="grid">' +
+      Object.values(S.catalog.buildings).map(b=>{ const lvl=S.clan.buildings[b.id]||0;
+        return '<div class="item"><div class="nm">'+esc(b.name)+' <span class="lvl">مستوى '+num(lvl)+'</span></div><div class="st">'+esc(b.desc)+'</div><button '+(lvl>=b.max?"disabled":"")+' onclick="act(\'upgrade\',{building:\''+b.id+'\'})">'+(lvl>=b.max?"بلغ الحد الأقصى":"ترقية من الخزنة")+'</button></div>'; }).join("") +
+      '</div><h2 style="margin-top:24px">'+I.sword+'تجهيزك القتالي</h2><div class="row">' +
+      '<select id="weaponSel" aria-label="اختيار السلاح">'+Object.values(S.catalog.weapons).map(w=>'<option value="'+w.id+'"'+(S.clan.loadout.weapon===w.id?" selected":"")+'>'+esc(w.name)+' (+'+w.atk+' هجوم'+(w.cost?' · '+num(w.cost)+' مون':'')+')</option>').join("")+'</select>' +
+      '<button onclick="act(\'gear\',{kind:\'weapon\',item:document.getElementById(\'weaponSel\').value})">تجهيز السلاح</button>' +
+      '<select id="armorSel" aria-label="اختيار الدرع">'+Object.values(S.catalog.armors).map(a=>'<option value="'+a.id+'"'+(S.clan.loadout.armor===a.id?" selected":"")+'>'+esc(a.name)+' (+'+a.def+' دفاع'+(a.cost?' · '+num(a.cost)+' مون':'')+')</option>').join("")+'</select>' +
+      '<button onclick="act(\'gear\',{kind:\'armor\',item:document.getElementById(\'armorSel\').value})">تجهيز الدرع</button></div></section>';
+  }
+  h += '<section class="card"><h2>'+I.castle+'العشائر<span class="sp"></span><span class="mut small">'+num(S.clans.length)+' عشيرة</span></h2>' +
+    (S.clans.length ? '<div class="grid">' + S.clans.map(c=>
+      '<div class="item'+(S.clan&&c.id===S.clan.id?" mine":"")+'">'+(S.clan&&c.id===S.clan.id?'<span class="ribbon">عشيرتك</span>':'')+'<div class="nm">'+esc(c.name)+'</div>' +
+      '<div class="statgrid"><div>الأعضاء<b>'+num(c.members)+'</b></div><div>القوة<b>'+num(c.power)+'</b></div><div>التصنيف<b>'+num(c.rating)+'</b></div><div>فوز / خسارة<b>'+num(c.wins)+' / '+num(c.losses)+'</b></div><div>الخزنة<b>'+num(c.treasury)+' مون</b></div><div>نقاط الموسم<b>'+num(c.seasonPoints)+'</b></div></div>' +
+      (S.clan && c.id!==S.clan.id ? '<button onclick="act(\'challenge\',{target:\''+esc(c.id)+'\'})">تحدّي هذه العشيرة</button>' : '') + '</div>').join("") + '</div>'
+    : '<div class="empty">لا عشائر بعد — كن أول من يؤسس من واتساب: <code>.عشيرة انشاء &lt;اسم&gt;</code></div>') + '</section>';
+  h += '<section class="card"><h2>'+I.trophy+'صدارة الموسم '+esc(S.season)+'</h2>' +
+    (S.leaderboard.length ? '<table><thead><tr><th>#</th><th>العشيرة</th><th>نقاط الموسم</th><th>التصنيف</th><th>فوز/خسارة</th></tr></thead><tbody>' +
+      S.leaderboard.map((e,i)=>'<tr><td><span class="medal m'+(i+1)+'">'+num(i+1)+'</span></td><td><b>'+esc(e.name)+'</b></td><td>'+num(e.seasonPoints)+'</td><td>'+num(e.rating)+'</td><td>'+num(e.wins)+'/'+num(e.losses)+'</td></tr>').join("") + '</tbody></table>'
+    : '<div class="empty">الصدارة فارغة بعد.</div>') + '</section>';
+  if(S.log.length) h += '<section class="card"><h2>'+I.scroll+'آخر أحداث العشائر</h2><div class="log">' +
+    S.log.map(l=>'<div>'+esc(l.text || ((l.clanName||"")+" · "+l.kind+(l.amount?" · "+num(l.amount)+" مون":"")))+'</div>').join("") + '</div></section>';
+  $("app").innerHTML = h;
+}
+function pityBar(label, cur, hard){ const pct=Math.min(100, cur/hard*100);
+  return '<div class="pity-wrap"><div class="lbl"><span>'+label+'</span><b>'+num(cur)+' / '+num(hard)+'</b></div><div class="bar pity"><i style="width:'+pct+'%"></i></div></div>'; }
+function rateRows(rates){
+  const colors = {legend:"linear-gradient(90deg,#b8912a,#f0d27a)",epic:"linear-gradient(90deg,#7a4fd0,#b388ff)",rare:"linear-gradient(90deg,#3f8cff,#5ea8ff)",common:"linear-gradient(90deg,#6b7280,#9ca3af)"};
+  return '<div class="rates">' + rates.map(r=>{ const rc=rarityClass(r.badge||r.rarity);
+    return '<div class="rate">'+rarityBadge(r.badge||r.rarity)+'<span class="track"><i style="width:'+Math.min(100,r.pct)+'%;background:'+colors[rc]+'"></i></span><b>'+r.pct+'٪</b></div>'; }).join("") + '</div>';
+}
+function renderArsenal(){
+  const A = S.arsenal;
+  $("me").innerHTML = '<span class="chip">'+I.coin+'رصيدك <b>'+num(S.me.balance)+'</b> مون</span>' +
+    (A ? '<span class="chip">'+I.spark+'غبار النجوم <b>'+num(A.gacha.pity.starDust)+'</b></span><span class="chip">'+I.bolt+'قوة قتالك <b>'+num(A.combat.power)+'</b> · هجوم +'+num(A.combat.atk)+' · دفاع +'+num(A.combat.def)+'</span>' : '');
+  if(!A){ $("app").innerHTML='<div class="card empty">الترسانة غير متاحة حاليًا.</div>'; return; }
+  let h = "";
+  if(TAB==="gacha"){
+    const p = A.gacha.pity;
+    h += '<section class="card"><div class="banner-hero">' +
+      '<svg class="gate" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#f0d27a" stroke-width="5" stroke-linecap="round"><path d="M14 88V34M86 88V34M8 34h84M20 16h60M50 34v54"/></g><circle cx="50" cy="50" r="7" fill="#c8102e"/></svg>' +
+      '<h3>بوابات <span class="g">السحب</span></h3><p>النسب معلنة بشفافية كاملة — والضمان يحميك من سوء الحظ</p>' +
+      (A.gacha.featured ? '<span class="feat">'+esc(A.gacha.featured.title||"البنر المميز")+': '+esc(A.gacha.featured.name)+' · '+esc(A.gacha.featured.rarity)+'</span>' : '') +
+      '</div>' +
+      pityBar("ضمان الأسطورية", p.legendPity, p.legendHardPity) +
+      pityBar("ضمان الملحمية فأعلى", p.epicPity, p.epicHardPity) +
+      '<p class="mut small">الضمان الناعم يبدأ عند '+num(p.legendSoftPity)+' ويرفع فرصة الأسطورية تدريجيًا، والأقصى مضمون عند '+num(p.legendHardPity)+' للبوابات المؤهلة. باقي '+num(p.pullsUntilHardPity)+' سحبة للضمان الأقصى.</p>' +
+      '<div class="grid" style="margin-top:16px">' + A.gacha.tiers.map(t =>
+        '<div class="item"><div class="nm">'+esc(t.label)+(t.pityEligible?' <span class="rarity r-legend">مؤهلة للضمان</span>':'')+'</div>' +
+        rateRows(t.rates) +
+        '<div class="pull-btns"><button class="primary" onclick="act(\'pull\',{tier:\''+esc(t.key)+'\',count:1})">سحب ×١<br>'+mon(t.cost)+'</button>' +
+        '<button onclick="act(\'pull\',{tier:\''+esc(t.key)+'\',count:10})">سحب ×١٠ · خصم ١٠٪<br>'+mon(t.multiCost)+'</button></div></div>').join("") + '</div></section>';
+    h += '<section class="card"><h2>'+I.users+'شخصياتي<span class="sp"></span><span class="mut small">'+num(A.gacha.characters.length)+' شخصية</span></h2>' +
+      (A.gacha.characters.length ? '<div class="grid">' + A.gacha.characters.map(c =>
+        '<div class="item rframe-'+rarityClass(c.badge)+(c.isFavorite?" mine":"")+'">'+(c.isFavorite?'<span class="ribbon">مقاتلك</span>':'') +
+        '<div class="nm">'+esc(c.name)+'</div><div style="margin-top:8px">'+rarityBadge(c.badge)+' <span class="mut small">'+esc(c.element)+' · مستوى '+num(c.level)+(c.awakening?' · يقظة '+num(c.awakening):'')+'</span></div>' +
+        '<div class="statgrid"><div>الهجوم<b>'+num(c.atk)+'</b></div><div>الدفاع<b>'+num(c.def)+'</b></div><div>القوة<b>'+num(c.power)+'</b></div><div>العنصر<b>'+esc(c.element)+'</b></div></div>' +
+        (c.isFavorite?'':'<button class="primary" onclick="act(\'favoriteChar\',{uid:\''+esc(c.uid)+'\'})">تجهيز كشخصية قتال العشائر</button>') +
+        '<button onclick="act(\'upgradeChar\',{uid:\''+esc(c.uid)+'\'})">ترقية مستوى</button></div>').join("") + '</div>'
+      : '<div class="empty">لا شخصيات بعد — اسحب من بوابة بالأعلى.</div>') + '</section>';
+    if(A.gacha.history.length) h += '<section class="card"><h2>'+I.scroll+'سجل السحوبات</h2><div class="log">' +
+      A.gacha.history.map(x=>'<div>'+rarityBadge(x.badge||x.rarity)+' <b>'+esc(x.name)+'</b> · بوابة '+esc(x.tier||"")+' · عند ضمان '+num(x.pityAtPull||0)+(x.isNew?' · جديد':'')+'</div>').join("") + '</div></section>';
+  } else {
+    const eq = A.weapons.inventory.find(w=>w.equipped);
+    const wp = A.gacha.weaponPull;
+    h += '<section class="card"><div class="banner-hero">' +
+      '<svg class="gate" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#f0d27a" stroke-width="5" stroke-linecap="round" fill="none"><path d="M26 78 L68 36M68 36l14-14-3 17-11 3M26 78l-6 6M38 66l-9 9"/></g><circle cx="50" cy="50" r="6" fill="#c8102e"/></svg>' +
+      '<h3>ترسانة <span class="g">الساموراي</span></h3><p>سلاحك المجهّز يدخل ضرر حرب العشائر فعليًا</p>' +
+      (wp.featured && wp.featured.length ? '<span class="feat">أسلحة البنر: '+wp.featured.map(f=>esc(f.name)).join(' · ')+'</span>' : '') +
+      '</div><h2>'+I.gate+'سحب الأسلحة</h2>' +
+      pityBar("ضمان سلاح أسطوري فأعلى", wp.pity, wp.hardPity) + pityBar("ضمان ملحمي فأعلى", wp.epicPity, wp.epicHardPity) +
+      (wp.rates && wp.rates.length ? rateRows(wp.rates) : '') +
+      '<div class="pull-btns"><button class="primary" onclick="act(\'weaponPull\',{count:1})">سحب سلاح ×١<br>'+mon(wp.cost)+'</button>' +
+      '<button onclick="act(\'weaponPull\',{count:10})">سحب ×١٠<br>'+mon(wp.multiCost)+'</button></div></section>';
+    h += '<section class="card"><h2>'+I.bag+'مخزون أسلحتي<span class="sp"></span><span class="mut small">'+num(A.weapons.inventory.length)+' سلاح</span></h2><div class="grid">' +
+      A.weapons.inventory.map(w => { const d = eq ? w.power-eq.power : 0;
+        return '<div class="item rframe-'+rarityClass(w.badge)+(w.equipped?" mine":"")+'">'+(w.equipped?'<span class="ribbon">مجهّز</span>':'') +
+        '<div class="nm">'+esc(w.name)+'</div><div style="margin-top:8px">'+rarityBadge(w.badge)+' <span class="mut small">مستوى '+num(w.level)+' · '+esc(w.refinementLabel||("صقل "+w.refinement))+'</span></div>' +
+        '<div class="statgrid"><div>الهجوم<b>+'+num(w.atkBonus)+'</b></div><div>الدفاع<b>+'+num(w.defBonus)+'</b></div><div>القوة<b>'+num(w.power)+(!w.equipped && eq ? ' <span class="delta '+(d>=0?"up":"down")+'">('+(d>=0?"+":"")+num(d)+')</span>' : '')+'</b></div><div>قيمة التفكيك<b>'+num(w.sellValue)+' مون</b></div></div>' +
+        (w.equipped?'':'<button class="primary" onclick="act(\'equipWeapon\',{uid:\''+esc(w.uid)+'\'})">تجهيز لقتال العشائر</button>') +
+        '<button onclick="act(\'upgradeWeapon\',{uid:\''+esc(w.uid)+'\'})">ترقية — '+num(w.upgradeCost)+' مون</button>' +
+        '<button onclick="act(\'enhanceWeapon\',{uid:\''+esc(w.uid)+'\'})">تطوير الصقل</button>' +
+        (w.sellable && !w.equipped ? '<button class="danger" onclick="if(confirm(\'تفكيك هذا السلاح مقابل '+num(w.sellValue)+' مون؟\'))act(\'salvageWeapon\',{uid:\''+esc(w.uid)+'\'})">تفكيك — +'+num(w.sellValue)+' مون</button>' : '') +
+        '</div>'; }).join("") + '</div></section>';
+    h += '<section class="card"><h2>'+I.shop+'متجر الأسلحة</h2><div class="grid">' +
+      A.weapons.shop.map(w=>'<div class="item rframe-'+rarityClass(w.badge)+'"><div class="nm">'+esc(w.name)+'</div><div style="margin-top:8px">'+rarityBadge(w.badge)+'</div>' +
+        '<div class="statgrid"><div>الهجوم<b>+'+num(w.baseAtk)+'</b></div><div>الدفاع<b>+'+num(w.baseDef)+'</b></div><div>القوة<b>'+num(w.power)+'</b></div><div>السعر<b>'+num(w.price)+' مون</b></div></div>' +
+        '<button onclick="act(\'buyWeapon\',{id:\''+esc(w.id)+'\'})">شراء — '+num(w.price)+' مون</button></div>').join("") + '</div></section>';
+  }
+  $("app").innerHTML = h;
+}
+
+load();
+setInterval(load, 4000);
+</script>
+</body>
+</html>

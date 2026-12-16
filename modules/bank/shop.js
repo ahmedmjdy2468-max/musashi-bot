@@ -1,6 +1,6 @@
 /**
  * 🔱 MUSASHI BOT · modules/bank/shop.js
- * أوامر المتجر العام والحقيبة والرصيد والتحويل الآمن للكوكيز.
+ * أوامر المتجر العام والحقيبة والرصيد والتحويل الآمن للمون.
  */
 import { IDENTITY } from "../../core/theme.js";
 import { assertFeatureOrReply } from "../../core/features.js";
@@ -14,7 +14,7 @@ import {
   getUserBag,
   buyShopItem,
   useShopItem,
-  transferCookies,
+  transferMon,
 } from "../../core/shop.js";
 
 const handler = async (m, { conn, command, text = "" }) => {
@@ -34,7 +34,7 @@ const handler = async (m, { conn, command, text = "" }) => {
 
     return m.reply([
       `╭─┈─┈─⟞ 💰 خزنة المحارب ⟝─┈─┈─╮`,
-      `┃ 🍪 الكوكيز: *${sam.cookies}*`,
+      `┃ 🪙 المون: *${sam.mon}*`,
       `┃ ⭐ الخبرة: *${sam.xp}* / ${sam.nextXp} XP (Lv.${sam.level})`,
       `┃ ⛩️ الرتبة: *${sam.rankName}*`,
       `┃ 👑 العضوية: ${bag.premium ? "*نخبة الساموراي (VIP +15%)*" : "محارب عادي"}`,
@@ -48,16 +48,16 @@ const handler = async (m, { conn, command, text = "" }) => {
 
   // 2) .المتجر
   if (cmd === normalizeArabic("المتجر")) {
-    const balance = Number(global.db?.users?.[m.sender]?.cookies || 0);
+    const balance = Number(global.db?.users?.[m.sender]?.mon || 0);
     const catalog = getShopCatalog();
     const trendIcon = (t) => (t === "up" ? "📈" : t === "down" ? "📉" : "➖");
     const rows = catalog.map(
       (it) =>
-        `┃ *${it.index}.* ${it.name}\n┃    🍪 السعر اليوم: *${it.price}* كوكيز ${trendIcon(it.trend)} (${it.changePercent >= 0 ? "+" : ""}${it.changePercent}% من الأساسي ${it.basePrice})${it.minLevel > 0 ? ` · 🔒 *Lv.${it.minLevel}+*` : ""}\n┃    > ${it.desc}`
+        `┃ *${it.index}.* ${it.name}\n┃    🪙 السعر اليوم: *${it.price}* مون ${trendIcon(it.trend)} (${it.changePercent >= 0 ? "+" : ""}${it.changePercent}% من الأساسي ${it.basePrice})${it.minLevel > 0 ? ` · 🔒 *Lv.${it.minLevel}+*` : ""}\n┃    > ${it.desc}`
     );
     return m.reply([
       `╭─┈─┈─⟞ 🏪 متجر إمبراطورية MUSASHI ⟝─┈─┈─╮`,
-      `┃ 🍪 رصيدك الحالي: *${balance}* كوكيز`,
+      `┃ 🪙 رصيدك الحالي: *${balance}* مون`,
       `┃`,
       ...rows,
       `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
@@ -74,7 +74,7 @@ const handler = async (m, { conn, command, text = "" }) => {
     return m.reply([
       `✅ *تم شراء العنصر بنجاح!*`,
       `┃ 🎁 العنصر: *${res.item.name}* (في حقيبتك الآن: ${res.quantity})`,
-      `┃ 🍪 رصيدك المتبقي: *${res.remainingCookies}* كوكيز`,
+      `┃ 🪙 رصيدك المتبقي: *${res.remainingMon}* مون`,
       `> لتفعيله اكتب: *.حقيبتي* ثم *.استخدام <رقم>*`,
     ].join("\n"));
   }
@@ -104,8 +104,8 @@ const handler = async (m, { conn, command, text = "" }) => {
     return m.reply(`${res.message}\n> *${IDENTITY.signature}*`);
   }
 
-  // 6) .تحويل_كوكيز @عضو <مبلغ>
-  if (cmd === normalizeArabic("تحويل_كوكيز")) {
+  // 6) .تحويل_مون @عضو <مبلغ>
+  if (cmd === normalizeArabic("تحويل_مون")) {
     const target = m.mentionedJid?.[0] || m.quoted?.sender;
     const nums = arg
       .replace(/@\d+/g, "")
@@ -115,20 +115,20 @@ const handler = async (m, { conn, command, text = "" }) => {
     const amountRaw = nums[0];
     if (!target || !amountRaw) {
       return m.reply(
-        `💸 *تحويل الكوكيز الآمن* (ضريبة ${Math.round(TRANSFER_TAX_RATE * 100)}% لمنع التلاعب)\nالاستخدام: *.تحويل_كوكيز @عضو <المبلغ>*\nمثال: *.تحويل_كوكيز @أحمد 200*`
+        `💸 *تحويل المون الآمن* (ضريبة ${Math.round(TRANSFER_TAX_RATE * 100)}% لمنع التلاعب)\nالاستخدام: *.تحويل_مون @عضو <المبلغ>*\nمثال: *.تحويل_مون @أحمد 200*`
       );
     }
-    const res = await transferCookies(m.sender, target, amountRaw);
+    const res = await transferMon(m.sender, target, amountRaw);
     if (!res.ok) return m.reply(`❌ ${res.error}`);
     return conn.sendMessage(
       m.chat,
       {
         text: [
-          `💸 *تم تحويل الكوكيز بنجاح!*`,
+          `💸 *تم تحويل المون بنجاح!*`,
           `┃ 📤 من: @${m.sender.split("@")[0]}`,
           `┃ 📥 إلى: @${target.split("@")[0]}`,
-          `┃ 🍪 الصافي الواصل: *+${res.net}* كوكيز (ضريبة ${res.tax})`,
-          `┃ 💰 رصيدك المتبقي: *${res.senderBalance}* كوكيز`,
+          `┃ 🪙 الصافي الواصل: *+${res.net}* مون (ضريبة ${res.tax})`,
+          `┃ 💰 رصيدك المتبقي: *${res.senderBalance}* مون`,
         ].join("\n"),
         mentions: [m.sender, target],
       },
@@ -137,16 +137,16 @@ const handler = async (m, { conn, command, text = "" }) => {
   }
 };
 
-handler.command = ["المتجر", "شراء", "حقيبتي", "الحقيبة", "استخدام", "رصيدي", "تحويل_كوكيز"];
+handler.command = ["المتجر", "شراء", "حقيبتي", "الحقيبة", "استخدام", "رصيدي", "تحويل_مون"];
 handler.usage = [
   "المتجر",
   "شراء <رقم>",
   "حقيبتي",
   "استخدام <رقم>",
   "رصيدي",
-  "تحويل_كوكيز @عضو <مبلغ>",
+  "تحويل_مون @عضو <مبلغ>",
 ];
 handler.category = "bank";
-handler.desc = "المتجر العام للعناصر النادرة، الحقيبة، كشف الرصيد، وتحويل الكوكيز الآمن";
+handler.desc = "المتجر العام للعناصر النادرة، الحقيبة، كشف الرصيد، وتحويل المون الآمن";
 
 export default handler;

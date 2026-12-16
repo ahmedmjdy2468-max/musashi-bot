@@ -290,7 +290,7 @@ export const DEFAULT_NAV_VIEWS = [
       { label: "💵 رصيدي", command: "رصيدي", desc: "خزنتك الكاملة" },
       { label: "🛍️ المتجر", command: "المتجر", desc: "عناصر نادرة ودروع" },
       { label: "🎁 مكافأة اليوم", command: "يومي", desc: "استلم مكافأتك" },
-      { label: "🔁 تحويل كوكيز", command: "تحويل_كوكيز", desc: "حوالة لصديق" },
+      { label: "🔁 تحويل مون", command: "تحويل_مون", desc: "حوالة لصديق" },
       { label: "🔥 سلسلتي", command: "سلسلة", desc: "سلسلة نشاطك اليومي" },
       { label: "🥷 سرقة", command: "سرقة", desc: "مغامرة محفوفة بالمخاطر" },
       { label: "💼 وظائف", command: "وظائف", desc: "وظيفة براتب يومي" },
