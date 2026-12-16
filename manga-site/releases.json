@@ -1,0 +1,114 @@
+{
+  "releases": [
+    {
+      "date": "2026-12-16",
+      "notes": {
+        "ar": [
+          "أعيدت تسمية الموقع من Regressor إلى Musashi في كل الواجهة، وصارت صورة Musashi شعار الموقع وأيقونات التطبيق.",
+          "صفحة «المطورون» جديدة ببطاقة المطوّر Musashi، وروابط التواصل ومفتاح البحث يظهران فقط إن ضُبطا من السيرفر."
+        ],
+        "en": [
+          "The site was renamed from Regressor to Musashi across the whole interface, and the Musashi artwork is now the site logo and app icons.",
+          "A new Developers page with the Musashi developer card; contact links and the search key appear only when configured on the server."
+        ]
+      },
+      "title": {
+        "ar": "هوية Musashi — إعادة تسمية وصفحة المطورين",
+        "en": "Musashi identity — rename and Developers page"
+      },
+      "version": "8.1.0"
+    },
+    {
+      "date": "2026-12-16",
+      "notes": {
+        "ar": [
+          "صفحة «ما الجديد؟» من الإعدادات والدرج الجانبي تعرض سجل إصدارات المشروع الحقيقي، مع شارة عند وجود ملاحظات غير مقروءة.",
+          "فحص تلقائي لملف version.json عند فتح الموقع دون إزعاج: شريط تحديث عند وجود إصدار أحدث، مع تأجيل أو تجاهل محفوظ لكل إصدار.",
+          "تحديث Service Worker بأمان: زر تطبيق يفعّل النسخة المنتظرة ويعيد التحميل مرة واحدة دون فقد الحالة المحلية أو الجلسة أو طابور المزامنة.",
+          "قارئ أسلَس: أبعاد صور محجوزة تمنع قفز التخطيط، فك تشفير غير متزامن، تحميل كسول للصفحات والأغلفة خارج الشاشة، وحساب صفحة حالية مخزّن بلا إعادة تخطيط لكل إطار.",
+          "كاش ذكي في Service Worker: هيكل وأيقونات وصور صفحات بحدود حجم وانتهاء واضحة، دون تخزين API أو بيانات مصادقة أبدًا."
+        ],
+        "en": [
+          "A What's New page in Settings and the side drawer shows the project's real release history, with a badge for unread notes.",
+          "Automatic version.json check when the site opens, without nagging: an update bar for newer releases, with per-version snooze or dismiss saved on the device.",
+          "Safe Service Worker updates: an Apply button activates the waiting version and reloads once, without losing local state, session, or the sync queue.",
+          "A smoother reader: reserved image dimensions prevent layout jumps, async decoding, lazy loading for off-screen pages and covers, and cached current-page calculation with no per-frame re-layout.",
+          "Smart Service Worker caching: shell, icons, and page images with clear size and expiry limits, never caching API or auth data."
+        ]
+      },
+      "title": {
+        "ar": "المرحلة د — تحديثات داخل التطبيق وأداء وسلاسة",
+        "en": "Phase D — In-app updates, performance and smoothness"
+      },
+      "version": "8.0.0"
+    },
+    {
+      "date": "2026-12-16",
+      "notes": {
+        "ar": [
+          "زر جرس في صفحة كل عمل يفعّل أو يلغي إشعارات هذا العمل فقط، باشتراك خادمي للمسجّلين وحفظ محلي موثّق للضيوف.",
+          "إشعارات داخل الموقع بتبويبين (فصول جديدة وتفاعلات) تُنشأ خادميًا، وWeb Push حقيقي للمشتركين فقط.",
+          "خصوصية خادمية للبريد والمكتبة والتعليقات: المخفي لا يغادر API لغير صاحبه.",
+          "تعليقات بإعجاب وعدم إعجاب متنافيين وسبويلر محجوب حتى الضغط وترتيب الأحدث أو الأكثر تفاعلًا."
+        ],
+        "en": [
+          "A bell on each title page toggles notifications for that title only, with server subscriptions for signed-in users and documented local saving for guests.",
+          "In-app notifications in two tabs (new chapters and interactions) created on the server, plus real Web Push for subscribers only.",
+          "Server-enforced privacy for email, library, and comments: hidden data never leaves the API for anyone but its owner.",
+          "Comments with mutually exclusive like/dislike, tap-to-reveal spoilers, and newest or top sorting."
+        ]
+      },
+      "title": {
+        "ar": "المرحلة ج — إشعارات لكل عمل وتعليقات وخصوصية",
+        "en": "Phase C — Per-title notifications, comments and privacy"
+      },
+      "version": "7.0.0"
+    },
+    {
+      "date": "2026-12-16",
+      "notes": {
+        "ar": [
+          "حساب سحابي بصورة شخصية مقصوصة دائريًا واسم مستخدم فريد بفحص حي ورمز تحقق بريدي ومعايير كلمة مرور 4 من 4 وحد عمر 13 سنة خادميًا.",
+          "ملف شخصي بشارتي مطوّر وعضوية مميزة تُمنحان من السيرفر فقط، وبطاقات ستريك وفصول مكتملة ووقت قراءة خادمية.",
+          "وقت القراءة يُحتسب خادميًا من نبضات جلسة القارئ فقط، والمستويات والرتب تتقدم بساعات القراءة الخادمية.",
+          "مزامنة بين الأجهزة وطابور دون إنترنت يُزامَن تلقائيًا عند عودة الاتصال دون فقد."
+        ],
+        "en": [
+          "Cloud account with a circular-cropped photo, unique username with live checking, email verification code, 4-of-4 password criteria, and a server-enforced minimum age of 13.",
+          "Profile with developer and premium badges granted by the server only, plus server streak, completed-chapter, and reading-time cards.",
+          "Reading time is computed on the server from reader-session heartbeats only, and levels and ranks advance with server reading hours.",
+          "Cross-device sync with an offline queue that syncs automatically when the connection returns, without data loss."
+        ]
+      },
+      "title": {
+        "ar": "المرحلتان أ وب — حساب سحابي وملف ومستويات خادمية",
+        "en": "Phases A and B — Cloud account, profile and server levels"
+      },
+      "version": "6.0.0"
+    },
+    {
+      "date": "2026-12-16",
+      "notes": {
+        "ar": [
+          "كتالوج صاحب الموقع المرخّص فقط (يبدأ فارغًا بصدق) مع إدارة مشرف وقارئ صور حقيقي وبلاغات صفحات.",
+          "باكند Express وSQLite بحسابات ومزامنة وتعليقات وتوصيات وترتيب قراء من بيانات حقيقية فقط.",
+          "PWA قابلة للتثبيت مع تحميل فصول فعلي للقراءة دون إنترنت وإشعارات Web Push.",
+          "بحث متقدم بتطبيع عربي، وواجهة عربية RTL وإنجليزية LTR كاملة بمفاتيح i18n، ووصولية وهياكل تحميل.",
+          "مصدر واجهة منفصل في src/ يُبنى إلى ملف index.html واحد بأداة بناء بلا تبعيات."
+        ],
+        "en": [
+          "The site owner's licensed catalog only (honestly empty at first) with admin management, a real image reader, and page reports.",
+          "Express and SQLite backend with accounts, sync, comments, recommendations, and reader rankings from real data only.",
+          "Installable PWA with real chapter downloads for offline reading and Web Push notifications.",
+          "Advanced search with Arabic normalization, full Arabic RTL and English LTR interfaces via i18n keys, accessibility, and loading skeletons.",
+          "Modular frontend source in src/ built into a single index.html by a dependency-free build tool."
+        ]
+      },
+      "title": {
+        "ar": "المراحل 1–5 — الأساس الكامل للموقع",
+        "en": "Phases 1-5 — The complete site foundation"
+      },
+      "version": "5.0.0"
+    }
+  ]
+}

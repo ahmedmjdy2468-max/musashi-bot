@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<!-- CSP: 'unsafe-inline' ضروري حاليًا لأن الملف الواحد يحتوي script/style داخليين؛
+     مع ذلك تُحظر السكربتات الخارجية وobject/embed. connect-src يسمح بفحص المصادر
+     والباكند المحلي/الخارجي، وimg-src يسمح بصور data/blob (صور الملف من IndexedDB)
+     وأغلفة https مستقبلًا. frame-ancestors لا يعمل عبر meta فيحتاج ترويسة خادم. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Musashi">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Musashi">
+<meta property="og:title" content="Musashi — مانجا عربي">
+<meta property="og:description" content="منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع تحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
+<meta property="og:image" content="assets/musashi-og.jpg">
+<meta property="og:locale" content="ar_AR">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<title>Musashi — مانجا عربي</title>
+<style>
+/*__BUILD_CSS__*/
+</style>
+</head>
+<body>
+<div id="shell">
+ <main id="app"></main>
+</div>
+<nav id="bottomnav" aria-label="التنقل الرئيسي"></nav>
+<div class="overlay" id="overlay" data-action="close-drawer"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="القائمة الجانبية" aria-hidden="true"></aside>
+<div class="modal-wrap" id="modalWrap"><div class="modal" id="modalBox" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="appError" role="alert" hidden></div>
+<script>
+/*__BUILD_JS__*/
+</script>
+</body>
+</html>

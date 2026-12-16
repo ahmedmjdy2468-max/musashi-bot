@@ -1,0 +1,7 @@
+backend/node_modules/
+backend/data/
+backend/uploads/*
+!backend/uploads/README.md
+assets/*.jpg
+icons/*.png
+.env
