@@ -166,11 +166,11 @@ function renderBank(v){
     </div>
     <div class="actions">
       <button onclick="op('deposit')">🏦 إيداع</button><button onclick="op('withdraw')">👛 سحب</button>
-      <button onclick="op('savings_in')">🌱 وديعة</button><button onclick="op('vault_lock')">🔐 خزنة</button>
+      <button onclick="op('savings_in')">🌱 وديعة</button><button onclick="op('savings_out')">🌱 سحب وديعة</button><button onclick="op('vault_lock')">🔐 خزنة</button><button onclick="op('vault_out')">🔓 فتح خزنة</button>
       <button onclick="op('loan')">💳 قرض</button><button onclick="op('repay')">✅ سداد</button>
     </div>
     <div class="limits">📊 حدود اليوم المتبقية — إيداع <b>${fmt(v.limits.depositLeft)}</b> · سحب <b>${fmt(v.limits.withdrawLeft)}</b> · تحويل <b>${fmt(v.limits.transferLeft)}</b> من ${fmt(v.limits.transferDailyLimit)} مون<br>
-    🛡️ كل عملية مسجلة ومحمية من التكرار والاحتيال. التحويل من واتساب: <b>.تحويل_مون @عضو مبلغ</b></div>
+    🛡️ كل عملية مسجلة ومحمية من التكرار والاحتيال. التحويل من واتساب: <b>.تحويل_مون @عضو مبلغ</b> · الصدارة: <b>.توب</b> و<b>.الأقوى</b> · اللوحة: <b>.لوحة_البوت</b></div>
     <h2 class="sec">🧾 آخر العمليات</h2>
     ${v.log?.length ? `<ul class="log">${v.log.map(e=>`<li><span>${esc(e.note||e.type)} · ${new Date(e.at).toLocaleDateString("ar-EG-u-nu-latn")}</span><span class="amt ${e.amount>=0?"pos":"neg"}">${e.amount>=0?"+":""}${fmt(e.amount)}</span></li>`).join("")}</ul>`
       : `<div class="empty">لا عمليات بعد — أول عملية ستُسجَّل هنا.</div>`}`;
@@ -222,7 +222,7 @@ async function loadTop(){
   catch(e){ document.getElementById("topBody").innerHTML = `<div class="empty">⚠️ تعذّر تحميل الصدارة الآن.</div>`; }
 }
 if(DEMO){ const h=document.querySelector(".hero-art"); h.loading="eager"; h.src=h.src; } // معاينة: تحميل فوري للصورة الذهبية
-if(qs.get("view")==="top"){ show("top"); if(kind==="power") setKind("power"); }
+if(qs.get("view")==="top" || location.pathname==="/top"){ show("top"); if(kind==="power") setKind("power"); }
 loadBank();
 </script>
 </body>

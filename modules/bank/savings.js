@@ -52,7 +52,7 @@ const handler = async (m, { command, text = "" }) => {
   }
 };
 
-handler.command = ["وديعة", "سحب_الوديعة", "وديعتي"];
+handler.command = ["سحب_الوديعة", "وديعتي"]; // وديعة الشرائح الجديدة في bank_ops
 handler.usage = ["وديعة <مبلغ>", "سحب_الوديعة", "وديعتي"];
 handler.example = ".وديعة 5000";
 handler.category = "bank";

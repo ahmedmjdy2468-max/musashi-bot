@@ -6,6 +6,7 @@
  * عندها احذف "توب" من قائمة هذا الملف واترك الأغنياء/الأقوى/الصدارة (انظر README-MERGE).
  */
 import { topWhatsAppText, topCardSvg } from "../../lib/bank/leaderboard.js";
+import { publicWebBase, signWebToken } from "../../lib/bankWeb.js";
 
 const handler = async (m, { conn, command, args }) => {
   const cmd = String(command || "").trim();
@@ -23,7 +24,9 @@ const handler = async (m, { conn, command, args }) => {
       }
     } catch { /* يسقط للنص */ }
   }
-  return conn.sendMessage(m.chat, { text, mentions }, { quoted: m });
+  const base = publicWebBase();
+  const web = base ? `\n🌐 قائمة top على الويب: ${base}/top?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), kind, t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}` : "";
+  return conn.sendMessage(m.chat, { text: text + web, mentions }, { quoted: m });
 };
 
 handler.command = ["توب", "الأغنياء", "الاغنياء", "ترتيب_الاغنياء", "الصدارة", "الأقوى", "الاقوى"];

@@ -64,7 +64,7 @@ const handler = async (m, { conn, args }) => {
 
 handler.usage = ["توب"];
 handler.category = "group";
-handler.command = ["توب"];
+handler.command = ["توب_مرح", "توب_المجموعة"]; // .توب صارت صدارة البنك (modules/bank/top.js)
 handler.desc = "ترتيب عشوائي فكاهي لأعضاء المجموعة حسب لقب تحدده";
 
 export default handler;
