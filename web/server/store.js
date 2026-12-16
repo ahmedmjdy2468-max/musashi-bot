@@ -23,7 +23,12 @@ export function createStore(file) {
     try {
       data = { ...EMPTY(), ...JSON.parse(fs.readFileSync(file, "utf8")) };
     } catch (e) {
-      if (e.code !== "ENOENT") console.error("[store] تعذّرت قراءة قاعدة البيانات، سيبدأ بقاعدة فارغة:", e.message);
+      if (e.code !== "ENOENT") {
+        // لا نمسح قاعدة تالفة بصمت: نحفظها جانبًا للاسترجاع اليدوي
+        const aside = `${file}.corrupt-${Date.now()}.json`;
+        try { fs.renameSync(file, aside); console.error("[store] قاعدة بيانات تالفة حُفظت في", aside, "وبدأنا بقاعدة فارغة."); }
+        catch { console.error("[store] تعذّرت قراءة قاعدة البيانات وحفظ نسختها التالفة:", e.message); }
+      }
     }
   }
   let timer = null;

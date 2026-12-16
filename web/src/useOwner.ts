@@ -20,7 +20,10 @@ export function useOwner(): Owner {
       const r = await get("/api/me");
       setMe(r.authenticated ? r : null);
       setForced(Boolean(r.disconnected));
-    } catch { setMe(null); }
+    } catch (e) {
+      // خطأ شبكة لا يعني تسجيل خروج: أبقِ الحالة السابقة بدل طرد المالك بصمت
+      if ((e as { status?: number })?.status === 401) { setMe(null); setForced(false); }
+    }
     setLoading(false);
   }, []);
 
@@ -35,7 +38,7 @@ export function useOwner(): Owner {
   }, [me?.authenticated]);
 
   const logout = useCallback(async () => {
-    try { await post("/api/auth/logout"); } catch { /* تجاهل */ }
+    try { await post("/api/auth/logout"); } catch { /* الجلسة المحلية تُمسح على أي حال */ }
     setMe(null); setForced(false);
   }, []);
 

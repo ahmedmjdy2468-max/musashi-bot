@@ -1,6 +1,6 @@
 {
   "name": "musashi-site",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "private": true,
   "type": "module",
   "description": "MUSASHI BOT — واجهة موقع التنصيب (عربي RTL)",

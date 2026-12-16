@@ -9,16 +9,21 @@ export class ApiError extends Error {
 
 export async function api<T = J>(method: string, url: string, body?: unknown): Promise<T> {
   let res: Response;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20_000);
   try {
     res = await fetch(url, {
       method,
       credentials: "same-origin",
+      signal: ctrl.signal,
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  } catch {
-    throw new ApiError(0, "NETWORK", "تعذّر الاتصال بالخادم.", {});
-  }
+  } catch (e) {
+    if ((e as Error)?.name === "AbortError")
+      throw new ApiError(0, "TIMEOUT", "انتهت مهلة الاتصال بالخادم — تحقق من الشبكة وحاول مجددًا.", {});
+    throw new ApiError(0, "NETWORK", "تعذّر الاتصال بالخادم — تحقق أن البوت يعمل ثم حاول مجددًا.", {});
+  } finally { clearTimeout(timer); }
   let data: J = {};
   try { data = await res.json(); } catch { /* فارغ */ }
   if (!res.ok) throw new ApiError(res.status, data.error || "ERROR", data.message || "حدث خطأ غير متوقع.", data);

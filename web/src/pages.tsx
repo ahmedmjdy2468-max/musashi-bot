@@ -37,8 +37,11 @@ function PageSkeleton({ rows = 3 }: { rows?: number }) {
 
 export function SiteStats() {
   const [s, setS] = useState<J | null>(null);
-  useEffect(() => { get("/api/stats").then(setS).catch(() => setS(null)); }, []);
+  const [err, setErr] = useState("");
+  const loadStats = () => { setErr(""); get("/api/stats").then(setS).catch((e) => setErr(errMsg(e))); };
+  useEffect(loadStats, []);
   const v = (n?: number) => (typeof n === "number" && Number.isFinite(n) ? String(n) : "—");
+  if (err) return <div className="mu-error-box" role="alert">تعذّر جلب إحصاءات الموقع: {err} <button className="mu-btn-quiet" type="button" onClick={loadStats}>إعادة المحاولة</button></div>;
   return (
     <div className="mu-grid-3 mu-dashboard-stats" style={{ marginTop: 15 }}>
       <div className="mu-panel mu-stat"><span className="mu-stat-icon">◈</span><span className="mu-stat-label">أماكن متاحة</span><strong className="mu-stat-value live">{v(s?.available)}</strong><span className="mu-stat-foot">من أصل {s ? s.total : "—"}</span></div>
@@ -50,7 +53,7 @@ export function SiteStats() {
 
 type Phase = "idle" | "starting" | "waiting" | "pair" | "ready" | "active" | "closed";
 
-export function ConnectPanel({ goTo, toast, onPhase }: Common & { onPhase: (p: Phase) => void }) {
+export function ConnectPanel({ owner, goTo, toast, onPhase }: Common & { onPhase: (p: Phase) => void }) {
   const [phone, setPhone] = useState("");
   const [phase, setPhaseRaw] = useState<Phase>("idle");
   const [code, setCode] = useState("");
@@ -66,11 +69,12 @@ export function ConnectPanel({ goTo, toast, onPhase }: Common & { onPhase: (p: P
     try {
       const r = await post("/api/install", { phone });
       setPhase("waiting");
+      const pairTimer = setTimeout(() => { stop.current?.(); setPhase("closed"); setError("انتهت مهلة الإقران — حاول تجهيز الإقران من جديد."); }, 180_000);
       stop.current = listen(`/api/install/events?t=${encodeURIComponent(r.watch)}`, {
         pair: (d) => { setCode(d.code); setPhase("pair"); },
-        ready: () => { setPhase("ready"); stop.current?.(); },
-        close: () => { setPhase("closed"); },
-      });
+        ready: () => { clearTimeout(pairTimer); setPhase("ready"); stop.current?.(); void owner.refresh(); toast("تم ربط بوتك بنجاح ✅"); },
+        close: () => { clearTimeout(pairTimer); setPhase("closed"); stop.current?.(); },
+      }, () => { /* EventSource يعيد الاتصال تلقائيًا؛ المهلة أعلاه تحسم التعليق */ });
     } catch (err) {
       if (err instanceof ApiError && err.code === "ACTIVE") { setPhase("active"); return; }
       setPhase("idle"); setError(errMsg(err));
@@ -102,7 +106,7 @@ export function ConnectPanel({ goTo, toast, onPhase }: Common & { onPhase: (p: P
           <small>{phase === "pair" ? "أدخله في واتساب الآن." : phase === "waiting" ? "بانتظار رمز الإقران من البوت…" : "يظهر هنا بعد تجهيز الإقران."}</small>
         </div>
         <span className="mu-code-value" dir="ltr" aria-live="polite">{phase === "pair" ? code : "········"}</span>
-        {phase === "pair" && <button className="mu-btn-quiet" type="button" onClick={() => { void navigator.clipboard?.writeText(code); toast("تم نسخ الرمز."); }}>نسخ</button>}
+        {phase === "pair" && <button className="mu-btn-quiet" type="button" onClick={async () => { try { await navigator.clipboard.writeText(code); toast("تم نسخ الرمز."); } catch { toast("تعذّر النسخ التلقائي — انسخ الرمز يدويًا."); } }}>نسخ</button>}
       </div>
     </section>
   );
@@ -451,12 +455,12 @@ export function DevChatPage({ owner, goTo }: Common) {
   const [err, setErr] = useState("");
   const authed = Boolean(owner.me?.authenticated);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (authed) get("/api/owner/devchat").then((r) => setMsgs(r.messages)).catch(() => {}); }, [authed]);
-  useEffect(() => { if (!authed) return; return listen("/api/owner/stream", { devchat: (m) => setMsgs((l) => [...l, m]) }); }, [authed]);
+  useEffect(() => { if (authed) get("/api/owner/devchat").then((r) => setMsgs(r.messages)).catch((e) => setErr(errMsg(e))); }, [authed]);
+  useEffect(() => { if (!authed) return; return listen("/api/owner/stream", { devchat: (m) => setMsgs((l) => (l.some((x) => x.id === m.id) ? l : [...l, m])) }); }, [authed]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
   const send = async (e: FormEvent) => {
     e.preventDefault(); const t = text.trim(); if (!t) return; setErr("");
-    try { const r = await post("/api/owner/devchat", { text: t }); setMsgs((l) => [...l, r.message]); setText(""); } catch (x) { setErr(errMsg(x)); }
+    try { const r = await post("/api/owner/devchat", { text: t }); setMsgs((l) => (l.some((x) => x.id === r.message.id) ? l : [...l, r.message])); setText(""); } catch (x) { setErr(errMsg(x)); }
   };
   return (
     <section className="mu-page">
@@ -489,10 +493,14 @@ export function DevChatPage({ owner, goTo }: Common) {
 
 export function ChannelPage() {
   const [c, setC] = useState<J | null>(null);
-  useEffect(() => { get("/api/channel").then(setC).catch(() => setC({ url: null, announcements: [] })); }, []);
+  const [err, setErr] = useState("");
+  const loadChannel = () => { setErr(""); get("/api/channel").then(setC).catch((e) => setErr(errMsg(e))); };
+  useEffect(loadChannel, []);
   return (
     <section className="mu-page">
       <Head eyebrow="تابع الجديد" title="قناة البوت" text="القناة الرسمية على واتساب، وفيها إعلانات المطور." />
+      {err && <div className="mu-error-box" role="alert">تعذّر جلب بيانات القناة: {err} <button className="mu-btn-quiet" type="button" onClick={loadChannel}>إعادة المحاولة</button></div>}
+      {!c && !err && <PageSkeleton rows={2} />}
       <div className="mu-panel mu-panel-inner" style={{ marginBottom: 14 }}>
         <div className="mu-panel-title"><h2>📢 قناة واتساب الرسمية</h2></div>
         {c?.url ? <a className="mu-btn-primary" href={c.url} target="_blank" rel="noopener noreferrer">فتح القناة</a>
@@ -561,7 +569,8 @@ export function DevConsolePage({ toast }: Common) {
 
 function useList<T = J>(url: string, key = "items") {
   const [items, setItems] = useState<T[]>([]);
-  const reload = () => get(url).then((r) => setItems(r[key])).catch(() => {});
+  const reload = () => get(url).then((r) => setItems(Array.isArray(r[key]) ? r[key] : []))
+    .catch((e) => window.dispatchEvent(new CustomEvent("mu-error", { detail: `تعذّر جلب البيانات: ${errMsg(e)}` })));
   useEffect(() => { void reload(); }, [url]); // eslint-disable-line react-hooks/exhaustive-deps
   return [items, reload] as const;
 }
@@ -861,6 +870,7 @@ function DevSettings({ toast }: { toast: (m: string) => void }) {
         </form>
         <p className="mu-small-print">تُخزَّن كلمة السر مشفَّرة (scrypt) — تغييرها ينهي كل جلسات لوحة المطور الأخرى فوراً.</p>
       </div>
+      <DevAiSettings toast={toast} />
       <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}>
         <div className="mu-panel-title"><h2>🧾 الجلسات النشطة</h2><button className="mu-btn-quiet" type="button" onClick={() => void revoke()}>إنهاء الجلسات الأخرى</button></div>
         <ul className="mu-rows">
@@ -1134,6 +1144,102 @@ function GroupsManager({ toast, bots = null, fixedBase = "" }: { toast: (m: stri
           <button className="mu-btn-quiet" type="button" disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)}>التالي</button>
         </div>
       )}
+    </div>
+  );
+}
+
+/* ───────────── المساعد الذكي ───────────── */
+export function AssistantPage({ owner, goTo, toast }: Common) {
+  const [status, setStatus] = useState<J | null>(null);
+  const [msgs, setMsgs] = useState<{ role: string; content: string }[]>([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const authed = Boolean(owner.me?.authenticated);
+  const loadStatus = () => { setErr(""); get("/api/ai/status").then(setStatus).catch((e) => setErr(errMsg(e))); };
+  useEffect(() => { if (authed) loadStatus(); }, [authed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    const t = text.trim(); if (!t || busy) return;
+    const history = [...msgs, { role: "user", content: t }];
+    setMsgs(history); setText(""); setBusy(true); setErr("");
+    try {
+      const r = await post("/api/ai/chat", { messages: history });
+      setMsgs([...history, { role: "assistant", content: r.reply }]);
+    } catch (x) { setErr(errMsg(x)); }
+    finally { setBusy(false); }
+  };
+  if (!authed) return (
+    <section className="mu-page">
+      <Head eyebrow="ذكاء اصطناعي" title="المساعد الذكي" text="اسأل مساعد موساشي عن الإعدادات والأوامر وحل المشاكل." />
+      <div className="mu-panel mu-panel-inner"><Empty symbol="🤖" title="تحتاج الدخول أولاً" text="المساعد متاح لأصحاب البوتات بعد دخول لوحة التحكم، حتى لا تُستهلك مفاتيح الذكاء الاصطناعي من الزوار." />
+        <div className="mu-actions-row" style={{ justifyContent: "center" }}><button className="mu-btn-primary" type="button" onClick={() => goTo("dashboard")}>دخول اللوحة</button></div></div>
+    </section>
+  );
+  return (
+    <section className="mu-page">
+      <Head eyebrow="ذكاء اصطناعي" title="المساعد الذكي" text="محادثة مباشرة مع نموذج الذكاء الاصطناعي المهيأ في خادم البوت." />
+      {status && !status.configured && (
+        <div className="mu-error-box" role="alert">
+          المساعد غير مهيأ بعد: المزود الحالي «{status.providers.find((p: J) => p.id === status.settings.provider)?.label}» بلا مفتاح.
+          أضف {status.providers.find((p: J) => p.id === status.settings.provider)?.envNames?.[0]} إلى ملف البيئة (.env) ثم أعد تشغيل البوت، أو بدّل المزود من لوحة المطور ← إعدادات المطور.
+        </div>
+      )}
+      {status?.configured && <p className="mu-small-print">المزود: {status.providers.find((p: J) => p.id === status.settings.provider)?.label} · النموذج: {status.settings.model || status.providers.find((p: J) => p.id === status.settings.provider)?.defaultModel}</p>}
+      <div className="mu-panel mu-panel-inner">
+        <div className="mu-ai-log" role="log" aria-live="polite">
+          {msgs.length === 0 && <Empty symbol="🤖" title="ابدأ المحادثة" text="مثال: كيف أفعّل حماية المجموعة؟ أو اشرح لي أمر الشطرنج." />}
+          {msgs.map((m, i) => <div key={i} className={`mu-ai-msg ${m.role}`}>{m.content}</div>)}
+          {busy && <div className="mu-ai-msg assistant">جارٍ التفكير…</div>}
+        </div>
+        <Err text={err} />
+        <form className="mu-ai-form" onSubmit={send}>
+          <textarea value={text} maxLength={4000} onChange={(e) => setText(e.currentTarget.value)} placeholder="اكتب سؤالك للمساعد…" aria-label="رسالة للمساعد الذكي"
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+          <button className="mu-btn-primary" type="submit" disabled={busy || !text.trim()}>{busy ? "جارٍ الإرسال…" : "إرسال"}</button>
+        </form>
+        {msgs.length > 0 && <button className="mu-btn-quiet" type="button" onClick={() => { setMsgs([]); toast("بدأت محادثة جديدة."); }}>محادثة جديدة</button>}
+      </div>
+    </section>
+  );
+}
+
+function DevAiSettings({ toast }: { toast: (m: string) => void }) {
+  const [st, setSt] = useState<J | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = () => get("/api/ai/status").then(setSt).catch((e) => setErr(errMsg(e)));
+  useEffect(() => { void load(); }, []);
+  if (!st) return <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}><h2>🤖 المساعد الذكي</h2><Err text={err || "جارٍ التحميل…"} /></div>;
+  const save = async (patchBody: J) => {
+    setBusy(true); setErr("");
+    try { setSt(await patch("/api/dev/ai-settings", patchBody)); toast("حُفظت إعدادات المساعد وتبقى بعد إعادة التشغيل."); }
+    catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
+  };
+  const test = async () => {
+    setBusy(true); setErr("");
+    try { const r = await post("/api/ai/test"); toast(`اتصال ناجح: ${r.provider} / ${r.model} — «${r.reply}»`); }
+    catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
+  };
+  return (
+    <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}>
+      <div className="mu-panel-title"><h2>🤖 المساعد الذكي</h2><button className="mu-btn-secondary" type="button" disabled={busy} onClick={() => void test()}>اختبار الاتصال</button></div>
+      <p className="mu-small-print">المفاتيح تُقرأ من ملف البيئة فقط ولا تُعرض هنا. الحالة: {st.configured ? "✅ مهيأ" : "⚠️ المزود الحالي بلا مفتاح"}</p>
+      <label className="mu-field-label" htmlFor="mu-ai-provider">المزود</label>
+      <select id="mu-ai-provider" className="mu-phone-input" value={st.settings.provider} disabled={busy}
+        onChange={(e) => void save({ provider: e.currentTarget.value })}>
+        {st.providers.map((p: J) => <option key={p.id} value={p.id}>{p.label}{p.configured ? " ✅" : ` — أضف ${p.envNames[0]}`}</option>)}
+      </select>
+      <label className="mu-field-label" htmlFor="mu-ai-model">النموذج (فارغ = الافتراضي)</label>
+      <input id="mu-ai-model" className="mu-phone-input" dir="ltr" defaultValue={st.settings.model} placeholder={st.providers.find((p: J) => p.id === st.settings.provider)?.defaultModel}
+        onBlur={(e) => { if (e.currentTarget.value.trim() !== st.settings.model) void save({ model: e.currentTarget.value.trim() }); }} />
+      <label className="mu-field-label" htmlFor="mu-ai-temp">الحرارة (الإبداع): {st.settings.temperature}</label>
+      <input id="mu-ai-temp" type="range" min="0" max="2" step="0.1" defaultValue={st.settings.temperature}
+        onChange={(e) => void save({ temperature: Number(e.currentTarget.value) })} />
+      <label className="mu-field-label" htmlFor="mu-ai-system">تعليمات المساعد</label>
+      <textarea id="mu-ai-system" className="mu-phone-input" rows={3} defaultValue={st.settings.systemPrompt}
+        onBlur={(e) => { if (e.currentTarget.value !== st.settings.systemPrompt) void save({ systemPrompt: e.currentTarget.value }); }} />
+      <Err text={err} />
     </div>
   );
 }
