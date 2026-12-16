@@ -145,8 +145,8 @@ export function createApp({ cfg, store, adapter }) {
   });
 
   app.use("/api/dev/music", express.json({ limit: "16mb" }));
+  app.use("/api/chat/join", express.json({ limit: "160kb" })); // قبل /api حتى لا يرفض حد 20kb صورة الشات
   app.use("/api", express.json({ limit: "20kb" }));
-  app.use("/api/chat/join", express.json({ limit: "160kb" }));
 
   // حماية CSRF: طلبات التعديل يجب أن تأتي من نفس الأصل.
   app.use("/api", (req, res, next) => {

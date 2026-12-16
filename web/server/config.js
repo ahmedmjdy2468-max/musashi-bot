@@ -15,7 +15,7 @@ export function loadConfig(env = process.env, overrides = {}) {
     channelUrl: env.CHANNEL_URL || "",
     adapter: env.BOT_ADAPTER || "mock",
     dataFile: env.DATA_FILE === undefined ? "./data/db.json" : env.DATA_FILE,
-    trustProxy: env.TRUST_PROXY === undefined ? false : env.TRUST_PROXY === "true" ? true : Number.isNaN(Number(env.TRUST_PROXY)) ? env.TRUST_PROXY : Number(env.TRUST_PROXY),
+    trustProxy: env.TRUST_PROXY === undefined || /^(false|no|off|0)$/i.test(env.TRUST_PROXY) ? false : env.TRUST_PROXY === "true" ? true : Number.isNaN(Number(env.TRUST_PROXY)) ? env.TRUST_PROXY : Number(env.TRUST_PROXY),
     cookieSecure: env.COOKIE_SECURE === undefined ? "auto" : bool(env.COOKIE_SECURE),
     allowedOrigins: (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean),
     distDir: env.DIST_DIR || "./dist",
