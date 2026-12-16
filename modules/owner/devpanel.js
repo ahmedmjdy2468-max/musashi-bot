@@ -8,7 +8,7 @@
  * في المجموعات: رابط الويب في الخاص فقط + إشعار نصي بلا روابط.
  */
 import { IDENTITY } from "../../core/theme.js";
-import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { devLink } from "../../lib/gamesWeb.js";
 import { isInstanceOwner } from "../../core/config.js";
 import {
@@ -57,7 +57,7 @@ async function sendPanel(m, { bot, conn }) {
   const body = statsBody(m, { bot, conn });
   const url = devLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
   const maint = getMaintenance();
-  const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
+  const fallbackText = url ? webCtaFallback(body, ".لوحة_المطور") : body;
   const targetJid = isGroup ? m.sender : m.chat;
   try {
     await sendInteractiveCard(
@@ -66,7 +66,7 @@ async function sendPanel(m, { bot, conn }) {
       {
         title: "🛠️ لوحة المطور MUSASHI",
         body: body,
-        fallbackBody: bodyWithLink,
+        fallbackBody: fallbackText,
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("🖥️ افتح لوحة الويب", url)] : []),
@@ -77,8 +77,8 @@ async function sendPanel(m, { bot, conn }) {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(bodyWithLink);
-    await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
+    if (!isGroup) return m.reply(fallbackText);
+    await conn.sendMessage(m.sender, { text: fallbackText }).catch(() => {});
   }
   if (isGroup) return m.reply("📩 أرسلت لوحة المطور في الخاص — افتحها من هناك 🛠️");
 }

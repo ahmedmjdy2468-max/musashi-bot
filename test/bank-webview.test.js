@@ -70,7 +70,7 @@ test("bankLink يرجع null بدون GAMES_URL (لا روابط IP داخلية
   assert.equal(bankLink(CHAT, USER, "Art"), null);
 });
 
-test(".بنك في مجموعة: تصل البطاقة للخاص مع الرابط والأزرار عبر fallback", async () => {
+test(".بنك في مجموعة: تصل البطاقة للخاص وfallback بلا رابط خام/توكن", async () => {
   setupDb();
   process.env.GAMES_URL = "https://musashi.spcfy.eu";
   const sent = [];
@@ -88,8 +88,9 @@ test(".بنك في مجموعة: تصل البطاقة للخاص مع الرا�
   assert.ok(toPrivate, "لم تُرسل البطاقة للخاص");
   const text = toPrivate.payload.text || "";
   assert.ok(text.includes("بنك MUSASHI"));
-  assert.ok(text.includes("https://musashi.spcfy.eu/bank?"));
-  assert.ok(text.includes("🔗"));
+  assert.ok(!text.includes("https://"), "لا رابط خام في fallback");
+  assert.ok(!/[?&]t=/.test(text), "لا توكن في النص");
+  assert.match(text, /زر CTA/);
   assert.ok(replies.join(" ").includes("الخاص"));
   delete process.env.GAMES_URL;
 });

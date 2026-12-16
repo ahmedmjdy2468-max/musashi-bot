@@ -7,6 +7,8 @@
  */
 import { topWhatsAppText, topCardSvg } from "../../lib/bank/leaderboard.js";
 import { publicWebBase, signWebToken } from "../../lib/bankWeb.js";
+import { IDENTITY } from "../../core/theme.js";
+import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 
 const handler = async (m, { conn, command, args }) => {
   const cmd = String(command || "").trim();
@@ -25,8 +27,20 @@ const handler = async (m, { conn, command, args }) => {
     } catch { /* يسقط للنص */ }
   }
   const base = publicWebBase();
-  const web = base ? `\n🌐 قائمة top على الويب: ${base}/top?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), kind, t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}` : "";
-  return conn.sendMessage(m.chat, { text: text + web, mentions }, { quoted: m });
+  if (!base) return conn.sendMessage(m.chat, { text, mentions }, { quoted: m });
+  const url = `${base}/top?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), kind, t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`;
+  const body = `${text}\n\n👇 افتح قائمة top كاملة من الزر الأخضر بالأسفل.`;
+  const isGroup = String(m.chat || "").endsWith("@g.us");
+  // الرابط الموقّع داخل زر CTA فقط، وفي الخاص عند المجموعات — لا نص خام أبدًا
+  await sendInteractiveCard(conn, isGroup ? m.sender : m.chat, {
+    title: "👑 قائمة top",
+    body,
+    fallbackBody: webCtaFallback(body, ".توب"),
+    footer: IDENTITY.signature,
+    buttons: [openWebviewButton("👑 افتح قائمة top", url), ctaUrlButton("🌐 فتح في المتصفح", url)],
+    mentions: isGroup ? [] : mentions,
+  }, isGroup ? null : m).catch(() => {});
+  if (isGroup) return conn.sendMessage(m.chat, { text: `${text}\n\n📩 أرسلت لك زر قائمة top على الويب في الخاص 👑`, mentions }, { quoted: m });
 };
 
 handler.command = ["توب", "الأغنياء", "الاغنياء", "ترتيب_الاغنياء", "الصدارة", "الأقوى", "الاقوى"];

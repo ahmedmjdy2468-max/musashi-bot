@@ -4,7 +4,7 @@
  * الرابط موقّع HMAC باسم صاحب الحساب والمحادثة وتاريخ انتهاء — السيرفر يتحقق منه في كل طلب.
  */
 import { IDENTITY } from "../../core/theme.js";
-import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { bankLink, ensureBankAccount, getBankLog, weeklySummary, savingsInfo, publicWebBase, signWebToken } from "../../lib/bankWeb.js";
 import { walletOf } from "../../lib/bank/bankCore.js";
 import { savingsDailyInterest } from "../../lib/economy/balance.js";
@@ -59,7 +59,7 @@ const handler = async (m, { conn, bot }) => {
 
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
-  const bodyWithLink = url ? `${bodyText}\n> 🔗 ${url}` : bodyText;
+  const fallbackText = url ? webCtaFallback(bodyText, ".بنك") : bodyText;
   try {
     await sendInteractiveCard(
       conn,
@@ -67,7 +67,7 @@ const handler = async (m, { conn, bot }) => {
       {
         title: "🏦 بنك MUSASHI",
         body: bodyText,
-        fallbackBody: bodyWithLink,
+        fallbackBody: fallbackText,
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("🏦 افتح البنك", url)] : []),
@@ -83,9 +83,9 @@ const handler = async (m, { conn, bot }) => {
       isGroup ? null : m
     );
   } catch {
-    // الاحتياطي (أجهزة قديمة بلا Native Flow) يحمل الرابط نصاً — البطاقة تحمله عبر زر open_webview فقط
-    if (!isGroup) return m.reply(bodyWithLink);
-    await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
+    // الاحتياطي بلا رابط خام/توكن — زر CTA فقط، وإرشاد إعادة المحاولة عند تعذّره
+    if (!isGroup) return m.reply(fallbackText);
+    await conn.sendMessage(m.sender, { text: fallbackText }).catch(() => {});
   }
   if (isGroup) return m.reply("📨 أرسلت لك رابط بنكك في الخاص — افتحه من هناك 🏦");
 };

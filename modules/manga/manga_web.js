@@ -5,7 +5,7 @@
  * في المجموعات: الرابط الموقّع يُرسل في الخاص فقط (لا روابط موقّعة في المجموعات).
  */
 import { IDENTITY } from "../../core/theme.js";
-import { openWebviewButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { mangaLink } from "../../lib/mangaWeb.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
@@ -26,7 +26,7 @@ const handler = async (m, { conn }) => {
 
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
-  const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
+  const fallbackText = url ? webCtaFallback(body, ".مانجا_ويب") : body;
   try {
     await sendInteractiveCard(
       conn,
@@ -34,7 +34,7 @@ const handler = async (m, { conn }) => {
       {
         title: "📚 مكتبة المانجا MUSASHI",
         body,
-        fallbackBody: bodyWithLink,
+        fallbackBody: fallbackText,
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("📖 افتح القارئ", url)] : []),
@@ -44,8 +44,8 @@ const handler = async (m, { conn }) => {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(bodyWithLink);
-    await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
+    if (!isGroup) return m.reply(fallbackText);
+    await conn.sendMessage(m.sender, { text: fallbackText }).catch(() => {});
   }
   if (isGroup) return m.reply("📩 أرسلت لك رابط مكتبة المانجا في الخاص — افتحه من هناك 📚");
 };

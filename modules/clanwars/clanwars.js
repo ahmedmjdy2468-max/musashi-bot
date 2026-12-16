@@ -17,7 +17,7 @@
 import { createClan, joinClan } from "../../core/samurai.js";
 import { formatBox, IDENTITY } from "../../core/theme.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
-import { openWebviewButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { clanWarsLink } from "../../lib/clanWarsWeb.js";
 import { getClanWarsEngine } from "../../lib/clanwars/botStore.js";
 import { SKILLS, BUILDINGS } from "../../lib/clanwars/engine.js";
@@ -37,16 +37,16 @@ async function sendWebCard(m, conn, tab = "clans") {
   ].join("\n");
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const target = isGroup ? m.sender : m.chat; // لا روابط موقّعة في المجموعات
-  const withLink = url ? `${body}\n> 🔗 ${url}` : body;
+  const fallbackText = url ? webCtaFallback(body, ".عشيرة ويب") : body;
   try {
     await sendInteractiveCard(conn, target, {
       title: "⚔️🎴 العشائر والغاتشا والأسلحة",
-      body, fallbackBody: withLink, footer: IDENTITY.signature,
+      body, fallbackBody: fallbackText, footer: IDENTITY.signature,
       buttons: url ? [openWebviewButton("⚔️ افتح الساحة", url), ctaUrlButton("🌐 فتح في المتصفح", url)] : [],
     }, isGroup ? null : m);
   } catch {
-    if (!isGroup) return m.reply(withLink);
-    await conn.sendMessage(m.sender, { text: withLink }).catch(() => {});
+    if (!isGroup) return m.reply(fallbackText);
+    await conn.sendMessage(m.sender, { text: fallbackText }).catch(() => {});
   }
   if (isGroup) return m.reply("📩 أرسلت لك رابط الساحة الموحّدة في الخاص ⚔️🎴");
 }

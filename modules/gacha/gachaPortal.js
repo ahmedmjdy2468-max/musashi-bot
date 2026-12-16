@@ -10,7 +10,7 @@ import { IDENTITY } from "../../core/theme.js";
 import { checkGroupScopeForFeature } from "../../core/groupRoles.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { MENU_BORDER, circled, creditLine } from "../../core/menuStyle.js";
-import { openWebviewButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, quickReplyButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { gameLink } from "../../lib/gamesWeb.js";
 import {
   GACHA_TIERS,
@@ -161,7 +161,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
         {
           title: "🎴 بوابة الغاتشا",
           body,
-          fallbackBody: webUrl ? `${body}\n> 🔗 ${webUrl}` : body,
+          fallbackBody: webUrl ? webCtaFallback(body, ".غاتشا") : body,
           footer: IDENTITY.signature,
           buttons: [
             quickReplyButton("🎁 سحب_مجاني", ".سحب_مجاني"),
@@ -172,8 +172,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
         isGroup ? null : m
       );
     } catch {
-      // الاحتياطي (أجهزة قديمة بلا Native Flow) يحمل الرابط نصاً — البطاقة تحمله عبر زر open_webview فقط
-      const fallbackBody = webUrl ? `${body}\n> 🔗 ${webUrl}` : body;
+      const fallbackBody = webUrl ? webCtaFallback(body, ".غاتشا") : body;
       if (!isGroup) return m.reply(fallbackBody);
       await conn.sendMessage(m.sender, { text: fallbackBody }).catch(() => {});
     }

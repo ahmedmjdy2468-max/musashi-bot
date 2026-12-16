@@ -6,7 +6,7 @@
  */
 import { IDENTITY } from "../../core/theme.js";
 import { isDevOwnerJid } from "../../core/devpanel.js";
-import { openWebviewButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { signWebToken, publicWebBase } from "../../lib/bankWeb.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
@@ -38,7 +38,7 @@ const handler = async (m, { conn }) => {
 
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
-  const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
+  const fallbackText = url ? webCtaFallback(body, ".لوحة_البنك") : body;
   try {
     await sendInteractiveCard(
       conn,
@@ -46,7 +46,7 @@ const handler = async (m, { conn }) => {
       {
         title: "🏦 لوحة بنك المطور",
         body: body,
-        fallbackBody: bodyWithLink,
+        fallbackBody: fallbackText,
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("🏦 افتح اللوحة", url)] : []),
@@ -56,8 +56,8 @@ const handler = async (m, { conn }) => {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(bodyWithLink);
-    await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
+    if (!isGroup) return m.reply(fallbackText);
+    await conn.sendMessage(m.sender, { text: fallbackText }).catch(() => {});
   }
   if (isGroup) return m.reply("📩 أرسلت لك رابط لوحة البنك في الخاص 🏦");
 };

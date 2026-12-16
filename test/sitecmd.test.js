@@ -35,9 +35,10 @@ test("زر القناة الرسمية موجود بجانب زر الموقع",
   assert.match(buttons[1].params.url, /^https:\/\//);
 });
 
-test("البطاقة تذكر الرابط والتوقيع", () => {
+test("البطاقة بلا رابط خام (الفتح من زر CTA) وتذكر التوقيع", () => {
   const caption = buildSiteCaption();
-  assert.ok(caption.includes(OFFICIAL_SITE.url));
+  assert.ok(!caption.includes(OFFICIAL_SITE.url));
+  assert.match(caption, /الزر الأخضر/);
   assert.ok(caption.includes(IDENTITY.signature));
 });
 

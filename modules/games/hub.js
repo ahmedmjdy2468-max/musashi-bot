@@ -6,7 +6,7 @@
  * في المجموعات: الرابط في الخاص فقط + إشعار نصي بلا روابط (نمط بوابات الأسلحة/البنك حرفياً).
  */
 import { IDENTITY } from "../../core/theme.js";
-import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { hubLink } from "../../lib/gamesWeb.js";
 import { publicWebBase, signWebToken } from "../../lib/bankWeb.js";
 import { displayJid } from "../../core/privacy.js";
@@ -53,7 +53,7 @@ async function sendHub(m, conn) {
     `> *${creditLine()}*`,
   ].join("\n");
 
-  const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
+  const fallbackText = url ? webCtaFallback(body, ".مركز_الألعاب") : body;
   const targetJid = isGroup ? m.sender : m.chat;
   try {
     await sendInteractiveCard(
@@ -62,7 +62,7 @@ async function sendHub(m, conn) {
       {
         title: "🎮 مركز ألعاب MUSASHI",
         body,
-        fallbackBody: bodyWithLink,
+        fallbackBody: fallbackText,
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("🎮 افتح مركز الألعاب", url)] : []),
@@ -77,8 +77,8 @@ async function sendHub(m, conn) {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(bodyWithLink);
-    await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
+    if (!isGroup) return m.reply(fallbackText);
+    await conn.sendMessage(m.sender, { text: fallbackText }).catch(() => {});
   }
   if (isGroup) return m.reply("📩 أرسلت لك هاب MUSASHI في الخاص — افتحه من هناك 🕹️");
 }

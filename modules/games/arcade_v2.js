@@ -10,6 +10,8 @@ import {
 } from "../../lib/games/arcade.js";
 import { gameSessions } from "../../lib/games/sessionStore.js";
 import { gameLink } from "../../lib/gamesWeb.js";
+import { IDENTITY } from "../../core/theme.js";
+import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 
 const store = () => gameSessions();
 const key = (chat, sender, game) => `arcade:${game}:${chat}:${sender}`;
@@ -24,7 +26,7 @@ const handler = async (m, { conn, command, text = "" }) => {
 
   if (cmd === "أركيد_جديد" || cmd === "العاب_جديدة") {
     const link = gameLink("arcade2", m.chat, m.sender, m.pushName);
-    return m.reply(
+    const listText =
       `🕹️ *أركيد موساشي الجديد*\n\n` +
       `🧩 *.سودوكو* [سهل|متوسط|صعب] ثم *.سودوكو 1 1 5* (صف عمود رقم)\n` +
       `🧠 *.ذاكرة_بطاقات* ثم *.ذاكرة_بطاقات 1 5*\n` +
@@ -34,7 +36,18 @@ const handler = async (m, { conn, command, text = "" }) => {
       `⌨️ *.كتابة_سريعة* — انسخ النص بسرعة\n` +
       `✊ *.حجر_موسع حجر* (حجر/ورقة/مقص/سحلية/سبوك)\n` +
       `♟️ *.داما* ثم *.داما b6 a5* · 💣 *.مينسويبر* ثم *.مينسويبر 3 4*\n` +
-      `🏆 *.صدارة_الأركيد*\n${link ? `\n🌐 نسخة الويب (ثعبان/تتريس وأكثر): ${link}` : ""}`);
+      `🏆 *.صدارة_الأركيد*${link ? `\n\n👇 نسخة الويب (ثعبان/تتريس وأكثر) من الزر الأخضر بالأسفل.` : ""}`;
+    if (!link) return m.reply(listText);
+    const isGroup = String(m.chat || "").endsWith("@g.us");
+    await sendInteractiveCard(conn, isGroup ? m.sender : m.chat, {
+      title: "🕹️ أركيد موساشي الجديد",
+      body: listText,
+      fallbackBody: webCtaFallback(listText, ".أركيد_جديد"),
+      footer: IDENTITY.signature,
+      buttons: [openWebviewButton("🕹️ افتح الأركيد", link), ctaUrlButton("🌐 فتح في المتصفح", link)],
+    }, isGroup ? null : m).catch(() => {});
+    if (isGroup) return m.reply(`${listText}\n\n📩 أرسلت لك زر نسخة الويب في الخاص 🕹️`);
+    return;
   }
   if (cmd === "صدارة_الأركيد") {
     const board = store().leaderboard(null, 10);

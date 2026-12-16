@@ -33,7 +33,7 @@ export function buildSiteCaption() {
     "┃ 💬 شات تواصل مع المطور",
     "┃ 📢 صفحة القناة الرسمية",
     "┃",
-    `┃ 🔗 ${OFFICIAL_SITE.url}`,
+    "┃ 👇 افتحه من الزر الأخضر بالأسفل",
     "╰─┈┈┈┈⪧ ⚔️ ⪨┈┈┈┈─╯",
     `> *${IDENTITY.signature}*`,
   ].join("\n");
@@ -63,7 +63,7 @@ const handler = async (m, { conn, bot }) => {
     }
   }
 
-  await m.reply(`${caption}\n\n🌐 ${OFFICIAL_SITE.url}`);
+  await m.reply(`${caption}\n\n👇 إن لم يظهر زر الفتح حدّث واتساب ثم أعد إرسال *.الموقع*.`);
 };
 
 handler.command = ["الموقع", "الموقع_الرسمي", "موقع_البوت"];

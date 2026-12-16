@@ -10,7 +10,7 @@
  * في المجموعات: روابط الويب في الخاص فقط + إشعار نصي بلا روابط (نمط بوابات الأسلحة/البنك).
  */
 import { IDENTITY } from "../../core/theme.js";
-import { openWebviewButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { casinoLink } from "../../lib/gamesWeb.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
 import {
@@ -62,7 +62,7 @@ function rouletteCard(m, conn, isGroup) {
     MENU_BORDER,
     `> *${creditLine()}*`,
   ].join("\n");
-  const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
+  const fallbackText = url ? webCtaFallback(body, ".روليت") : body;
   const targetJid = isGroup ? m.sender : m.chat;
   try {
     return sendInteractiveCard(
@@ -71,7 +71,7 @@ function rouletteCard(m, conn, isGroup) {
       {
         title: "🎰 روليت MUSASHI",
         body: body,
-        fallbackBody: bodyWithLink,
+        fallbackBody: fallbackText,
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("🎰 افتح الروليت", url)] : []),
@@ -81,8 +81,8 @@ function rouletteCard(m, conn, isGroup) {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(bodyWithLink);
-    return conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
+    if (!isGroup) return m.reply(fallbackText);
+    return conn.sendMessage(m.sender, { text: fallbackText }).catch(() => {});
   }
 }
 
@@ -111,7 +111,7 @@ function minesCard(m, conn, isGroup) {
     MENU_BORDER,
     `> *${creditLine()}*`,
   ].join("\n");
-  const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
+  const fallbackText = url ? webCtaFallback(body, ".الغام") : body;
   const targetJid = isGroup ? m.sender : m.chat;
   try {
     return sendInteractiveCard(
@@ -120,7 +120,7 @@ function minesCard(m, conn, isGroup) {
       {
         title: "💣 ألغام MUSASHI",
         body: body,
-        fallbackBody: bodyWithLink,
+        fallbackBody: fallbackText,
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("💣 افتح الألغام", url)] : []),
@@ -130,8 +130,8 @@ function minesCard(m, conn, isGroup) {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(bodyWithLink);
-    return conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
+    if (!isGroup) return m.reply(fallbackText);
+    return conn.sendMessage(m.sender, { text: fallbackText }).catch(() => {});
   }
 }
 

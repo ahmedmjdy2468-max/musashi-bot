@@ -148,8 +148,8 @@ test("LC6) رسالة واحدة بوصف واضح: بطاقة تفاعلية م
     assert.ok(!src.includes("sendWebLinkCard"), `${file}: لا بطاقة غنية منفصلة — رسالة واحدة لكل أمر`);
   }
 
-  // الرابط لا يوضع نصاً في جسم البطاقة (النص الخام يفتح كروم الخارجي) —
-  // بل عبر زر open_webview يفتح متصفح واتساب الداخلي، والنص الاحتياطي (أجهزة قديمة) يحتفظ بالرابط
+  // الرابط لا يوضع نصاً لا في جسم البطاقة ولا في الاحتياطي — زر CTA فقط،
+  // والاحتياطي إرشاد قصير بلا توكن (webCtaFallback)
   const linkInFallbackOnly = [
     "modules/bank/portal.js",
     "modules/manga/manga_web.js",
@@ -162,17 +162,18 @@ test("LC6) رسالة واحدة بوصف واضح: بطاقة تفاعلية م
   ];
   for (const file of linkInFallbackOnly) {
     const src = fs.readFileSync(path.join(process.cwd(), file), "utf8");
-    assert.ok(src.includes("bodyWithLink"), `${file}: نص احتياطي يحمل الرابط`);
-    assert.ok(src.includes("m.reply(bodyWithLink)"), `${file}: الاحتياطي يردّ بالرابط`);
+    assert.ok(src.includes("webCtaFallback"), `${file}: احتياطي نظيف بلا رابط`);
+    assert.ok(!src.includes("bodyWithLink"), `${file}: لا bodyWithLink`);
+    assert.ok(!/🔗 \$\{url\}/.test(src), `${file}: لا رابط خام`);
   }
   const arcadeSrc = fs.readFileSync(path.join(process.cwd(), "modules/games/arcadePortal.js"), "utf8");
   assert.ok(arcadeSrc.includes("withRawUrls: false"), "arcadePortal: جسم البطاقة بلا روابط خام");
-  assert.ok(arcadeSrc.includes("withRawUrls = true"), "arcadePortal: النص الاحتياطي يحتفظ بالروابط");
+  assert.ok(arcadeSrc.includes("webCtaFallback"), "arcadePortal: الاحتياطي بلا روابط خام");
 
-  // أوامر غرف الألعاب: رسالة نصية واحدة يكفي — الرابط مدمج فيها عبر webPlayLine
+  // أوامر غرف الألعاب: رسالة واحدة — إرشاد زر CTA عبر webPlayLine بلا رابط خام
   for (const file of ["modules/games/xo.js", "modules/games/snakes.js"]) {
     const src = fs.readFileSync(path.join(process.cwd(), file), "utf8");
-    assert.ok(src.includes("webPlayLine"), `${file}: الرابط داخل نص الرسالة الواحدة`);
+    assert.ok(src.includes("webPlayLine"), `${file}: إرشاد زر CTA داخل الرسالة الواحدة`);
     assert.ok(!src.includes("sendWebLinkCard"), `${file}: لا رسالة ثانية — رسالة واحدة لكل أمر`);
   }
 

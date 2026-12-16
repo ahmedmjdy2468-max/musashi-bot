@@ -8,7 +8,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { MENU_BORDER, circled, creditLine } from "../../core/menuStyle.js";
-import { quickReplyButton, openWebviewButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { quickReplyButton, openWebviewButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { WEB_GAMES, gameLink, hubLink } from "../../lib/gamesWeb.js";
 
 const QUICK_WEB_GAMES = ["gacha", "doom", "snake"];
@@ -26,13 +26,12 @@ const TEXT_GAME_LINES = [
 ];
 
 function arcadeBody({ withWebLinks, links, withRawUrls = true }) {
-  // withRawUrls=false ← جسم البطاقة التفاعلية: بلا روابط نصية (تُفتح من أزرار open_webview داخل واتساب فقط — لا متصفّح خارجي).
-  // الروابط الخام تبقى في النص الاحتياطي فقط (أجهزة قديمة بلا Native Flow).
-  const urlSuffix = (l) => (withRawUrls && l ? ` — ${l}` : withRawUrls ? " — الخدمة غير مهيأة حاليًا" : " — عبر الأزرار بالأسفل");
+  // لا روابط خام في أي نص (بطاقة أو احتياطي) — الفتح من أزرار CTA فقط.
+  const urlSuffix = (l) => (l ? " — عبر الزر الأخضر بالأسفل" : " — الخدمة غير مهيأة حاليًا");
   const webLines = withWebLinks
     ? [
         "",
-        `🌐 *نسخ الويب المتحركة (تُفتح داخل واتساب ${withRawUrls ? "من الروابط أو الأزرار" : "من الأزرار بالأسفل"}):*`,
+        `🌐 *نسخ الويب المتحركة (تُفتح داخل واتساب من الأزرار الخضراء بالأسفل):*`,
         `> 🕹️ *${WEB_GAMES.arcade2.title} الجديد* (سودوكو/2048/تتريس)${urlSuffix(links.arcade2)}`,
         `> 🎮 *مركز الألعاب — كل شيء*${urlSuffix(links.hub)}`,
         `> 🎮 ${WEB_GAMES.sonic.title}${urlSuffix(links.sonic)}`,
@@ -107,8 +106,7 @@ const handler = async (m, { conn, command }) => {
     await sendInteractiveCard(
       conn,
       jid,
-      // البطاقة بلا روابط خام — النص الاحتياطي (أجهزة قديمة) يحمل الروابط
-      { title: "🎮 بوابة الأركيد", body: cardBody, fallbackBody: fbBody || cardBody, footer: IDENTITY.signature, buttons: cardButtons },
+      { title: "🎮 بوابة الأركيد", body: cardBody, fallbackBody: webCtaFallback(fbBody || cardBody, ".اركيد"), footer: IDENTITY.signature, buttons: cardButtons },
       quoted
     );
   };
@@ -117,15 +115,15 @@ const handler = async (m, { conn, command }) => {
     if (isGroup) {
       await sendCard(m.chat, groupBody, buttons, m);
       await sendCard(m.sender, privateCardBody, privateButtons, null, privateBody).catch(async () => {
-        await conn.sendMessage(m.sender, { text: privateBody }).catch(() => {});
+        await conn.sendMessage(m.sender, { text: webCtaFallback(privateBody, ".اركيد") }).catch(() => {});
       });
     } else {
       await sendCard(m.chat, privateCardBody, buttons, m, privateBody);
     }
   } catch {
-    if (!isGroup) return m.reply(privateBody);
+    if (!isGroup) return m.reply(webCtaFallback(privateBody, ".اركيد"));
     await conn.sendMessage(m.chat, { text: groupBody }).catch(() => {});
-    await conn.sendMessage(m.sender, { text: privateBody }).catch(() => {});
+    await conn.sendMessage(m.sender, { text: webCtaFallback(privateBody, ".اركيد") }).catch(() => {});
   }
 
   if (isGroup) {
