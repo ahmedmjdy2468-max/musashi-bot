@@ -8,6 +8,7 @@ import { handleReceptionMessage } from "./core/reception.js";
 import { getScopedGroupsMap } from "./core/botScope.js";
 import { IDENTITY, DEVELOPER } from "./core/theme.js";
 import { attachStickerApi } from "./lib/stickerApi.js";
+import { classifyDisconnect, SubBotGovernor } from "./core/connPerf.js";
 import { attachStickerPackApi } from "./lib/stickerPackApi.js";
 import { installGroupMasterGate } from "./core/groupMaster.js";
 
@@ -40,6 +41,22 @@ function wireSubBotSocketEvents(subCtx) {
 
   attachStickerApi(sock);
   attachStickerPackApi(sock);
+  // حاكم بوتات فرعية + تصنيف انقطاع لكل فرعي (كانا يتيمين في core/connPerf.js)
+  global.__musashiSubGovernor ??= new SubBotGovernor({});
+  global.__musashiSubGovernor.register(subCtx.subId, { phone: subCtx.subId, state: "open" });
+  if (!sock.ev.__musashiSubConnObserver) {
+    sock.ev.on("connection.update", (update) => {
+      try {
+        if (update?.connection === "close" && update?.lastDisconnect?.error) {
+          const c = classifyDisconnect(update.lastDisconnect.error);
+          console.warn(`[SubBot ${subCtx.subId}][conn] انقطاع مصنّف: ${c.kind} (fatal=${c.fatal})`);
+          global.__musashiSubGovernor.setState(subCtx.subId, c.fatal ? "fatal" : "disconnected");
+        }
+        if (update?.connection === "open") global.__musashiSubGovernor.setState(subCtx.subId, "open");
+      } catch { /* عزل */ }
+    });
+    sock.ev.__musashiSubConnObserver = true;
+  }
   attachBotDiscoveryRecorder(sock, () => ({
     groups: getScopedGroupsMap(subCtx),
     flushSync: () => global.db?.flushSync?.(),

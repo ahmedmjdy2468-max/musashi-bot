@@ -5,14 +5,16 @@
  */
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
-import { bankLink, ensureBankAccount, getBankLog, weeklySummary, savingsInfo } from "../../lib/bankWeb.js";
+import { bankLink, ensureBankAccount, getBankLog, weeklySummary, savingsInfo, publicWebBase, signWebToken } from "../../lib/bankWeb.js";
+import { walletOf } from "../../lib/bank/bankCore.js";
+import { savingsDailyInterest } from "../../lib/economy/balance.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
 const handler = async (m, { conn, bot }) => {
   const acc = ensureBankAccount(m.sender);
   if (!acc) return m.reply("⚠️ تعذّر فتح حساب بنكي لهذا الرقم.");
   const user = global.db?.users?.[m.sender] || {};
-  const wallet = Number(user.cookies || 0);
+  const wallet = walletOf(user);
   const url = bankLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
   const urlLabel = url
     ? "> ♾️ الرابط مفتوح دائماً — لا تنتهي صلاحيته"
@@ -23,11 +25,12 @@ const handler = async (m, { conn, bot }) => {
     `┃⌯🏦︙ 〘 بنك MUSASHI 〙`,
     MENU_BORDER,
     `> 🪪 *رقم الحساب:* ${acc.number}`,
-    `> 👛 *المحفظة:* ${wallet} كوكيز`,
-    `> 🏦 *البنك:* ${Number(acc.balance || 0)} كوكيز`,
+    `> 👛 *المحفظة:* ${wallet} مون 🪙`,
+    `> 🏦 *البنك:* ${Number(acc.balance || 0)} مون 🪙`,
     `> 👑 *الترتيب:* ${wallet + Number(acc.balance || 0) > 0 ? "من تصنيف الأغنياء" : "افتح الطريق"}`,
     "",
-    `> 💼 وظائف · 💳 قروض · 🛒 متجر · 🧾 أوامر`,
+    `> 🏦 إيداع · 🌱 وديعة شرائح · 🔐 خزنة · 💳 قروض عادلة`,
+    `> 👑 الصدارة: *.توب* · *.الأقوى* · لوحة التحكم: *.لوحة_البوت*`,
     `> ${urlLabel.replace("> ", "")}`,
     MENU_BORDER,
   ];
@@ -44,7 +47,7 @@ const handler = async (m, { conn, bot }) => {
       })
     : ["> (لا عمليات بعد — كل عملية ستُسجَّل هنا)"];
   body.push(
-    `> 💰 *الوديعة:* ${Number(savings.savings || 0).toLocaleString("ar-EG")} كوكيز (ربح 3% يومياً)`,
+    `> 💰 *الوديعة:* ${Number(savings.savings || 0).toLocaleString("ar-EG")} مون (فائدة شرائح +${savingsDailyInterest(Number(savings.savings || 0))}/يوم بسقف متوازن)`,
     `> 🧾 *آخر العمليات:*`,
     ...logLines,
     `> 📊 *آخر 7 أيام:* دخل +${Number(weekly.income).toLocaleString("ar-EG")} · مصروف -${Number(weekly.expense).toLocaleString("ar-EG")}`,
@@ -68,7 +71,9 @@ const handler = async (m, { conn, bot }) => {
         buttons: [
           ...(url ? [openWebviewButton("🏦 افتح البنك", url)] : []),
           ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
-          quickReplyButton("🍪 رصيدي", ".رصيدي"),
+          ...(publicWebBase() ? [ctaUrlButton("👑 قائمة top", `${publicWebBase()}/top?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
+          quickReplyButton("🪙 رصيدي", ".رصيدي"),
+          quickReplyButton("👑 توب", ".توب"),
         ],
       },
       isGroup ? null : m

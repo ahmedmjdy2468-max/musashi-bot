@@ -105,7 +105,7 @@ const handler = async (m, { conn, command, text = "" }) => {
   }
 
   // 6) .تحويل_مون @عضو <مبلغ>
-  if (cmd === normalizeArabic("تحويل_مون")) {
+  if (cmd === normalizeArabic("تحويل_قديم")) {
     const target = m.mentionedJid?.[0] || m.quoted?.sender;
     const nums = arg
       .replace(/@\d+/g, "")
@@ -137,7 +137,7 @@ const handler = async (m, { conn, command, text = "" }) => {
   }
 };
 
-handler.command = ["المتجر", "شراء", "حقيبتي", "الحقيبة", "استخدام", "رصيدي", "تحويل_مون"];
+handler.command = ["المتجر", "شراء", "حقيبتي", "الحقيبة", "استخدام", "رصيدي", "تحويل_قديم"] // تحويل_مون في bank_ops بحدود ورسوم متوازنة;
 handler.usage = [
   "المتجر",
   "شراء <رقم>",

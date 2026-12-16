@@ -56,7 +56,7 @@ const handler = async (m, { conn }) => {
   );
 };
 
-handler.command = ["الأغنياء", "الاغنياء", "ترتيب_الاغنياء"];
+handler.command = ["ثروات", "ترتيب_الثروات"]; // الأغنياء/الصدارة في modules/bank/top.js بثروة صافية
 handler.category = "bank";
 handler.usage = ["الأغنياء"];
 handler.desc = "لوحة ترتيب أغنى محاربي الإمبراطورية حسب رصيد الكوكيز";

@@ -23,6 +23,7 @@ import { startOptionalDashboard } from "./core/webDashboard.js";
 import { startWebBridge } from "./core/webBridge.js";
 import { startGamesWebServer } from "./lib/gamesWeb.js";
 import { attachStickerApi } from "./lib/stickerApi.js";
+import { classifyDisconnect, memorySnapshot } from "./core/connPerf.js";
 import { attachStickerPackApi } from "./lib/stickerPackApi.js";
 import { startAntiBotVerificationSweeper } from "./core/antiBot.js";
 import { startTrustedAdminSweeper } from "./core/trustedAdmins.js";
@@ -269,10 +270,26 @@ const bindWhatsAppEvents = () => {
 
   // متابعة حالة اتصال واتساب للوحة إحصائيات المالك
   if (!sock.ev.__musashiConnStateHandler) {
-    const connStateHandler = ({ connection }) => {
+    const connStateHandler = (update) => {
+      const { connection } = update || {};
       if (connection === "open") connectionState = "🟢 متصل بواتساب";
       else if (connection === "connecting") connectionState = "🟡 جاري الاتصال";
       else if (connection === "close") connectionState = "🔴 منقطع (جاري إعادة المحاولة)";
+      // مراقب connPerf مربوط فعليًا: تصنيف سبب الانقطاع + صحة تظهر في /health
+      // واللوحة. إعادة الاتصال نفسها تبقى بيد meowsab — لا محرك ثانٍ يزاحمه
+      // فيضاعف المحاولات؛ المشرف الكامل موثّق في docs/WIRING.md.
+      try {
+        const err = update?.lastDisconnect?.error;
+        global.__musashiConnHealth = {
+          state: connection || "unknown", at: new Date().toISOString(),
+          ...(connection === "close" && err ? { disconnect: classifyDisconnect(err) } : {}),
+          memory: memorySnapshot(),
+        };
+        if (connection === "close" && err) {
+          const c = classifyDisconnect(err);
+          console.warn(`[MUSASHI][conn] انقطاع مصنّف: ${c.kind} (fatal=${c.fatal}) — ${c.reason || ""}`);
+        }
+      } catch { /* المراقب لا يكسر الاتصال أبدًا */ }
     };
     sock.ev.on("connection.update", connStateHandler);
     sock.ev.__musashiConnStateHandler = connStateHandler;

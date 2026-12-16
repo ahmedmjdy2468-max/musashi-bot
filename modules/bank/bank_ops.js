@@ -37,11 +37,11 @@ const handler = async (m, { conn, args, command }) => {
       const res = await run(() => deposit(db, m.sender, amountArg(args), { idemKey }));
       return m.reply(res.ok ? res.message : `⚠️ ${res.error}`);
     }
-    if (cmd === "سحب") {
+    if (cmd === "سحب_بنك" || cmd === "سحب_من_البنك") {
       const res = await run(() => withdraw(db, m.sender, amountArg(args), { idemKey }));
       return m.reply(res.ok ? res.message : `⚠️ ${res.error}`);
     }
-    if (cmd === "تحويل_مون" || cmd === "تحويل") {
+    if (cmd === "تحويل_مون") {
       const target = parseTarget(m, args);
       if (!target) return m.reply("💸 منشن العضو واكتب المبلغ. مثال: *.تحويل_مون @عضو 500*");
       const res = await run(() => transfer(db, m.sender, target, amountArg(args), { idemKey }));
@@ -85,9 +85,9 @@ const handler = async (m, { conn, args, command }) => {
 };
 
 handler.command = ["حسابي", "رصيد_البنك", "مساعدة_البنك", "كشف", "سجل_البنك",
-  "إيداع", "سحب", "تحويل_مون", "تحويل", "وديعة", "خزنة", "قرض", "سداد"];
+  "إيداع", "سحب_بنك", "سحب_من_البنك", "تحويل_مون", "وديعة", "خزنة", "قرض", "سداد"];
 handler.category = "bank";
-handler.usage = ["إيداع <مبلغ>", "سحب <مبلغ>", "تحويل_مون @عضو <مبلغ>", "وديعة <مبلغ>",
+handler.usage = ["إيداع <مبلغ>", "سحب_بنك <مبلغ>", "تحويل_مون @عضو <مبلغ>", "وديعة <مبلغ>",
   "خزنة قفل <مبلغ> <أيام>", "قرض <مبلغ> [7|14|30]", "سداد <مبلغ|الكل>", "كشف"];
 handler.desc = "بنك المون: إيداع وسحب وتحويل ووديعة بفائدة شرائح وخزنة مقفلة وقروض عادلة وكشف حساب — بحدود يومية وحماية تكرار.";
 

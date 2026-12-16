@@ -168,7 +168,7 @@ const handler = async (m, { command, text = "", prefix = "." }) => {
   }
 };
 
-handler.command = ["قرض", "سداد", "ديوني", "قرضي"];
+handler.command = ["ديوني", "قرضي"]; // قرض/سداد الجديدان في bank_ops بفوائد متوازنة
 handler.category = "bank";
 handler.usage = ["قرض <مبلغ>", "سداد <مبلغ|الكل>", "ديوني"];
 handler.desc = "نظام القروض: اقترض كوكيز بفائدة 10% حسب مستواك وسدّد تدريجياً";
