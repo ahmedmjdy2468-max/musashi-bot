@@ -1,38 +1,68 @@
 /**
  * 🕹️ MUSASHI BOT · modules/bank/panel_link.js
- * .لوحة_البوت — رابط موقّع HMAC إلى «لوحة تحكم البوت» الموحدة (/panel)
- * التي تجمع التنصيب والألعاب والعشائر والغاتشا والأسلحة والبنك/top والمانجا.
+ * .لوحة_البوت — الأمر الواحد لفتح «لوحة تحكم البوت» الموحدة (/panel).
+ * بطاقة تفاعلية بأزرار موقّعة HMAC: اللوحة + مركز الألعاب + الغاتشا +
+ * الأسلحة + البنك + الصدارة — كل قسم ظاهر من هنا بلا بحث.
+ * في المجموعات تُرسل البطاقة في الخاص (روابط موقّعة لا تُشارك).
  * بلا GAMES_URL عام يشرح الضبط بدل إرسال رابط ميت.
  */
+import { IDENTITY } from "../../core/theme.js";
+import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { publicWebBase, signWebToken } from "../../lib/bankWeb.js";
 
 const handler = async (m, { conn }) => {
   const base = publicWebBase();
   if (!base) {
-    return m.reply("⚙️ لوحة تحكم البوت غير مهيأة بعد — اطلب من المالك ضبط GAMES_URL (HTTPS عام) ثم أعد المحاولة.");
+    return m.reply([
+      "⚙️ لوحة تحكم البوت غير مهيأة بعد — اطلب من المالك ضبط GAMES_URL (HTTPS عام) ثم أعد المحاولة.",
+      "حتى تُضبط، الأقسام تعمل من واتساب مباشرة:",
+      "🎴 الغاتشا: *.غاتشا* · 🗡️ الأسلحة: *.الاسلحة* · 🏦 البنك: *.بنك*",
+      "👑 الصدارة: *.توب* · 🎮 مركز الألعاب: *.مركز_الألعاب* · ⚔️ العشائر: *.عشيرة*",
+    ].join("\n"));
   }
   const params = new URLSearchParams({
     c: String(m.chat || ""), u: String(m.sender || ""),
     n: String(m.pushName || ""), t: signWebToken({ u: m.sender, c: m.chat }),
   });
-  const text = [
+  const q = `?${params.toString()}`;
+  const body = [
     "🕹️ *لوحة تحكم البوت* — كل شيء في مكان واحد:",
-    "⚙️ تنصيب · 👥 مجموعات · ♟️ ألعاب · ⚔️ عشائر وغاتشا وأسلحة",
-    "🏦 بنك المون · 👑 قائمة top · 📚 مانجا · 🩺 حالة وصحة",
-    `🔗 ${base}/panel?${params.toString()}`,
+    "🎴 الغاتشا · 🗡️ الأسلحة · 🏦 بنك المون · 👑 الصدارة",
+    "🎮 مركز الألعاب · ⚔️ العشائر · ⚙️ تنصيب · 📚 مانجا · 🩺 حالة",
+    "> اضغط زرًا بالأسفل، أو اكتب الأمر مباشرة في أي وقت:",
+    "> *.غاتشا* · *.الاسلحة* · *.بنك* · *.توب* · *.مركز_الألعاب* · *.عشيرة*",
     "> الرابط موقّع باسمك — لا تشاركه.",
   ].join("\n");
+  const fallbackBody = `${body}\n🔗 ${base}/panel${q}`;
   const isGroup = String(m.chat || "").endsWith("@g.us");
-  if (isGroup) {
-    await conn.sendMessage(m.sender, { text }).catch(() => m.reply(text));
-    return m.reply("📩 أرسلت لك رابط لوحة تحكم البوت في الخاص 🕹️");
+  const target = isGroup ? m.sender : m.chat;
+  try {
+    await sendInteractiveCard(conn, target, {
+      title: "🕹️ لوحة تحكم البوت",
+      body,
+      fallbackBody,
+      footer: IDENTITY.signature,
+      buttons: [
+        openWebviewButton("🎛️ افتح لوحة التحكم", `${base}/panel${q}`),
+        ctaUrlButton("🎮 مركز الألعاب", `${base}/hub${q}`),
+        ctaUrlButton("🎴 الغاتشا", `${base}/games/gacha${q}`),
+        ctaUrlButton("🗡️ الأسلحة", `${base}/weapons${q}`),
+        ctaUrlButton("🏦 البنك", `${base}/bank${q}`),
+        ctaUrlButton("👑 الصدارة", `${base}/top${q}`),
+        quickReplyButton("🎴 غاتشا", ".غاتشا"),
+        quickReplyButton("🗡️ الأسلحة", ".الاسلحة"),
+      ],
+    }, isGroup ? null : m);
+  } catch {
+    if (!isGroup) return m.reply(fallbackBody);
+    await conn.sendMessage(m.sender, { text: fallbackBody }).catch(() => m.reply(fallbackBody));
   }
-  return m.reply(text);
+  if (isGroup) return m.reply("📩 أرسلت لك رابط لوحة تحكم البوت في الخاص 🕹️");
 };
 
 handler.command = ["لوحة_البوت", "لوحه_البوت", "اللوحة_الموحدة"];
 handler.category = "bank";
 handler.usage = ["لوحة_البوت"];
-handler.desc = "رابط موقّع إلى لوحة تحكم البوت الموحدة: تنصيب وألعاب وعشائر وبنك وtop ومانجا.";
+handler.desc = "الأمر الواحد للوحة تحكم البوت: غاتشا وأسلحة وبنك وصدارة ومركز ألعاب وعشائر وتنصيب ومانجا بأزرار موقّعة.";
 
 export default handler;

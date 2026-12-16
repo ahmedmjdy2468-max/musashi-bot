@@ -40,7 +40,7 @@ function listPage(games, page) {
     const icon = g.type === "link" ? "🌐" : "💬";
     return `${(page - 1) * PAGE_SIZE + i + 1}. ${icon} *${g.name}* — ${g.description}`;
   });
-  return { pages, text: [`🎮 *دليل الألعاب${games.length < loadGameCatalog().length ? ` · ${games[0]?.category || "تصفية"}` : ""}*`, ...rows, "", `صفحة ${page}/${pages} · للتنقل: *.games ${page < pages ? page + 1 : 1}*`, `التصنيفات: *.games تصنيفات* · اللعب العشوائي: *.game [تصنيف]*`].join("\n") };
+  return { pages, text: [`🎮 *دليل الألعاب${games.length < loadGameCatalog().length ? ` · ${games[0]?.category || "تصفية"}` : ""}*`, ...rows, "", `صفحة ${page}/${pages} · للتنقل: *.games ${page < pages ? page + 1 : 1}*`, `🎮 مركز الألعاب بالويب: *.مركز_الألعاب* · الأركيد الجديد: *.أركيد_جديد*`, `التصنيفات: *.games تصنيفات* · اللعب العشوائي: *.game [تصنيف]*`].join("\n") };
 }
 
 const RIDDLES = [

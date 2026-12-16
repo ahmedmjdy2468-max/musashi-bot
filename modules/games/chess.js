@@ -8,7 +8,7 @@ import { IDENTITY } from "../../core/theme.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
-import { webPlayLine, chessStandaloneLine, chessStandaloneLink, gameLink } from "../../lib/gamesWeb.js";
+import { chessLink } from "../../lib/gamesWeb.js";
 import { createGameRoom } from "../../core/gameRooms.js";
 import { collectMessageSenderAliases } from "../../core/identity.js";
 import { sendInteractiveCard, openWebviewButton } from "../../lib/interactive.js";
@@ -147,21 +147,22 @@ const handler = async (m, { conn, text = "" }) => {
 
   const st = newChessGame();
   save(m.chat, { white: m.sender, black: null, fen: chessFen(st), sans: [], status: "waiting", drawOffer: null });
-  let roomCode = "", roomParam = "";
+  let roomCode = "";
   try {
     const made = createGameRoom("chess", { jid: m.sender, name: m.pushName, aliases: collectMessageSenderAliases(m) });
-    if (made.ok) { roomCode = made.code || made.room?.code || ""; roomParam = `&room=${encodeURIComponent(made.roomId)}`; }
+    if (made.ok) roomCode = made.code || made.room?.code || "";
   } catch {}
-  const webLink = gameLink("chesslegend", m.chat, m.sender, m.pushName) || gameLink("chess", m.chat, m.sender, m.pushName);
-  const joinLink = webLink && roomParam ? `${webLink}${roomParam}` : webLink;
-  const stdLink = chessStandaloneLink(m.chat, m.sender, m.pushName, collectMessageSenderAliases(m));
+  // شطرنج واحد موحّد: رابط واحد يفتح اختيار الوضع (غرفة/محرك/لغز) — لا بدء تلقائي
+  const baseLink = chessLink(m.chat, m.sender, m.pushName, collectMessageSenderAliases(m));
+  const joinLink = baseLink
+    ? `${baseLink}&mode=room${roomCode ? `&room=${encodeURIComponent(roomCode)}` : ""}`
+    : null;
   return sendInteractiveCard(conn, m.chat, {
-    title: "♟️ شطرنج الساموراي الأسطوري",
-    body: `♔ الأبيض: @${m.sender.split("@")[0]}${roomCode ? `\n🔑 كود الغرفة: *${roomCode}*` : ""}\n👇 افتح الويب أو انتظر خصماً يكتب *.شطرنج* · ضد المحرك: *.شطرنج بوت 5*`,
-    fallbackBody: `♟️ طاولة شطرنج جاهزة!\n♔ @${m.sender.split("@")[0]}${roomCode ? `\n🔑 كود الغرفة: *${roomCode}*` : ""}\n📥 *.شطرنج* للانضمام · *.شطرنج بوت 5* ضد المحرك${webPlayLine("chess", m.chat, m.sender, m.pushName)}${chessStandaloneLine(m.chat, m.sender, m.pushName)}`,
+    title: "♟️ شطرنج موساشي",
+    body: `♔ الأبيض: @${m.sender.split("@")[0]}${roomCode ? `\n🔑 كود الغرفة: *${roomCode}*` : ""}\n👇 افتح الشطرنج واختر وضعك، أو انتظر خصماً يكتب *.شطرنج* · ضد المحرك: *.شطرنج بوت 5*`,
+    fallbackBody: `♟️ طاولة شطرنج جاهزة!\n♔ @${m.sender.split("@")[0]}${roomCode ? `\n🔑 كود الغرفة: *${roomCode}*` : ""}\n📥 *.شطرنج* للانضمام · *.شطرنج بوت 5* ضد المحرك${joinLink ? `\n♟ *الشطرنج الموحّد:* ${joinLink}` : ""}`,
     buttons: [
-      ...(joinLink ? [openWebviewButton("♟️ الشطرنج الأسطوري (ويب)", joinLink)] : []),
-      ...(stdLink ? [openWebviewButton("⚔️ الواجهة الكلاسيكية", stdLink)] : []),
+      ...(joinLink ? [openWebviewButton("♟️ افتح الشطرنج", joinLink)] : []),
     ],
     mentions: [m.sender],
   });
@@ -170,5 +171,5 @@ const handler = async (m, { conn, text = "" }) => {
 handler.usage = ["شطرنج"];
 handler.category = "games";
 handler.command = ["شطرنج"];
-handler.desc = "شطرنج بقوانين كاملة: ضد صديق أو محرك بمستويات 1-10، تعادل/استسلام/PGN/FEN";
+handler.desc = "شطرنج واحد موحّد بقوانين كاملة: غرفة صديق أو محرك 1-10 أو ألغاز، تعادل/استسلام/PGN/FEN";
 export default handler;

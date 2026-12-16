@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>هاب ألعاب MUSASHI</title>
+<title>مركز ألعاب MUSASHI</title>
 <style>
   :root {
     --bg1:#07080f; --bg2:#0d1226; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.12);
@@ -50,8 +50,8 @@
 <body>
   <div class="logo">
     <div class="mark">🎮</div>
-    <h1>هاب ألعاب MUSASHI</h1>
-    <p>كل الألعاب والأنظمة من مكان واحد — العب واكسب واستمتع</p>
+    <h1>🎮 مركز ألعاب MUSASHI</h1>
+    <p>كل الألعاب الجديدة والقديمة من مكان واحد — في واتساب: <b>.مركز_الألعاب</b> · الأركيد الجديد: <b>.أركيد_جديد</b></p>
   </div>
 
   <div id="root" class="err">⏳ جاري فتح قناة آمنة مع الخادم...</div>
@@ -59,14 +59,20 @@
   <div id="app" style="display:none">
     <div class="stats glass" id="stats"></div>
 
-    <div class="sechead">⚔️ ألعاب القياس والذكاء</div>
+    <div class="sechead">🆕 الأركيد الجديد — اضغط لعبة وابدأ فورًا</div>
+    <div class="grid" id="arcadeGrid"></div>
+
+    <div class="sechead">⚔️ كل ألعاب الويب</div>
     <div class="grid" id="gamesGrid"></div>
 
-    <div class="sechead">🏗️ الأنظمة الاقتصادية</div>
+    <div class="sechead">🏗️ الأنظمة: غاتشا · أسلحة · بنك · صدارة · عشائر · لوحة التحكم</div>
     <div class="grid" id="systemsGrid"></div>
 
     <div class="sechead">🎰 ألعاب الحظ (كازينو)</div>
     <div class="grid" id="casinoGrid"></div>
+
+    <div class="sechead">💬 ألعاب واتساب النصية (اكتب الأمر في المحادثة)</div>
+    <div class="log" id="textGames"></div>
 
     <div class="sechead">🌐 غرف أونلاين مفتوحة</div>
     <div class="log" id="roomsList"><div class="glass entry" style="justify-content:center;color:var(--dim)">🔍 جاري البحث عن غرف...</div></div>
@@ -90,31 +96,60 @@
   let STATE = null;
 
   function link(path) {
+    const [base, hash] = String(path).split("#");
+    if (!TOKEN) return path; // تصفح الزائر يعمل؛ النقاط/الحساب تحتاج رابطًا موقّعًا من .مركز_الألعاب
     const p = new URLSearchParams({ c: CHAT, u: USER, n: NAME, t: TOKEN });
-    return path + "?" + p.toString();
+    const sep = base.includes("?") ? "&" : "?"; // مسار فيه ?mode= لا يأخذ ? ثانية
+    return base + sep + p.toString() + (hash ? "#" + hash : "");
   }
 
-  // الألعاب النصية (تُخدَّم من /games/<name> وتوسم الطاولة نشطة تلقائياً)
+  // [المسار, العنوان العربي, أيقونة, وصف] — كل لعبة ويب موجودة هنا، لا ألعاب مدفونة.
+  const ARCADE = [
+    ["/games/arcade2#sudoku", "سودوكو", "🧩", "أركيد جديد · أو .سودوكو"],
+    ["/games/arcade2#memory", "ذاكرة البطاقات", "🧠", "أركيد جديد · أو .ذاكرة_بطاقات"],
+    ["/games/arcade2#g2048", "2048", "🔢", "أركيد جديد · أو .لعبة2048"],
+    ["/games/arcade2#word", "كلمات عربية", "🔤", "أركيد جديد · أو .كلمات_عربية"],
+    ["/games/arcade2#mines", "ألغام (مينسويبر)", "💣", "أركيد جديد · أو .مينسويبر"],
+    ["/games/arcade2#snake", "ثعبان الأركيد", "🐍", "أركيد جديد"],
+    ["/games/arcade2#tetris", "تتريس", "🧱", "أركيد جديد"],
+    ["/games/arcade2#rps", "حجر ورقة موسّع", "✊", "أركيد جديد · أو .حجر_موسع"],
+    ["/games/arcade2", "الأركيد كاملًا", "🕹️", "كل الألعاب الجديدة · .أركيد_جديد"],
+  ];
   const GAMES = [
-    ["doom", "🔥", "متاهة ثلاثية الأبعاد"],
-    ["xo", "❌", "اكس او ضد البوت"],
-    ["sonic", "💨", "جري بلا توقف"],
-    ["snake", "🐍", "كلاسيك الثعبان"],
-    ["memory", "🧠", "اختبار الذاكرة"],
-    ["gacha", "🎴", "سحب شخصيات الأنمي"],
-    ["connect4", "🔴", "أربع على التوالي"],
-    ["rps", "✊", "حجر ورقة مقص"],
-    ["trivia", "🧠", "ترافيا جماعي حتى 8"],
-    ["chess", "♟️", "شطرنج — محرك قوانين كامل"],
+    ["/chess/?mode=room", "الشطرنج الموحّد", "♟️", "ضد البوت أو الأصدقاء"],
+    ["/chess/?mode=engine", "الشطرنج الموحّد — ضد المحرك", "👑", "ساعة وألغاز وتحليل"],
+    ["/games/chess", "شطرنج كلاسيكي", "♞", "الصفحة القديمة"],
+    ["/games/doom", "DOOM MAZE 3D", "🔥", "متاهة ثلاثية الأبعاد"],
+    ["/games/xo", "اكس او", "❌", "ضد البوت أو صديق"],
+    ["/games/connect4", "كونكت فور", "🔴", "أربع على التوالي"],
+    ["/games/rps", "حجر ورقة مقص", "✊", "ضد البوت أو الأصدقاء"],
+    ["/games/trivia", "ترافيا جماعي", "🧠", "غرفة حتى 8 لاعبين"],
+    ["/games/snake", "الثعبان", "🐍", "كلاسيك الثعبان"],
+    ["/games/memory", "الذاكرة", "🧠", "اختبر ذاكرتك"],
+    ["/games/sonic", "سونيك العدّاء", "💨", "جري بلا توقف"],
+    ["/games/gacha", "بوابة الغاتشا", "🎴", "اسحب شخصيات الأنمي"],
   ];
   const SYSTEMS = [
-    ["البنك", "/bank", "🏦", "وديعة · تحويل · قروض"],
-    ["الأسلحة", "/weapons", "⚔️", "شراء · ترقية · صقل"],
-    ["الغاتشا", "/games/gacha", "🎴", "سحب · تطوير · أبراج"],
+    ["الغاتشا", "/games/gacha", "🎴", "سحب · تطوير · أبراج · أو .غاتشا"],
+    ["الأسلحة", "/weapons", "🗡️", "شراء · ترقية · صقل · أو .الاسلحة"],
+    ["البنك", "/bank", "🏦", "رصيد · تحويل · قروض · أو .بنك"],
+    ["الصدارة top", "/top", "👑", "الأغنياء والأقوى · أو .توب"],
+    ["العشائر والترسانة", "/clanwars", "⚔️", "عشائر · غاتشا · أسلحة · أو .عشيرة"],
+    ["ساحة المبارزات", "/arena", "🏟️", "مبارزات وبوسات · أو .ساحة"],
+    ["لوحة تحكم البوت", "/panel", "🎛️", "كل أقسام البوت · أو .لوحة_البوت"],
+    ["المانجا", "/manga", "📚", "قراءة ومكتبة"],
   ];
   const CASINO = [
     ["روليت", "/roulette", "🎲", "أحمر أسود · رقم ×36"],
     ["الغام", "/mines", "⛏️", "22 خانة · اكشف واسحب"],
+  ];
+  const TEXT_GAMES = [
+    [".سودوكو", "سودوكو نصية"], [".ذاكرة_بطاقات", "ذاكرة"], [".لعبة2048", "2048"],
+    [".كلمات_عربية", "كلمات"], [".رقم_سري", "الرقم السري"], [".كتابة_سريعة", "سرعة الكتابة"],
+    [".حجر_موسع", "حجر ورقة موسّع"], [".داما", "داما ضد البوت"], [".مينسويبر", "ألغام نصية"],
+    [".شطرنج", "شطرنج"], [".اكس", "اكس او"], [".كونكت", "كونكت فور"], [".مليون", "من سيربح المليون"],
+    [".احجار", "حجر ورقة مقص"], [".سؤال", "أسئلة سريعة"], [".الالعاب", "دليل كل الألعاب"],
+    [".اركيد", "بوابة الأركيد"], [".صدارة_الأركيد", "صدارة الأركيد"],
   ];
 
   function tile(label, href, icon, desc) {
@@ -129,22 +164,39 @@
       '<div class="stat"><b>' + fmt(u.bank) + '</b><span>🏦 البنك</span></div>' +
       '<div class="stat"><b>' + fmt(u.games) + '</b><span>🎮 جولاتي</span></div>';
 
-    $("gamesGrid").innerHTML = GAMES.map(([g, ic, d]) => tile(g, link("/games/" + g), ic, d)).join("");
+    $("arcadeGrid").innerHTML = ARCADE.map(([p, l, ic, d]) => tile(l, link(p), ic, d)).join("");
+    $("gamesGrid").innerHTML = GAMES.map(([p, l, ic, d]) => tile(l, link(p), ic, d)).join("");
+    $("textGames").innerHTML = TEXT_GAMES.map(([cmd, l]) =>
+      '<div class="glass entry"><span>' + esc(l) + '</span><b dir="rtl">' + esc(cmd) + '</b></div>').join("");
     $("systemsGrid").innerHTML = SYSTEMS.map(([l, p, ic, d]) => tile(l, link(p), ic, d)).join("");
     $("casinoGrid").innerHTML = CASINO.map(([l, p, ic, d]) => tile(l, link(p), ic, d)).join("");
 
     const rows = STATE.history || [];
     $("logList").innerHTML = rows.map((e) =>
       '<div class="glass entry"><span>' + esc(e.game) + '<small>' + new Date(e.at).toLocaleString("ar-EG") + '</small></span>' +
-      '<span class="res ' + (e.delta >= 0 ? "win" : "lose") + '">' + (e.delta >= 0 ? "+" : "") + fmt(e.delta) + ' 🍪</span></div>'
+      '<span class="res ' + (e.delta >= 0 ? "win" : "lose") + '">' + (e.delta >= 0 ? "+" : "") + fmt(e.delta) + ' 🪙</span></div>'
     ).join("") || '<div class="glass entry" style="justify-content:center;color:var(--dim)">لا جولات بعد — ابدأ من الأعلى!</div>';
   }
 
   async function load() {
-    const r = await fetch("/api/hub/state?token=" + encodeURIComponent(TOKEN));
+    let r;
+    try {
+      r = await fetch("/api/hub/state?token=" + encodeURIComponent(TOKEN),
+        { signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined });
+    } catch {
+      $("root").innerHTML = "⚠️ تعذّر الاتصال بالخادم أو تأخر رده — قد يكون البوت يُقلع. " +
+        '<button onclick="location.reload()" style="padding:8px 18px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-weight:800;cursor:pointer">🔄 إعادة المحاولة</button>' +
+        "<br>أو أرسل <b>.مركز_الألعاب</b> في واتساب وافتح الرابط الجديد.";
+      return;
+    }
     const data = await r.json().catch(() => ({ ok: false, error: "رد غير صالح" }));
     if (!r.ok || !data.ok) {
-      $("root").innerHTML = "⛔ " + esc(data.error || "جلسة منتهية") + "<br><small>أرسل .هاب في الدردشة لرابط جديد</small>";
+      // المركز يبقى ظاهرًا للزائر — لا صفحة ميتة. الحساب/النقاط برابط موقّع فقط.
+      STATE = { user: {}, history: [] };
+      $("root").innerHTML = "👋 تصفّح والعب الآن. لحفظ نقاطك ورصيدك أرسل <b>.مركز_الألعاب</b> في واتساب وافتح الرابط الموقّع.";
+      $("app").style.display = "block";
+      render();
+      loadRooms();
       return;
     }
     STATE = data;
@@ -162,7 +214,7 @@
       const rooms = (data?.rooms || []).filter((x) => x.status === "waiting" || x.players < x.maxPlayers);
       $("roomsList").innerHTML = rooms.length ? rooms.map((x) =>
         '<div class="glass entry"><span>' + esc(GAME_TITLES[x.game] || x.game) + '<small>مضيف: ' + esc(x.host) + ' • ' + x.players + '/' + x.maxPlayers + '</small></span>' +
-        '<a class="res win" style="text-decoration:none;font-size:12px;padding:6px 14px;border:1px solid rgba(240,180,41,.4);border-radius:8px;color:var(--gold)" href="' + esc(link("/games/" + x.game + "&room=" + x.id)) + '">انضم</a></div>'
+        '<a class="res win" style="text-decoration:none;font-size:12px;padding:6px 14px;border:1px solid rgba(240,180,41,.4);border-radius:8px;color:var(--gold)" href="' + esc(link("/games/" + x.game + "?room=" + x.id)) + '">انضم</a></div>'
       ).join("") : '<div class="glass entry" style="justify-content:center;color:var(--dim)">لا غرف مفتوحة — افتح أي لعبة جماعية وأنشئ غرفتك!</div>';
     } catch {}
   }

@@ -50,7 +50,7 @@ const handler = async (m, { text = "", conn }) => {
     if (err?.message === "GEMINI_API_KEY_MISSING") {
       return m.reply("⚠️ أضف مفتاح `GEMINI_API_KEY` في ملف `.env` لتفعيل إنشاء عروض PowerPoint.");
     }
-    return m.reply(`❌ تعذّر إنشاء العرض التقديمي: ${err?.message || "خطأ غير متوقع"}`);
+    return m.reply(`❌ تعذّر إنشاء العرض التقديمي: ${err?.message || "تعذّر توليد الشرائح — جرّب موضوعًا أقصر أو أعد المحاولة بعد لحظات"}`);
   }
 };
 

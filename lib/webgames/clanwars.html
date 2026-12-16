@@ -70,6 +70,9 @@ header .sub b{color:var(--txt)}
   color:var(--mut);border-radius:999px;padding:11px 22px;font-weight:800;font-size:15px;cursor:pointer;
   font-family:inherit;transition:.25s;white-space:nowrap}
 .tabs button svg{width:18px;height:18px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid rgba(212,175,55,.14);overflow-wrap:anywhere}
+th{color:var(--gold2,#e8c96a);font-size:12px;white-space:nowrap}
 .tabs button:hover{color:var(--txt)}
 .tabs button.on{background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,#b8912a);color:#241a02;
   box-shadow:0 8px 24px rgba(212,175,55,.35),inset 0 1px 0 rgba(255,255,255,.65)}
@@ -501,5 +504,5 @@ function renderArsenal(){
 load();
 setInterval(load, 4000);
 </script>
-</body>
+<script src="/ui/musashi-ui.js" defer></script></body>
 </html>

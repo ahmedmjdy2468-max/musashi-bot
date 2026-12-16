@@ -35,10 +35,11 @@ test("صدارة الأقوى: أسلحة وشخصيات وعشيرة ترفع �
   assert.ok(powerOf(db(), "2@s.whatsapp.net") > 12_000 + 8000);
 });
 
-test("نص واتساب: ميداليات ومنشن وموقعك", () => {
+test("نص واتساب: ميداليات واسم آمن وموقعك — بلا منشن برقم (خصوصية)", () => {
   const { text, mentions } = topWhatsAppText(db(), { kind: "rich", me: "3@s.whatsapp.net" });
   assert.match(text, /🥇/); assert.match(text, /أغنى/); assert.match(text, /موقعك|المنصة/);
-  assert.equal(mentions.length, 3);
+  assert.deepEqual(mentions, []);
+  assert.ok(!/@\d{7,}/.test(text));
   const empty = topWhatsAppText({ users: {} }, {});
   assert.match(empty.text, /لا أحد/);
 });

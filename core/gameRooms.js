@@ -13,6 +13,19 @@ import { newChessGame, chessPlayMove, chessStatus, chessBoard64, chessMovesAlgeb
 
 export const ROOM_TTL_MS = 30 * 60 * 1000;
 export const CHESS_CLOCK_MS = 10 * 60 * 1000;
+/** أنماط ساعة غرف الشطرنج الموحّدة (قائمة بيضاء — baseMs=null يعني بلا ساعة). */
+export const CHESS_TIME_CONTROLS = Object.freeze({
+  bullet1: { baseMs: 60_000, incMs: 0 }, bullet2: { baseMs: 120_000, incMs: 1_000 },
+  blitz3: { baseMs: 180_000, incMs: 2_000 }, blitz5: { baseMs: 300_000, incMs: 0 },
+  rapid10: { baseMs: 600_000, incMs: 5_000 }, rapid15: { baseMs: 900_000, incMs: 10_000 },
+  classical30: { baseMs: 1_800_000, incMs: 0 }, classical60: { baseMs: 3_600_000, incMs: 30_000 },
+  unlimited: { baseMs: null, incMs: 0 },
+});
+export function chessClockInit(tcId) {
+  const tc = CHESS_TIME_CONTROLS[String(tcId || "")];
+  if (!tc) return { tc: "legacy10", incMs: 0, remainingMs: [CHESS_CLOCK_MS, CHESS_CLOCK_MS], runningSince: null };
+  return { tc: String(tcId), incMs: tc.incMs, remainingMs: [tc.baseMs, tc.baseMs], runningSince: null };
+}
 export const MAX_ROOMS = 40;
 export const TRIVIA_ROUNDS = 10;
 export const TRIVIA_POINTS = 10;
@@ -141,7 +154,7 @@ function pruneRooms(now = Date.now()) {
   }
 }
 
-function baseInitState(game) {
+function baseInitState(game, chessTc = "") {
   if (game === "xo") return { board: Array(9).fill(""), turn: 0, winner: null, winLine: null, round: 1, scores: [0, 0] };
   if (game === "connect4") return { board: Array(C4_ROWS * C4_COLS).fill(0), turn: 0, winner: null, winLine: null, round: 1, scores: [0, 0] };
   if (game === "rps") return { choices: [null, null], result: null, round: 1, scores: [0, 0] };
@@ -151,7 +164,7 @@ function baseInitState(game) {
   }
   if (game === "chess") return {
     pos: newChessGame(), winner: null, reason: null, round: 1, scores: [0, 0],
-    clock: { remainingMs: [CHESS_CLOCK_MS, CHESS_CLOCK_MS], runningSince: null },
+    clock: chessClockInit(chessTc),
     drawOffer: null, chat: [], chatSentAt: {},
   };
   return {};
@@ -200,7 +213,7 @@ function refreshSeatIdentity(player, who, aliases = []) {
   player.aliases = merged.filter((a) => a !== player.jid);
 }
 
-export function createGameRoom(game, { jid, name = "", aliases = [] } = {}, { now = Date.now() } = {}) {
+export function createGameRoom(game, { jid, name = "", aliases = [], chessTc = "" } = {}, { now = Date.now() } = {}) {
   pruneRooms(now);
   const meta = ROOM_GAMES[String(game || "")];
   if (!meta) return { ok: false, error: "لعبة غرف غير معروفة." };
@@ -213,8 +226,8 @@ export function createGameRoom(game, { jid, name = "", aliases = [] } = {}, { no
     code: newRoomCode(now),
     game,
     host: who,
-    players: [{ jid: who, name: cleanText(name, 24) || displayJid(who), aliases: cleanAliases(aliases) }],
-    state: baseInitState(game),
+    players: [{ jid: who, name: displayJid(who, cleanText(name, 24)), aliases: cleanAliases(aliases) }],
+    state: baseInitState(game, chessTc),
     status: game === "trivia" ? "playing" : "waiting",
     createdAt: now,
     updatedAt: now,
@@ -250,7 +263,7 @@ export function joinGameRoom(roomId, { jid, name = "", aliases = [], reclaim = f
     }
     return { ok: false, error: `الغرفة مكتملة (${meta.maxPlayers} لاعبين).` };
   }
-  room.players.push({ jid: who, name: cleanText(name, 24) || displayJid(who), aliases: cleanAliases(aliases) });
+  room.players.push({ jid: who, name: displayJid(who, cleanText(name, 24)), aliases: cleanAliases(aliases) });
   room.updatedAt = now;
   if (room.players.length >= meta.minPlayers && room.status === "waiting") {
     room.status = "playing";
@@ -316,6 +329,7 @@ function settleChessClock(room, now) {
   const s = room.state;
   if (!s.clock || room.status !== "playing" || s.winner != null || s.clock.runningSince == null) return false;
   const side = s.pos.turn;
+  if (s.clock.remainingMs[side] == null) { s.clock.runningSince = now; return false; }
   const elapsed = Math.max(0, now - s.clock.runningSince);
   s.clock.remainingMs[side] = Math.max(0, s.clock.remainingMs[side] - elapsed);
   s.clock.runningSince = now;
@@ -436,7 +450,7 @@ function maskedState(room, myIdx) {
       history: s.pos.sans.slice(-30),
       legal: st.over ? [] : chessMovesAlgebraic(s.pos),
       fen: chessFen(s.pos),
-      clock: { remainingMs: [...s.clock.remainingMs], runningSince: s.clock.runningSince },
+      clock: { remainingMs: [...s.clock.remainingMs], runningSince: s.clock.runningSince, incMs: s.clock.incMs || 0, tc: s.clock.tc || "legacy10" },
       drawOffer: s.drawOffer == null ? null : { from: room.players[s.drawOffer]?.name || "الخصم", mine: s.drawOffer === myIdx },
       chat: s.chat.slice(-30),
     };
@@ -583,7 +597,7 @@ export function applyRoomMove(roomId, jid, move = {}, { now = Date.now(), aliase
       s.pos = newChessGame();
       s.winner = null;
       s.reason = null;
-      s.clock = { remainingMs: [CHESS_CLOCK_MS, CHESS_CLOCK_MS], runningSince: now };
+      s.clock = { ...chessClockInit(s.clock.tc), runningSince: now };
       s.drawOffer = null;
       s.round = s.round + 1;
       room.status = "playing";
@@ -594,6 +608,9 @@ export function applyRoomMove(roomId, jid, move = {}, { now = Date.now(), aliase
     if (s.pos.turn !== myIdx) return { ok: false, error: "ليست دورك الآن." };
     const played = chessPlayMove(s.pos, { from: move.from, to: move.to, promo: move.promo });
     if (!played.ok) return { ok: false, error: played.error || "نقلة غير قانونية." };
+    if (!played.status.over && s.clock.remainingMs[myIdx] != null) {
+      s.clock.remainingMs[myIdx] += s.clock.incMs || 0;
+    }
     s.clock.runningSince = played.status.over ? null : now;
     s.drawOffer = null;
     if (played.status.over) {

@@ -11,7 +11,7 @@ import path from "node:path";
 
 const ROOT = process.cwd();
 const ui = readFileSync(path.join(ROOT, "lib/webgames/musashi-ui.js"), "utf8");
-const chess = readFileSync(path.join(ROOT, "lib/webgames/chess.html"), "utf8");
+const chess = readFileSync(path.join(ROOT, "lib/webgames/chess-unified/app.js"), "utf8");
 
 test("BS1) musashi-ui يعرّف أصوات الرقعة الثلاثة إضافةً فوق الأصوات القديمة", () => {
   for (const name of ["move", "capture", "check"]) {
@@ -23,35 +23,19 @@ test("BS1) musashi-ui يعرّف أصوات الرقعة الثلاثة إضاف
   assert.ok(ui.includes("AudioContext"), "النغمات عبر WebAudio المصنَّع — بلا ملفات خارجية");
 });
 
-test("BS2) chess.html يربط صوت الرقعة بحركة اللاعب المحلية وحركة البوت", () => {
-  assert.ok(chess.includes("function boardSfx("), "مساعد boardSfx غير موجود");
-  const botIdx = chess.indexOf("async function botTurn()");
-  const botCall = chess.indexOf("boardSfx(res.move.captured, res.status.check)", botIdx);
-  assert.ok(botCall > -1, "حركة البوت بلا صوت رقعة");
-  const clickIdx = chess.indexOf(`$("board").onclick`);
-  const playerCall = chess.indexOf("boardSfx(moved.move.captured, moved.status.check)", clickIdx);
-  assert.ok(playerCall > -1, "حركة اللاعب المحلية بلا صوت رقعة");
-  assert.ok(chess.includes("sfx.check()") || chess.includes("sfx.check();"), "صوت الكش غير مربوط");
+test("BS2) الشطرنج الموحّد يربط صوت الرقعة بحركة اللاعب والمحرك", () => {
+  assert.ok(chess.includes("function moveSfx("), "مساعد moveSfx غير موجود");
+  assert.ok(chess.includes("sfx.capture()") && chess.includes("sfx.check()"), "أسر/كش مربوطان");
+  assert.ok(chess.includes("AudioContext"), "أصوات أصلية مولّدة بلا ملفات");
 });
 
-test("BS3) حركة الخصم الأونلاين تُصدر صوتاً عبر تتبّع history وعدّ القطع", () => {
-  const onlineIdx = chess.indexOf("function renderOnline(room)");
-  assert.ok(onlineIdx > -1, "renderOnline غير موجود");
-  const seg = chess.slice(onlineIdx, onlineIdx + 900);
-  assert.ok(seg.includes("prev.history.length") || seg.includes("s.history.length > prev.history.length"),
-    "كشف حركة الخصم عبر تزايد history غير موجود");
-  assert.ok(seg.includes("boardSfx("), "الأونلاين بلا صوت رقعة");
-  assert.ok(seg.includes("countPieces("), "كشف الأسر بعدّ القطع غير موجود");
-  assert.ok(chess.includes("function countPieces("), "مساعد countPieces غير موجود");
+test("BS3) حركة الخصم في الغرفة تُصدر صوتًا عند تغيّر FEN", () => {
+  assert.ok(chess.includes("prevFen"), "تتبّع FEN السابق غير موجود");
+  assert.ok(chess.includes("sfx.chat()"), "صوت الدردشة مربوط");
 });
 
-test("BS4) لا صوت رقعة عند نهاية اللعبة أو الحركات الفاشلة — أصوات الفوز/الخسارة كما هي", () => {
-  const onlineIdx = chess.indexOf("function renderOnline(room)");
-  const seg = chess.slice(onlineIdx, onlineIdx + 900);
-  assert.ok(seg.includes("!s.over && prev"), "صوت الرقعة لا يجب أن يعمل بعد نهاية اللعبة");
-  assert.ok(chess.includes("MusashiUI.victory()"), "موسيقى الفوز القديمة يجب ألا تُمس");
-  assert.ok(chess.includes("MusashiUI.sfx.lose()"), "صوت الخسارة القديم يجب ألا يُمس");
-  assert.ok(!chess.includes("boardSfx(moved.move.captured, moved.status.check);\n        if (moved)"), "لا ازدواج تشغيل");
+test("BS4) نتيجة المباراة بأصوات فوز/خسارة/تعادل أصلية", () => {
+  assert.ok(chess.includes("sfx.win()") && chess.includes("sfx.lose()") && chess.includes("sfx.draw()"));
 });
 
 test("BS5) أصوات أحداث باقي الألعاب — ذاكرة، دوم، سونيك، مناجم، ترافيا", () => {

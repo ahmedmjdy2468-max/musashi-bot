@@ -31,7 +31,7 @@ const handler = async (m, { conn, args, command }) => {
       return m.reply(bankCardText(accountView(db, m.sender), { name: m.pushName || "" }));
     }
     if (cmd === "مساعدة_البنك") return m.reply(bankHelpText());
-    if (cmd === "كشف" || cmd === "سجل_البنك") return m.reply(statementText(db, m.sender));
+    if (cmd === "كشف_حساب" || cmd === "سجل_البنك") return m.reply(statementText(db, m.sender));
 
     if (cmd === "إيداع") {
       const res = await run(() => deposit(db, m.sender, amountArg(args), { idemKey }));
@@ -84,11 +84,11 @@ const handler = async (m, { conn, args, command }) => {
   }
 };
 
-handler.command = ["حسابي", "رصيد_البنك", "مساعدة_البنك", "كشف", "سجل_البنك",
+handler.command = ["حسابي", "رصيد_البنك", "مساعدة_البنك", "كشف_حساب", "سجل_البنك",
   "إيداع", "سحب_بنك", "سحب_من_البنك", "تحويل_مون", "وديعة", "خزنة", "قرض", "سداد"];
 handler.category = "bank";
 handler.usage = ["إيداع <مبلغ>", "سحب_بنك <مبلغ>", "تحويل_مون @عضو <مبلغ>", "وديعة <مبلغ>",
-  "خزنة قفل <مبلغ> <أيام>", "قرض <مبلغ> [7|14|30]", "سداد <مبلغ|الكل>", "كشف"];
+  "خزنة قفل <مبلغ> <أيام>", "قرض <مبلغ> [7|14|30]", "سداد <مبلغ|الكل>", "كشف_حساب"];
 handler.desc = "بنك المون: إيداع وسحب وتحويل ووديعة بفائدة شرائح وخزنة مقفلة وقروض عادلة وكشف حساب — بحدود يومية وحماية تكرار.";
 
 export default handler;

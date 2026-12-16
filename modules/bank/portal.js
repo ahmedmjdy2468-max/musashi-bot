@@ -15,7 +15,7 @@ const handler = async (m, { conn, bot }) => {
   if (!acc) return m.reply("⚠️ تعذّر فتح حساب بنكي لهذا الرقم.");
   const user = global.db?.users?.[m.sender] || {};
   const wallet = walletOf(user);
-  const url = bankLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
+  const url = bankLink(m.chat, m.sender, m.pushName || "");
   const urlLabel = url
     ? "> ♾️ الرابط مفتوح دائماً — لا تنتهي صلاحيته"
     : "> ⚙️ خدمة ويب البنك غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)";
@@ -30,7 +30,8 @@ const handler = async (m, { conn, bot }) => {
     `> 👑 *الترتيب:* ${wallet + Number(acc.balance || 0) > 0 ? "من تصنيف الأغنياء" : "افتح الطريق"}`,
     "",
     `> 🏦 إيداع · 🌱 وديعة شرائح · 🔐 خزنة · 💳 قروض عادلة`,
-    `> 👑 الصدارة: *.توب* · *.الأقوى* · لوحة التحكم: *.لوحة_البوت*`,
+    `> 👑 الصدارة: *.توب* · 🎴 الغاتشا: *.غاتشا* · 🗡️ الأسلحة: *.الاسلحة*`,
+    `> 🎮 مركز الألعاب: *.مركز_الألعاب* · 🎛️ لوحة التحكم: *.لوحة_البوت*`,
     `> ${urlLabel.replace("> ", "")}`,
     MENU_BORDER,
   ];
@@ -72,6 +73,9 @@ const handler = async (m, { conn, bot }) => {
           ...(url ? [openWebviewButton("🏦 افتح البنك", url)] : []),
           ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
           ...(publicWebBase() ? [ctaUrlButton("👑 قائمة top", `${publicWebBase()}/top?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
+          ...(publicWebBase() ? [ctaUrlButton("🎴 الغاتشا", `${publicWebBase()}/games/gacha?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
+          ...(publicWebBase() ? [ctaUrlButton("🗡️ الأسلحة", `${publicWebBase()}/weapons?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
+          ...(publicWebBase() ? [ctaUrlButton("🎛️ لوحة التحكم", `${publicWebBase()}/panel?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
           quickReplyButton("🪙 رصيدي", ".رصيدي"),
           quickReplyButton("👑 توب", ".توب"),
         ],

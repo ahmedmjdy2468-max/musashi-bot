@@ -9,7 +9,7 @@ import { IDENTITY } from "../../core/theme.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { MENU_BORDER, circled, creditLine } from "../../core/menuStyle.js";
 import { quickReplyButton, openWebviewButton, sendInteractiveCard } from "../../lib/interactive.js";
-import { WEB_GAMES, gameLink } from "../../lib/gamesWeb.js";
+import { WEB_GAMES, gameLink, hubLink } from "../../lib/gamesWeb.js";
 
 const QUICK_WEB_GAMES = ["gacha", "doom", "snake"];
 const TEXT_GAME_LINES = [
@@ -33,6 +33,8 @@ function arcadeBody({ withWebLinks, links, withRawUrls = true }) {
     ? [
         "",
         `🌐 *نسخ الويب المتحركة (تُفتح داخل واتساب ${withRawUrls ? "من الروابط أو الأزرار" : "من الأزرار بالأسفل"}):*`,
+        `> 🕹️ *${WEB_GAMES.arcade2.title} الجديد* (سودوكو/2048/تتريس)${urlSuffix(links.arcade2)}`,
+        `> 🎮 *مركز الألعاب — كل شيء*${urlSuffix(links.hub)}`,
         `> 🎮 ${WEB_GAMES.sonic.title}${urlSuffix(links.sonic)}`,
         `> 🧠 ${WEB_GAMES.memory.title}${urlSuffix(links.memory)}`,
         `> ❌⭕ ${WEB_GAMES.xo.title}${urlSuffix(links.xo)}`,
@@ -69,6 +71,8 @@ const handler = async (m, { conn, command }) => {
     gacha: link("gacha"),
     doom: link("doom"),
     snake: link("snake"),
+    arcade2: link("arcade2"),
+    hub: hubLink(m.chat, m.sender, pushName),
     sonic: link("sonic"),
     memory: link("memory"),
     xo: link("xo"),
@@ -90,6 +94,8 @@ const handler = async (m, { conn, command }) => {
   const privateBody = arcadeBody({ withWebLinks: true, links });
   const privateCardBody = arcadeBody({ withWebLinks: true, links, withRawUrls: false });
   const privateButtons = [
+    ...(links.hub ? [openWebviewButton("🎮 مركز الألعاب", links.hub)] : []),
+    ...(links.arcade2 ? [openWebviewButton("🕹️ الأركيد الجديد", links.arcade2)] : []),
     ...(links.gacha ? [openWebviewButton(`🃏 ${WEB_GAMES.gacha.title}`, links.gacha)] : []),
     ...(links.doom ? [openWebviewButton(`🔥 ${WEB_GAMES.doom.title}`, links.doom)] : []),
     ...(links.snake ? [openWebviewButton(`🐍 ${WEB_GAMES.snake.title}`, links.snake)] : []),

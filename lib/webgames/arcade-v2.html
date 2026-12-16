@@ -3,14 +3,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>🕹️ أركيد موساشي</title>
 <style>
-body{margin:0;background:#0d1117;color:#e6edf3;font-family:system-ui,Tahoma,sans-serif}
+*{box-sizing:border-box}html,body{overflow-x:hidden}body{margin:0;background:#0d1117;color:#e6edf3;font-family:system-ui,Tahoma,sans-serif}
 .wrap{max-width:860px;margin:auto;padding:14px}.card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px;margin:10px 0}
 button,select,input{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:9px;padding:9px 12px;font:inherit;cursor:pointer}
 button:hover{border-color:#d4a017}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .grid{display:grid;gap:4px;max-width:420px}.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#21262d;border-radius:6px;font-size:20px;cursor:pointer;border:0}
 canvas{background:#0a2e1a;border-radius:10px;max-width:100%}
 </style></head><body><div class="wrap">
-<h1>🕹️ أركيد موساشي</h1><p>نقاطي: <b id="points">0</b> · كل فوز يضيف نقاطاً (محفوظة على جهازك، ولوحة واتساب عبر <b>.صدارة_الأركيد</b>)</p>
+<h1>🕹️ أركيد موساشي الجديد</h1><p><a href="/hub" id="backHub" style="color:#d4a017">🎮 مركز الألعاب — كل الألعاب</a></p><p>نقاطي: <b id="points">0</b> · كل فوز يضيف نقاطاً (محفوظة على جهازك، ولوحة واتساب عبر <b>.صدارة_الأركيد</b>)</p>
 <div class="row" id="tabs"></div><div id="game"></div>
 </div>
 <script>
@@ -156,8 +156,11 @@ function rps(el){
   if(res.includes("فزت"))award(15);
   $("st").textContent=`أنت ${me} · البوت ${bot} — ${res}`});
 }
-const GAMES=[["🧩 سودوكو",sudoku],["🧠 ذاكرة",memory],["🔢 2048",g2048],["💣 مينسويبر",mines],["🐍 ثعبان",snake],["🧱 تتريس",tetris],["🔤 كلمة",wordGame],["✊ حجر موسّع",rps]];
-$("tabs").innerHTML=GAMES.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join("");
-document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{document.onkeydown=null;GAMES[+b.dataset.i][1]($("game"))});
-sudoku($("game"));
-</script></body></html>
+const GAMES=[["sudoku","🧩 سودوكو",sudoku],["memory","🧠 ذاكرة",memory],["g2048","🔢 2048",g2048],["mines","💣 مينسويبر",mines],["snake","🐍 ثعبان",snake],["tetris","🧱 تتريس",tetris],["word","🔤 كلمة",wordGame],["rps","✊ حجر موسّع",rps]];
+$("tabs").innerHTML=GAMES.map(([,n],i)=>`<button data-i="${i}">${n}</button>`).join("");
+const openGame=i=>{document.onkeydown=null;GAMES[i][2]($("game"));history.replaceState(null,"",location.pathname+location.search+"#"+GAMES[i][0])};
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>openGame(+b.dataset.i));
+const wanted=(location.hash||"").slice(1)||new URLSearchParams(location.search).get("g")||"";
+openGame(Math.max(0,GAMES.findIndex(g=>g[0]===wanted)));
+const qs=location.search; if(qs) $("backHub").href="/hub"+qs;
+</script><script src="/ui/musashi-ui.js" defer></script></body></html>

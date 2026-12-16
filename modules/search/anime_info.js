@@ -121,7 +121,7 @@ const handler = async (m, { conn, text }) => {
     return m.reply(card);
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(String(err?.message || err || "❌ حدث خطأ غير متوقع."));
+    return m.reply(String(err?.message || err || "❌ تعذّر جلب معلومات الأنمي الآن — تأكد من الاسم وأعد المحاولة بعد لحظات."));
   }
 };
 

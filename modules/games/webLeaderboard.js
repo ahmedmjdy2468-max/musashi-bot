@@ -8,6 +8,7 @@ import { openWebviewButton, sendInteractiveCard } from "../../lib/interactive.js
 import { WEB_GAMES, getWebScores, gameLink } from "../../lib/gamesWeb.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
+import { displayJid } from "../../core/privacy.js";
 
 function boardText(chat) {
   const sections = [];
@@ -18,7 +19,7 @@ function boardText(chat) {
     sections.push(
       `${meta.icon} *${meta.title}*`,
       ...rows.map((r, i) => {
-        const who = r.player.includes("@") ? `@${r.player.split("@")[0]}` : r.name;
+        const who = displayJid(r.player, r.name); // اسم آمن أو مقنّع — لا رقم كامل
         return `> ${medals[i] || "•"} ${who} — *${r.score}*`;
       })
     );
@@ -44,7 +45,7 @@ const handler = async (m, { conn, bot, text = "" }) => {
       MENU_BORDER,
       ...(rows.length
         ? rows.map((r, i) => {
-            const who = r.player.includes("@") ? `@${r.player.split("@")[0]}` : r.name;
+            const who = displayJid(r.player, r.name); // اسم آمن أو مقنّع — لا رقم كامل
             return `> ${["🥇", "🥈", "🥉"][i] || `${i + 1}.`} ${who} — *${r.score}* نقطة`;
           })
         : ["> 🕹️ لا توجد نتائج بعد — كن أول لاعب!"]),

@@ -11,6 +11,7 @@ import {
   GAME_DAILY_LIMIT,
 } from "../../core/gamestats.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
+import { safeUserName } from "../../core/privacy.js";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
@@ -58,11 +59,10 @@ const handler = async (m, { conn, text = "", prefix = "." }) => {
   }
 
   const lines = [`🏆 أبطال ${scope} في هذه المحادثة:`, ""];
-  const mentions = [];
+  const mentions = []; // خصوصية: لا منشن برقم كامل في الصدارة
   rows.forEach((row, i) => {
     const medal = MEDALS[i] || `▪️ ${i + 1}.`;
-    mentions.push(row.jid);
-    const handle = `@${row.jid.split("@")[0]}`;
+    const handle = safeUserName(global.db, row.jid);
     const rate = row.plays > 0 ? Math.round((row.wins / row.plays) * 100) : 0;
     const perGame = wanted
       ? ""

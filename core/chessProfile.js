@@ -15,9 +15,11 @@ export const CHESS_HISTORY_MAX = 20;
 
 export const CHESS_ROOM_POINTS = Object.freeze({ win: 24, loss: -12, draw: 4 });
 export const CHESS_BOT_POINTS = Object.freeze({
-  1: { win: 8, loss: -5, draw: 2 },
-  2: { win: 16, loss: -9, draw: 3 },
-  3: { win: 28, loss: -14, draw: 5 },
+  1: { win: 8, loss: -5, draw: 2 }, 2: { win: 12, loss: -7, draw: 3 },
+  3: { win: 16, loss: -9, draw: 3 }, 4: { win: 20, loss: -11, draw: 4 },
+  5: { win: 24, loss: -12, draw: 4 }, 6: { win: 28, loss: -14, draw: 5 },
+  7: { win: 32, loss: -16, draw: 5 }, 8: { win: 36, loss: -18, draw: 6 },
+  9: { win: 40, loss: -20, draw: 6 }, 10: { win: 44, loss: -22, draw: 7 },
 });
 
 const CHESS_RANKS = Object.freeze([
@@ -88,7 +90,7 @@ export function recordChessResult(jid, { mode = "bot", result = "draw", reason =
   if (cleanMode === "room") {
     delta = CHESS_ROOM_POINTS[res];
   } else {
-    const lvl = [1, 2, 3].includes(Number(level)) ? Number(level) : 2;
+    const lvl = Math.max(1, Math.min(10, Math.floor(Number(level)) || 2));
     delta = CHESS_BOT_POINTS[lvl][res];
   }
   const before = p.points;

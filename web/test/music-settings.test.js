@@ -115,7 +115,7 @@ test("الواجهة المشتركة متاحة للموقع وتستخدم م�
   assert.equal(r.status, 200);
   assert.match(r.text, /window\.MusashiMusic/);
   assert.match(r.text, /audioElement\.preload = "none"/);
-  assert.match(r.text, /التشغيل يدوي/);
+  assert.match(r.text, /يمنع التشغيل التلقائي/);
   assert.doesNotMatch(r.text, /startAmbient|musicTimer/);
   const adminPage = await c.get("/music-admin");
   assert.equal(adminPage.status, 200);
@@ -144,7 +144,8 @@ test("إدارة المقاطع: التحقق من بصمة الملف، الم�
   bytes.write("ID3", 0, "ascii");
   const upload = await d.post("/api/dev/music", { name: "مقطع تجريبي", mime: "audio/mpeg", data: `data:audio/mpeg;base64,${bytes.toString("base64")}` });
   assert.equal(upload.status, 200);
-  assert.equal(upload.json.track.enabled, false, "المقطع الجديد يبدأ معطلاً حتى معاينته");
+  assert.equal(upload.json.track.enabled, true, "المقطع المرفوع مفعّل فورًا (شكوى: رفعت موسيقى وما اشتغلت)");
+  assert.deepEqual(upload.json.track.sites, ["all"]);
   const id = upload.json.track.id;
   assert.match(id, /^[a-f0-9]{24}$/);
 
@@ -162,6 +163,8 @@ test("إدارة المقاطع: التحقق من بصمة الملف، الم�
   const tooBig = await d.post("/api/dev/music", { name: "ملف كبير", mime: "audio/mpeg", data: `data:audio/mpeg;base64,${oversize.toString("base64")}` });
   assert.equal(tooBig.status, 413);
 
+  const pubNow = await visitor.get("/api/music?site=hub");
+  assert.ok(pubNow.json.tracks.some((t) => t.id === id), "يظهر في مركز الألعاب فور الرفع");
   const enable = await d.patch(`/api/dev/music/${id}`, { enabled: true, sites: ["gacha"] });
   assert.equal(enable.status, 200);
   const gacha = await visitor.get("/api/music?site=gacha");

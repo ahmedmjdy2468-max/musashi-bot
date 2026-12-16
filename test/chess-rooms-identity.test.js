@@ -102,10 +102,10 @@ test("CR-ID4: الاستعادة عبر الكود القصير + المتفرج
   resetGameRoomsForTests();
 });
 
-test("CR-ID5: رابط الواجهة المطوّرة يوقّع الأسماء البديلة داخل التوكن", () => {
+test("CR-ID5: رابط الشطرنج الموحّد يوقّع الأسماء البديلة داخل التوكن", () => {
   const link = chessStandaloneLink("120363@g.us", PN, "Art", [LID]);
   assert.ok(link, "الرابط يُولَّد");
-  assert.ok(link.includes("/chess2/"));
+  assert.ok(link.includes("/chess/"));
   const payload = verifyWebToken(new URL(link).searchParams.get("t")).payload;
   assert.equal(payload.u, PN);
   assert.deepEqual(payload.a, [LID], "بدائل الهوية داخل التوكن");
