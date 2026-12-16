@@ -130,6 +130,7 @@ const tasks = [
     "test/wiring.test.mjs",
     "tests/currency.test.mjs",
     "test/command-audit-regressions.test.js",
+    "test/audit-web-routes.test.js",
     ],
   ],
 ];

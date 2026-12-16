@@ -83,14 +83,20 @@ test("مسارات الألعاب والصحة تسبق التمرير ولا ت
   }
 });
 
-test("عندما الموقع الداخلي متوقف يعود الرد 404 JSON كما كان", async () => {
+// تحديث مقصود (بعد PR29/تدقيق PR32): مسار موقع تنصيب حقيقي (/) وخادمه الداخلي
+// متوقف = 502 SITE_OFFLINE صريح قابل لإعادة المحاولة برسالة عربية، لا 404 صامت
+// يخفي العطل ويكسر المشغّل. الـ404 يبقى للمسارات الداخلية المجهولة (/ui/* إلخ).
+test("عندما الموقع الداخلي متوقف يعود الرد 502 SITE_OFFLINE صريحًا", async () => {
   delete process.env.SITE_PROXY;
   process.env.SITE_PORT = "39778";
   const { server, port } = await startGames();
   try {
     const res = await fetchVia(port, "/");
-    assert.equal(res.status, 404);
-    assert.ok(res.body.includes("غير موجود"));
+    assert.equal(res.status, 502);
+    const parsed = JSON.parse(res.body);
+    assert.equal(parsed.error, "SITE_OFFLINE");
+    assert.equal(parsed.retryable, true);
+    assert.ok(parsed.message.includes("لا يستجيب"));
   } finally {
     server.close();
     restoreEnv();
@@ -104,7 +110,11 @@ test("SITE_PROXY=0 يعطّل التمرير حتى لو الموقع يعمل",
   const { server, port } = await startGames();
   try {
     const res = await fetchVia(port, "/install");
-    assert.equal(res.status, 404);
+    // الحماية الأصلية باقية: لا تمرير إطلاقًا (لا 200 من الموقع الوهمي)،
+    // والرد 503 بسبب حقيقي معلن بدل 404/رسالة إقلاع مضللة.
+    assert.equal(res.status, 503);
+    assert.ok(!res.body.includes("MUSASHI-SITE-MOCK"));
+    assert.equal(JSON.parse(res.body).error, "SITE_PROXY_DISABLED");
   } finally {
     server.close();
     mock.close();
@@ -119,7 +129,10 @@ test("حماية من الحلقة: إذا SITE_PORT يساوي منفذ الأ�
   try {
     assert.equal(server.address().port, port);
     const res = await fetchVia(port, "/install");
-    assert.equal(res.status, 404);
+    // لا حلقة تمرير (الطلب لا يعود لنفس الخادم) + 503 بسبب إعداد حقيقي
+    assert.equal(res.status, 503);
+    assert.equal(JSON.parse(res.body).error, "SITE_OFFLINE");
+    assert.ok(JSON.parse(res.body).message.includes("SITE_PORT"));
   } finally {
     server.close();
     restoreEnv();

@@ -186,7 +186,9 @@ test("CE8: الذكاء الاصطناعي — نقلات قانونية، يت�
     assert.ok(ms < 5000, `المستوى ${lvl} ضمن الحد الزمني (${ms}ms)`);
   }
   const mate = chessFromFen("6k1/5ppp/8/8/8/8/8/R6K w - - 0 1");
-  const mv = chessBestMove(mate, 3, { budgetMs: 4000 });
+  // المحرك 1-10: المستويات دون 8 تخطئ عمداً بنسب متدرجة (المستوى 3 = 28%)
+  // فقد تفوّت المات، لذا يُختبر العثور عليه عند المستوى 10 بلا خطأ عشوائي.
+  const mv = chessBestMove(mate, 10, { budgetMs: 4000 });
   assert.equal(mv.from + mv.to, "a1a8", "يجد Ra8# في مؤخرة الصف");
   const r = chessPlayMove(mate, mv);
   assert.equal(r.status.reason, "checkmate");

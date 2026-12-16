@@ -120,7 +120,12 @@ test("TimerRegistry: re-register replaces (no leak, no stale sock)", async () =>
   reg.every("presence", 5, () => seen.push("old"));
   reg.every("presence", 5, () => seen.push("new"));
   assert.equal(reg.size, 1);
-  await new Promise((r) => setTimeout(r, 22));
+  // انتظار شرطي بحد أقصى بدل مهلة ثابتة 22ms كانت تتقلب تحت حمل
+  // التشغيل المتوازي الكامل (تدقيق الأخطاء الشامل).
+  const deadline = Date.now() + 2000;
+  while (seen.length < 2 && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 5));
+  }
   reg.clearAll();
   assert.ok(seen.length >= 2 && seen.every((s) => s === "new"));
   assert.equal(reg.size, 0);

@@ -45,7 +45,9 @@ test("listCard empty state", () => {
 
 test("errorAr known and unknown codes", () => {
   assert.match(errorAr("admin_only"), /للمشرفين/);
-  assert.match(errorAr("whatever"), /خطأ غير متوقع/);
+  // رسالة ألطف قصدًا (تدقيق PR32) بدل «خطأ غير متوقع» الغامضة
+  assert.match(errorAr("whatever"), /تعذّر إتمام الطلب الآن/);
+  assert.doesNotMatch(errorAr("whatever"), /غير متوقع/);
   assert.match(cooldownAr(90_000), /دقيقتان|دقيقة/);
 });
 

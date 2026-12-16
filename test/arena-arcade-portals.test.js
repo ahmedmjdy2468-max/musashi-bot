@@ -18,6 +18,13 @@ import gachaHandler from "../modules/gacha/gacha.js";
 import { ensureUserRecord } from "../core/samurai.js";
 import { pullCharacter, getCollection } from "../core/gacha.js";
 
+// بلا Baileys مثبّتة (نسخة معزولة بلا node_modules) السلوك الصحيح الموثق هو
+// fallback نصي مرئي نظيف بلا روابط موقّعة (انظر CTA2 في test/cta-buttons.test.js)؛
+// تأكيدات البطاقة الكاملة تبقى كما هي عند حضورها.
+const HAS_BAILEYS = await import("@whiskeysockets/baileys")
+  .then((mod) => typeof mod.generateWAMessageFromContent === "function")
+  .catch(() => false);
+
 const CHAT = "120363000000000041@g.us";
 const SENDER = "966500000041@s.whatsapp.net";
 const PRIVATE = "966500000041@s.whatsapp.net";
@@ -123,6 +130,15 @@ test("A1) .ساحة في المجموعة: بطاقة تفاعلية بأزرا�
 
   await arenaPortal(m, { conn, bot: null, command: "ساحة" });
 
+  if (!HAS_BAILEYS) {
+    assert.equal(conn.relayed.length, 0, "بلا Baileys لا relay");
+    const fallback = conn.sent.filter((s) => s.chat === CHAT);
+    assert.equal(fallback.length, 1, "fallback الساحة النصي يصل للمجموعة مرة واحدة");
+    assert.match(String(fallback[0].payload.text), /مبارزة/u, "أوامر الساحة ظاهرة في الـ fallback");
+    assert.doesNotMatch(JSON.stringify(fallback[0].payload), /https?:\/\//, "لا روابط في fallback الساحة");
+    assert.equal(m.replies.length, 0, "لا رسائل إشعار إضافية");
+    return;
+  }
   const relays = conn.relayed.filter((s) => s.jid === CHAT);
   assert.equal(relays.length, 1, "بطاقة الساحة تُرسل للمحادثة مرة واحدة (Native Flow)");
   const quick = buttonIds(nativeButtons(relays, CHAT), "quick_reply").map((p) => p.id);
@@ -153,6 +169,15 @@ test("A2) .شخصياتي في الخاص: بطاقة تفاعلية مع cta_ur
 
   await gachaHandler(m, { conn, bot: null, command: "شخصياتي", text: "" });
 
+  if (!HAS_BAILEYS) {
+    assert.equal(conn.relayed.length, 0, "بلا Baileys لا relay");
+    const fallback = conn.sent.filter((s) => s.chat === PRIVATE);
+    assert.equal(fallback.length, 1, "fallback المجموعة النصي يصل للخاص مرة واحدة");
+    assert.match(String(fallback[0].payload.text), /شخصيات الأنمي/u, "نص المجموعة في الـ fallback");
+    assert.doesNotMatch(JSON.stringify(fallback[0].payload), /\/games\/gacha\?|[?&]t=/u, "لا رابط موقّع في نص الـ fallback");
+    assert.equal(m.replies.length, 0);
+    return;
+  }
   const relays = conn.relayed.filter((s) => s.jid === PRIVATE);
   assert.equal(relays.length, 1, "بطاقة المجموعة تُرسل للخاص عبر Native Flow");
   assert.match(cardText(relays, PRIVATE), /شخصيات الأنمي/, "نص المجموعة داخل البطاقة");
@@ -195,6 +220,15 @@ test("A4) .الالعاب في الخاص: أزرار cta_url تفتح ألعا�
 
   await arcadePortal(m, { conn, bot: null, command: "الالعاب" });
 
+  if (!HAS_BAILEYS) {
+    assert.equal(conn.relayed.length, 0, "بلا Baileys لا relay");
+    const fallback = conn.sent.filter((s) => s.chat === PRIVATE);
+    assert.equal(fallback.length, 1, "fallback الأركيد النصي يصل للخاص مرة واحدة");
+    assert.match(String(fallback[0].payload.text), /الألعاب النصية/u, "ألعاب الأركيد ظاهرة في الـ fallback");
+    assert.doesNotMatch(JSON.stringify(fallback[0].payload), /\/games\/|[?&]t=/u, "لا روابط موقّعة في نص الـ fallback");
+    assert.equal(m.replies.length, 0);
+    return;
+  }
   const relays = conn.relayed.filter((s) => s.jid === PRIVATE);
   assert.equal(relays.length, 1, "بطاقة الأركيد تُرسل مرة واحدة للخاص");
   assert.match(cardText(relays, PRIVATE), /بوابة الأركيد/, "عنوان البوابة في البطاقة");
@@ -215,6 +249,17 @@ test("A5) .الالعاب في المجموعة: أزرار نصية فقط + ن
 
   await arcadePortal(m, { conn, bot: null, command: "الالعاب" });
 
+  if (!HAS_BAILEYS) {
+    assert.equal(conn.relayed.length, 0, "بلا Baileys لا relay");
+    const groupFallback = conn.sent.filter((s) => s.chat === CHAT);
+    assert.equal(groupFallback.length, 1, "fallback الألعاب النصي يصل للمجموعة");
+    assert.doesNotMatch(JSON.stringify(groupFallback[0].payload), /\/games\//, "لا روابط ألعاب في المجموعة");
+    const privateFallback = conn.sent.filter((s) => s.chat === SENDER);
+    assert.equal(privateFallback.length, 1, "نسخة الويب (fallback نظيف) تُرسل للخاص");
+    assert.doesNotMatch(JSON.stringify(privateFallback[0].payload), /\/games\/|[?&]t=/u, "لا رابط موقّع في نص الـ fallback");
+    assert.match(String(m.replies[0] || ""), /خاص/, "إشعار المجموعة يوجّه للخاص");
+    return;
+  }
   const groupCards = conn.relayed.filter((s) => s.jid === CHAT);
   assert.equal(groupCards.length, 1, "بطاقة الألعاب النصية تصل للمجموعة");
   assert.equal(

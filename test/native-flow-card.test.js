@@ -26,6 +26,13 @@ import {
   CARD_MAX_BUTTON_PARAMS_CHARS,
 } from "../lib/interactive.js";
 
+// بلا Baileys مثبّتة (نسخة معزولة بلا node_modules) لا يمكن بناء رسالة Native
+// Flow أصلًا، والسلوك الصحيح الموثق هو fallback نصي مرئي نظيف (انظر CTA2 في
+// test/cta-buttons.test.js). التأكيدات الكاملة للبطاقة تبقى كما هي عند حضورها.
+const HAS_BAILEYS = await import("@whiskeysockets/baileys")
+  .then((mod) => typeof mod.generateWAMessageFromContent === "function")
+  .catch(() => false);
+
 test("NF1) buildInteractiveContent: messageContextInfo + messageParamsJson فارغة (الإصلاح الجذري)", () => {
   const btn = quickReplyButton("القائمة", ".اوامر");
   const content = buildInteractiveContent({
@@ -99,6 +106,12 @@ test("NF4) sendInteractiveCard: رسالة واحدة فقط — بطاقة Nati
     buttons: [quickReplyButton("القائمة", ".اوامر")],
   });
 
+  if (!HAS_BAILEYS) {
+    assert.equal(conn.relayed.length, 0, "بلا Baileys لا relay");
+    assert.equal(conn.sent.length, 1, "fallback نصي واحد مرئي");
+    assert.match(JSON.stringify(conn.sent), /بطاقة اختبار/u);
+    return;
+  }
   assert.equal(conn.relayed.length, 1, "بطاقة Native لم تُرسَل");
   assert.equal(conn.sent.length, 0, "لا يجوز إرسال رسالة نصية مكررة مع البطاقة — الأمر الواحد = رسالة واحدة");
   const dumped = JSON.stringify(conn.relayed[0].message);
@@ -125,6 +138,12 @@ test("NF6) sendCarouselCards: نفس messageContextInfo داخل الـ carousel
     body: "أفضل الأنمي",
     cards: [{ title: "ناروتو", body: "تقييم 9.0" }],
   });
+  if (!HAS_BAILEYS) {
+    assert.equal(conn.relayed.length, 0, "بلا Baileys لا relay");
+    assert.equal(conn.sent.length, 1, "fallback نصي واحد مرئي");
+    assert.match(JSON.stringify(conn.sent), /ناروتو/u);
+    return;
+  }
   assert.equal(conn.relayed.length, 1);
   const dumped = JSON.stringify(conn.relayed[0].message);
   assert.match(dumped, /carouselMessage/u);

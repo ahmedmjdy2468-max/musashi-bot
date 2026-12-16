@@ -98,7 +98,7 @@ test("2) الحد اليومي: يُسمح حتى الحد ثم يُمنع، و�
   }
 });
 
-test("3) لوحة ترتيب الألعاب: الأمر يرسل بطاقة الترتيب للمحادثة مع Mentions", async () => {
+test("3) لوحة ترتيب الألعاب: بطاقة الترتيب بلا Mentions وبلا أرقام (خصوصية الصدارة)", async () => {
   const { tmpDir } = setupTempDB();
   try {
     const chat = "111@g.us";
@@ -115,13 +115,16 @@ test("3) لوحة ترتيب الألعاب: الأمر يرسل بطاقة ال
     await leaderboardHandler(m, { conn, text: "", prefix: "." });
     assert.ok(sent, "يجب إرسال بطاقة الترتيب");
     assert.ok(sent.text.includes("أبطال"), "البطاقة تعرض أبطال المحادثة");
-    assert.deepEqual(sent.mentions, [u1, u2], "الميدالية الأولى ثم الثانية");
-    assert.ok(sent.text.includes("@aaa") && sent.text.includes("@bbb"));
+    // خصوصية الصدارة مقصودة وموثقة (docs/DISCOVERY.md + discover-privacy):
+    // لا منشن @رقم ولا رقم كامل — الاسم الآمن/المقنّع فقط (هنا «عضو» لغياب الاسم والرقم).
+    assert.deepEqual(sent.mentions, [], "لا منشن في الصدارة");
+    assert.ok(!sent.text.includes("@aaa") && !sent.text.includes("@bbb"), "لا معرّفات خام في النص");
+    assert.ok(sent.text.includes("🥇") && sent.text.includes("🥈"), "الميدالية الأولى ثم الثانية");
 
     sent = null;
     await leaderboardHandler(m, { conn, text: "شطرنج", prefix: "." });
     assert.ok(sent.text.includes("شطرنج"), "التصفية على لعبة محددة تعمل");
-    assert.deepEqual(sent.mentions, [u1]);
+    assert.deepEqual(sent.mentions, [], "لا منشن حتى مع التصفية");
 
     sent = null;
     await leaderboardHandler(m, { conn, text: "لعبة_غير_موجودة", prefix: "." });

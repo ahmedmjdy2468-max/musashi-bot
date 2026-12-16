@@ -107,11 +107,12 @@ test("PF1: ملف الشطرنج — نقاط الغرفة والبوت والس
 
   const b1 = recordChessResult(P1, { mode: "bot", result: "win", level: 1 });
   assert.equal(b1.delta, 8);
+  // جدول نقاط البوت 1-10 (CHESS_BOT_POINTS): المستوى 3 فوز +16 / خسارة -9.
   const b3 = recordChessResult(P1, { mode: "bot", result: "loss", level: 3 });
-  assert.equal(b3.delta, -14);
+  assert.equal(b3.delta, -9);
 
   p = getChessProfile(P1);
-  assert.equal(p.points, CHESS_POINTS_START + 24 + 24 - 12 + 4 + 8 - 14);
+  assert.equal(p.points, CHESS_POINTS_START + 24 + 24 - 12 + 4 + 8 - 9);
   assert.equal(p.wins, 3);
   assert.equal(p.losses, 2);
   assert.equal(p.draws, 1);
@@ -135,7 +136,8 @@ test("PF1: ملف الشطرنج — نقاط الغرفة والبوت والس
   p = getChessProfile(P1);
   assert.equal(p.history.length, CHESS_HISTORY_MAX, "السجل يُقص عند الحد الأقصى");
 
-  for (let i = 0; i < 70; i++) recordChessResult(P1, { mode: "bot", result: "loss", level: 3 });
+  // خسارة المستوى 3 = -9، فيلزم أكثر من 93 خسارة للنزول من ~939 إلى السقف 100.
+  for (let i = 0; i < 120; i++) recordChessResult(P1, { mode: "bot", result: "loss", level: 3 });
   p = getChessProfile(P1);
   assert.equal(p.points, CHESS_POINTS_FLOOR, "النقاط لا تنزل تحت السقف الأدنى");
   assert.equal(chessRankTitle(p.points), "🌱 مبتدئ الطريق");
@@ -197,8 +199,8 @@ test("PF3: HTTP /api/chess/profile و /api/chess/result بالتوكن", async (
   }));
   assert.equal(rec.res.statusCode, 200);
   assert.equal(rec.json.ok, true);
-  assert.equal(rec.json.delta, 28);
-  assert.equal(rec.json.profile.points, CHESS_POINTS_START + 28);
+  assert.equal(rec.json.delta, 16, "فوز على بوت مستوى 3 في جدول 1-10");
+  assert.equal(rec.json.profile.points, CHESS_POINTS_START + 16);
   assert.equal(rec.json.profile.wins, 1);
   assert.equal(rec.json.profile.checkmates, 1);
   assert.equal(rec.json.profile.vsBot.wins, 1);

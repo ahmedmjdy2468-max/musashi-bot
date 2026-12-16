@@ -15,6 +15,13 @@ import { ensureBankAccount, clearBankWebState } from "../lib/bankWeb.js";
 import { ensureUserRecord } from "../core/samurai.js";
 import { resetWebScoresRuntime } from "../lib/gamesWeb.js";
 
+// بلا Baileys مثبّتة (نسخة معزولة بلا node_modules) السلوك الصحيح الموثق هو
+// fallback نصي مرئي نظيف في الخاص بلا رابط موقّع (انظر CTA2 في
+// test/cta-buttons.test.js)؛ تأكيدات البطاقة الكاملة تبقى كما هي عند حضورها.
+const HAS_BAILEYS = await import("@whiskeysockets/baileys")
+  .then((mod) => typeof mod.generateWAMessageFromContent === "function")
+  .catch(() => false);
+
 const CHAT = "120363000000000031@g.us";
 const SENDER = "966500000031@s.whatsapp.net";
 const OTHER = "966500000032@s.whatsapp.net";
@@ -119,6 +126,18 @@ test("P1) .بنك في المجموعة: الرابط الموقّع في الخ
 
   await bankPortal(m, { conn, bot: null });
 
+  if (!HAS_BAILEYS) {
+    assert.equal(conn.relayed.length, 0, "بلا Baileys لا relay");
+    const privatesFallback = conn.sent.filter((s) => s.chat === SENDER);
+    assert.equal(privatesFallback.length, 1, "fallback البنك يصل للخاص مرة واحدة");
+    assert.match(JSON.stringify(privatesFallback[0].payload), /بنك MUSASHI/u);
+    assert.doesNotMatch(JSON.stringify(privatesFallback[0].payload), /\/bank\?|[?&]t=/u, "لا رابط موقّع في نص الـ fallback");
+    assert.match(m.replies[0], /خاص/);
+    for (const s of conn.sent) {
+      if (s.chat === CHAT) assert.doesNotMatch(JSON.stringify(s.payload), /\/bank\?/, "لا رابط توكن في المجموعة");
+    }
+    return;
+  }
   const privates = conn.relayed.filter((s) => s.jid === SENDER);
   assert.equal(privates.length, 1, "تُرسل بطاقة الرابط للخاص مرة واحدة (Native Flow)");
   const privateText = JSON.stringify(privates[0].message);
@@ -146,6 +165,15 @@ test("P2) .بنك في الخاص: البطاقة تصل للمحادثة نفس
 
   await bankPortal(m, { conn, bot: null });
 
+  if (!HAS_BAILEYS) {
+    assert.equal(conn.relayed.length, 0, "بلا Baileys لا relay");
+    const fallback2 = conn.sent.filter((s) => s.chat === PRIVATE);
+    assert.equal(fallback2.length, 1, "fallback البنك يصل للمحادثة نفسها");
+    assert.match(JSON.stringify(fallback2[0].payload), /بنك MUSASHI/u);
+    assert.doesNotMatch(JSON.stringify(fallback2[0].payload), /\/bank\?|[?&]t=/u, "لا رابط موقّع في نص الـ fallback");
+    assert.equal(m.replies.length, 0, "لا إشعار «رابطك خاص» في الخاص");
+    return;
+  }
   const privates2 = conn.relayed.filter((s) => s.jid === PRIVATE);
   assert.equal(privates2.length, 1, "البطاقة تصل للمحادثة نفسها (Native Flow)");
   assert.match(JSON.stringify(privates2[0].message), /\/bank\?/, "الرابط الكامل مسموح في رسالة الخاص للمستخدم نفسه");
@@ -164,6 +192,18 @@ test("P3) .غاتشا في المجموعة: الرابط في الخاص فقط
 
   await gachaPortal(m, { conn, bot: null, command: "غاتشا" });
 
+  if (!HAS_BAILEYS) {
+    assert.equal(conn.relayed.length, 0, "بلا Baileys لا relay");
+    const privatesFallback = conn.sent.filter((s) => s.chat === SENDER);
+    assert.equal(privatesFallback.length, 1, "fallback الغاتشا يصل للخاص مرة واحدة");
+    assert.match(JSON.stringify(privatesFallback[0].payload), /زر CTA/u);
+    assert.doesNotMatch(JSON.stringify(privatesFallback[0].payload), /\/games\/gacha\?|[?&]t=/u, "لا رابط موقّع في نص الـ fallback");
+    assert.match(m.replies[0], /خاص/);
+    for (const s of conn.sent) {
+      if (s.chat === CHAT) assert.doesNotMatch(JSON.stringify(s.payload), /\/games\/gacha\?/, "لا رابط توكن في المجموعة");
+    }
+    return;
+  }
   const privates = conn.relayed.filter((s) => s.jid === SENDER);
   assert.equal(privates.length, 1, "بطاقة الغاتشا تُرسل للخاص (Native Flow)");
   assert.match(JSON.stringify(privates[0].message), /\/games\/gacha\?/, "الرابط الكامل مسموح في رسالة الخاص للمستخدم نفسه");
@@ -188,6 +228,15 @@ test("P4) .غاتشا في الخاص: البطاقة تصل للمحادثة ن
 
   await gachaPortal(m, { conn, bot: null, command: "غاتشا" });
 
+  if (!HAS_BAILEYS) {
+    assert.equal(conn.relayed.length, 0, "بلا Baileys لا relay");
+    const fallback4 = conn.sent.filter((s) => s.chat === PRIVATE);
+    assert.equal(fallback4.length, 1, "fallback الغاتشا يصل للمحادثة نفسها");
+    assert.match(JSON.stringify(fallback4[0].payload), /زر CTA/u);
+    assert.doesNotMatch(JSON.stringify(fallback4[0].payload), /\/games\/gacha\?|[?&]t=/u, "لا رابط موقّع في نص الـ fallback");
+    assert.equal(m.replies.length, 0);
+    return;
+  }
   const privates4 = conn.relayed.filter((s) => s.jid === PRIVATE);
   assert.equal(privates4.length, 1, "البطاقة تصل للمحادثة نفسها (Native Flow)");
   assert.match(JSON.stringify(privates4[0].message), /\/games\/gacha\?/, "الرابط الكامل مسموح في رسالة الخاص للمستخدم نفسه");

@@ -7,9 +7,11 @@ import {
 } from "../lib/panel/panelCore.js";
 import { handleUnifiedPanelWebRequest, PANEL_PAGE } from "../lib/unifiedPanelWeb.js";
 
-test("الأقسام التسعة المطلوبة كلها موجودة بمعرّفات فريدة", () => {
+// تحديث مقصود (PR28): أُضيف قسما gacha/weapons فصارت الأقسام 11 لا 9.
+test("الأقسام الأحد عشر المطلوبة كلها موجودة بمعرّفات فريدة", () => {
   assert.deepEqual(SECTIONS.map((s) => s.id),
-    ["install", "groups", "games", "clans", "bank", "manga", "assistant", "settings", "health"]);
+    ["install", "groups", "games", "gacha", "weapons", "clans", "bank", "manga", "assistant", "settings", "health"]);
+  assert.equal(new Set(SECTIONS.map((s) => s.id)).size, SECTIONS.length);
 });
 
 test("الصلاحيات: زائر/مسجّل/مالك/مطوّر", () => {
@@ -38,7 +40,7 @@ test("البحث العربي: تطبيع همزات وتاء مربوطة وك�
   assert.ok(searchSections("عشيره").some((s) => s.id === "clans"));   // ة→ه
   assert.ok(searchSections("اسلحة").some((s) => s.id === "clans"));   // أ→ا
   assert.ok(searchSections("مانجا").some((s) => s.id === "manga"));
-  assert.equal(searchSections("").length, 9);
+  assert.equal(searchSections("").length, 11); // 11 قسمًا بعد gacha/weapons (PR28)
   assert.equal(searchSections("كلمة-لا-وجود-لها").length, 0);
 });
 
@@ -46,9 +48,15 @@ test("التوكن يُرفق لأقسام الألعاب فقط ولا يتسر
   const ctx = { token: "TOK", chat: "c1", user: "u1", name: "ن" };
   const clan = SECTIONS.find((s) => s.id === "clans").links[0];
   assert.match(buildLink(clan, ctx), /^\/clanwars\?c=c1&u=u1&n=.+&t=TOK$/);
-  for (const id of ["install", "groups", "manga", "assistant", "settings"])
+  for (const id of ["install", "groups", "manga", "assistant"])
     for (const l of SECTIONS.find((s) => s.id === id).links)
       assert.ok(!buildLink(l, ctx).includes("TOK"), `${id}:${l.href}`);
+  // PR32/AW4 مقصود: /dev (و/bankdev) صفحتا مطوّر على خادم الألعاب تحتاجان
+  // التوكن الموقّع — يُرفق لهما فقط داخل settings، ولا يتسرب لبقية روابطه.
+  for (const l of SECTIONS.find((s) => s.id === "settings").links) {
+    if (l.href === "/dev") assert.match(buildLink(l, ctx), /^\/dev\?.*t=TOK$/);
+    else assert.ok(!buildLink(l, ctx).includes("TOK"), `settings:${l.href}`);
+  }
   // حتى لو وُسم رابط تنصيب خطأً token:true يمنعه allowlist المسارات
   assert.equal(buildLink({ href: "/#dashboard", token: true }, ctx), "/#dashboard");
   assert.equal(buildLink(clan, {}), "/clanwars"); // بلا توكن: رابط نظيف
