@@ -1,245 +1,167 @@
+/**
+ * شطرنج واتساب — قوانين كاملة عبر core/chessEngine.js (لا نقلات غير قانونية،
+ * لا فوز بأسر الملك)، جلسة دائمة على القرص تبقى بعد إعادة التشغيل.
+ * .شطرنج — إنشاء/انضمام · .شطرنج e2 e4 [q] — نقلة · .شطرنج بوت 5 — ضد المحرك
+ * .شطرنج استسلام|تعادل|قبول|رفض|pgn|fen|رقعة|حذف
+ */
 import { IDENTITY } from "../../core/theme.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
-import { webPlayLine, chessStandaloneLine, chessStandaloneLink, gameLink, wasWebGameActiveRecently } from "../../lib/gamesWeb.js";
+import { webPlayLine, chessStandaloneLine, chessStandaloneLink, gameLink } from "../../lib/gamesWeb.js";
 import { createGameRoom } from "../../core/gameRooms.js";
 import { collectMessageSenderAliases } from "../../core/identity.js";
 import { sendInteractiveCard, openWebviewButton } from "../../lib/interactive.js";
+import {
+  newChessGame, chessFromFen, chessFen, chessPlayMove, chessStatus,
+  chessBoard64, chessBestMove, chessInCheck,
+} from "../../core/chessEngine.js";
+import { gameSessions } from "../../lib/games/sessionStore.js";
+import { detectOpening, toPgn } from "../../lib/chess/legend.js";
 
-export const CHESS_WAITING_TIMEOUT_MS = 2 * 60 * 1000; // دقيقتان
+export const CHESS_WAITING_TIMEOUT_MS = 2 * 60 * 1000;
+const GLYPH = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+const REASON_AR = { checkmate: "كش مات", stalemate: "جمود", fifty: "قاعدة الخمسين نقلة", threefold: "تكرار ثلاثي", material: "مواد غير كافية" };
 
-const INITIAL_GRID = () => [
-  ["a", "b", "c", "d", "e", "f", "g", "h"],
-  ["♜", "♞", "♝", "♛", "♚", "♝", "♞", "♜"],
-  ["♟", "♟", "♟", "♟", "♟", "♟", "♟", "♟"],
-  ["·", "·", "·", "·", "·", "·", "·", "·"],
-  ["·", "·", "·", "·", "·", "·", "·", "·"],
-  ["·", "·", "·", "·", "·", "·", "·", "·"],
-  ["·", "·", "·", "·", "·", "·", "·", "·"],
-  ["♙", "♘", "♗", "♕", "♔", "♗", "♘", "♖"].map(() => "♙"),
-  ["♖", "♘", "♗", "♕", "♔", "♗", "♘", "♖"],
-];
-
-const WHITE_PIECES = new Set(["♙", "♖", "♘", "♗", "♕", "♔"]);
-const BLACK_PIECES = new Set(["♟", "♜", "♞", "♝", "♛", "♚"]);
-
-export function createChessBoard() {
-  const g = INITIAL_GRID();
-  return g.slice(1);
+export function renderChessBoard(state) {
+  const b = chessBoard64(state);
+  const lines = [];
+  for (let r = 0; r < 8; r++)
+    lines.push(`${8 - r}  ${b.slice(r * 8, r * 8 + 8).map((c) => GLYPH[c] || "·").join("  ")}  ${8 - r}`);
+  return `\`\`\`\n   a  b  c  d  e  f  g  h\n${lines.join("\n")}\n   a  b  c  d  e  f  g  h\`\`\``;
 }
+const key = (chat) => `chess:${chat}`;
+const load = (chat) => gameSessions().get(key(chat));
+const save = (chat, s) => gameSessions().set(key(chat), s);
+const stateOf = (s) => { const st = chessFromFen(s.fen); if (st) st.sans = [...(s.sans || [])]; return st; };
 
-export function renderChessBoard(board) {
-  const header = "   a  b  c  d  e  f  g  h";
-  const lines = board.map((row, idx) => {
-    const rank = 8 - idx;
-    return `${rank}  ${row.join("  ")}  ${rank}`;
-  });
-  return `\`\`\`\n${header}\n${lines.join("\n")}\n${header}\n\`\`\``;
-}
-
-export function parseSquare(coord) {
-  if (!/^[a-h][1-8]$/i.test(coord)) return null;
-  const col = coord.toLowerCase().charCodeAt(0) - 97;
-  const row = 8 - parseInt(coord[1], 10);
-  return { row, col };
+function finish(m, conn, s, resultText, winnerJid) {
+  gameSessions().delete(key(m.chat));
+  let reward = "";
+  if (winnerJid && !String(winnerJid).startsWith("bot")) {
+    try {
+      const grant = grantReward(winnerJid, { xp: 1000, cookies: 20, isGameWin: true, source: "game:chess" });
+      recordQuestProgress(winnerJid, "game", 1);
+      recordGameResult(m.chat, winnerJid, "chess");
+      reward = `\n🏆 الجائزة: +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`;
+    } catch {}
+  }
+  const mentions = [s.white, s.black].filter((j) => j && !String(j).startsWith("bot"));
+  return conn.sendMessage(m.chat, { text: `${resultText}${reward}\n\n${toPgn(s.sans || [], { result: s.result || "*" })}`, mentions });
 }
 
 const handler = async (m, { conn, text = "" }) => {
-  global.chessGames ??= {};
-  const game = global.chessGames[m.chat];
-  const args = text.trim().split(/\s+/).filter(Boolean);
-  const sub = args[0]?.toLowerCase();
+  const args = String(text || "").trim().split(/\s+/).filter(Boolean);
+  const sub = (args[0] || "").toLowerCase();
+  const s = load(m.chat);
 
-  if (sub === "حذف" || sub === "استسلام" || sub === "delete" || sub === "الغاء") {
-    if (!game) return m.reply([
-      `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ لا توجد مباراة شطرنج نشطة.`,
-      `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    ].join("\n"));
-    if (game.white !== m.sender && game.black !== m.sender && !m.isAdmin && !m.isOwner) {
-      return m.reply([
-      `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ فقط اللاعبون أو المشرفون يمكنهم إنهاء المباراة.`,
-      `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    ].join("\n"));
-    }
-    clearTimeout(game.waitingTimer);
-    delete global.chessGames[m.chat];
-    return m.reply("🏳️ تم إنهاء مباراة الشطرنج.");
+  if (["حذف", "delete", "الغاء", "إلغاء"].includes(sub)) {
+    if (!s) return m.reply("❌ لا توجد مباراة شطرنج نشطة.");
+    if (s.white !== m.sender && s.black !== m.sender && !m.isAdmin && !m.isOwner)
+      return m.reply("❌ فقط اللاعبون أو المشرفون يمكنهم إنهاء المباراة.");
+    gameSessions().delete(key(m.chat));
+    return m.reply("🗑️ تم إنهاء مباراة الشطرنج.");
   }
 
-  // Move syntax: .شطرنج e2 e4
-  if (args.length === 2 && parseSquare(args[0]) && parseSquare(args[1])) {
-    if (!game || game.status !== "playing") {
-      return m.reply([
-      `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ لا توجد مباراة شطرنج جارية حالياً. اكتب *.شطرنج* لبدء مباراة.`,
-      `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    ].join("\n"));
-    }
-    const currentJid = game.turn === "W" ? game.white : game.black;
-    if (m.sender !== currentJid) {
-      return m.reply(`⏳ ليس دورك! الدور الآن لـ @${currentJid.split("@")[0]}`, null, {
-        mentions: [currentJid],
-      });
-    }
-
-    const from = parseSquare(args[0]);
-    const to = parseSquare(args[1]);
-    const piece = game.board[from.row][from.col];
-    const target = game.board[to.row][to.col];
-
-    if (piece === "·") {
-      return m.reply([
-      `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ المربع ${args[0]} فارغ!`,
-      `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    ].join("\n"));
-    }
-    if (game.turn === "W" && !WHITE_PIECES.has(piece)) {
-      return m.reply([
-      `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ هذه القطعة ليست من قطعك البيضاء!`,
-      `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    ].join("\n"));
-    }
-    if (game.turn === "B" && !BLACK_PIECES.has(piece)) {
-      return m.reply([
-      `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ هذه القطعة ليست من قطعك السوداء!`,
-      `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    ].join("\n"));
-    }
-    if (game.turn === "W" && WHITE_PIECES.has(target)) {
-      return m.reply([
-      `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ لا يمكنك أكل قطعتك الخاصة!`,
-      `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    ].join("\n"));
-    }
-    if (game.turn === "B" && BLACK_PIECES.has(target)) {
-      return m.reply([
-      `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ لا يمكنك أكل قطعتك الخاصة!`,
-      `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    ].join("\n"));
-    }
-
-    game.board[to.row][to.col] = piece;
-    game.board[from.row][from.col] = "·";
-
-    if (piece === "♙" && to.row === 0) game.board[to.row][to.col] = "♕";
-    if (piece === "♟" && to.row === 7) game.board[to.row][to.col] = "♛";
-
-    if (target === "♚" || target === "♔") {
-      const grant = grantReward(currentJid, { xp: 1000, cookies: 20, isGameWin: true, source: "game:chess" });
-      recordQuestProgress(currentJid, "game", 1);
-      recordGameResult(m.chat, currentJid, "chess");
-      clearTimeout(game.waitingTimer);
-      delete global.chessGames[m.chat];
-      return conn.sendMessage(m.chat, {
-        text: [
-          renderChessBoard(game.board),
-          `👑 *كش ملك! فاز @${currentJid.split("@")[0]} بالمباراة!*`,
-          `🏆 الجائزة: +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,
-        ].join("\n"),
-        mentions: [currentJid],
-      });
-    }
-
-    game.turn = game.turn === "W" ? "B" : "W";
-    const nextJid = game.turn === "W" ? game.white : game.black;
-    const sideLabel = game.turn === "W" ? "الأبيض ♔" : "الأسود ♚";
-
+  if (sub === "بوت" || sub === "bot") {
+    if (s?.status === "playing") return m.reply("♟️ توجد مباراة جارية! *.شطرنج حذف* أولاً.");
+    const level = Math.max(1, Math.min(10, parseInt(args[1], 10) || 3));
+    const st = newChessGame();
+    save(m.chat, { white: m.sender, black: "bot", level, fen: chessFen(st), sans: [], status: "playing", drawOffer: null });
     return conn.sendMessage(m.chat, {
-      text: [
-        `♟️ تحركت القطعة (${piece}) من *${args[0]}* إلى *${args[1]}*`,
-        renderChessBoard(game.board),
-        `🎯 الدور الآن: @${nextJid.split("@")[0]} (${sideLabel})`,
-        `💡 للتحريك اكتب مثلاً: *.شطرنج e7 e5*`,
-      ].join("\n"),
-      mentions: [nextJid],
+      text: `🤖 *مباراة ضد المحرك (مستوى ${level}/10)*\nأنت الأبيض ♔\n${renderChessBoard(st)}\n🎯 نقلتك: *.شطرنج e2 e4*`,
+      mentions: [m.sender],
     });
   }
 
-  if (game && game.status === "waiting") {
-    if (game.white === m.sender) {
-      return m.reply([
-      `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ لا يمكنك اللعب ضد نفسك! انتظر خصماً ليكتب *.شطرنج* أو *.شطرنج انضمام* للانضمام.`,
-      `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    ].join("\n"));
+  if (s?.status === "playing" && ["استسلام", "resign"].includes(sub)) {
+    if (s.white !== m.sender && s.black !== m.sender) return m.reply("❌ لست لاعباً في هذه المباراة.");
+    const winner = s.white === m.sender ? s.black : s.white;
+    s.result = winner === s.white ? "1-0" : "0-1";
+    return finish(m, conn, s, `🏳️ استسلم @${m.sender.split("@")[0]} — الفائز ${winner === "bot" ? "المحرك 🤖" : `@${winner.split("@")[0]}`}`, winner);
+  }
+  if (s?.status === "playing" && sub === "تعادل") {
+    if (s.black === "bot") { s.result = "1/2-1/2"; return finish(m, conn, s, "🤝 قبل المحرك التعادل.", null); }
+    if (s.white !== m.sender && s.black !== m.sender) return m.reply("❌ لست لاعباً في هذه المباراة.");
+    s.drawOffer = m.sender; save(m.chat, s);
+    const other = s.white === m.sender ? s.black : s.white;
+    return conn.sendMessage(m.chat, { text: `🤝 @${m.sender.split("@")[0]} يعرض التعادل على @${other.split("@")[0]} — *.شطرنج قبول* أو *.شطرنج رفض*`, mentions: [other] });
+  }
+  if (s?.status === "playing" && ["قبول", "رفض"].includes(sub)) {
+    if (!s.drawOffer || s.drawOffer === m.sender) return m.reply("❌ لا يوجد عرض تعادل موجّه إليك.");
+    if (sub === "رفض") { s.drawOffer = null; save(m.chat, s); return m.reply("❌ رُفض عرض التعادل — تستمر المباراة."); }
+    s.result = "1/2-1/2"; return finish(m, conn, s, "🤝 انتهت المباراة بالتعادل بالاتفاق.", null);
+  }
+  if (s && sub === "pgn") return m.reply(toPgn(s.sans || [], { result: s.result || "*" }));
+  if (s && sub === "fen") return m.reply(`\`${s.fen}\``);
+  if (s && ["رقعة", "board"].includes(sub)) {
+    const st = stateOf(s);
+    return m.reply(`${renderChessBoard(st)}\n${detectOpening(s.sans)?.ar ? `📖 الافتتاحية: ${detectOpening(s.sans).ar}\n` : ""}الدور: ${st.turn === 0 ? "الأبيض ♔" : "الأسود ♚"}${chessInCheck(st) ? " — كش!" : ""}`);
+  }
+
+  // نقلة: .شطرنج e2 e4 [q]
+  if (args.length >= 2 && /^[a-h][1-8]$/i.test(args[0]) && /^[a-h][1-8]$/i.test(args[1])) {
+    if (!s || s.status !== "playing") return m.reply("❌ لا توجد مباراة جارية. اكتب *.شطرنج* أو *.شطرنج بوت 5*.");
+    const st = stateOf(s);
+    const turnJid = st.turn === 0 ? s.white : s.black;
+    if (m.sender !== turnJid) return m.reply(`⏳ ليس دورك! الدور لـ ${turnJid === "bot" ? "المحرك" : `@${turnJid.split("@")[0]}`}`, null, { mentions: turnJid === "bot" ? [] : [turnJid] });
+    const moveId = `${s.sans.length}:${args[0]}${args[1]}${args[2] || ""}:${m.sender}`;
+    if (!gameSessions().claimMove(key(m.chat), moveId)) return m.reply("⚠️ نقلة مكررة — تم تجاهلها.");
+    (s.moveIds ??= []).push(moveId);
+    const played = chessPlayMove(st, { from: args[0].toLowerCase(), to: args[1].toLowerCase(), promo: args[2]?.toLowerCase() });
+    if (!played.ok) return m.reply(`❌ ${played.error} مثال: *.شطرنج e2 e4*`);
+    s.sans = st.sans; s.fen = chessFen(st); s.drawOffer = null;
+    let status = played.status;
+    let botLine = "";
+    if (!status.over && s.black === "bot") {
+      const bm = chessBestMove(st, s.level || 3);
+      if (bm) {
+        const bp = chessPlayMove(st, bm);
+        if (bp.ok) { botLine = `\n🤖 المحرك: *${bp.san}*`; s.sans = st.sans; s.fen = chessFen(st); status = bp.status; }
+      }
     }
-    clearTimeout(game.waitingTimer);
-    game.waitingTimer = null;
-    game.black = m.sender;
-    game.status = "playing";
+    if (status.over) {
+      s.result = status.result === "draw" ? "1/2-1/2" : status.result === "w" ? "1-0" : "0-1";
+      const winner = status.result === "draw" ? null : status.result === "w" ? s.white : s.black;
+      return finish(m, conn, s, `${renderChessBoard(st)}\n${status.result === "draw" ? "🤝 تعادل" : `👑 فاز ${winner === "bot" ? "المحرك 🤖" : `@${winner.split("@")[0]}`}`} — ${REASON_AR[status.reason] || status.reason}${botLine}`, winner);
+    }
+    save(m.chat, s);
+    const next = st.turn === 0 ? s.white : s.black;
+    const opening = detectOpening(s.sans);
     return conn.sendMessage(m.chat, {
-      text: [
-        `♟️ *بدأت مباراة الشطرنج!*`,
-        `♔ الأبيض: @${game.white.split("@")[0]}`,
-        `♚ الأسود: @${game.black.split("@")[0]}`,
-        renderChessBoard(game.board),
-        `🎯 يبدأ @${game.white.split("@")[0]} — اكتب الحركة مثل: *.شطرنج e2 e4*`,
-      ].join("\n"),
-      mentions: [game.white, game.black],
+      text: `♟️ *${played.san}*${botLine}\n${renderChessBoard(st)}${opening ? `\n📖 ${opening.ar} (${opening.name})` : ""}\n🎯 الدور: ${next === "bot" ? "المحرك" : `@${next.split("@")[0]}`} (${st.turn === 0 ? "♔" : "♚"})${status.check ? " — كش!" : ""}`,
+      mentions: next === "bot" ? [] : [next],
     });
   }
 
-  if (game && game.status === "playing") {
-    return m.reply("♟️ توجد مباراة شطرنج جارية! للتحريك اكتب: *.شطرنج e2 e4* أو للإنهاء *.شطرنج حذف*");
+  if (s?.status === "waiting") {
+    if (s.white === m.sender) return m.reply("❌ لا يمكنك اللعب ضد نفسك! انتظر خصماً يكتب *.شطرنج*.");
+    s.black = m.sender; s.status = "playing"; save(m.chat, s);
+    const st = stateOf(s);
+    return conn.sendMessage(m.chat, {
+      text: `♟️ *بدأت المباراة!*\n♔ @${s.white.split("@")[0]} ضد ♚ @${s.black.split("@")[0]}\n${renderChessBoard(st)}\n🎯 يبدأ الأبيض: *.شطرنج e2 e4*`,
+      mentions: [s.white, s.black],
+    });
   }
+  if (s?.status === "playing") return m.reply("♟️ مباراة جارية! النقلة: *.شطرنج e2 e4* · الرقعة: *.شطرنج رقعة* · إنهاء: *.شطرنج حذف*");
 
-  const chatId = m.chat;
-  // فحص دوري كل دقيقتين — نشاط الويب (نفس الغرفة/الجلسة) يمنع الإلغاء ويُبقي الطاولة
-  const waitingTimer = setInterval(async () => {
-    if (global.chessGames?.[chatId]?.status !== "waiting") {
-      clearInterval(waitingTimer);
-      return;
-    }
-    if (wasWebGameActiveRecently("chess", chatId)) return;
-    clearInterval(waitingTimer);
-    // 🤫 إزالة صامتة — لا رسائل إلغاء في الجروب (غرف أونلاين برمز بدل الإلغاء)
-    delete global.chessGames[chatId];
-  }, CHESS_WAITING_TIMEOUT_MS);
-
-  global.chessGames[chatId] = {
-    white: m.sender,
-    black: null,
-    board: createChessBoard(),
-    turn: "W",
-    status: "waiting",
-    waitingTimer,
-  };
-
-    // البطاقة التفاعلية: زران «افتح داخل واتساب» — نسخة الويب الفورية + الواجهة المطورة — لا روابط خام.
-  // 🏠 غرفة أونلاين برمز: تُنشأ تلقائياً مع كل أمر .شطرنج — الخصم يفتح اللعبة ويدخل الكود
-  let chessRoomCode = "";
-  let chessRoomParam = "";
+  const st = newChessGame();
+  save(m.chat, { white: m.sender, black: null, fen: chessFen(st), sans: [], status: "waiting", drawOffer: null });
+  let roomCode = "", roomParam = "";
   try {
     const made = createGameRoom("chess", { jid: m.sender, name: m.pushName, aliases: collectMessageSenderAliases(m) });
-    if (made.ok) {
-      chessRoomCode = made.code || made.room?.code || "";
-      chessRoomParam = `&room=${encodeURIComponent(made.roomId)}`;
-      global.chessOnlineRooms ??= {};
-      global.chessOnlineRooms[chatId] = made.roomId;
-    }
+    if (made.ok) { roomCode = made.code || made.room?.code || ""; roomParam = `&room=${encodeURIComponent(made.roomId)}`; }
   } catch {}
-  const chessWebLink = gameLink("chess", chatId, m.sender, m.pushName);
-  const chessJoinLink = chessWebLink && chessRoomParam ? `${chessWebLink}${chessRoomParam}` : chessWebLink;
-  const chessStdLink = chessStandaloneLink(chatId, m.sender, m.pushName, collectMessageSenderAliases(m));
-  const chessCodeLine = chessRoomCode ? `\n🔑 كود الغرفة: *${chessRoomCode}*` : "";
-  const chessHint = chessRoomCode
-    ? `\n👇 اضغط الزر وادخل الكود داخل اللعبة للانضمام أونلاين بالقطع السوداء ♚.`
-    : `\n👇 اضغط الزر للعب أونلاين.`;
-  return sendInteractiveCard(conn, chatId, {
-    title: "♟️ شطرنج الساموراي",
-    body: `♔ الأبيض: @${m.sender.split("@")[0]}${chessCodeLine}${chessHint}`,
-    fallbackBody: `♟️ تم إنشاء طاولة شطرنج الساموراي!\n\n♔ الأبيض: @${m.sender.split("@")[0]}.${chessCodeLine}\n📥 أو اكتب *.شطرنج* للانضمام بالقطع السوداء ♚.${webPlayLine("chess", chatId, m.sender, m.pushName)}${chessStandaloneLine(chatId, m.sender, m.pushName)}`,
+  const webLink = gameLink("chesslegend", m.chat, m.sender, m.pushName) || gameLink("chess", m.chat, m.sender, m.pushName);
+  const joinLink = webLink && roomParam ? `${webLink}${roomParam}` : webLink;
+  const stdLink = chessStandaloneLink(m.chat, m.sender, m.pushName, collectMessageSenderAliases(m));
+  return sendInteractiveCard(conn, m.chat, {
+    title: "♟️ شطرنج الساموراي الأسطوري",
+    body: `♔ الأبيض: @${m.sender.split("@")[0]}${roomCode ? `\n🔑 كود الغرفة: *${roomCode}*` : ""}\n👇 افتح الويب أو انتظر خصماً يكتب *.شطرنج* · ضد المحرك: *.شطرنج بوت 5*`,
+    fallbackBody: `♟️ طاولة شطرنج جاهزة!\n♔ @${m.sender.split("@")[0]}${roomCode ? `\n🔑 كود الغرفة: *${roomCode}*` : ""}\n📥 *.شطرنج* للانضمام · *.شطرنج بوت 5* ضد المحرك${webPlayLine("chess", m.chat, m.sender, m.pushName)}${chessStandaloneLine(m.chat, m.sender, m.pushName)}`,
     buttons: [
-      ...(chessJoinLink ? [openWebviewButton("♟️ افتح الشطرنج على الويب", chessJoinLink)] : []),
-      ...(chessStdLink ? [openWebviewButton("⚔️ الواجهة المطورة", chessStdLink)] : []),
+      ...(joinLink ? [openWebviewButton("♟️ الشطرنج الأسطوري (ويب)", joinLink)] : []),
+      ...(stdLink ? [openWebviewButton("⚔️ الواجهة الكلاسيكية", stdLink)] : []),
     ],
     mentions: [m.sender],
   });
@@ -248,7 +170,5 @@ const handler = async (m, { conn, text = "" }) => {
 handler.usage = ["شطرنج"];
 handler.category = "games";
 handler.command = ["شطرنج"];
-
-
-handler.desc = "بدء مباراة شطرنج بين لاعبين";
+handler.desc = "شطرنج بقوانين كاملة: ضد صديق أو محرك بمستويات 1-10، تعادل/استسلام/PGN/FEN";
 export default handler;

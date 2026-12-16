@@ -158,6 +158,11 @@ export function chessFromFen(fen) {
     }
     if (f !== 8) return null;
   }
+  const wk = state.board.filter((p) => p === KING).length;
+  const bk = state.board.filter((p) => p === (KING | 8)).length;
+  if (wk !== 1 || bk !== 1) return null;
+  for (let f = 0; f < 8; f++)
+    if (pieceType(state.board[f]) === PAWN || pieceType(state.board[112 + f]) === PAWN) return null;
   const c = parts[2] || "-";
   if (c.includes("K")) state.castling |= 1;
   if (c.includes("Q")) state.castling |= 2;
@@ -368,7 +373,7 @@ function make(state, move, silent = false) {
   state.ep = (move.flags & FLAG_BIG_PAWN)
     ? (move.from + move.to) / 2
     : -1;
-  if (move.flags & (FLAG_CAPTURE | FLAG_BIG_PAWN)) state.half = 0;
+  if ((move.flags & FLAG_CAPTURE) || pieceType(move.piece) === PAWN) state.half = 0;
   else state.half++;
   if (color === CHESS_BLACK) state.full++;
   state.turn = 1 - color;
@@ -631,6 +636,11 @@ const PST = {
   ],
 };
 
+/** تقييم بالسنتابيدق من منظور الأبيض (لشريط التقييم والتحليل). */
+export function chessEvaluate(state) {
+  const v = evaluate(state);
+  return state.turn === CHESS_WHITE ? v : -v;
+}
 function evaluate(state) {
   let score = 0;
   for (let sq = 0; sq < 128; sq++) {
@@ -701,7 +711,8 @@ function negamax(state, depth, alpha, beta, ply, counter) {
 export function chessBestMove(state, level = 2, { budgetMs = 1400, now = Date.now() } = {}) {
   const moves = chessLegalMoves(state);
   if (!moves.length) return null;
-  const maxDepth = level <= 1 ? 1 : level === 2 ? 2 : 4;
+  const lvl = Math.max(1, Math.min(10, Number(level) || 2));
+  const maxDepth = lvl <= 2 ? 1 : lvl <= 4 ? 2 : lvl <= 6 ? 3 : lvl <= 8 ? 4 : 5;
   const counter = { n: 0 };
   let best = moves[0];
   const deadline = now + budgetMs;
@@ -719,9 +730,10 @@ export function chessBestMove(state, level = 2, { budgetMs = 1400, now = Date.no
     if (completed && localBest) best = localBest;
     if (!completed || counter.n > NODE_CAP || Date.now() > deadline) break;
   }
-  if (level === 1) {
+  const blunderRate = [0, .55, .4, .28, .18, .1, .05, .02, 0, 0, 0][lvl];
+  if (Math.random() < blunderRate) {
     const quiet = moves.filter((m) => !m.captured);
-    const pool = quiet.length && Math.random() < 0.45 ? quiet : moves;
+    const pool = quiet.length ? quiet : moves;
     return algebraicOf(pool[Math.floor(Math.random() * pool.length)]);
   }
   return algebraicOf(best);
@@ -733,4 +745,17 @@ function algebraicOf(m) {
     to: chessSquareName(m.to),
     promo: m.promotion ? PROMO_LETTERS[m.promotion] : null,
   };
+}
+
+/** تنفيذ نقلة بصيغة SAN (لاستيراد PGN والتحليل). يعيد {ok,san,status} أو خطأ. */
+export function chessPlaySan(state, san) {
+  const target = String(san || "").replace(/[+#?!]+$/, "").trim();
+  if (!target) return { ok: false, error: "نقلة فارغة." };
+  const legal = chessLegalMoves(state);
+  for (const m of legal) {
+    if (sanFor(state, m, legal) === target) {
+      return chessPlayMove(state, { from: m.from, to: m.to, promo: m.promotion ? PROMO_LETTERS[m.promotion] : null });
+    }
+  }
+  return { ok: false, error: `نقلة SAN غير قانونية: ${san}` };
 }
