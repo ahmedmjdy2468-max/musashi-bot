@@ -1,0 +1,4567 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Musashi Manga Site API",
+    "version": "8.1.0",
+    "description": "المرحلة د: تحديثات داخل التطبيق (version.json/releases.json بلا كاش، صفحة ما الجديد، تحديث Service Worker آمن) وأداء وكاش ذكي، فوق المرحلة ج: إشعارات لكل عمل بجرس واشتراك خادمي وإشعارات داخل الموقع بتبويبين وWeb Push للمشتركين فقط، وخصوصية بريد/مكتبة/تعليقات مطبقة خادميًا، وتعليقات بإعجاب/عدم إعجاب وسبويلر وترتيب الأحدث/الأكثر تفاعلًا، فوق المرحلة ب (ملف بشارات وساعات/مستويات خادمية) والمرحلة أ (حساب سحابي) والمرحلة 5. الأخطاء بصيغة {error, detail}."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8787"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "حالة السيرفر وقائمة النقاط",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        }
+      }
+    },
+    "/api/sources": {
+      "get": {
+        "summary": "قائمة المصادر التسعة + كتالوج الموقع المرخّص وحالاتها",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        }
+      }
+    },
+    "/api/sources/{id}/health": {
+      "get": {
+        "summary": "فحص صحة مصدر من السيرفر (?force=1 لتجاوز الكاش)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/usernames/{name}/check": {
+      "get": {
+        "summary": "توفر اسم مستخدم {username,valid,available} — صيغة 3-32 [a-z0-9._-]، حد معدل لكل IP",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/usernames/claim": {
+      "post": {
+        "summary": "حجز اسم مستخدم (توافق مرحلة 1؛ 409 إن مأخوذ)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "ownerId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "username"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "summary": "إنشاء حساب غير مفعّل: بريد + اسم مستخدم فريد 3-32 [a-z0-9._-] + كلمة مرور 4/4 (8+ حرف+رقم+رمز) + جنس + تاريخ ميلاد (13+)؛ يرسل رمز تحقق للبريد ولا جلسة قبل التفعيل (devCode في التطوير بلا SMTP فقط). أول حساب أو ADMIN_EMAIL مشرف",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "username": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9._-]{3,32}$"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "gender": {
+                    "type": "string",
+                    "enum": [
+                      "male",
+                      "female"
+                    ]
+                  },
+                  "birth": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "email",
+                  "username",
+                  "password",
+                  "gender",
+                  "birth"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "summary": "دخول بالبريد أو اسم المستخدم؛ يعيد JWT Bearer. غير المفعّل 403 email_not_verified، وقفل تصاعدي لكل حساب/IP بعد محاولات فاشلة (429 login_locked)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/verify-email": {
+      "post": {
+        "summary": "تفعيل الحساب برمز تحقق البريد (6 أرقام، مهشّم HMAC، انتهاء وحد محاولات)؛ يعيد جلسة عند النجاح",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/resend-verification": {
+      "post": {
+        "summary": "إعادة إرسال رمز تحقق البريد بمهلة وحد/ساعة؛ رد عام لا يكشف وجود الحساب (devCode في التطوير بلا SMTP فقط)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "summary": "خروج حقيقي: إلغاء الجلسة في قاعدة البيانات",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "summary": "بيانات الحساب الحالي",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/forgot": {
+      "post": {
+        "summary": "طلب رمز استعادة (مهشّم، صالح ساعة؛ devToken في التطوير بلا SMTP فقط)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/reset": {
+      "post": {
+        "summary": "تعيين كلمة مرور جديدة برمز الاستعادة؛ سياسة 4/4 خادميًا ويلغي كل الجلسات",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "newPassword": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "newPassword"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/profile": {
+      "patch": {
+        "summary": "تعديل الملف واسم المستخدم (تفرّد من السيرفر) والخصوصية",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "username": {
+                    "type": "string"
+                  },
+                  "bio": {
+                    "type": "string"
+                  },
+                  "gender": {
+                    "type": "string"
+                  },
+                  "birth": {
+                    "type": "string"
+                  },
+                  "avatarGrad": {
+                    "type": "number"
+                  },
+                  "coverGrad": {
+                    "type": "number"
+                  },
+                  "privacy": {
+                    "type": "object",
+                    "properties": {
+                      "showEmail": {
+                        "type": "boolean"
+                      },
+                      "showLibrary": {
+                        "type": "boolean"
+                      },
+                      "showComments": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sync/push": {
+      "post": {
+        "summary": "رفع سجلات مزامنة؛ آخر تحديث يفوز لكل سجل، التعارضات تُعاد",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "records": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "favorite",
+                            "progress",
+                            "history",
+                            "list",
+                            "settings",
+                            "profile",
+                            "completed",
+                            "activity"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object"
+                        },
+                        "updatedAt": {
+                          "type": "number"
+                        },
+                        "deleted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "updatedAt"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "records"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sync/pull": {
+      "get": {
+        "summary": "جلب سجلات بعد seq معين",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ]
+      }
+    },
+    "/api/works/{workId}/comments": {
+      "get": {
+        "summary": "تعليقات عمل بترتيب وترقيم خادميين (الردود تتبع أصلها)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "top"
+              ],
+              "default": "newest"
+            },
+            "description": "top = الأكثر تفاعلًا: صافي الإعجاب (إعجاب − عدم إعجاب) ثم الأحدث"
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "work",
+                "chapters"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "chapter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "نشر تعليق/رد (سبويلر، كلمات محظورة، حد/دقيقة)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "chapter": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "parentId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "spoiler": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/comments/{id}/like": {
+      "post": {
+        "summary": "تبديل إعجاب (يلغي عدم الإعجاب؛ عدّادات خادمية)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/comments/{id}/report": {
+      "post": {
+        "summary": "إبلاغ عن تعليق",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/comments/{id}": {
+      "delete": {
+        "summary": "حذف تعليق (صاحبه أو مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/recommendations": {
+      "get": {
+        "summary": "توصيات القراء الحقيقية مع الأصوات",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        }
+      },
+      "post": {
+        "summary": "نشر توصية",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to",
+                  "text"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recommendations/{id}/vote": {
+      "post": {
+        "summary": "تصويت -1/0/1",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "integer",
+                    "enum": [
+                      -1,
+                      0,
+                      1
+                    ]
+                  }
+                },
+                "required": [
+                  "value"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/recommendations/{id}": {
+      "delete": {
+        "summary": "حذف توصية (صاحبها أو مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/leaderboard": {
+      "get": {
+        "summary": "ترتيب القراء بساعات خادمية — خصوصية خادمية لكل مدخل",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        }
+      }
+    },
+    "/api/stats/me": {
+      "get": {
+        "summary": "إحصائياتي من نشاطي المسجل",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/users/{username}": {
+      "get": {
+        "summary": "ملف قارئ عام — خصوصية خادمية: المخفي (بريد/مكتبة/تعليقات) null لغير صاحبه",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/reports": {
+      "get": {
+        "summary": "بلاغات التعليقات (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/reports/{id}": {
+      "patch": {
+        "summary": "تغيير حالة بلاغ open/resolved/dismissed (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/moderation": {
+      "get": {
+        "summary": "الكلمات المحظورة وحد التعليقات (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "ضبط الكلمات المحظورة (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bannedWords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "bannedWords"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "summary": "هذه الوثيقة",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        }
+      }
+    },
+    "/api/catalog/works": {
+      "get": {
+        "summary": "أعمال الكتالوج المنشورة بترقيم وبحث وتصنيف",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "description": "يعيد {works,page,limit,total,totalPages,hasMore}. الكتالوج يبدأ فارغًا حتى يدخل المالك أعماله.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "رقم الصفحة (ترقيم)",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "عدد الأعمال في الصفحة (حتى 60)",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "بحث بتطبيع عربي (أ/إ/آ، ة/ه، ي/ى، بلا تشكيل/تطويل) في العنوان/المؤلف/الوصف/التصنيفات",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "required": false,
+            "description": "تصنيف",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "ongoing|completed|hiatus|cancelled",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "updated|newest|oldest|title|chapters",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "updated",
+                "newest",
+                "oldest",
+                "title",
+                "chapters"
+              ]
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "description": "معرّفات مفصولة بفواصل لجلب أعمال محددة",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "description": "سنة الإصدار (1900-2100)",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/catalog/search": {
+      "get": {
+        "summary": "بحث في الكتالوج (نفس /api/catalog/works?q=)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "رقم الصفحة (ترقيم)",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "عدد الأعمال في الصفحة (حتى 60)",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "بحث بتطبيع عربي (أ/إ/آ، ة/ه، ي/ى، بلا تشكيل/تطويل) في العنوان/المؤلف/الوصف/التصنيفات",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "required": false,
+            "description": "تصنيف",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "ongoing|completed|hiatus|cancelled",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "updated|newest|oldest|title|chapters",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "updated",
+                "newest",
+                "oldest",
+                "title",
+                "chapters"
+              ]
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "description": "سنة الإصدار (1900-2100)",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/catalog/genres": {
+      "get": {
+        "summary": "تصنيفات الكتالوج وأعدادها",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        }
+      }
+    },
+    "/api/catalog/works/{id}": {
+      "get": {
+        "summary": "عمل وفصوله المنشورة",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "معرّف العمل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/catalog/works/{id}/chapters": {
+      "get": {
+        "summary": "فصول عمل منشورة مرتبة",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "معرّف العمل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/catalog/works/{id}/chapters/{number}/pages": {
+      "get": {
+        "summary": "صفحات فصل (روابط صور مرتبة) — getPages",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "معرّف العمل",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "description": "رقم الفصل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/catalog/page-reports": {
+      "post": {
+        "summary": "بلاغ عن صفحة معطوبة (ضيف بحد 5/ساعة أو مسجّل 20/ساعة)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workId",
+                  "chapterNumber",
+                  "pageNumber"
+                ],
+                "properties": {
+                  "workId": {
+                    "type": "string"
+                  },
+                  "chapterNumber": {
+                    "type": "integer"
+                  },
+                  "pageNumber": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{id}/search": {
+      "get": {
+        "summary": "بحث مصدر مرخّص مسجّل (catalog يعمل؛ التسعة 501 بلا محوّل مرخّص)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "معرّف المصدر",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "رقم الصفحة (ترقيم)",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "عدد الأعمال في الصفحة (حتى 60)",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "بحث بتطبيع عربي (أ/إ/آ، ة/ه، ي/ى، بلا تشكيل/تطويل) في العنوان/المؤلف/الوصف/التصنيفات",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "required": false,
+            "description": "تصنيف",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "ongoing|completed|hiatus|cancelled",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "updated|newest|oldest|title|chapters",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "updated",
+                "newest",
+                "oldest",
+                "title",
+                "chapters"
+              ]
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "description": "سنة الإصدار (1900-2100)",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sources/{id}/manga/{mangaId}": {
+      "get": {
+        "summary": "getManga لمصدر مرخّص",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "معرّف المصدر",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mangaId",
+            "in": "path",
+            "required": true,
+            "description": "معرّف العمل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sources/{id}/manga/{mangaId}/chapters": {
+      "get": {
+        "summary": "getChapters لمصدر مرخّص",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "معرّف المصدر",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mangaId",
+            "in": "path",
+            "required": true,
+            "description": "معرّف العمل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sources/{id}/chapters/{chapterId}/pages": {
+      "get": {
+        "summary": "getPages لمصدر مرخّص (chapterId مثل work:1)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "معرّف المصدر",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "chapterId",
+            "in": "path",
+            "required": true,
+            "description": "معرّف الفصل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/catalog/works": {
+      "get": {
+        "summary": "أعمال الكتالوج كلها مع المسودات (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "رقم الصفحة (ترقيم)",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "عدد الأعمال في الصفحة (حتى 60)",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "بحث في العنوان/المؤلف/الوصف/التصنيفات",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "required": false,
+            "description": "تصنيف",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "ongoing|completed|hiatus|cancelled",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "updated|newest|title",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "إضافة عمل مرخّص (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "title"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "معرّف رابط اختياري [a-z0-9-]"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "author": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "genres": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ongoing",
+                      "completed",
+                      "hiatus",
+                      "cancelled"
+                    ]
+                  },
+                  "year": {
+                    "type": "integer"
+                  },
+                  "coverUrl": {
+                    "type": "string",
+                    "description": "رابط غلاف http/https يملك المالك حق استخدامه"
+                  },
+                  "coverDataUrl": {
+                    "type": "string",
+                    "description": "غلاف مرفوع data:image/...;base64 (يُتحقق من بصمته وحجمه ويُحفظ في uploads/)"
+                  },
+                  "published": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/catalog/works/{id}": {
+      "get": {
+        "summary": "عمل وفصوله مع المسودات (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "معرّف العمل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "تعديل عمل/غلافه (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "معرّف العمل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "title"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "معرّف رابط اختياري [a-z0-9-]"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "author": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "genres": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ongoing",
+                      "completed",
+                      "hiatus",
+                      "cancelled"
+                    ]
+                  },
+                  "year": {
+                    "type": "integer"
+                  },
+                  "coverUrl": {
+                    "type": "string",
+                    "description": "رابط غلاف http/https يملك المالك حق استخدامه"
+                  },
+                  "coverDataUrl": {
+                    "type": "string",
+                    "description": "غلاف مرفوع data:image/...;base64 (يُتحقق من بصمته وحجمه ويُحفظ في uploads/)"
+                  },
+                  "published": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "حذف عمل وفصوله وملفاته المرفوعة (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "معرّف العمل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/catalog/works/{id}/chapters": {
+      "post": {
+        "summary": "إضافة فصل بصفحاته رفعًا أو روابط (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "معرّف العمل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "integer"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "published": {
+                    "type": "boolean"
+                  },
+                  "pages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "description": "رابط صورة http/https يملك المالك حق نشرها"
+                        },
+                        "dataUrl": {
+                          "type": "string",
+                          "description": "صورة مرفوعة data:image/...;base64"
+                        }
+                      }
+                    },
+                    "description": "صفحات بالترتيب (حتى 100 في الطلب)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/catalog/chapters/{chapterId}": {
+      "get": {
+        "summary": "فصل وصفحاته (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "chapterId",
+            "in": "path",
+            "required": true,
+            "description": "معرّف الفصل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "تعديل فصل (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "chapterId",
+            "in": "path",
+            "required": true,
+            "description": "معرّف الفصل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "integer"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "published": {
+                    "type": "boolean"
+                  },
+                  "pages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "description": "رابط صورة http/https يملك المالك حق نشرها"
+                        },
+                        "dataUrl": {
+                          "type": "string",
+                          "description": "صورة مرفوعة data:image/...;base64"
+                        }
+                      }
+                    },
+                    "description": "صفحات بالترتيب (حتى 100 في الطلب)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "حذف فصل وصفحاته المرفوعة (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "chapterId",
+            "in": "path",
+            "required": true,
+            "description": "معرّف الفصل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/catalog/chapters/{chapterId}/pages": {
+      "post": {
+        "summary": "إضافة صفحات لفصل رفعًا أو روابط (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "chapterId",
+            "in": "path",
+            "required": true,
+            "description": "معرّف الفصل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "description": "رابط صورة http/https يملك المالك حق نشرها"
+                        },
+                        "dataUrl": {
+                          "type": "string",
+                          "description": "صورة مرفوعة data:image/...;base64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/catalog/chapters/{chapterId}/pages/order": {
+      "put": {
+        "summary": "إعادة ترتيب صفحات فصل (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "chapterId",
+            "in": "path",
+            "required": true,
+            "description": "معرّف الفصل",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "order"
+                ],
+                "properties": {
+                  "order": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/catalog/pages/{pageId}": {
+      "patch": {
+        "summary": "استبدال صفحة برفع/رابط أو تغيير رقمها (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "description": "معرّف الصفحة",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "dataUrl": {
+                    "type": "string"
+                  },
+                  "pageNumber": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "حذف صفحة وملفها المرفوع (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "description": "معرّف الصفحة",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/page-reports": {
+      "get": {
+        "summary": "بلاغات الصفحات المعطوبة (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "open|resolved|dismissed",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/page-reports/{id}": {
+      "patch": {
+        "summary": "حالة بلاغ صفحة (مشرف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "معرّف البلاغ",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "resolved",
+                      "dismissed"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/uploads/{name}": {
+      "get": {
+        "summary": "صورة مرفوعة (غلاف/صفحة) من مجلد uploads",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "501": {
+            "description": "يحتاج محوّلًا مرخّصًا"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "اسم الملف المولّد من السيرفر",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/push/config": {
+      "get": {
+        "summary": "تهيئة Web Push",
+        "description": "يعيد {configured, publicKey}: المفتاح العام VAPID للاشتراك من المتصفح، أو configured=false إن لم تُضبط مفاتيح VAPID على السيرفر (عندها تعتمد الواجهة فحصًا دوريًا داخليًا).",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/push/subscribe": {
+      "post": {
+        "summary": "اشتراك Push (ضيف أو مسجّل)",
+        "description": "يسجّل اشتراك PushManager مع قائمة مفضلة المتصفح ليصل إشعار الفصل الجديد حتى بلا حساب؛ إن وُجد Bearer رُبط بحسابه أيضًا. يعيد 503 push_not_configured بلا مفاتيح VAPID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "subscription"
+                ],
+                "properties": {
+                  "subscription": {
+                    "type": "object",
+                    "description": "ناتج PushSubscription.toJSON()",
+                    "properties": {
+                      "endpoint": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "keys": {
+                        "type": "object",
+                        "properties": {
+                          "p256dh": {
+                            "type": "string"
+                          },
+                          "auth": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "favorites": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "معرّفات أعمال المفضلة (حتى 500)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "سُجّل الاشتراك"
+          },
+          "400": {
+            "description": "اشتراك غير صالح"
+          },
+          "503": {
+            "description": "Push غير مهيأ على السيرفر"
+          }
+        }
+      },
+      "delete": {
+        "summary": "إلغاء اشتراك Push",
+        "description": "يحذف الاشتراك بـ endpoint (في الجسم أو الاستعلام).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "endpoint": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ok, removed}"
+          },
+          "400": {
+            "description": "endpoint مطلوب"
+          }
+        }
+      }
+    },
+    "/api/push/unsubscribe": {
+      "post": {
+        "summary": "إلغاء اشتراك Push",
+        "description": "يحذف الاشتراك بـ endpoint. الاشتراكات المنتهية (404/410 من خدمة Push) تُحذف تلقائيًا عند الإرسال.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "endpoint"
+                ],
+                "properties": {
+                  "endpoint": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ok, removed}"
+          },
+          "400": {
+            "description": "endpoint مطلوب"
+          }
+        }
+      }
+    },
+    "/manifest.webmanifest": {
+      "get": {
+        "summary": "مانيفست PWA",
+        "description": "manifest.webmanifest بجانب الواجهة (اسم/وصف/RTL/ثيم/أيقونات).",
+        "responses": {
+          "200": {
+            "description": "application/manifest+json"
+          },
+          "404": {
+            "description": "غير موجود"
+          }
+        }
+      }
+    },
+    "/sw.js": {
+      "get": {
+        "summary": "Service Worker",
+        "description": "هيكل التطبيق دون إنترنت + Web Push. يُقدَّم بـ no-cache ونطاق جذر.",
+        "responses": {
+          "200": {
+            "description": "JavaScript"
+          },
+          "404": {
+            "description": "غير موجود"
+          }
+        }
+      }
+    },
+    "/icons/{name}": {
+      "get": {
+        "summary": "أيقونة PWA",
+        "description": "أيقونات PNG من مجلد icons/ بجانب الواجهة (192/512/maskable/favicon).",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "image/png"
+          },
+          "404": {
+            "description": "غير موجودة"
+          }
+        }
+      }
+    },
+    "/index.html": {
+      "get": {
+        "summary": "الواجهة (نفس /app)",
+        "description": "index.html — start_url للمانيفست حتى يعمل من الباكند ومن أي استضافة ثابتة بروابط نسبية.",
+        "responses": {
+          "200": {
+            "description": "text/html"
+          },
+          "404": {
+            "description": "الواجهة غير موجودة"
+          }
+        }
+      }
+    },
+    "/api/reading/sessions": {
+      "post": {
+        "summary": "فتح جلسة قراءة خادمية عند دخول القارئ (عمل/فصل منشورين؛ جلسة مفتوحة واحدة لكل حساب تغلق السابقة)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "201": {
+            "description": "جلسة مفتوحة"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workId": {
+                    "type": "string"
+                  },
+                  "chapter": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "workId",
+                  "chapter"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reading/sessions/{id}/heartbeat": {
+      "post": {
+        "summary": "نبضة قراءة: السيرفر يراكم الزمن بطوابعه بحد أقصى لكل نبضة وحد يومي؛ نبضة سريعة/مكررة تُهمل، وخمول طويل يغلق الجلسة (410) بعد احتساب حد النبضة فقط، وأي مجموع ساعات مرسَل يُتجاهل",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "410": {
+            "description": "جلسة مغلقة/منتهية للخمول — افتح جلسة جديدة"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "seq": {
+                    "type": "integer"
+                  },
+                  "page": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reading/sessions/{id}/close": {
+      "post": {
+        "summary": "إغلاق جلسة قراءة عند الخروج مع احتساب أخير بحد النبضة (idempotent)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reading/complete": {
+      "post": {
+        "summary": "توثيق إكمال فصل بجلسة قراءة مطابقة بزمن مُحتسب كافٍ (يصلح لطابور دون إنترنت بعد إغلاق الجلسة؛ بلا جلسة موثقة 422 ولا يدخل العدد الرسمي)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          },
+          "201": {
+            "description": "إكمال موثق"
+          },
+          "422": {
+            "description": "لا جلسة موثقة مطابقة أو زمنها غير كافٍ"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workId": {
+                    "type": "string"
+                  },
+                  "chapter": {
+                    "type": "integer"
+                  },
+                  "sessionId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "workId",
+                  "chapter"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users/{username}/badges": {
+      "patch": {
+        "summary": "منح/سحب شارتَي مطوّر وعضوية مميزة (مشرف فقط؛ الواجهة والمزامنة وتعديل الملف لا تستطيع منحهما)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "developer": {
+                    "type": "boolean"
+                  },
+                  "premium": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/comments/{id}/dislike": {
+      "post": {
+        "summary": "تبديل عدم إعجاب (يلغي الإعجاب؛ لا تصويت على محذوف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/comments/{id}/vote": {
+      "post": {
+        "summary": "تعيين صوت صريح 1/-1/0 (متنافٍ، بلا تكرار)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "value"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      -1,
+                      0
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/works/{workId}/notification-subscription": {
+      "get": {
+        "summary": "حالة جرس إشعارات عمل (صريح/مفضلة ضمنية/ضيف)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "اشتراك/إلغاء جرس عمل خادميًا (الإلغاء صريح يلغي ضمني المفضلة)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "subscribed"
+                ],
+                "properties": {
+                  "subscribed": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "إلغاء جرس عمل صراحة",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/works/{workId}/notification-subscription/toggle": {
+      "post": {
+        "summary": "تبديل جرس عمل",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/me/notification-subscriptions": {
+      "get": {
+        "summary": "اشتراكات أعمالي (صريحة وضمنية بالمفضلة)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/me/notification-settings": {
+      "get": {
+        "summary": "إعدادات إشعاراتي العامة (فصول/تفاعلات)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "تعديل إعدادات الإشعارات العامة (تُحترم داخليًا وPush)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "chapters": {
+                    "type": "boolean"
+                  },
+                  "interactions": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "summary": "إشعاراتي داخل الموقع بتبويبين وعدّادات قراءة/غير مقروءة",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "chapters",
+                "interactions"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ]
+      }
+    },
+    "/api/notifications/read-all": {
+      "post": {
+        "summary": "تعليم الإشعارات مقروءة (اختياريًا تبويب واحد)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "chapters",
+                      "interactions"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/{id}/read": {
+      "post": {
+        "summary": "تعليم إشعار مقروءًا (لصاحبه فقط)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/notifications/{id}": {
+      "delete": {
+        "summary": "حذف إشعار (لصاحبه فقط)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/users/{username}/comments": {
+      "get": {
+        "summary": "تعليقات قارئ في ملفه — فارغة وprivate=true إن أخفاها عن غيره",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "403": {
+            "description": "ممنوع"
+          },
+          "404": {
+            "description": "غير موجود"
+          },
+          "409": {
+            "description": "تعارض"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ]
+      }
+    },
+    "/version.json": {
+      "get": {
+        "summary": "إصدار الواجهة الحالي وملاحظات أحدث إصدار",
+        "description": "يُقدَّم بلا كاش (no-cache, no-store) لفحص التحديثات داخل التطبيق عند فتح الموقع. مولّد عند البناء من package.json وreleases.json.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "الملف غير موجود بجانب الباكند"
+          }
+        }
+      }
+    },
+    "/releases.json": {
+      "get": {
+        "summary": "سجل ملاحظات إصدارات المشروع",
+        "description": "إصدارات المشروع الحقيقية أحدث أولًا بعناوين وملاحظات عربية/إنجليزية، بلا كاش.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "الملف غير موجود بجانب الباكند"
+          }
+        }
+      }
+    },
+    "/api/developer-card": {
+      "get": {
+        "summary": "بطاقة المطوّر (مفتاح بحث وروابط تواصل مضبوطة خادميًا)",
+        "description": "يعيد {name, searchKey, links}: مفتاح البحث وروابط التواصل من متغيرات بيئة السيرفر فقط (DEVELOPER_SEARCH_KEY وDEVELOPER_LINK_*)، وnull/فارغة إن لم تُضبط — لا قيم مخترعة.",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  }
+}

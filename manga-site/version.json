@@ -1,0 +1,18 @@
+{
+  "version": "8.1.0",
+  "date": "2026-12-16",
+  "title": {
+    "ar": "هوية Musashi — إعادة تسمية وصفحة المطورين",
+    "en": "Musashi identity — rename and Developers page"
+  },
+  "notes": {
+    "ar": [
+      "أعيدت تسمية الموقع من Regressor إلى Musashi في كل الواجهة، وصارت صورة Musashi شعار الموقع وأيقونات التطبيق.",
+      "صفحة «المطورون» جديدة ببطاقة المطوّر Musashi، وروابط التواصل ومفتاح البحث يظهران فقط إن ضُبطا من السيرفر."
+    ],
+    "en": [
+      "The site was renamed from Regressor to Musashi across the whole interface, and the Musashi artwork is now the site logo and app icons.",
+      "A new Developers page with the Musashi developer card; contact links and the search key appear only when configured on the server."
+    ]
+  }
+}

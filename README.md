@@ -54,3 +54,8 @@ npm start
 هذا المستودع مهيّأ ليعمل مع أي مساعد برمجي (Claude Code · Codex · Cursor · Gemini CLI · Copilot…).
 اقرأ [AGENTS.md](./AGENTS.md) أولاً: يشرح البنية، طريقة إضافة الأوامر، الاختبارات، وقواعد الأمان.
 هذا المستودع لا يتضمن ملف `.env` — أنشئ نسختك الخاصة من [.env.example](./.env.example) وضع مفاتيحك فيها ولن تُرفع إلى Git مطلقاً. لا ترفع `session/` أو `database.json` إلى Git.
+
+
+## موقع المانجا
+
+ويب المانجا هو موقع **Musashi** في مجلد `manga-site/` (بديل القارئ القديم على نفس رابط `/manga` الذي يرسله أمر `.مانجا_ويب`). شغّل باكنده بجانب البوت: `cd manga-site/backend && npm install --omit=dev && cd .. && PORT=8787 npm start`، أو من الجذر `npm run manga:web`. الرجوع للقارئ القديم: `MANGA_SITE=off`.

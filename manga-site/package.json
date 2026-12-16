@@ -1,0 +1,14 @@
+{
+  "name": "musashi-manga-site",
+  "version": "8.1.0",
+  "private": true,
+  "description": "موقع Musashi للمانجا مدمجًا مع بوت موساشي (يُخدم عبر /manga)",
+  "scripts": {
+    "restore-assets": "node tools/restore-assets.mjs",
+    "start": "node tools/restore-assets.mjs && node backend/server.js",
+    "test": "node --test backend/test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
