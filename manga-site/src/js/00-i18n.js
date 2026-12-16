@@ -776,7 +776,7 @@ var STRINGS_AR={
 "siteCatalog":"كتالوج الموقع",
 "siteCatalogAR_ac235":"<div class=\"card src-card\"><div class=\"src-head\"><span class=\"src-name\">كتالوج الموقع</span><span class=\"ar-badge\">AR</span></div>",
 "siteCatalogIsWorking":"كتالوج الموقع يعمل",
-"somethingWentWrongTryAgain":"حدث خطأ غير متوقع، حاول مجددًا",
+"somethingWentWrongTryAgain":"تعذّر إتمام الطلب — تحقق من اتصالك وحاول مجددًا؛ إن تكرر فخادم المانجا متوقف أو يُعاد تشغيله",
 "sortResults_20ee3":"<label>ترتيب النتائج<select id=\"searchSort\" data-search-filter=\"sort\">",
 "sourceAdded_6e649":"أُضيف المصدر ",
 "sourceCheckCacheCleared":"تم مسح ذاكرة فحص المصادر",

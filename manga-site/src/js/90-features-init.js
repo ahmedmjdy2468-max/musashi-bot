@@ -564,7 +564,7 @@ ACTIONS['save-backend']=function(){
   return;
  }
  ui.backendMsg=t('testingTheBackend');render(true);
- api('/').then(function(res){
+ api('/api/developer-card').then(function(res){
   ui.backendMsg=t('backendResponds_f1788')+(res.service||'ok')+t('on_ef753')+backendUrl();
   toast(t('backendConnected'));
   validateSession();
@@ -939,7 +939,7 @@ ACTIONS['save-backend-auth']=function(){
  if(url&&!/^https?:\/\//i.test(url))url='http://'+url;
  setBackendUrl(url);
  if(!backendUrl()){toast(t('enterTheBackendURLFirst'));return;}
- api('/').then(function(){toast(t('backendConnected'));render(true);})
+ api('/api/developer-card').then(function(){toast(t('backendConnected'));render(true);})
   .catch(function(e){apiErrToast(e);render(true);});
 };
 document.addEventListener('input',function(e){

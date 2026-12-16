@@ -188,7 +188,7 @@ const handler = async (m, { command, conn }) => {
 
   const key = ALIASES[String(command || "").toLowerCase()] || command;
   const spec = REACTIONS[key];
-  if (!spec) return;
+  if (!spec) return m.reply(`❌ رياكة غير معروفة: ${command}`);
 
   const senderNum = String(m.sender || "").split("@")[0];
   const targetJid = m.mentionedJid?.[0] || m.quoted?.sender || null;

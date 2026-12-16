@@ -1168,7 +1168,9 @@ export function createApp({ cfg, store, adapter }) {
     app.use("/assets", express.static(path.join(dist, "assets"), { immutable: true, maxAge: "1y" }));
     app.use(express.static(dist, { maxAge: "1h", index: false }));
     app.use((req, res) => {
-      if (req.method !== "GET") return res.status(404).end();
+      if (req.method !== "GET") return bad(res, 404, "NOT_FOUND", "المسار غير موجود.");
+      // ملف مفقود (js/css/صورة) لا يرجع HTML الواجهة بصمت — 404 عربي صريح
+      if (/\.[a-z0-9]{2,5}$/i.test(req.path)) return bad(res, 404, "NOT_FOUND", "الملف المطلوب غير موجود على الخادم — حدّث نسخة البوت كاملة ثم أعد التشغيل.");
       res.setHeader("Cache-Control", "no-cache");
       res.sendFile(path.join(dist, "index.html"));
     });

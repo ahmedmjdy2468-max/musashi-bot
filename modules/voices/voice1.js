@@ -860,7 +860,7 @@ ${list}
     filterStr = `asetrate=44100*${pitch},aresample=44100,atempo=${tempoFix}`;
   } else {
     const effect = NORMALIZED_EFFECT_MAP.get(normCmd);
-    if (!effect) return;
+    if (!effect) return m.reply("🎙️ مؤثر صوتي غير معروف — اكتب *.فلاتر_صوت* لعرض القائمة.");
     filterStr = effect.filter;
   }
 

@@ -93,7 +93,7 @@ const handler = async (m, { conn, command, text }) => {
   }
 
   /* ───────── مواقيت الصلاة ───────── */
-  if (cmd === "مواقيت" || cmd === "صلاة" || cmd === "prayer") {
+  if (cmd === "مواقيت" || cmd === "صلاة" || cmd === "اوقات_الصلاة" || cmd === "أوقات_الصلاة" || cmd === "مواقيت_الصلاة" || cmd === "prayer") {
     const user = userRecord(m);
     const city = String(text || "").trim() || user?.city || "Makkah";
 

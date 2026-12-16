@@ -97,7 +97,8 @@
 
   function link(path) {
     const [base, hash] = String(path).split("#");
-    if (!TOKEN) return path; // تصفح الزائر يعمل؛ النقاط/الحساب تحتاج رابطًا موقّعًا من .مركز_الألعاب
+    // التوكن لا يذهب لموقع المانجا (عملية منفصلة) — كما في لوحة التحكم
+    if (!TOKEN || base === "/manga") return path; // تصفح الزائر يعمل؛ النقاط/الحساب تحتاج رابطًا موقّعًا من .مركز_الألعاب
     const p = new URLSearchParams({ c: CHAT, u: USER, n: NAME, t: TOKEN });
     const sep = base.includes("?") ? "&" : "?"; // مسار فيه ?mode= لا يأخذ ? ثانية
     return base + sep + p.toString() + (hash ? "#" + hash : "");
@@ -118,7 +119,7 @@
   const GAMES = [
     ["/chess/?mode=room", "الشطرنج الموحّد", "♟️", "ضد البوت أو الأصدقاء"],
     ["/chess/?mode=engine", "الشطرنج الموحّد — ضد المحرك", "👑", "ساعة وألغاز وتحليل"],
-    ["/games/chess", "شطرنج كلاسيكي", "♞", "الصفحة القديمة"],
+    ["/chess/?mode=puzzle", "ألغاز شطرنج", "♞", "لغز تكتيكي يومي"],
     ["/games/doom", "DOOM MAZE 3D", "🔥", "متاهة ثلاثية الأبعاد"],
     ["/games/xo", "اكس او", "❌", "ضد البوت أو صديق"],
     ["/games/connect4", "كونكت فور", "🔴", "أربع على التوالي"],

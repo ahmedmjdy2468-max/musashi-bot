@@ -62,7 +62,7 @@ const handler = async (m, { conn, args }) => {
   }
 };
 
-handler.usage = ["توب"];
+handler.usage = ["توب_مرح", "توب_المجموعة"]; // توب صدارة البنك
 handler.category = "group";
 handler.command = ["توب_مرح", "توب_المجموعة"]; // .توب صارت صدارة البنك (modules/bank/top.js)
 handler.desc = "ترتيب عشوائي فكاهي لأعضاء المجموعة حسب لقب تحدده";
