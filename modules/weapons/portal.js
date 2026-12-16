@@ -8,7 +8,7 @@
  * في المجموعات: الرابط يُرسل في الخاص فقط + إشعار نصي بلا روابط (نمط بوابة البنك).
  */
 import { IDENTITY } from "../../core/theme.js";
-import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { weaponsLink } from "../../lib/gamesWeb.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
 import { buyWeaponShared, upgradeWeaponShared, enhanceWeaponShared } from "../../core/weapons.js";
@@ -46,7 +46,7 @@ async function sendPortal(m, conn) {
 
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
-  const bodyWithLink = url ? `${body}\n> 🔗 ${url}` : body;
+  const fallbackText = url ? webCtaFallback(body, ".الاسلحة") : body;
   try {
     await sendInteractiveCard(
       conn,
@@ -54,7 +54,7 @@ async function sendPortal(m, conn) {
       {
         title: "⚔️ متجر أسلحة MUSASHI",
         body: body,
-        fallbackBody: bodyWithLink,
+        fallbackBody: fallbackText,
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("⚔️ افتح متجر الأسلحة", url)] : []),
@@ -65,8 +65,8 @@ async function sendPortal(m, conn) {
       isGroup ? null : m
     );
   } catch {
-    if (!isGroup) return m.reply(bodyWithLink);
-    await conn.sendMessage(m.sender, { text: bodyWithLink }).catch(() => {});
+    if (!isGroup) return m.reply(fallbackText);
+    await conn.sendMessage(m.sender, { text: fallbackText }).catch(() => {});
   }
   if (isGroup) return m.reply("📨 أرسلت لك رابط متجر الأسلحة في الخاص — افتحه من هناك ⚔️");
 }

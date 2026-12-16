@@ -108,8 +108,8 @@ test("CU6) ساعات bullet/blitz/rapid/classical + زيادة + سقوط عل�
   const flag = new LocalClock("bullet1", 0);
   assert.equal(flag.press(61_000), 0, "سقوط علم الأبيض");
   assert.equal(formatClock(Infinity), "∞");
-  assert.equal(THEMES.green.light, "#eaeed2");
-  assert.equal(THEMES.green.dark, "#769656", "ثيم Art الأخضر/الكريمي افتراضيًا");
+  assert.equal(THEMES.green.light, "#f0e6cf");
+  assert.equal(THEMES.green.dark, "#4f7a5f", "ثيم زمردي/بيج افتراضيًا");
 });
 
 test("CU7) غرفة بساعة مختارة وزيادة ودردشة عبر الخادم", () => {
@@ -144,4 +144,21 @@ test("CU8) محرك 1-10 في الملف الشخصي وميزات مدمجة ف
   assert.match(app, /analyzeGame/);
   assert.match(app, /detectOpening/);
   assert.ok(html.includes("musashi-ui.js"), "مشغّل موسيقى كل المواقع حاضر دون كسر الرقعة (dir=ltr محمي)");
+});
+
+test("CU10) واجهة v4: قطع SVG أصلية ومؤشرات ناعمة وخط عربي حديث", () => {
+  assert.match(app, /PIECE_ART/, "قطع SVG مرسومة للمشروع");
+  assert.match(app, /pieceSvg\(piece\)/, "الرقعة ترسم SVG لا حروف يونيكود");
+  assert.ok(!app.includes("GLYPH"), "لا قطع يونيكود متبقية");
+  assert.match(css, /\.piece-svg\{[^}]*drop-shadow/, "ظل خفيف أسفل القطعة");
+  assert.match(css, /\.sq\.is-legal::before\{[^}]*width:21%/, "نقاط حركات أصغر");
+  assert.match(css, /\.sq\.is-capture::before\{[^}]*radial-gradient/, "توهج أحمر ناعم بدل دائرة سميكة");
+  assert.ok(!/is-capture::before\{[^}]*border:/.test(css), "لا حدود حمراء سميكة");
+  assert.match(css, /\.sq\.is-last::after\{[^}]*rgba\(246,213,120/, "نقلة أخيرة صفراء شفافة");
+  assert.match(css, /\.eval-bar\{[^}]*width:8px;border-radius:99px/, "شريط تقييم أنحف دائري");
+  assert.match(css, /\.clock\{[^}]*tabular-nums/, "مؤقت بأرقام جدولية");
+  assert.match(css, /\.clock\.critical/, "لون تحذيري قرب انتهاء الوقت");
+  assert.match(app, /classList\.toggle\("critical"/, "تفعيل حالة الوقت الحرج");
+  assert.match(html, /IBM\+Plex\+Sans\+Arabic/, "خط IBM Plex Sans Arabic");
+  assert.match(css, /prefers-reduced-motion/, "احترام تقليل الحركة");
 });

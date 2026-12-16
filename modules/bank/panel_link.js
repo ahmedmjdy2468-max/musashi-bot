@@ -7,7 +7,7 @@
  * بلا GAMES_URL عام يشرح الضبط بدل إرسال رابط ميت.
  */
 import { IDENTITY } from "../../core/theme.js";
-import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
+import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { publicWebBase, signWebToken } from "../../lib/bankWeb.js";
 
 const handler = async (m, { conn }) => {
@@ -31,9 +31,9 @@ const handler = async (m, { conn }) => {
     "🎮 مركز الألعاب · ⚔️ العشائر · ⚙️ تنصيب · 📚 مانجا · 🩺 حالة",
     "> اضغط زرًا بالأسفل، أو اكتب الأمر مباشرة في أي وقت:",
     "> *.غاتشا* · *.الاسلحة* · *.بنك* · *.توب* · *.مركز_الألعاب* · *.عشيرة*",
-    "> الرابط موقّع باسمك — لا تشاركه.",
+    "> 👇 اضغط الزر الأخضر بالأسفل لفتح لوحتك — بلا روابط مكشوفة.",
   ].join("\n");
-  const fallbackBody = `${body}\n🔗 ${base}/panel${q}`;
+  const fallbackBody = webCtaFallback(body, ".لوحة_البوت");
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const target = isGroup ? m.sender : m.chat;
   try {
@@ -42,15 +42,15 @@ const handler = async (m, { conn }) => {
       body,
       fallbackBody,
       footer: IDENTITY.signature,
+      // نفس نمط زر المانجا: «افتح» + «فتح في المتصفح» أولًا، ثم أقسام CTA
       buttons: [
         openWebviewButton("🎛️ افتح لوحة التحكم", `${base}/panel${q}`),
+        ctaUrlButton("🌐 فتح في المتصفح", `${base}/panel${q}`),
         ctaUrlButton("🎮 مركز الألعاب", `${base}/hub${q}`),
         ctaUrlButton("🎴 الغاتشا", `${base}/games/gacha${q}`),
         ctaUrlButton("🗡️ الأسلحة", `${base}/weapons${q}`),
         ctaUrlButton("🏦 البنك", `${base}/bank${q}`),
         ctaUrlButton("👑 الصدارة", `${base}/top${q}`),
-        quickReplyButton("🎴 غاتشا", ".غاتشا"),
-        quickReplyButton("🗡️ الأسلحة", ".الاسلحة"),
       ],
     }, isGroup ? null : m);
   } catch {

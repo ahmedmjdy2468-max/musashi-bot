@@ -227,11 +227,12 @@ test("W5) روابط الألعاب تحترم GAMES_URL وتظهر كنسخة �
 
   const snakeLine = webPlayLine("snake", CHAT, PLAYER, "أحمد");
   assert.match(snakeLine, /نسخة ويب فورية/);
-  assert.match(snakeLine, /\/games\/snake/);
+  assert.match(snakeLine, /زر CTA/);
+  assert.ok(!snakeLine.includes("https://") && !/[?&]t=/.test(snakeLine), "لا رابط/توكن في السطر");
 
   const chessLine = webPlayLine("chess", CHAT, PLAYER, "أحمد");
   assert.match(chessLine, /نسخة ويب فورية/);
-  assert.match(chessLine, /\/games\/chess/);
+  assert.ok(!chessLine.includes("https://") && !/[?&]t=/.test(chessLine), "لا رابط/توكن في السطر");
 
   assert.equal(webPlayLine("غير_موجودة", CHAT, PLAYER), "");
 });

@@ -160,7 +160,7 @@ const handler = async (m, { conn, text = "" }) => {
   return sendInteractiveCard(conn, m.chat, {
     title: "♟️ شطرنج موساشي",
     body: `♔ الأبيض: @${m.sender.split("@")[0]}${roomCode ? `\n🔑 كود الغرفة: *${roomCode}*` : ""}\n👇 افتح الشطرنج واختر وضعك، أو انتظر خصماً يكتب *.شطرنج* · ضد المحرك: *.شطرنج بوت 5*`,
-    fallbackBody: `♟️ طاولة شطرنج جاهزة!\n♔ @${m.sender.split("@")[0]}${roomCode ? `\n🔑 كود الغرفة: *${roomCode}*` : ""}\n📥 *.شطرنج* للانضمام · *.شطرنج بوت 5* ضد المحرك${joinLink ? `\n♟ *الشطرنج الموحّد:* ${joinLink}` : ""}`,
+    fallbackBody: `♟️ طاولة شطرنج جاهزة!\n♔ @${m.sender.split("@")[0]}${roomCode ? `\n🔑 كود الغرفة: *${roomCode}*` : ""}\n📥 *.شطرنج* للانضمام · *.شطرنج بوت 5* ضد المحرك${joinLink ? `\n♟ *الشطرنج الموحّد:* افتحه من زر CTA الأخضر — إن لم يظهر الزر حدّث واتساب وأعد إرسال *.شطرنج*.` : ""}`,
     buttons: [
       ...(joinLink ? [openWebviewButton("♟️ افتح الشطرنج", joinLink)] : []),
     ],

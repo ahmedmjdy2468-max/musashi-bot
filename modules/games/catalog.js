@@ -1,6 +1,8 @@
 import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { loadGameCatalog, GAME_CATEGORIES } from "../../core/gameCatalog.js";
 import { gameLink } from "../../lib/gamesWeb.js";
+import { IDENTITY } from "../../core/theme.js";
+import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 
 const PAGE_SIZE = 8;
 const SESSION_TTL = 10 * 60_000;
@@ -117,7 +119,20 @@ async function replyGameLink(m, conn, game) {
   let url = game.url;
   if (url.startsWith("/games/")) url = gameLink(game.id, m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
   if (!url) return m.reply("⚙️ رابط ألعاب الويب غير مهيأ. اطلب من المالك ضبط GAMES_URL على رابط HTTPS عام.");
-  return deliver(m, conn, `🎮 *${game.name}*\n${game.description}\n🔗 ${url}`);
+  const body = `🎮 *${game.name}*\n${game.description}\n\n👇 افتح اللعبة من الزر الأخضر بالأسفل.`;
+  const isGroup = String(m.chat || "").endsWith("@g.us");
+  try {
+    await sendInteractiveCard(conn, isGroup ? m.sender : m.chat, {
+      title: `🎮 ${game.name}`,
+      body,
+      fallbackBody: webCtaFallback(body, ".الالعاب"),
+      footer: IDENTITY.signature,
+      buttons: [openWebviewButton("🎮 افتح للعب", url), ctaUrlButton("🌐 فتح في المتصفح", url)],
+    }, isGroup ? null : m);
+  } catch {
+    return deliver(m, conn, webCtaFallback(body, ".الالعاب"));
+  }
+  if (isGroup) return m.reply("📩 أرسلت لك زر اللعبة في الخاص — افتحه من هناك 🎮");
 }
 
 const handler = async (m, { conn, command = "", args = [] }) => {
