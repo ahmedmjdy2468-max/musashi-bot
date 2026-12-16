@@ -118,8 +118,14 @@ test("X3) مؤقت xo.js: الحذف صامت بعد فتح الويب — لا 
   assert.equal(cancelIdx, -1, "رسالة الإلغاء يجب ألا تُرسل بعد الآن في xo.js");
 });
 
-test("X4) نفس الضمانة موجودة في بقية ألعاب المؤقت (connect4/chess/fox/snakes)", () => {
-  for (const [game, file] of [["connect4", "connect4"], ["chess", "chess"], ["fox", "fox"], ["snake", "snakes"]]) {
+test("X4) نفس الضمانة موجودة في بقية ألعاب المؤقت (connect4/fox/snakes) والشطرنج بلا إلغاء تلقائي أصلًا", () => {
+  // الشطرنج (PR30 موحّد): جلسة دائمة على القرص (gameSessions) وبلا أي مؤقت
+  // إلغاء — لا رسالة إلغاء يمكن أن تصل لاعب الويب، فحماية wasWebGameActive
+  // لا معنى لها. نثبت غياب المؤقت بدل إعفاء أعمى.
+  const chessSrc = readFileSync(new URL("../modules/games/chess.js", import.meta.url), "utf8");
+  assert.ok(chessSrc.includes("gameSessions()"), "جلسة شطرنج دائمة");
+  assert.ok(!/setInterval|setTimeout/.test(chessSrc), "لا مؤقت إلغاء في الشطرنج");
+  for (const [game, file] of [["connect4", "connect4"], ["fox", "fox"], ["snake", "snakes"]]) {
     const src = readFileSync(new URL(`../modules/games/${file}.js`, import.meta.url), "utf8");
     assert.ok(src.includes("wasWebGameActiveRecently"), `${file}.js بلا حماية الويب النشط`);
   }
@@ -174,9 +180,9 @@ test("X7) مؤقت xo.js: فحص دوري يتحقق من نشاط الويب ق
 });
 
 test("X8) بقية الألعاب ذات المؤقتات: نفس ترتيب (فحص الويب ← حذف ← رسالة)", () => {
+  // chess خارج القائمة قصدًا: بلا مؤقت/حذف تلقائي (انظر X4)
   const cases = [
     ["connect4", "connect4", "global.c4Games[chatId]"],
-    ["chess", "chess", "global.chessGames[chatId]"],
     ["fox", "fox", "global.foxGames[chatId]"],
     ["snake", "snakes", "global.snakesGames[chatId]"],
   ];

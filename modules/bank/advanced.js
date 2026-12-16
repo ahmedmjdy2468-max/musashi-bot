@@ -61,7 +61,7 @@ function dueIn(ms) {
 const handler = async (m, { conn, command, text = "" }) => {
   const args = String(text || "").trim().split(/\s+/).filter(Boolean);
   /* ───── شهادات الإيداع ───── */
-  if (command === "شهادة") {
+  if (command === "شهادة" || command === "شهاده") {
     const rate = checkBankAdvRate(m.sender);
     if (!rate.allowed) return m.reply(rateBlocked());
     const amount = args[0];
@@ -256,6 +256,8 @@ const handler = async (m, { conn, command, text = "" }) => {
       `> *${creditLine()}*`,
     ].join("\n"));
   }
+
+  return m.reply("🏦 *البنك المتقدم*\n> *.شهادة <مبلغ> <آجل>* · *.شهاداتي* · *.تأمين* · *.حوالة* · *.حوالاتي* · *.كشف_حساب [أيام]*");
 };
 
 handler.command = ["شهادة", "شهاده", "شهاداتي", "تأمين", "تامين", "حوالة", "حواله", "حوالاتي", "حوالات", "كشف_حساب", "كشف_الحساب"];

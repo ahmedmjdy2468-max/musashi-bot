@@ -63,6 +63,13 @@ test("WU2) كل صفحات الويب الداخلية تُحمّل الواجه
   assert.ok(pages.length >= 15, `عدد الصفحات أقل من المتوقع: ${pages.length}`);
   for (const page of pages) {
     const html = fs.readFileSync(path.join(WEBGAMES_DIR, page), "utf8");
+    // PR30 (شطرنج واحد موحّد): chess.html/chess-legend.html صفحتا تحويل فوري
+    // إلى /chess/ فقط — لا واجهة فيهما لتحميل musashi-ui، والموحّدة نفسها
+    // (chess-unified/index.html) تحمّلها. نتحقق من التحويل بدل الإعفاء الأعمى.
+    if (page === "chess.html" || page === "chess-legend.html") {
+      assert.match(html, /location\.replace\("\/chess\/\?"/, `${page}: تحويل للموحّد`);
+      continue;
+    }
     const idx = html.indexOf('<script src="/ui/musashi-ui.js" defer></script>');
     assert.ok(idx > -1, `${page} لا تُحمّل الواجهة الموحدة`);
     const bodyEnd = html.lastIndexOf("</body>");

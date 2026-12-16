@@ -400,3 +400,7 @@ export async function transferCookies(fromJid, toJid, rawAmount, { now = Date.no
   if (locked) return { ok: false, error: "⏳ هناك عملية تحويل جارية، انتظر لحظة." };
   return result;
 }
+
+// اسم العملة الجديد (المون) — modules/bank/shop.js يستورده؛ غيابه كان
+// يُسقط تحميل الوحدة كلها (اكتُشف بتشغيل A1 في تدقيق الأخطاء الشامل).
+export const transferMon = transferCookies;

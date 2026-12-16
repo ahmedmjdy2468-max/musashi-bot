@@ -148,7 +148,7 @@ const handler = async (m, { conn, command, text }) => {
 
   const personaKey = COMMAND_MAP[cmd];
   const persona = CHARACTERS[personaKey];
-  if (!persona) return;
+  if (!persona) return m.reply("🎭 شخصية غير معروفة — اكتب *.شخصيات* لعرض القائمة.");
 
   const question = String(text || "").trim() || m.quoted?.text?.trim() || "";
   if (!question) {

@@ -60,12 +60,15 @@ test("menu: categories are grouped once and quick search links are available", (
 
   const counts = new Map(CATEGORIES.map((category) => [category.key, [{}, {}]]));
   const sections = buildMenuSections(CATEGORIES, counts, "/");
-  const startRowIds = sections[0].rows.map((row) => row.id);
+  // صفوف اكتشاف مقصودة وموثقة (docs/DISCOVERY.md): الأسلحة/الصدارة/مركز
+  // الألعاب/لوحة البوت بأوامرها الواحدة داخل «ابدأ هنا»، والقسم مقسوم لقسمين
+  // حتى لا يتجاوز أي قسم حد 10 صفوف — لذلك أول قسمين هما صفوف البداية.
+  const startRowIds = sections.slice(0, 2).flatMap((section) => section.rows.map((row) => row.id));
   assert.deepEqual(startRowIds.slice(-2), ["/بحث_امر", "/اوامر الكل"]);
-  assert.deepEqual(startRowIds.slice(0, 6), ["musashi:view:bank", "musashi:view:gacha", "musashi:view:games", "musashi:view:manga", "musashi:view:quests", "musashi:view:profile"]);
+  assert.deepEqual(startRowIds.slice(0, 10), ["musashi:view:bank", "musashi:view:gacha", "/الاسلحة", "/توب", "/مركز_الألعاب", "/لوحة_البوت", "musashi:view:games", "musashi:view:manga", "musashi:view:quests", "musashi:view:profile"]);
   assert.ok(sections.every((section) => section.rows.length <= 10));
 
-  const categoryRows = sections.slice(1).flatMap((section) => section.rows);
+  const categoryRows = sections.slice(2).flatMap((section) => section.rows);
   assert.equal(categoryRows.length, CATEGORIES.length);
   assert.ok(categoryRows.every((row) => row.description.includes("2 أمر")));
 });

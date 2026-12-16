@@ -11,7 +11,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 
@@ -359,12 +361,21 @@ test("BW-S1: كل سكربتات صفحات webgames تُترجم نحوياً �
   assert.ok(pages.length >= 15, `عدد صفحات webgames متوقع ≥15، وجد ${pages.length}`);
   for (const page of pages) {
     const html = fs.readFileSync(path.join(dir, page), "utf8");
-    const scripts = [...html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-    scripts.forEach((code, i) => {
-      assert.doesNotThrow(
-        () => new Function(code),
-        `صفحة ${page} script[${i}] فيها خطأ نحوي يُسقط السكربت كاملاً (الصفحة تظهر بلا أقسام)`
-      );
+    const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)];
+    scripts.forEach((m, i) => {
+      const [, attrs, code] = m;
+      // panel.html سكربتها type="module" فعلًا (import من /panel/panel-core.js)
+      // — new Function يرفض import خارج module زورًا. نفحصها كوحدة حقيقية
+      // بـ node --check على ملف .mjs مؤقت، والكلاسيكية كما كانت.
+      const check = /type\s*=\s*"module"/.test(attrs)
+        ? () => {
+            const tmp = path.join(os.tmpdir(), `musashi-bws1-${process.pid}-${page}-${i}.mjs`);
+            try { fs.writeFileSync(tmp, code); execFileSync(process.execPath, ["--check", tmp], { stdio: "pipe" }); }
+            finally { fs.rmSync(tmp, { force: true }); }
+          }
+        : () => new Function(code);
+      assert.doesNotThrow(check,
+        `صفحة ${page} script[${i}] فيها خطأ نحوي يُسقط السكربت كاملاً (الصفحة تظهر بلا أقسام)`);
     });
   }
 });

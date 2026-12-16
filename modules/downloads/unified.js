@@ -83,6 +83,7 @@ const handler = async (m, { conn, text = "" }) => {
 
 handler.usage = ["تنزيل"];
 handler.category = "downloads";
-handler.command = ["تنزيل", "تحميل_موحد", "dl"];
+handler.command = ["تنزيل", "تحميل_موحد"];
+handler.aliases = ["dl"];
 handler.desc = "تحميل موحّد من أي رابط مدعوم مع طابور وتقدم وإلغاء";
 export default handler;

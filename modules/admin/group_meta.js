@@ -33,7 +33,7 @@ const handler = async (m, { conn, text, command }) => {
     };
 
     const action = actions[command] || actions[`جروب_${command}`];
-    if (!action) return;
+    if (!action) return m.reply('❌ أمر غير معروف — جرّب *.جروب_اسم* أو *.جروب_وصف* أو *.جروب_صوره*');
 
     try {
         await action();

@@ -3092,7 +3092,7 @@ function createApp(options) {
       return err(res, 413, 'body_too_large', 'الجسم أكبر من الحد المسموح.');
     }
     console.error('[backend]', e);
-    err(res, 500, 'internal_error', 'خطأ غير متوقع في السيرفر.');
+    err(res, 500, 'internal_error', 'عطل داخلي في خادم المانجا وسُجّل عنده — حاول بعد لحظات؛ إن تكرر أعد تشغيل باكند manga-site.');
   });
 
   app.locals.db = db;

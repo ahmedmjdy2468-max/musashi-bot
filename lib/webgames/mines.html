@@ -109,7 +109,7 @@
     const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, token: TOKEN }) });
     const data = await r.json().catch(() => ({ ok: false, error: "رد غير صالح" }));
     if (r.status === 401) {
-      document.body.innerHTML = '<div class="err">⛔ ' + esc(data.error || "جلسة منتهية") + '<br><small>أرسل .الغام في الدردشة لرابط جديد</small><br><a class="hub" href="/hub">→ عودة للهاب</a></div>';
+      document.body.innerHTML = '<div class="err">⛔ ' + esc(data.error || "جلسة منتهية") + '<br><small>أرسل .الغام في الدردشة لرابط جديد</small><br><a class="hub" href="/hub' + location.search + '">→ عودة للهاب</a></div>';
       throw new Error(data.error || "unauthorized");
     }
     return data;
@@ -203,7 +203,7 @@
     const r = await fetch("/api/casino/state?token=" + encodeURIComponent(TOKEN));
     const data = await r.json().catch(() => ({ ok: false, error: "رد غير صالح" }));
     if (!r.ok || !data.ok) {
-      $("root").innerHTML = "⛔ " + esc(data.error || "جلسة منتهية") + '<br><small>أرسل .الغام في الدردشة لرابط جديد</small><br><a class="hub" href="/hub">→ عودة للهاب</a>';
+      $("root").innerHTML = "⛔ " + esc(data.error || "جلسة منتهية") + '<br><small>أرسل .الغام في الدردشة لرابط جديد</small><br><a class="hub" href="/hub' + location.search + '">→ عودة للهاب</a>';
       return;
     }
     $("root").style.display = "none";

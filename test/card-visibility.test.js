@@ -15,6 +15,13 @@ import gachaPortal from "../modules/gacha/gachaPortal.js";
 import { ensureBankAccount } from "../lib/bankWeb.js";
 import { ensureUserRecord } from "../core/samurai.js";
 
+// بلا Baileys مثبّتة (نسخة معزولة بلا node_modules) السلوك الصحيح الموثق هو
+// fallback نصي مرئي نظيف بلا رابط موقّع (انظر CTA2 في test/cta-buttons.test.js)؛
+// تأكيدات البطاقة الكاملة تبقى كما هي عند حضورها.
+const HAS_BAILEYS = await import("@whiskeysockets/baileys")
+  .then((mod) => typeof mod.generateWAMessageFromContent === "function")
+  .catch(() => false);
+
 const PRIVATE = "966500000077@s.whatsapp.net";
 const GROUP = "120363000000000077@g.us";
 
@@ -70,6 +77,15 @@ test("بطاقة .بنك في الخاص: رسالة واحدة — بطاقة N
   const conn = makeConn();
   await bankPortal(makeM(), { conn, bot: null });
 
+  if (!HAS_BAILEYS) {
+    assert.equal(conn.relayed.length, 0, "بلا Baileys لا relay");
+    assert.equal(conn.sent.length, 1, "رسالة fallback واحدة مرئية");
+    const visible = JSON.stringify(conn.sent[0].payload);
+    assert.match(visible, /بنك MUSASHI/u, "نص البنك مرئي في الـ fallback");
+    assert.doesNotMatch(visible, /\/bank\?|[?&]t=/u, "لا رابط موقّع/توكن في نص الـ fallback");
+    assert.match(visible, /زر CTA/u, "إرشاد زر CTA بدل الرابط الخام");
+    return;
+  }
   assert.equal(conn.relayed.length, 1, "البطاقة التفاعلية لم تُرسَل");
   assert.equal(conn.sent.length, 0, "رسالة نصية مكررة مع البطاقة — الأمر الواحد يجب أن يكون رسالة واحدة");
   const card = JSON.stringify(conn.relayed[0].message);

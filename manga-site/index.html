@@ -1457,7 +1457,7 @@ var STRINGS_AR={
 "siteCatalog":"كتالوج الموقع",
 "siteCatalogAR_ac235":"<div class=\"card src-card\"><div class=\"src-head\"><span class=\"src-name\">كتالوج الموقع</span><span class=\"ar-badge\">AR</span></div>",
 "siteCatalogIsWorking":"كتالوج الموقع يعمل",
-"somethingWentWrongTryAgain":"حدث خطأ غير متوقع، حاول مجددًا",
+"somethingWentWrongTryAgain":"تعذّر إتمام الطلب — تحقق من اتصالك وحاول مجددًا؛ إن تكرر فخادم المانجا متوقف أو يُعاد تشغيله",
 "sortResults_20ee3":"<label>ترتيب النتائج<select id=\"searchSort\" data-search-filter=\"sort\">",
 "sourceAdded_6e649":"أُضيف المصدر ",
 "sourceCheckCacheCleared":"تم مسح ذاكرة فحص المصادر",
@@ -8804,7 +8804,7 @@ ACTIONS['save-backend']=function(){
   return;
  }
  ui.backendMsg=t('testingTheBackend');render(true);
- api('/').then(function(res){
+ api('/api/developer-card').then(function(res){
   ui.backendMsg=t('backendResponds_f1788')+(res.service||'ok')+t('on_ef753')+backendUrl();
   toast(t('backendConnected'));
   validateSession();
@@ -9179,7 +9179,7 @@ ACTIONS['save-backend-auth']=function(){
  if(url&&!/^https?:\/\//i.test(url))url='http://'+url;
  setBackendUrl(url);
  if(!backendUrl()){toast(t('enterTheBackendURLFirst'));return;}
- api('/').then(function(){toast(t('backendConnected'));render(true);})
+ api('/api/developer-card').then(function(){toast(t('backendConnected'));render(true);})
   .catch(function(e){apiErrToast(e);render(true);});
 };
 document.addEventListener('input',function(e){

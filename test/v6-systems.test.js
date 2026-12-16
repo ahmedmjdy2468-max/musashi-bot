@@ -105,6 +105,7 @@ import challengesHandler from "../modules/games/challenges.js";
 import xoHandler from "../modules/games/xo.js";
 import connect4Handler from "../modules/games/connect4.js";
 import chessHandler from "../modules/games/chess.js";
+import { gameSessions } from "../lib/games/sessionStore.js";
 import snakesHandler from "../modules/games/snakes.js";
 import foxHandler from "../modules/games/fox.js";
 import countryHandler from "../modules/games/country.js";
@@ -969,15 +970,27 @@ test("9) Unified Rewards: legacy games, daily gift, quests, ×2 XP, VIP +15%, no
     global.db.users[u3].premium = true;
 
     // 7) الشطرنج (chess.js): Base 1000 XP & 20 cookies -> u3 (×2 XP, VIP +15%) يتقيد عند 1500 XP + 23 كوكيز
-    const emptyBoard = Array.from({ length: 8 }, () => Array(8).fill("·"));
-    emptyBoard[0][4] = "♚"; // e8
-    emptyBoard[1][4] = "♕"; // e7
-    global.chessGames = {
-      [chatId]: { white: u3, black: u4, board: emptyBoard, turn: "W", status: "playing", waitingTimer: null },
-    };
+    // الشطرنج الموحّد: جلسة دائمة بحالة FEN وقوانين كاملة (لا global.chessGames
+    // ولا فوز بأسر الملك كما في الإعداد القديم) — نزرع ماتًا بالصف الأخير Ra8#
+    // في مخزن جلسات موجَّه لملف مؤقت حتى لا نكتب في state/ بالمستودع.
+    const sessions = gameSessions();
+    const origSessionsFile = sessions.file;
+    const origSessionsData = sessions.data;
+    sessions.file = path.join(tmpDir, "game-sessions.json");
+    sessions.data = { sessions: {}, scores: {} };
+    sessions.set(`chess:${chatId}`, {
+      white: u3, black: u4,
+      fen: "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1",
+      sans: [], status: "playing", drawOffer: null,
+    });
     const u3Xp0 = global.db.users[u3].xp;
     const u3C0 = global.db.users[u3].cookies;
-    await chessHandler(mkMsg(u3, "e7 e8"), { conn: mockConn, text: "e7 e8" });
+    try {
+      await chessHandler(mkMsg(u3, "a1 a8"), { conn: mockConn, text: "a1 a8" });
+    } finally {
+      sessions.file = origSessionsFile;
+      sessions.data = origSessionsData;
+    }
     assert.equal(global.db.users[u3].xp - u3Xp0, 1500); // 1000*2=2000 مقيدة بالحد اليومي 1500
     assert.equal(global.db.users[u3].cookies - u3C0, Math.round(20 * 1.15)); // 23
 

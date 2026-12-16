@@ -83,12 +83,12 @@ async function sendPanel(m, { bot, conn }) {
   if (isGroup) return m.reply("📩 أرسلت لوحة المطور في الخاص — افتحها من هناك 🛠️");
 }
 
-const handler = async (m, { bot, conn, args = [], text = "" }) => {
+const handler = async (m, { bot, conn, args = [], text = "", command: ctxCommand = "" }) => {
   const hasOwnerAccess = Boolean(m.isOwner || isInstanceOwner(m.sender, { bot, conn }));
   if (!hasOwnerAccess) return m.reply("👑 لوحة المطور خاصة بمالك النسخة فقط.");
 
-  const command = m.command;
-  if (command === "لوحة_المطور") return sendPanel(m, { bot, conn });
+  const command = ctxCommand || m.command || "";
+  if (command === "لوحة_المطور" || command === "لوحه_المطور") return sendPanel(m, { bot, conn });
 
   // .صيانة [تشغيل [سبب] | ايقاف]
   const sub = norm(args[0] || "");

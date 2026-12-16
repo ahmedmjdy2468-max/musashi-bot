@@ -170,7 +170,7 @@ const handler = async (m, { command, text = "", prefix = "." }) => {
 
 handler.command = ["ديوني", "قرضي"]; // قرض/سداد الجديدان في bank_ops بفوائد متوازنة
 handler.category = "bank";
-handler.usage = ["قرض <مبلغ>", "سداد <مبلغ|الكل>", "ديوني"];
+handler.usage = ["ديوني", "قرضي"]; // قرض/سداد في bank_ops — usage هنا لأوامر هذا الملف فقط
 handler.desc = "نظام القروض: اقترض كوكيز بفائدة 10% حسب مستواك وسدّد تدريجياً";
 
 export default handler;

@@ -177,7 +177,10 @@ test("MR6) الخادم: مسار action مغلّف بـ try/catch دفاعي ي
   const around = src.slice(Math.max(0, idx - 300), idx + 300);
   assert.match(around, /try\s*\{/, "استدعاء handleAction داخل try");
   assert.match(around, /catch/, "مع catch دفاعي");
-  assert.match(around, /خطأ داخلي غير متوقع/, "الاستثناء يرد JSON بخطأ داخلي");
+  // رسالة ألطف قصدًا (تدقيق PR32: لا «غير متوقع» غامضة) مع بقاء JSON+500
+  assert.match(around, /sendJson\(res, 500/, "الاستثناء يرد JSON بحالة 500");
+  assert.match(around, /تعذّر إتمام العملية في المانجا الآن/, "رسالة عربية إرشادية");
+  assert.doesNotMatch(around, /error: "[^"]*غير متوقع/, "لا رسالة غامضة للمستخدم (التعليق الداخلي لا يُحتسب)");
 });
 
 test("MR7) البحث في الويب يعرض نتائج المستودعات الحرة موسومة بمصدرها", async () => {

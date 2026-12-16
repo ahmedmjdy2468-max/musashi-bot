@@ -57,15 +57,16 @@ test("BS5) أصوات أحداث باقي الألعاب — ذاكرة، دوم
   assert.ok(trivia.includes("MusashiUI.sfx.coin()"), "ترافيا: الإجابة الصحيحة بلا صوت");
 });
 
-test("CS-M) شطرنج الويب متكيّف للجوال: متغير مقاس موحّد + استعلامات وسائط بلا aspect-ratio", () => {
-  const html = chess;
-  // متغير --cell واحد يحكم اللوح والمربعات (بدل تكرار min(11vw,54px))
-  assert.ok(html.includes("--cell:min(11vw, 54px)"), "تعريف --cell الأساسي موجود");
-  assert.ok(!/grid-template-columns:repeat\(8, min\(11vw, 54px\)\)/.test(html), "اللوح يستخدم var(--cell) لا قيمة مكرّرة");
-  // ارتفاع صريح للمربع (بديل آمن عن aspect-ratio الذي لا تدعمه بعض متصفحات واتساب الداخلية)
-  assert.ok(html.includes(".sq { height:var(--cell)"), "المربعات بارتفاع صريح — لا انهيار على WebView قديم");
-  // استعلامات وسائط للجوال والشاشات القصيرة
-  assert.ok(html.includes("@media (max-width: 420px)"), "استعلام جوال ≤420px موجود");
-  assert.ok(html.includes("@media (max-width: 340px)"), "استعلام جوال صغير ≤340px موجود");
-  assert.ok(html.includes("orientation: landscape"), "استعلام العرض الأفقي موجود");
+test("CS-M) شطرنج الويب متكيّف للجوال: لوح سائل 1fr + احتياطي aspect-ratio", () => {
+  // تحديث مقصود (PR30 موحّد + PR31 تصميم زمردي): CSS انتقل من الصفحة القديمة
+  // إلى chess-unified/style.css، و--cell الثابت استُبدل بشبكة سائلة
+  // repeat(8,minmax(0,1fr)) داخل إطار aspect-ratio:1 — تتكيف مع أي عرض
+  // (لا حاجة لاستعلامي 340px/landscape). حماية WebView القديم باقية عبر
+  // @supports not (aspect-ratio) بارتفاع صريح حتى لا ينهار اللوح.
+  const css = readFileSync(path.join(ROOT, "lib/webgames/chess-unified/style.css"), "utf8");
+  assert.ok(css.includes("grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr))"), "شبكة سائلة 8×8");
+  assert.ok(css.includes(".board-frame{flex:1;min-width:0;aspect-ratio:1"), "إطار مربع سائل");
+  assert.ok(css.includes("@supports not (aspect-ratio:1){.board-frame{height:min(92vw,560px)}}"), "احتياطي متصفح قديم");
+  assert.ok(css.includes("@media(max-width:420px)"), "استعلام جوال ≤420px موجود");
+  assert.ok(!css.includes("--cell"), "لا متغير مقاس ثابت قديم");
 });
