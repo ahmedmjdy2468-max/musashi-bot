@@ -92,7 +92,7 @@ export function samuraiError(message, hint = "") {
     title: "تعذّر التنفيذ",
     icon: "❌",
     accent: "🔴",
-    lines: [message || "حدث خطأ غير متوقع، يرجى المحاولة لاحقاً."],
+    lines: [message || "تعذّر إتمام العملية الآن. أعد المحاولة بعد لحظات، وإن تكرر بلّغ المطور."],
     tip: hint,
   });
 }

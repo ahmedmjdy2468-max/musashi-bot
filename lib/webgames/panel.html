@@ -59,6 +59,13 @@ a.link:hover{border-color:var(--gold);transform:translateY(-2px)}
 .hbox b{color:var(--txt)} .ok{color:var(--green)} .bad{color:var(--red)}
 .note{color:var(--faint);font-size:12.5px;line-height:1.9;margin-top:14px}
 footer{text-align:center;color:var(--faint);font-size:12px;margin-top:26px;line-height:2}
+.quick{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 4px;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.quick a{flex:0 0 auto;text-decoration:none;color:var(--txt);background:var(--panel);border:1px solid var(--line);
+border-radius:999px;padding:10px 16px;font-size:13.5px;font-weight:800}
+.quick a:active{transform:scale(.97)}
+.cmdhint{text-align:center;color:var(--mut);font-size:12.5px;margin-top:8px;line-height:1.9}
+.cmdhint b{color:var(--gold2)}
 @media(max-width:560px){.grid{grid-template-columns:1fr}header{padding-top:20px}}
 </style>
 </head>
@@ -73,8 +80,17 @@ footer{text-align:center;color:var(--faint);font-size:12px;margin-top:26px;line-
       <span class="chip"><span class="dot" id="health-dot"></span><span id="health-txt">الحالة: جارٍ الفحص…</span></span>
     </div>
     <div class="search">
-      <input id="q" type="search" placeholder="ابحث عن قسم… مثال: شطرنج، عشيرة، بنك، مانجا" aria-label="بحث في أقسام اللوحة" autocomplete="off">
+      <input id="q" type="search" placeholder="ابحث عن قسم… مثال: غاتشا، أسلحة، بنك، شطرنج" aria-label="بحث في أقسام اللوحة" autocomplete="off">
     </div>
+    <nav class="quick" aria-label="وصول سريع">
+      <a data-go="/games/gacha">🎴 الغاتشا</a>
+      <a data-go="/weapons">🗡️ الأسلحة</a>
+      <a data-go="/bank">🏦 البنك</a>
+      <a data-go="/top">👑 الصدارة</a>
+      <a data-go="/hub">🎮 مركز الألعاب</a>
+      <a data-go="/clanwars">⚔️ العشائر</a>
+    </nav>
+    <p class="cmdhint">تفتح اللوحة في واتساب بأمر واحد: <b>.لوحة_البوت</b> · الغاتشا <b>.غاتشا</b> · الأسلحة <b>.الاسلحة</b> · البنك <b>.بنك</b> · الصدارة <b>.توب</b> · المركز <b>.مركز_الألعاب</b></p>
   </header>
   <main id="app"><div class="empty">⏳ جارٍ تحميل اللوحة…</div></main>
   <footer>𝐁𝐘┇AHMED MAGDI · كل قسم يعمل بخادمه وصلاحياته الأصلية — اللوحة تجمع المداخل ولا تتجاوزها</footer>
@@ -98,13 +114,17 @@ if (params.get("t")) {
   history.replaceState(null, "", location.pathname + location.hash);
 }
 
+document.querySelectorAll("[data-go]").forEach(a => {
+  const base = a.getAttribute("data-go");
+  a.href = ctx.token ? base + "?t=" + encodeURIComponent(ctx.token) : base;
+});
 let role = ctx.token ? "registered" : "guest";
 let roleNote = ctx.token ? "رابط موقّع من واتساب" : "";
 const health = { games: null, site: null, checked: false, preview: false };
 
 async function probe(url) {
   try {
-    const r = await fetch(url, { headers: { accept: "application/json" } });
+    const r = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
     if (!r.ok) return { ok: false, status: r.status };
     return { ok: true, data: await r.json() };
   } catch { return { ok: false, status: 0 }; }
@@ -115,7 +135,7 @@ async function detect() {
     probe("/api/me"), probe("/api/dev/me"), probe("/health"), probe("/api/health"),
   ]);
   if (dev.ok && dev.data?.authenticated) { role = "dev"; roleNote = "جلسة مطوّر"; }
-  else if (me.ok && me.data?.authenticated) { role = "owner"; roleNote = me.data.phone ? "بوت " + me.data.phone : "مالك مسجّل"; }
+  else if (me.ok && me.data?.authenticated) { role = "owner"; roleNote = "مالك مسجّل"; }
   else if (!ctx.token && !me.ok && me.status === 0) roleNote = "تعذّر التحقق من جلسة المالك";
   health.games = g; health.site = s; health.checked = true;
   health.preview = Boolean(g.data?.preview || s.data?.preview);

@@ -65,7 +65,7 @@
     <div class="sechead">⚔️ كل ألعاب الويب</div>
     <div class="grid" id="gamesGrid"></div>
 
-    <div class="sechead">🏗️ الأنظمة: عشائر · غاتشا · أسلحة · بنك</div>
+    <div class="sechead">🏗️ الأنظمة: غاتشا · أسلحة · بنك · صدارة · عشائر · لوحة التحكم</div>
     <div class="grid" id="systemsGrid"></div>
 
     <div class="sechead">🎰 ألعاب الحظ (كازينو)</div>
@@ -99,7 +99,8 @@
     const [base, hash] = String(path).split("#");
     if (!TOKEN) return path; // تصفح الزائر يعمل؛ النقاط/الحساب تحتاج رابطًا موقّعًا من .مركز_الألعاب
     const p = new URLSearchParams({ c: CHAT, u: USER, n: NAME, t: TOKEN });
-    return base + "?" + p.toString() + (hash ? "#" + hash : "");
+    const sep = base.includes("?") ? "&" : "?"; // مسار فيه ?mode= لا يأخذ ? ثانية
+    return base + sep + p.toString() + (hash ? "#" + hash : "");
   }
 
   // [المسار, العنوان العربي, أيقونة, وصف] — كل لعبة ويب موجودة هنا، لا ألعاب مدفونة.
@@ -129,14 +130,14 @@
     ["/games/gacha", "بوابة الغاتشا", "🎴", "اسحب شخصيات الأنمي"],
   ];
   const SYSTEMS = [
-    ["العشائر والترسانة", "/clanwars", "⚔️", "عشائر · غاتشا · أسلحة"],
-    ["الغاتشا", "/games/gacha", "🎴", "سحب · تطوير · أبراج"],
-    ["الأسلحة", "/weapons", "🗡️", "شراء · ترقية · صقل"],
-    ["ساحة المبارزات", "/arena", "🏟️", "مبارزات وبوسات"],
-    ["البنك", "/bank", "🏦", "رصيد · تحويل · قروض"],
-    ["قائمة top", "/top", "👑", "الأغنياء والأقوى"],
+    ["الغاتشا", "/games/gacha", "🎴", "سحب · تطوير · أبراج · أو .غاتشا"],
+    ["الأسلحة", "/weapons", "🗡️", "شراء · ترقية · صقل · أو .الاسلحة"],
+    ["البنك", "/bank", "🏦", "رصيد · تحويل · قروض · أو .بنك"],
+    ["الصدارة top", "/top", "👑", "الأغنياء والأقوى · أو .توب"],
+    ["العشائر والترسانة", "/clanwars", "⚔️", "عشائر · غاتشا · أسلحة · أو .عشيرة"],
+    ["ساحة المبارزات", "/arena", "🏟️", "مبارزات وبوسات · أو .ساحة"],
+    ["لوحة تحكم البوت", "/panel", "🎛️", "كل أقسام البوت · أو .لوحة_البوت"],
     ["المانجا", "/manga", "📚", "قراءة ومكتبة"],
-    ["لوحة تحكم البوت", "/panel", "🎛️", "كل أقسام البوت"],
   ];
   const CASINO = [
     ["روليت", "/roulette", "🎲", "أحمر أسود · رقم ×36"],
@@ -173,12 +174,21 @@
     const rows = STATE.history || [];
     $("logList").innerHTML = rows.map((e) =>
       '<div class="glass entry"><span>' + esc(e.game) + '<small>' + new Date(e.at).toLocaleString("ar-EG") + '</small></span>' +
-      '<span class="res ' + (e.delta >= 0 ? "win" : "lose") + '">' + (e.delta >= 0 ? "+" : "") + fmt(e.delta) + ' 🍪</span></div>'
+      '<span class="res ' + (e.delta >= 0 ? "win" : "lose") + '">' + (e.delta >= 0 ? "+" : "") + fmt(e.delta) + ' 🪙</span></div>'
     ).join("") || '<div class="glass entry" style="justify-content:center;color:var(--dim)">لا جولات بعد — ابدأ من الأعلى!</div>';
   }
 
   async function load() {
-    const r = await fetch("/api/hub/state?token=" + encodeURIComponent(TOKEN));
+    let r;
+    try {
+      r = await fetch("/api/hub/state?token=" + encodeURIComponent(TOKEN),
+        { signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined });
+    } catch {
+      $("root").innerHTML = "⚠️ تعذّر الاتصال بالخادم أو تأخر رده — قد يكون البوت يُقلع. " +
+        '<button onclick="location.reload()" style="padding:8px 18px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-weight:800;cursor:pointer">🔄 إعادة المحاولة</button>' +
+        "<br>أو أرسل <b>.مركز_الألعاب</b> في واتساب وافتح الرابط الجديد.";
+      return;
+    }
     const data = await r.json().catch(() => ({ ok: false, error: "رد غير صالح" }));
     if (!r.ok || !data.ok) {
       // المركز يبقى ظاهرًا للزائر — لا صفحة ميتة. الحساب/النقاط برابط موقّع فقط.
@@ -186,6 +196,7 @@
       $("root").innerHTML = "👋 تصفّح والعب الآن. لحفظ نقاطك ورصيدك أرسل <b>.مركز_الألعاب</b> في واتساب وافتح الرابط الموقّع.";
       $("app").style.display = "block";
       render();
+      loadRooms();
       return;
     }
     STATE = data;
@@ -203,7 +214,7 @@
       const rooms = (data?.rooms || []).filter((x) => x.status === "waiting" || x.players < x.maxPlayers);
       $("roomsList").innerHTML = rooms.length ? rooms.map((x) =>
         '<div class="glass entry"><span>' + esc(GAME_TITLES[x.game] || x.game) + '<small>مضيف: ' + esc(x.host) + ' • ' + x.players + '/' + x.maxPlayers + '</small></span>' +
-        '<a class="res win" style="text-decoration:none;font-size:12px;padding:6px 14px;border:1px solid rgba(240,180,41,.4);border-radius:8px;color:var(--gold)" href="' + esc(link("/games/" + x.game + "&room=" + x.id)) + '">انضم</a></div>'
+        '<a class="res win" style="text-decoration:none;font-size:12px;padding:6px 14px;border:1px solid rgba(240,180,41,.4);border-radius:8px;color:var(--gold)" href="' + esc(link("/games/" + x.game + "?room=" + x.id)) + '">انضم</a></div>'
       ).join("") : '<div class="glass entry" style="justify-content:center;color:var(--dim)">لا غرف مفتوحة — افتح أي لعبة جماعية وأنشئ غرفتك!</div>';
     } catch {}
   }

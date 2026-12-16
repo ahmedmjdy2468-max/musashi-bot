@@ -73,6 +73,13 @@ box-shadow:0 16px 40px rgba(212,175,55,.22)}
 .toast{position:fixed;bottom:22px;right:50%;transform:translateX(50%) translateY(80px);background:#171423;color:var(--txt);
 border:1px solid var(--line);padding:12px 20px;border-radius:14px;font-weight:700;transition:.3s;z-index:9;max-width:92vw;text-align:center}
 .toast.show{transform:translateX(50%) translateY(0)}
+.discover{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 2px;scrollbar-width:none}
+.discover::-webkit-scrollbar{display:none}
+.discover a{flex:0 0 auto;text-decoration:none;color:var(--txt);background:var(--panel);border:1px solid var(--line);
+border-radius:999px;padding:9px 14px;font-size:13px;font-weight:800}
+.discover a:active{transform:scale(.97)}
+.retry{margin-top:12px;padding:12px 22px;border-radius:12px;border:1px solid var(--line);cursor:pointer;
+background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1206;font-family:inherit;font-weight:900;font-size:14px}
 @media(max-width:560px){.podium{gap:7px}.pod .nm{font-size:13px}}
 </style>
 </head>
@@ -90,6 +97,14 @@ border:1px solid var(--line);padding:12px 20px;border-radius:14px;font-weight:70
   <nav class="tabs">
     <button id="tabBank" class="on" onclick="show('bank')">🏦 حسابي</button>
     <button id="tabTop" onclick="show('top')">👑 الصدارة</button>
+  </nav>
+  <nav class="discover" aria-label="أقسام البوت">
+    <a data-go="/hub">🎮 مركز الألعاب</a>
+    <a data-go="/games/gacha">🎴 الغاتشا</a>
+    <a data-go="/weapons">🗡️ الأسلحة</a>
+    <a data-go="/clanwars">⚔️ العشائر</a>
+    <a data-go="/panel">🎛️ لوحة التحكم</a>
+    <a data-go="/bank-classic">🏛️ البنك الكلاسيكي</a>
   </nav>
 
   <section id="viewBank" class="panel"><div class="empty" id="bankEmpty">⏳ جارٍ تحميل حسابك…</div><div id="bankBody" hidden></div></section>
@@ -143,18 +158,59 @@ function setKind(k){ kind=k;
   loadTop();
 }
 
+/* روابط الاكتشاف تحمل نفس التوكن الموقّع — لا قسم يتيم من البنك */
+document.querySelectorAll("[data-go]").forEach(a => {
+  const base = a.getAttribute("data-go");
+  a.href = token ? base + "?t=" + encodeURIComponent(token) : base;
+});
+/* حارس خصوصية عميل: أي اسم يبدو رقمًا كاملًا يُقنَّع قبل العرض (دفاع أخير) */
+function safeName(name){
+  const s = String(name ?? "").trim();
+  const digits = s.replace(/\D/g, "");
+  if(digits.length >= 7 && /^[+\d][\d\s\-()]*$/.test(s))
+    return digits.slice(0,4) + "••••" + digits.slice(-2);
+  return s || "محارب";
+}
 async function api(path, opts){
-  const r = await fetch(path + (path.includes("?")?"&":"?") + "t=" + encodeURIComponent(token), opts);
-  if(!r.ok) throw new Error("HTTP "+r.status);
-  return r.json();
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 12000); // لا تعليق أبدي على «جارٍ التحميل»
+  let r;
+  try{
+    r = await fetch(path + (path.includes("?")?"&":"?") + "t=" + encodeURIComponent(token),
+      { ...(opts || {}), signal: ctl.signal });
+  }catch(e){
+    throw new Error(e?.name === "AbortError"
+      ? "الخادم لم يرد خلال 12 ثانية — قد يكون البوت يُقلع الآن. أعد المحاولة بعد لحظات."
+      : "تعذّر الاتصال بالخادم — تحقق من الإنترنت ثم أعد المحاولة.");
+  }finally{ clearTimeout(timer); }
+  const data = await r.json().catch(() => null);
+  if(!r.ok || data?.ok === false){
+    const serverMsg = data?.error || data?.message;
+    throw new Error(r.status === 401
+      ? "رابطك منتهٍ أو غير موقّع — اطلب رابطًا جديدًا بأمر .بنك في واتساب ثم افتحه."
+      : (serverMsg || ("الخادم رد بخطأ (HTTP " + r.status + ") — أعد المحاولة، وإن استمر أعد تشغيل البوت من الاستضافة.")));
+  }
+  return data;
+}
+function errorBox(el, msg, retryFn){
+  el.hidden = false;
+  el.innerHTML = `<div class="empty">⚠️ ${esc(msg)}<br>
+    <button class="retry" type="button">🔄 إعادة المحاولة</button>
+    <div style="margin-top:10px;font-size:12.5px">الأوامر: <b>.بنك</b> حسابك · <b>.توب</b> الصدارة · <b>.لوحة_البوت</b> لوحة التحكم · <b>.مركز_الألعاب</b> كل الأقسام</div></div>`;
+  el.querySelector(".retry").addEventListener("click", retryFn);
 }
 
-function renderBank(v){
-  document.getElementById("bankEmpty").hidden = true;
-  const el = document.getElementById("bankBody"); el.hidden = false;
+function renderBank(raw){
+  /* تطبيع دفاعي: أي حقل ناقص من حساب قديم لا يكسر الصفحة ولا يفرّغها */
+  const v = raw && typeof raw === "object" ? raw : {};
+  v.limits = { depositLeft:0, withdrawLeft:0, transferLeft:0, transferDailyLimit:0, loanCap:0, ...(v.limits || {}) };
+  v.vault = { amount:0, matured:false, lockedUntil:0, ...(v.vault || {}) };
+  v.credit = { score:0, ...(v.credit || {}) };
+  v.log = Array.isArray(v.log) ? v.log : [];
+  const el = document.getElementById("bankBody");
   const vaultTxt = v.vault?.amount ? (v.vault.matured ? "ناضجة — اسحبها الآن 🎉" : "مقفلة حتى "+new Date(v.vault.lockedUntil).toLocaleDateString("ar-EG-u-nu-latn")) : "فارغة — اقفل واربح مكافأة";
   const loanTxt = v.loan ? `متبقٍّ ${fmt(v.loan.remaining)} مون` : `لا قرض · حدّك ${fmt(v.limits.loanCap)} مون`;
-  el.innerHTML = `
+  const html = `
     <div class="networth"><div class="lbl">👑 الثروة الصافية · حساب ${esc(v.number)} · ⭐ ائتمان ${fmt(v.credit?.score)}</div>
       <div class="val">${fmt(v.netWorth)} <small style="font-size:.45em">مون 🪙</small></div></div>
     <div class="grid">
@@ -174,6 +230,9 @@ function renderBank(v){
     <h2 class="sec">🧾 آخر العمليات</h2>
     ${v.log?.length ? `<ul class="log">${v.log.map(e=>`<li><span>${esc(e.note||e.type)} · ${new Date(e.at).toLocaleDateString("ar-EG-u-nu-latn")}</span><span class="amt ${e.amount>=0?"pos":"neg"}">${e.amount>=0?"+":""}${fmt(e.amount)}</span></li>`).join("")}</ul>`
       : `<div class="empty">لا عمليات بعد — أول عملية ستُسجَّل هنا.</div>`}`;
+  el.innerHTML = html;
+  el.hidden = false;
+  document.getElementById("bankEmpty").hidden = true;
 }
 
 async function op(action){
@@ -185,7 +244,7 @@ async function op(action){
       body: JSON.stringify({action, amount:Number(amount), idemKey: action+":"+Date.now()})});
     toast(res.message || res.error || "تم");
     if(res.ok) loadBank();
-  }catch(e){ toast("تعذّر تنفيذ العملية — حاول مجدداً"); }
+  }catch(e){ toast(e?.message || "تعذّر تنفيذ العملية — حاول مجدداً"); }
 }
 
 function renderTop(data){
@@ -197,11 +256,11 @@ function renderTop(data){
   const pod = [rows[1], rows[0], rows[2]].filter(Boolean);
   const podHtml = pod.map(r=>`<div class="pod ${r.rank===1?"first":""}">
       <div class="medal m${r.rank}">${["🥇","🥈","🥉"][r.rank-1]}</div>
-      <div class="nm">${esc(r.name)}${r.rank===1?" 👑":""}</div>
+      <div class="nm">${esc(safeName(r.name))}${r.rank===1?" 👑":""}</div>
       <div class="vl">${fmt(r.value)} ${unit}</div><div style="color:var(--mut);font-size:12px">Lv.${fmt(r.level)}</div></div>`).join("");
   const rest = rows.slice(3).map(r=>`<div class="row ${data.me?.rank===r.rank?"me":""}">
       <div class="rank">${r.rank}</div>
-      <div class="nm">${esc(r.name)}<div class="bar"><i style="width:${Math.max(4,Math.round(r.value/max*100))}%"></i></div></div>
+      <div class="nm">${esc(safeName(r.name))}<div class="bar"><i style="width:${Math.max(4,Math.round(r.value/max*100))}%"></i></div></div>
       <div class="vl">${fmt(r.value)} ${unit}</div></div>`).join("");
   const meHtml = data.me ? (data.me.inTop
     ? `<div class="mypos">📍 أنت على المنصة: <b>#${data.me.rank}</b> — حافظ على عرشك!</div>`
@@ -213,13 +272,26 @@ function renderTop(data){
 
 async function loadBank(){
   if(DEMO){ document.getElementById("demoBanner").style.display="block"; return renderBank(DEMO_BANK); }
+  const empty = document.getElementById("bankEmpty");
+  if(!token){
+    document.getElementById("bankBody").hidden = true;
+    return errorBox(empty, "فتحت البنك بلا رابط موقّع، فلا حساب يُعرض. أرسل .بنك في واتساب وافتح الزر الذي يصلك.", loadBank);
+  }
+  empty.hidden = false; empty.innerHTML = "⏳ جارٍ تحميل حسابك…";
+  document.getElementById("bankBody").hidden = true;
   try{ renderBank(await api("/api/bank/view")); }
-  catch(e){ document.getElementById("bankEmpty").innerHTML = "⚠️ تعذّر تحميل حسابك — اطلب رابطاً جديداً بأمر <b>.بنك</b> في واتساب."; }
+  catch(e){
+    document.getElementById("bankBody").hidden = true;
+    errorBox(empty, e?.message || "تعذّر تحميل حسابك الآن.", loadBank);
+  }
 }
 async function loadTop(){
   if(DEMO){ document.getElementById("demoBanner").style.display="block"; return renderTop(DEMO_TOP[kind]); }
+  const el = document.getElementById("topBody");
+  if(!token) return errorBox(el, "الصدارة تحتاج رابطًا موقّعًا — أرسل .توب في واتساب وافتح رابط الويب الذي يصلك.", loadTop);
+  el.innerHTML = `<div class="empty">⏳ جارٍ تحميل الصدارة…</div>`;
   try{ renderTop(await api("/api/top?kind="+kind)); }
-  catch(e){ document.getElementById("topBody").innerHTML = `<div class="empty">⚠️ تعذّر تحميل الصدارة الآن.</div>`; }
+  catch(e){ errorBox(el, e?.message || "تعذّر تحميل الصدارة الآن.", loadTop); }
 }
 if(DEMO){ const h=document.querySelector(".hero-art"); h.loading="eager"; h.src=h.src; } // معاينة: تحميل فوري للصورة الذهبية
 if(qs.get("view")==="top" || location.pathname==="/top"){ show("top"); if(kind==="power") setKind("power"); }

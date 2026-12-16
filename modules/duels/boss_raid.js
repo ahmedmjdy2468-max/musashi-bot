@@ -11,6 +11,7 @@ import {
   getRaidLeaderboard,
 } from "../../core/bossRaid.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { safeUserName, displayJid } from "../../core/privacy.js";
 
 function bossHpBar(hp, maxHp) {
   const ratio = maxHp > 0 ? Math.max(0, Math.min(1, hp / maxHp)) : 0;
@@ -24,7 +25,7 @@ const handler = async (m, { conn, command }) => {
   if (gate !== true) return m.reply(gate);
 
   const cmd = normalizeArabic(command || "");
-  const pushName = m.pushName || m.sender.split("@")[0];
+  const pushName = displayJid(m.sender, m.pushName);
 
   // 1) .غارة — استدعاء زعيم أو عرض حالة الغارة
   if (cmd === normalizeArabic("غارة")) {
@@ -61,13 +62,13 @@ const handler = async (m, { conn, command }) => {
         .slice(0, 8)
         .map(
           (p) =>
-            `${p.rank}. ${p.isMvp ? "👑 MVP " : ""}@${p.jid.split("@")[0]} — 💥 ${p.totalDamage} ضرر | 🎁 +${p.cookiesAdded} كوكيز · +${p.xpAdded} XP`
+            `${p.rank}. ${p.isMvp ? "👑 MVP " : ""}${safeUserName(global.db, p.jid)} — 💥 ${p.totalDamage} ضرر | 🎁 +${p.cookiesAdded} كوكيز · +${p.xpAdded} XP`
         );
       return conn.sendMessage(
         m.chat,
         {
           text: [
-            `💥 *الضربة القاضية!* @${m.sender.split("@")[0]} أسقط *${res.raid.boss.name}* بـ *${res.damage}* ضرر${res.isCrit ? " (ضربة حرجة! ⚡)" : ""}!`,
+            `💥 *الضربة القاضية!* ${pushName} أسقط *${res.raid.boss.name}* بـ *${res.damage}* ضرر${res.isCrit ? " (ضربة حرجة! ⚡)" : ""}!`,
             ``,
             `╭─┈─┈─⟞ 🏆 انتصار المجموعة! ⟝─┈─┈─╮`,
             ...lines.map((l) => `┃ ${l}`),
@@ -75,7 +76,7 @@ const handler = async (m, { conn, command }) => {
             `🏅 تم فتح إنجاز *قاتل الزعماء 🐉* لجميع المشاركين!`,
             `> *${IDENTITY.signature}*`,
           ].join("\n"),
-          mentions: Array.from(new Set([m.sender, ...res.payouts.slice(0, 8).map((p) => p.jid)])),
+          mentions: [], // خصوصية: أسماء آمنة فقط، لا منشن بأرقام
         },
         { quoted: m }
       );
@@ -85,11 +86,11 @@ const handler = async (m, { conn, command }) => {
       m.chat,
       {
         text: [
-          `⚔️ @${m.sender.split("@")[0]} هاجم بـ *${res.charName}* و ${res.weaponName}!`,
+          `⚔️ ${pushName} هاجم بـ *${res.charName}* و ${res.weaponName}!`,
           `💥 الضرر: *-${res.damage} HP*${res.isCrit ? " ⚡ *(ضربة حرجة!)*" : ""} (إجمالي ضررك: ${res.playerTotalDamage})`,
           `❤️ صحة ${res.raid.boss.name}: ${bossHpBar(res.raid.hp, res.raid.maxHp)}`,
         ].join("\n"),
-        mentions: [m.sender],
+        mentions: [],
       },
       { quoted: m }
     );
@@ -102,7 +103,7 @@ const handler = async (m, { conn, command }) => {
     if (!board.ranking.length) return m.reply(`🐉 *${board.raid.boss.name}* بانتظار أول هجمة! اكتب *.ضرب_الزعيم*.`);
     const lines = board.ranking
       .slice(0, 10)
-      .map((r, i) => `${i + 1}. @${r.jid.split("@")[0]} — 💥 *${r.totalDamage}* ضرر (${r.hits} ضربة)`);
+      .map((r, i) => `${i + 1}. ${safeUserName(global.db, r.jid)} — 💥 *${r.totalDamage}* ضرر (${r.hits} ضربة)`);
     return conn.sendMessage(
       m.chat,
       {
@@ -112,7 +113,7 @@ const handler = async (m, { conn, command }) => {
           ``,
           ...lines,
         ].join("\n"),
-        mentions: board.ranking.slice(0, 10).map((r) => r.jid),
+        mentions: [],
       },
       { quoted: m }
     );

@@ -280,13 +280,33 @@ export function buildMenuSections(visibleCats, grouped, prefix = ".") {
       rows: [
         {
           title: "💰 البنك والمحفظة",
-          description: "رصيدك، المتجر، التحويلات",
+          description: "حسابك والصدارة — أو اكتب .بنك",
           id: navViewId("bank"),
         },
         {
           title: "🎴 الغاتشا",
-          description: "سحب الشخصيات والضمانات",
+          description: "سحب الشخصيات والضمانات — أو .غاتشا",
           id: navViewId("gacha"),
+        },
+        {
+          title: "🗡️ الأسلحة",
+          description: "متجر الأسلحة — أو اكتب .الاسلحة",
+          id: `${prefix}الاسلحة`,
+        },
+        {
+          title: "👑 الصدارة",
+          description: "الأغنياء والأقوى — أو اكتب .توب",
+          id: `${prefix}توب`,
+        },
+        {
+          title: "🎮 مركز الألعاب",
+          description: "كل الألعاب والأنظمة — أو .مركز_الألعاب",
+          id: `${prefix}مركز_الألعاب`,
+        },
+        {
+          title: "🎛️ لوحة تحكم البوت",
+          description: "كل الأقسام في مكان واحد — أو .لوحة_البوت",
+          id: `${prefix}لوحة_البوت`,
         },
         {
           title: "🎮 الألعاب",

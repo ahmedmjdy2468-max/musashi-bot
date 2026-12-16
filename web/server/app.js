@@ -11,6 +11,7 @@ import { createHub } from "./hub.js";
 import { normPhone, maskPhone, cleanText, hasLink, hasBadWord, normalizeArabic, validAvatar } from "./util.js";
 import { BAD_WORDS } from "./badwords.js";
 import { aiStatus, aiChat, saveAiSettings, AiError } from "./ai.js";
+import { localAssistantReply } from "./assistantKb.js";
 import { classifyError, sendClassifiedError, withTimeout, safeState, healthHandler, requestTimeoutMiddleware, logSafe } from "./resilience.js";
 
 const DAY = 86_400_000;
@@ -217,7 +218,15 @@ export function createApp({ cfg, store, adapter }) {
       const out = await aiChat(store, req.body?.messages);
       audit("ai_chat", out.provider, "ok", out.model);
       res.json({ ok: true, ...out });
-    } catch (e) { audit("ai_chat", "", "fail", e?.code || ""); aiFail(res, e); }
+    } catch (e) {
+      // بلا مفتاح مزوّد: قاعدة معرفة محلية تجيب بدل رسالة خطأ (فكرة musashi-site القديمة)
+      if (e instanceof AiError && e.code === "AI_NOT_CONFIGURED") {
+        const last = [...(Array.isArray(req.body?.messages) ? req.body.messages : [])].reverse().find((m) => m?.role === "user");
+        audit("ai_chat", "local-kb", "ok", "kb");
+        return res.json({ ok: true, provider: "local-kb", model: "قاعدة معرفة محلية", reply: localAssistantReply(last?.content) });
+      }
+      audit("ai_chat", "", "fail", e?.code || ""); aiFail(res, e);
+    }
   });
   app.post("/api/ai/test", requireDev, limit("ai-test", 10, 60_000), async (req, res) => {
     try {

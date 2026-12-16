@@ -8,6 +8,8 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard } from "../../lib/interactive.js";
 import { hubLink } from "../../lib/gamesWeb.js";
+import { publicWebBase, signWebToken } from "../../lib/bankWeb.js";
+import { displayJid } from "../../core/privacy.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
 import { getGameHistory } from "../../core/casino.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
@@ -27,7 +29,7 @@ async function sendHub(m, conn) {
   const bank = Number(acc.balance || 0);
   const history = getGameHistory(m.sender, 20);
   const wins = winsFromHistory(history);
-  const url = hubLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
+  const url = hubLink(m.chat, m.sender, m.pushName || "");
 
   const lastLine = history.length
     ? `> 🕓 آخر جولة: ${history[0]?.game || "—"} — ${history[0]?.result || "—"} (${history[0]?.delta >= 0 ? "+" : ""}${history[0]?.delta ?? 0})`
@@ -37,14 +39,14 @@ async function sendHub(m, conn) {
     MENU_BORDER,
     "┃🕹️ ❄️ 【 هاب MUSASHI — كل شيء بمكان واحد 】",
     MENU_BORDER,
-    `> 👤 *${user.name || m.sender.split("@")[0]}*`,
-    `> 👛 المحفظة: *${wallet}* كوكيز · 🏦 البنك: *${bank}* كوكيز`,
+    `> 👤 *${displayJid(m.sender, user.name || m.pushName)}*`,
+    `> 👛 المحفظة: *${wallet}* مون 🪙 · 🏦 البنك: *${bank}* مون 🪙`,
     `> 🎮 جولاتك: *${history.length}* · انتصاراتك: *${wins}*`,
     lastLine,
     "",
     "> 🆕 *الأركيد الجديد:* سودوكو · ذاكرة · 2048 · كلمات · ألغام · ثعبان · تتريس (أو *.أركيد_جديد*)",
     "> 🎲 *ألعاب ويب:* شطرنج · دووم · XO · كونكت · حجر ورقة · ترافيا · سونيك",
-    "> 🏦 *أنظمة:* عشائر · غاتشا · أسلحة · بنك · top · مانجا",
+    "> 🏦 *أنظمة بأمر واحد:* 🎴 *.غاتشا* · 🗡️ *.الاسلحة* · 🏦 *.بنك* · 👑 *.توب* · ⚔️ *.عشيرة* · 🎛️ *.لوحة_البوت*",
     "> 🎰 *كازينو:* روليت · ألغام",
     url ? "> ♾️ الرابط مفتوح دائماً — لا تنتهي صلاحيته" : "> ⚙️ خدمة ويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
     MENU_BORDER,
@@ -64,9 +66,12 @@ async function sendHub(m, conn) {
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("🎮 افتح مركز الألعاب", url)] : []),
-          ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
+          ...(publicWebBase() ? [ctaUrlButton("🎴 الغاتشا", `${publicWebBase()}/games/gacha?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
+          ...(publicWebBase() ? [ctaUrlButton("🗡️ الأسلحة", `${publicWebBase()}/weapons?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
+          ...(publicWebBase() ? [ctaUrlButton("🎛️ لوحة التحكم", `${publicWebBase()}/panel?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
           quickReplyButton("🏦 البنك", ".بنك"),
-          quickReplyButton("⚔️ الأسلحة", ".الاسلحة"),
+          quickReplyButton("👑 الصدارة", ".توب"),
+          quickReplyButton("🎴 غاتشا", ".غاتشا"),
         ],
       },
       isGroup ? null : m

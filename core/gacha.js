@@ -17,6 +17,7 @@ import crypto from "node:crypto";
 import { withLock } from "./locks.js";
 import { ensureUserRecord, syncUserRank, unlockAchievement } from "./samurai.js";
 import { normalizeArabic } from "./normalizeArabic.js";
+import { displayJid } from "./privacy.js";
 
 export const PULL_COST = 500;
 export const PULL_COOLDOWN_MS = 15_000;
@@ -1886,7 +1887,7 @@ export function getTopPlayers(limit = 10) {
     if (score <= 0 && !chars.length) continue;
     list.push({
       jid,
-      name: u.name || u.samurai?.displayName || jid.split("@")[0],
+      name: displayJid(jid, u.name || u.samurai?.displayName),
       score,
       charsCount: chars.length,
       bestCharName: bestChar?.name || "—",
@@ -1907,7 +1908,7 @@ export function getTopCharacters(limit = 10) {
       const stats = computeCharacterStats(c);
       list.push({
         ownerJid: jid,
-        ownerName: u.name || u.samurai?.displayName || jid.split("@")[0],
+        ownerName: displayJid(jid, u.name || u.samurai?.displayName),
         ...stats,
       });
     }
@@ -1933,7 +1934,7 @@ export function getPlayerDashboard(jid) {
 
   return {
     jid,
-    name: user.name || user.samurai?.displayName || jid.split("@")[0],
+    name: displayJid(jid, user.name || user.samurai?.displayName),
     level: rank.level,
     rankName: rank.name,
     xp: Number(user.xp || 0),

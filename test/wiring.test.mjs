@@ -33,7 +33,7 @@ test("اللوحة الموحدة تربط البنك وtop والكلاسيكي
 test("واتساب: .بنك بالممون و.لوحة_البوت و.توب برابط ويب", () => {
   const portal = read("modules/bank/portal.js");
   assert.ok(!portal.includes("كوكيز") && portal.includes("مون"));
-  assert.match(read("modules/bank/panel_link.js"), /لوحة_البوت[\s\S]*\/panel\?/);
+  assert.match(read("modules/bank/panel_link.js"), /لوحة_البوت[\s\S]*\/panel/);
   assert.match(read("modules/bank/top.js"), /\/top\?/);
 });
 

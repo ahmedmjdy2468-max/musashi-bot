@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#10130f">
+<meta name="theme-color" content="#0b100c">
 <meta name="description" content="شطرنج موساشي الموحّد — ضد المحرك، غرف مع الأصدقاء، ألغاز وتحليل.">
 <title>شطرنج موساشي</title>
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./app.js"></script>
-<script src="/ui/musashi-ui.js" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -19,16 +18,17 @@
     </button>
     <div class="top-actions">
       <span class="elo-chip" id="eloChip" title="تصنيفك">Elo <b id="eloChipVal">800</b></span>
-      <button class="icon-btn" id="soundBtn" type="button" aria-label="الصوت" aria-pressed="true" title="الصوت">♪</button>
-      <button class="icon-btn" id="profileBtn" type="button" aria-label="ملفي الشطرنجي" title="ملفي">◎</button>
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="الصوت" aria-pressed="true" title="الصوت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15 9.5a4 4 0 0 1 0 5"/><path d="M17.5 7a7.5 7.5 0 0 1 0 10"/></svg></button>
+      <button class="icon-btn" id="profileBtn" type="button" aria-label="ملفي الشطرنجي" title="ملفي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg></button>
     </div>
   </header>
 
-  <p class="preview-banner" id="previewBanner" hidden>🧪 بيانات اختبار للمعاينة فقط — ليست مباراة حقيقية</p>
+  <p class="preview-banner" id="previewBanner" hidden>بيانات اختبار للمعاينة فقط — ليست مباراة حقيقية</p>
 
   <!-- ═══ شاشة اختيار الوضع (الافتراضية — لا مباراة تبدأ عند الدخول) ═══ -->
   <main id="homeScreen">
     <section class="hero">
+      <span class="hero-ghost" aria-hidden="true">♞</span>
       <p class="eyebrow">ساحة واحدة · كل الشطرنج</p>
       <h1>كيف تريد أن تلعب؟</h1>
       <p class="hero-sub">اختر وضعًا أولًا — لن تبدأ أي مباراة أو ساعة قبل أن تضغط «ابدأ».</p>
@@ -36,24 +36,25 @@
 
     <section class="mode-grid" aria-label="أوضاع اللعب">
       <button class="mode-card primary" type="button" data-mode="engine">
-        <span class="mode-icon" aria-hidden="true">♟</span>
+        <span class="mode-icon" aria-hidden="true">♞</span>
         <span class="mode-text"><strong>ضد المحرك</strong><small>10 مستويات · ساعة · تحليل بعد المباراة</small></span>
-        <span class="mode-go" aria-hidden="true">‹</span>
+        <span class="mode-board" aria-hidden="true"></span>
+        <span class="mode-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></span>
       </button>
       <button class="mode-card" type="button" data-mode="room">
-        <span class="mode-icon" aria-hidden="true">⚔</span>
+        <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 16.5 7.5"/><path d="M14 4h6v6"/><path d="m20 4-4.2 4.2"/><path d="M20 20 7.5 7.5"/><path d="M10 4H4v6"/><path d="m4 4 4.2 4.2"/></svg></span>
         <span class="mode-text"><strong>غرفة مع صديق</strong><small>رمز دعوة · دردشة · استسلام وتعادل</small></span>
-        <span class="mode-go" aria-hidden="true">‹</span>
+        <span class="mode-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></span>
       </button>
       <button class="mode-card" type="button" data-mode="puzzle">
-        <span class="mode-icon" aria-hidden="true">🧩</span>
+        <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg></span>
         <span class="mode-text"><strong>ألغاز تكتيكية</strong><small>كش مات وتضحيات · تصنيف ألغاز</small></span>
-        <span class="mode-go" aria-hidden="true">‹</span>
+        <span class="mode-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></span>
       </button>
       <button class="mode-card" type="button" data-mode="local">
-        <span class="mode-icon" aria-hidden="true">👥</span>
+        <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c1.1-3 3.3-4.5 6-4.5s4.9 1.5 6 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.5 15.2c2.2.2 3.8 1.6 4.7 4"/></svg></span>
         <span class="mode-text"><strong>لاعبان على الجهاز</strong><small>نفس الجوال · ساعة اختيارية</small></span>
-        <span class="mode-go" aria-hidden="true">‹</span>
+        <span class="mode-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></span>
       </button>
     </section>
 
@@ -74,7 +75,7 @@
         <div class="setup-label"><span>لونك</span></div>
         <div class="segmented" role="group" aria-label="اختر لونك">
           <button type="button" data-color="white" class="seg is-active" aria-pressed="true"><i class="disc white"></i>الأبيض</button>
-          <button type="button" data-color="random" class="seg" aria-pressed="false">🎲 عشوائي</button>
+          <button type="button" data-color="random" class="seg" aria-pressed="false">عشوائي</button>
           <button type="button" data-color="black" class="seg" aria-pressed="false"><i class="disc black"></i>الأسود</button>
         </div>
       </div>
@@ -164,19 +165,19 @@
     </div>
 
     <nav class="action-row" aria-label="إجراءات المباراة">
-      <button class="action-btn" id="undoBtn" type="button"><span aria-hidden="true">↩</span>تراجع</button>
-      <button class="action-btn" id="flipBtn" type="button"><span aria-hidden="true">⇅</span>قلب</button>
-      <button class="action-btn" id="hintBtn" type="button"><span aria-hidden="true">💡</span>تلميح</button>
-      <button class="action-btn" id="moreBtn" type="button" aria-expanded="false"><span aria-hidden="true">⋯</span>المزيد</button>
+      <button class="action-btn" id="undoBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5 4 9.5 8.5 14"/><path d="M4 9.5h9a6 6 0 0 1 0 12h-3"/></svg>تراجع</button>
+      <button class="action-btn" id="flipBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v13"/><path d="m3.8 13.8 3.2 3.2 3.2-3.2"/><path d="M17 20V7"/><path d="m13.8 10.2 3.2-3.2 3.2 3.2"/></svg>قلب</button>
+      <button class="action-btn" id="hintBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.1-1 2.1h-5c0-1-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg>تلميح</button>
+      <button class="action-btn" id="moreBtn" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>المزيد</button>
     </nav>
     <div class="more-sheet panel" id="moreSheet" hidden>
-      <button class="soft-btn" id="resignBtn" type="button">🏳️ استسلام</button>
-      <button class="soft-btn" id="drawBtn" type="button">🤝 عرض تعادل</button>
-      <button class="soft-btn" id="rematchBtn" type="button">🔁 مباراة جديدة</button>
-      <button class="soft-btn" id="analyzeBtn" type="button">🔍 تحليل المباراة</button>
+      <button class="soft-btn" id="resignBtn" type="button">استسلام</button>
+      <button class="soft-btn" id="drawBtn" type="button">عرض تعادل</button>
+      <button class="soft-btn" id="rematchBtn" type="button">مباراة جديدة</button>
+      <button class="soft-btn" id="analyzeBtn" type="button">تحليل المباراة</button>
       <button class="soft-btn" id="copyPgnBtn" type="button">نسخ PGN</button>
       <button class="soft-btn" id="copyFenBtn" type="button">نسخ FEN</button>
-      <button class="soft-btn" id="arrowBtn" type="button" aria-pressed="false">➜ وضع الأسهم</button>
+      <button class="soft-btn" id="arrowBtn" type="button" aria-pressed="false">وضع الأسهم</button>
       <button class="soft-btn" id="copyRoomBtn" type="button" hidden>نسخ رمز الغرفة</button>
       <button class="soft-btn" id="reclaimBtn" type="button" hidden>استعادة مقعدي</button>
       <label class="tool-field"><span>الثيم</span><select id="themeSelectGame" aria-label="ثيم الرقعة"></select></label>
@@ -221,5 +222,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/ui/musashi-ui.js" defer></script>
 </body>
 </html>

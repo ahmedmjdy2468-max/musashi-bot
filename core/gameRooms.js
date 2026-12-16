@@ -226,7 +226,7 @@ export function createGameRoom(game, { jid, name = "", aliases = [], chessTc = "
     code: newRoomCode(now),
     game,
     host: who,
-    players: [{ jid: who, name: cleanText(name, 24) || displayJid(who), aliases: cleanAliases(aliases) }],
+    players: [{ jid: who, name: displayJid(who, cleanText(name, 24)), aliases: cleanAliases(aliases) }],
     state: baseInitState(game, chessTc),
     status: game === "trivia" ? "playing" : "waiting",
     createdAt: now,
@@ -263,7 +263,7 @@ export function joinGameRoom(roomId, { jid, name = "", aliases = [], reclaim = f
     }
     return { ok: false, error: `الغرفة مكتملة (${meta.maxPlayers} لاعبين).` };
   }
-  room.players.push({ jid: who, name: cleanText(name, 24) || displayJid(who), aliases: cleanAliases(aliases) });
+  room.players.push({ jid: who, name: displayJid(who, cleanText(name, 24)), aliases: cleanAliases(aliases) });
   room.updatedAt = now;
   if (room.players.length >= meta.minPlayers && room.status === "waiting") {
     room.status = "playing";

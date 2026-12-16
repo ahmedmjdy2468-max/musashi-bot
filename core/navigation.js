@@ -272,7 +272,7 @@ export async function handleButtonResponse(m, ctx = {}) {
     // تشخيص ميداني: نعرض سبباً مختصراً بالعربية (بدون أي أسرار أو مسارات) حتى يسهل الإبلاغ عن أي خطأ مستقبلي.
     console.error("[MUSASHI][navigation.js]", err?.stack || err?.message || err);
     const reason = String(err?.message || err || "").replace(/\s+/g, " ").trim().slice(0, 80);
-    try { await m?.reply?.(`⚠️ حدث خطأ غير متوقع أثناء معالجة الزر، أعد المحاولة.${reason ? `\n> 🔍 السبب: ${reason}` : ""}`); } catch {}
+    try { await m?.reply?.(`⚠️ تعذّر تنفيذ هذا الزر الآن، أعد المحاولة أو اكتب الأمر نصيًا.${reason ? `\n> 🔍 السبب: ${reason}` : ""}`); } catch {}
     return true;
   }
 }

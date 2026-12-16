@@ -4,6 +4,7 @@
  */
 import { IDENTITY } from "../../core/theme.js";
 import { syncUserRank } from "../../core/samurai.js";
+import { safeUserName } from "../../core/privacy.js";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
@@ -36,12 +37,10 @@ const handler = async (m, { conn }) => {
     `│ 🏦 إجمالي الثروة المتداولة: *${totalWealth}* كوكيز`,
     "│",
   ];
-  const mentions = [];
+  const mentions = []; // خصوصية: لا منشن برقم كامل في الصدارة
   rows.forEach((row, i) => {
     const medal = MEDALS[i] || `*${i + 1}.*`;
-    const name = row.jid.split("@")[0];
-    mentions.push(row.jid);
-    lines.push(`│ ${medal} @${name} — *${row.cookies}* 🍪`);
+    lines.push(`│ ${medal} ${safeUserName(global.db, row.jid)} — *${row.cookies}* 🍪`);
   });
   lines.push(
     "│",
@@ -58,7 +57,7 @@ const handler = async (m, { conn }) => {
 
 handler.command = ["ثروات", "ترتيب_الثروات"]; // الأغنياء/الصدارة في modules/bank/top.js بثروة صافية
 handler.category = "bank";
-handler.usage = ["الأغنياء"];
+handler.usage = ["ثروات"];
 handler.desc = "لوحة ترتيب أغنى محاربي الإمبراطورية حسب رصيد الكوكيز";
 
 export default handler;

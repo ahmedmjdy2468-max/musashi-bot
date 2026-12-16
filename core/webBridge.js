@@ -204,7 +204,7 @@ export function createWebBridge({
       if (message.includes("Invalid phone")) {
         return sendJson(res, 400, { ok: false, error: "رقم واتساب غير صالح." });
       }
-      return sendJson(res, 500, { ok: false, error: "خطأ داخلي غير متوقع." });
+      return sendJson(res, 500, { ok: false, error: "تعذّر إتمام التنصيب الآن — البوت ما زال يُقلع أو مشغول. انتظر دقيقة ثم أعد المحاولة؛ إن تكرر أعد تشغيل البوت من الاستضافة." });
     }
   });
 

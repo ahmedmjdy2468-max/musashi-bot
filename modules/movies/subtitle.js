@@ -180,7 +180,7 @@ const handler = async (m, { text = "", conn }) => {
       { quoted: m }
     );
   } catch (err) {
-    return m.reply(`❌ تعذّرت معالجة الترجمة: ${err?.message || "خطأ غير متوقع"}`);
+    return m.reply(`❌ تعذّرت معالجة الترجمة: ${err?.message || "تعذّر جلب الترجمة — تأكد من اسم الفيلم وسنته ثم أعد المحاولة"}`);
   } finally {
     try {
       fs.rmSync(workDir, { recursive: true, force: true });
