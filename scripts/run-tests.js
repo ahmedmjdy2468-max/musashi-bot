@@ -117,6 +117,7 @@ const tasks = [
     "test/games-catalog-fallback.test.js",
     // ملفات اختبار كانت موجودة لكن غير مشغّلة في npm test (تدقيق الأوامر/الاختبارات)
     "test/bank.test.mjs",
+    "test/bank-user-id.test.mjs",
     "test/chess-unified.test.js",
     "test/clanwars.test.mjs",
     "test/connPerf.test.js",

@@ -6,17 +6,22 @@
  */
 import { withLock } from "../../core/locks.js";
 import {
-  accountView, deposit, withdraw, transfer, savingsDeposit, savingsWithdraw,
+  accountView, deposit, withdraw, transfer, transferByTarget, normalizeBankId, savingsDeposit, savingsWithdraw,
   accrueSavingsInterest, vaultLock, vaultWithdraw, takeLoan, repayLoan,
 } from "../../lib/bank/bankCore.js";
 import { bankCardText, statementText, bankHelpText } from "../../lib/bank/messages.js";
 
 function parseTarget(m, args) {
   const mentioned = m.mentionedJid?.[0] || m.msg?.contextInfo?.mentionedJid?.[0];
-  if (mentioned) return mentioned;
-  const num = (args || []).find((a) => /^\+?\d{7,15}$/.test(String(a).replace(/[@\s]/g, "")));
-  return num ? `${String(num).replace(/\D/g, "")}@s.whatsapp.net` : null;
+  if (mentioned) return { jid: mentioned };
+  const list = args || [];
+  const idTok = list.find((a) => normalizeBankId(a) || /^mus/i.test(String(a).replace(/[\s-]/g, "")));
+  if (idTok) return { raw: idTok };
+  const num = list.find((a) => /^\+?\d{7,15}$/.test(String(a).replace(/[@\s]/g, "")));
+  return num ? { raw: num } : null;
 }
+const transferAmount = (args, target) => (args || []).find((a) =>
+  /^\d+$/.test(String(a)) && String(a) !== String(target?.raw ?? "").replace(/\D/g, ""));
 const amountArg = (args) => (args || []).find((a) => a === "الكل" || /^\d+$/.test(String(a)));
 
 const handler = async (m, { conn, args, command }) => {
@@ -43,11 +48,15 @@ const handler = async (m, { conn, args, command }) => {
     }
     if (cmd === "تحويل_مون") {
       const target = parseTarget(m, args);
-      if (!target) return m.reply("💸 منشن العضو واكتب المبلغ. مثال: *.تحويل_مون @عضو 500*");
-      const res = await run(() => transfer(db, m.sender, target, amountArg(args), { idemKey }));
+      if (!target) return m.reply("💸 حوّل بمنشن أو Bank ID أو رقم:\n*.تحويل_مون @عضو 500*\n*.تحويل_مون MUS-7K4P-9QX2 500*\n*.تحويل_مون 9689XXXXXX 500*");
+      const amount = transferAmount(args, target);
+      const res = await run(() => target.jid
+        ? transfer(db, m.sender, target.jid, amount, { idemKey })
+        : transferByTarget(db, m.sender, target.raw, amount, { idemKey }));
       if (!res.ok) return m.reply(`⚠️ ${res.error}`);
-      await conn.sendMessage(m.chat, { text: `${res.message}\n> وصل إلى @${target.split("@")[0]}`, mentions: [target] }, { quoted: m }).catch(() => m.reply(res.message));
-      return;
+      // لا رقم هاتف في الرد — Bank ID المستلم فقط
+      const toId = res.toBankId || accountView(db, target.jid)?.bankId;
+      return m.reply(toId && !res.message.includes(toId) ? `${res.message}\n> وصل إلى 🪪 *${toId}*` : res.message);
     }
     if (cmd === "وديعة") {
       const sub = String(args?.[0] || "");
@@ -87,7 +96,7 @@ const handler = async (m, { conn, args, command }) => {
 handler.command = ["حسابي", "رصيد_البنك", "مساعدة_البنك", "سجل_البنك", // كشف_حساب الموسّع في modules/bank/advanced.js — لا تعارض
   "إيداع", "سحب_بنك", "سحب_من_البنك", "تحويل_مون", "وديعة", "خزنة", "قرض", "سداد"];
 handler.category = "bank";
-handler.usage = ["إيداع <مبلغ>", "سحب_بنك <مبلغ>", "تحويل_مون @عضو <مبلغ>", "وديعة <مبلغ>",
+handler.usage = ["إيداع <مبلغ>", "سحب_بنك <مبلغ>", "تحويل_مون @عضو|MUS-XXXX-XXXX|رقم <مبلغ>", "وديعة <مبلغ>",
   "خزنة قفل <مبلغ> <أيام>", "قرض <مبلغ> [7|14|30]", "سداد <مبلغ|الكل>", "سجل_البنك"];
 handler.desc = "بنك المون: إيداع وسحب وتحويل ووديعة بفائدة شرائح وخزنة مقفلة وقروض عادلة وكشف حساب — بحدود يومية وحماية تكرار.";
 

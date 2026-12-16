@@ -129,7 +129,7 @@ const esc = s => String(s??"").replace(/[<>&"]/g, c => ({"<":"&lt;",">":"&gt;","
 let kind = qs.get("kind") === "power" ? "power" : "rich";
 
 /* بيانات اختبار محلية للمعاينة فقط (?demo=1) — لا تُشحن كبيانات حقيقية أبداً */
-const DEMO_BANK = { number:"MUS-TEST", wallet:4200, balance:18500, savings:25000, savingsDailyInterest:52,
+const DEMO_BANK = { number:"MUS-7K4P-9QX2", bankId:"MUS-7K4P-9QX2", wallet:4200, balance:18500, savings:25000, savingsDailyInterest:52,
   vault:{amount:6000,matured:false,lockedUntil:Date.now()+9*864e5}, loan:null, credit:{score:40}, netWorth:53700,
   limits:{depositLeft:20000,withdrawLeft:10000,transferLeft:8000,transferDailyLimit:8000,loanCap:4500},
   log:[{at:Date.now()-36e5,type:"interest",amount:52,note:"فائدة وديعة"},{at:Date.now()-72e5,type:"deposit",amount:3000,note:"إيداع من المحفظة"},
@@ -211,7 +211,10 @@ function renderBank(raw){
   const vaultTxt = v.vault?.amount ? (v.vault.matured ? "ناضجة — اسحبها الآن 🎉" : "مقفلة حتى "+new Date(v.vault.lockedUntil).toLocaleDateString("ar-EG-u-nu-latn")) : "فارغة — اقفل واربح مكافأة";
   const loanTxt = v.loan ? `متبقٍّ ${fmt(v.loan.remaining)} مون` : `لا قرض · حدّك ${fmt(v.limits.loanCap)} مون`;
   const html = `
-    <div class="networth"><div class="lbl">👑 الثروة الصافية · حساب ${esc(v.number)} · ⭐ ائتمان ${fmt(v.credit?.score)}</div>
+    <div class="networth"><div class="lbl">👑 الثروة الصافية · ⭐ ائتمان ${fmt(v.credit?.score)}</div>
+      <div style="margin-top:8px;font-size:15px">🪪 Bank ID: <b dir="ltr" id="myBankId">${esc(v.bankId||v.number||"—")}</b>
+      <button class="retry" style="margin:0 6px;padding:6px 14px" onclick="copyBankId()">📋 نسخ</button></div>
+      <div style="color:var(--mut);font-size:12.5px;margin-top:4px">شاركه ليحوّل لك أي أحد دون معرفة رقمك</div>
       <div class="val">${fmt(v.netWorth)} <small style="font-size:.45em">مون 🪙</small></div></div>
     <div class="grid">
       <div class="stat"><div class="ic">👛</div><div class="t">المحفظة</div><div class="v">${fmt(v.wallet)}</div><div class="s">جاهزة للصرف والتحويل</div></div>
@@ -225,8 +228,15 @@ function renderBank(raw){
       <button onclick="op('savings_in')">🌱 وديعة</button><button onclick="op('savings_out')">🌱 سحب وديعة</button><button onclick="op('vault_lock')">🔐 خزنة</button><button onclick="op('vault_out')">🔓 فتح خزنة</button>
       <button onclick="op('loan')">💳 قرض</button><button onclick="op('repay')">✅ سداد</button>
     </div>
+    <h2 class="sec">💸 تحويل مون</h2>
+    <div style="display:grid;gap:9px">
+      <input id="transferTo" dir="ltr" style="text-align:center;padding:13px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);font-family:inherit;font-size:15px" placeholder="MUS-XXXX-XXXX أو رقم الهاتف" maxlength="24" autocomplete="off">
+      <input id="transferAmt" type="number" inputmode="numeric" style="text-align:center;padding:13px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);font-family:inherit;font-size:15px" placeholder="المبلغ بالممون 🪙">
+      <button class="retry" style="margin:0" onclick="doTransfer()">💸 تحويل الآن</button>
+      <div style="color:var(--mut);font-size:12.5px;line-height:1.9">مثال بالـBank ID: <b dir="ltr">MUS-7K4P-9QX2</b> · أو برقم الهاتف الكامل. ومن واتساب: <b>.تحويل_مون @عضو 500</b> أو <b>.تحويل_مون MUS-7K4P-9QX2 500</b></div>
+    </div>
     <div class="limits">📊 حدود اليوم المتبقية — إيداع <b>${fmt(v.limits.depositLeft)}</b> · سحب <b>${fmt(v.limits.withdrawLeft)}</b> · تحويل <b>${fmt(v.limits.transferLeft)}</b> من ${fmt(v.limits.transferDailyLimit)} مون<br>
-    🛡️ كل عملية مسجلة ومحمية من التكرار والاحتيال. التحويل من واتساب: <b>.تحويل_مون @عضو مبلغ</b> · الصدارة: <b>.توب</b> و<b>.الأقوى</b> · اللوحة: <b>.لوحة_البوت</b></div>
+    🛡️ كل عملية مسجلة ومحمية من التكرار والاحتيال. الصدارة: <b>.توب</b> و<b>.الأقوى</b> · اللوحة: <b>.لوحة_البوت</b></div>
     <h2 class="sec">🧾 آخر العمليات</h2>
     ${v.log?.length ? `<ul class="log">${v.log.map(e=>`<li><span>${esc(e.note||e.type)} · ${new Date(e.at).toLocaleDateString("ar-EG-u-nu-latn")}</span><span class="amt ${e.amount>=0?"pos":"neg"}">${e.amount>=0?"+":""}${fmt(e.amount)}</span></li>`).join("")}</ul>`
       : `<div class="empty">لا عمليات بعد — أول عملية ستُسجَّل هنا.</div>`}`;
@@ -235,6 +245,23 @@ function renderBank(raw){
   document.getElementById("bankEmpty").hidden = true;
 }
 
+async function copyBankId(){
+  const id = document.getElementById("myBankId")?.textContent?.trim() || "";
+  try{ await navigator.clipboard.writeText(id); toast("📋 نُسخ Bank ID: " + id); }
+  catch{ toast("Bank ID: " + id); }
+}
+async function doTransfer(){
+  if(DEMO) return toast("معاينة محلية — العمليات معطّلة");
+  const to = document.getElementById("transferTo").value.trim();
+  const amount = Number(document.getElementById("transferAmt").value);
+  if(!to || !amount) return toast("اكتب Bank ID أو الرقم، والمبلغ");
+  try{
+    const res = await api("/api/bank/op", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({action:"transfer", to, amount, idemKey:"transfer:"+Date.now()})});
+    toast(res.message || res.error || "تم");
+    if(res.ok) loadBank();
+  }catch(e){ toast(e?.message || "تعذّر التحويل — لم يُخصم شيء"); }
+}
 async function op(action){
   if(DEMO) return toast("معاينة محلية — العمليات معطّلة");
   const amount = prompt("المبلغ بالممون 🪙:");
