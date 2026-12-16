@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>⚔️🎴 العشائر والغاتشا والأسلحة · MUSASHI</title>
+<style>
+:root{--bg:#0b0e17;--card:#141a2c;--card2:#1b2338;--line:#2a3352;--txt:#eef1ff;--mut:#9aa6c7;--gold:#f5c542;--red:#ff5470;--green:#3ddc97;--blue:#4da3ff;--purple:#b388ff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(1000px 500px at 50% -10%,#26305a 0%,var(--bg) 60%);color:var(--txt);font-family:"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh;padding:14px 12px 40px}
+.wrap{max-width:980px;margin:0 auto}
+header{text-align:center;padding:14px 0 6px}
+header h1{font-size:clamp(26px,6vw,42px);letter-spacing:.5px}
+header h1 .g{color:var(--gold)}
+header p{color:var(--mut);margin-top:4px;font-size:14px}
+.me{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px}
+.chip b{color:var(--gold)}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.card h2{font-size:18px;margin-bottom:12px}
+.empty{text-align:center;color:var(--mut);padding:26px 10px;line-height:2}
+.empty code{background:#0d1222;border:1px solid var(--line);border-radius:8px;padding:2px 8px;color:var(--gold);direction:ltr;display:inline-block}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center}
+.side .nm{font-size:clamp(16px,4vw,24px);font-weight:800}
+.side .hp{color:var(--mut);font-size:13px;margin:4px 0 8px}
+.bar{height:16px;background:#0d1222;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;transition:width .6s ease}
+.bar.a i{background:linear-gradient(90deg,#ff8a5c,var(--red))}
+.bar.b i{background:linear-gradient(90deg,var(--blue),var(--purple))}
+.vs-badge{font-size:26px;font-weight:900;color:var(--gold);text-shadow:0 0 18px rgba(245,197,66,.5)}
+.timer{text-align:center;color:var(--mut);margin-top:10px;font-size:13px}
+.timer b{color:var(--txt)}
+.energy{margin-top:12px}
+.energy .bar i{background:linear-gradient(90deg,#ffd76a,var(--gold))}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+button{font-family:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:14px;padding:12px 10px;font-size:14px;transition:.15s}
+button:hover:not(:disabled){border-color:var(--gold);transform:translateY(-1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button .ic{font-size:22px;display:block;margin-bottom:4px}
+button small{display:block;color:var(--mut);margin-top:3px;font-size:11px}
+button.primary{background:linear-gradient(180deg,#8a6414,#6d4f0e);border-color:var(--gold);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.clan{background:#10162a;border:1px solid var(--line);border-radius:14px;padding:12px}
+.clan.mine{border-color:var(--gold)}
+.clan .nm{font-weight:800;font-size:16px}
+.clan .st{color:var(--mut);font-size:12px;line-height:1.9;margin-top:4px}
+.clan button{width:100%;margin-top:8px;padding:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--mut);font-weight:600}
+.log{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.log div{background:#10162a;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select{font-family:inherit;background:#0d1222;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px}
+input{width:130px}
+#toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%) translateY(80px);background:#1d2745;border:1px solid var(--gold);color:var(--txt);padding:12px 20px;border-radius:14px;transition:.3s;z-index:9;max-width:92vw;text-align:center;font-size:14px}
+#toast.show{transform:translateX(50%) translateY(0)}
+.shake{animation:shk .4s}
+@keyframes shk{0%,100%{transform:none}25%{transform:translateX(4px)}75%{transform:translateX(-4px)}}
+.tabs{display:flex;gap:8px;justify-content:center;margin:10px 0 2px;flex-wrap:wrap}
+.tabs button{border-radius:999px;padding:10px 22px;font-weight:700}
+.tabs button.on{background:linear-gradient(180deg,#8a6414,#6d4f0e);border-color:var(--gold)}
+.pitybar{height:12px;background:#0d1222;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:6px 0 12px}
+.pitybar i{display:block;height:100%;background:linear-gradient(90deg,var(--purple),var(--gold))}
+.pullres{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pullres span{background:#10162a;border:1px solid var(--gold);border-radius:12px;padding:8px 12px;font-size:13px}
+.delta{font-size:12px}.up{color:var(--green)}.down{color:var(--red)}
+footer{text-align:center;color:var(--mut);font-size:12px;margin-top:20px}
+@media(max-width:560px){.vs{grid-template-columns:1fr;gap:14px}.vs-badge{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>⚔️🎴 ساحة <span class="g">موساشي</span> الموحّدة</h1>
+    <p>قتالات العشائر · الغاتشا · الأسلحة — ويب واحد · موسم <span id="season">—</span> · MUSASHI</p>
+  </header>
+  <div class="me" id="me"></div>
+  <nav class="tabs">
+    <button id="tab-clans" class="on" onclick="setTab('clans')">⚔️ قتالات العشائر</button>
+    <button id="tab-gacha" onclick="setTab('gacha')">🎴 الغاتشا</button>
+    <button id="tab-weapons" onclick="setTab('weapons')">🗡️ الأسلحة</button>
+  </nav>
+  <main id="app"><div class="card empty">⏳ جارٍ تحميل ساحة الحرب…</div></main>
+  <footer>𝐁𝐘┇AHMED MAGDI · كل النتائج تُحسب في الخادم — لا غش، لا تكرار</footer>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+const token = new URLSearchParams(location.search).get("t") || "";
+let S = null, busy = false, TAB = (new URLSearchParams(location.search).get("tab")||"clans");
+function setTab(t){ TAB=t; render(); }
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (v) => Number(v || 0).toLocaleString("ar-EG");
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),3400); }
+async function load(){
+  if(!token){ renderNoToken(); return; }
+  try{
+    const r = await fetch("/api/clanwars/state?t=" + encodeURIComponent(token));
+    const data = await r.json();
+    if(!r.ok || !data.ok){ $("app").innerHTML = '<div class="card empty">🔒 ' + esc(data.error || "رابط غير صالح") + '<br>اطلب رابطًا جديدًا من واتساب: <code>.عشيرة ويب</code></div>'; return; }
+    S = data; render();
+  }catch{ toast("⚠️ تعذّر الاتصال — إعادة المحاولة…"); }
+}
+function renderNoToken(){
+  $("app").innerHTML = '<div class="card empty">⚔️ هذه الساحة تُفتح برابط موقّع من البوت.<br>اكتب في واتساب: <code>.عشيرة ويب</code></div>';
+}
+async function act(action, payload){
+  if(busy) return; busy = true;
+  try{
+    const r = await fetch("/api/clanwars/action", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ token, action, payload, idempotencyKey: (crypto.randomUUID ? crypto.randomUUID() : Date.now()+"-"+Math.random()) }) });
+    const data = await r.json();
+    if(!data.ok) toast("❌ " + (data.error || "فشلت العملية"));
+    else if(data.pulls) toast("🎴 " + data.pulls.map(p=>(p.badge?p.badge+" ":"")+p.name).join(" · "));
+    else if(data.event) toast(data.event.text);
+    else toast("✅ تم بنجاح");
+    await load();
+  }catch{ toast("⚠️ خطأ في الاتصال"); }
+  busy = false;
+}
+function fmtLeft(ms){ if(ms<=0) return "انتهى"; const s=Math.floor(ms/1000); const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60; return (h?h+"س ":"")+m+"د "+ss+"ث"; }
+function render(){
+  $("season").textContent = S.season;
+  for(const t of ["clans","gacha","weapons"]){ const el=$("tab-"+t); if(el) el.classList.toggle("on", TAB===t); }
+  if(TAB!=="clans"){ renderArsenal(); return; }
+  const roleAr = {leader:"👑 قائد", officer:"🎖️ ضابط", member:"🛡️ عضو"};
+  $("me").innerHTML =
+    '<span class="chip">🍪 رصيدك <b>'+num(S.me.balance)+'</b></span>' +
+    (S.clan ? '<span class="chip">🏯 '+esc(S.clan.name)+' · '+esc(roleAr[S.clan.role]||"")+'</span><span class="chip">🏦 الخزنة <b>'+num(S.clan.treasury)+'</b>/'+num(S.clan.treasuryCap)+'</span>' : '<span class="chip">لست في عشيرة بعد</span>');
+  let h = "";
+  // ساحة الحرب الحية
+  if(S.war){
+    const w = S.war, pct = (x)=>Math.max(0,Math.min(100, x.hp/x.maxHp*100));
+    h += '<section class="card" id="arena"><h2>🔥 ساحة الحرب الحية — الجولة '+num(w.round)+'</h2><div class="vs">' +
+      side(w.a,"a") + '<div class="vs-badge">⚔️<br>VS</div>' + side(w.b,"b") + '</div>' +
+      '<div class="timer">' + (w.status==="scheduled" ? '⏳ تبدأ خلال <b>'+fmtLeft(w.startsAt-S.now)+'</b>' : w.status==="active" ? '⏱️ تنتهي خلال <b>'+fmtLeft(w.endsAt-S.now)+'</b>' : '🏁 انتهت الحرب') + '</div>';
+    function side(x,cls){ return '<div class="side"><div class="nm">'+esc(x.name)+(x.shield?' 🛡️':'')+'</div><div class="hp">❤️ '+num(x.hp)+' / '+num(x.maxHp)+'</div><div class="bar '+cls+'"><i style="width:'+pct(x)+'%"></i></div></div>'; }
+    if(w.status==="active" && S.clan){
+      h += '<div class="energy"><div class="hp" style="color:var(--mut);font-size:13px">⚡ طاقتك '+num(S.me.energy||0)+'/100</div><div class="bar"><i style="width:'+(S.me.energy||0)+'%"></i></div></div><div class="skills">';
+      for(const sk of Object.values(S.catalog.skills)){
+        const cd = (S.me.cooldowns||{})[sk.id]||0, left = cd - S.now;
+        const dis = left>0 || (S.me.energy||0) < sk.energy;
+        h += '<button '+(dis?"disabled":"")+' onclick="act(\'attack\',{skill:\''+sk.id+'\'})"><span class="ic">'+sk.icon+'</span>'+esc(sk.name)+'<small>⚡'+sk.energy+(left>0?' · تبريد '+Math.ceil(left/1000)+'ث':'')+'</small></button>';
+      }
+      h += '</div>';
+    }
+    if(w.events.length) h += '<h2 style="margin-top:16px">📜 سجل المعركة اللحظي</h2><div class="log">' + w.events.slice().reverse().map(e=>'<div>'+esc(e.text)+'</div>').join("") + '</div>';
+    h += '</section>';
+  } else if(S.clan){
+    const incoming = S.challenges.filter(c=>c.toId===S.clan.id);
+    h += '<section class="card"><h2>⚔️ لا حرب قائمة</h2>' +
+      (incoming.length ? incoming.map(c=>'<div class="row" style="margin-bottom:8px"><span>🗡️ <b>'+esc(c.fromName)+'</b> يتحدّاكم!</span><button class="primary" onclick="act(\'accept\',{})">✅ قبول الحرب</button><button onclick="act(\'decline\',{})">🚫 رفض</button></div>').join("")
+                       : '<p style="color:var(--mut)">تحدَّ عشيرة من بطاقات العشائر بالأسفل (القائد/الضباط)، أو انتظر تحدّيًا واردًا.</p>') + '</section>';
+  } else {
+    h += '<section class="card empty">🏯 لست في عشيرة بعد.<br>أنشئ أو انضم من واتساب: <code>.عشيرة انشاء &lt;اسم&gt;</code> أو <code>.عشيرة انضمام &lt;اسم&gt;</code></section>';
+  }
+  // الخزنة والترقيات والتجهيز
+  if(S.clan){
+    h += '<section class="card"><h2>🏦 خزنة '+esc(S.clan.name)+' — '+num(S.clan.treasury)+' 🍪</h2>' +
+      '<div class="row"><input id="donateAmt" type="number" min="1" placeholder="مبلغ التبرع"><button class="primary" onclick="act(\'donate\',{amount:Number(document.getElementById(\'donateAmt\').value)})">💝 تبرّع من رصيدك</button></div>' +
+      '<h2 style="margin-top:16px">🏗️ مباني العشيرة</h2><div class="grid">' +
+      Object.values(S.catalog.buildings).map(b=>{ const lvl=S.clan.buildings[b.id]||0;
+        return '<div class="clan"><div class="nm">'+b.icon+' '+esc(b.name)+' <span style="color:var(--gold)">Lv.'+lvl+'</span></div><div class="st">'+esc(b.desc)+'</div><button '+(lvl>=b.max?"disabled":"")+' onclick="act(\'upgrade\',{building:\''+b.id+'\'})">⬆️ ترقية من الخزنة</button></div>'; }).join("") +
+      '</div><h2 style="margin-top:16px">🗡️ تجهيزك</h2><div class="row">' +
+      '<select id="weaponSel">'+Object.values(S.catalog.weapons).map(w=>'<option value="'+w.id+'"'+(S.clan.loadout.weapon===w.id?" selected":"")+'>'+esc(w.name)+' (+'+w.atk+' هجوم'+(w.cost?' · '+num(w.cost)+'🍪':'')+')</option>').join("")+'</select>' +
+      '<button onclick="act(\'gear\',{kind:\'weapon\',item:document.getElementById(\'weaponSel\').value})">تجهيز السلاح</button>' +
+      '<select id="armorSel">'+Object.values(S.catalog.armors).map(a=>'<option value="'+a.id+'"'+(S.clan.loadout.armor===a.id?" selected":"")+'>'+esc(a.name)+' (+'+a.def+' دفاع'+(a.cost?' · '+num(a.cost)+'🍪':'')+')</option>').join("")+'</select>' +
+      '<button onclick="act(\'gear\',{kind:\'armor\',item:document.getElementById(\'armorSel\').value})">تجهيز الدرع</button></div></section>';
+  }
+  // بطاقات العشائر
+  h += '<section class="card"><h2>🏯 العشائر ('+S.clans.length+')</h2>' +
+    (S.clans.length ? '<div class="grid">' + S.clans.map(c=>
+      '<div class="clan'+(S.clan&&c.id===S.clan.id?" mine":"")+'"><div class="nm">'+esc(c.name)+(S.clan&&c.id===S.clan.id?' ⭐':'')+'</div>' +
+      '<div class="st">👥 '+num(c.members)+' عضو · 💪 قوة '+num(c.power)+'<br>🏅 تصنيف '+num(c.rating)+' · 🏆 '+num(c.wins)+' فوز / '+num(c.losses)+' خسارة<br>🏦 خزنة '+num(c.treasury)+' · ⭐ نقاط الموسم '+num(c.seasonPoints)+'</div>' +
+      (S.clan && c.id!==S.clan.id ? '<button onclick="act(\'challenge\',{target:\''+esc(c.id)+'\'})">🗡️ تحدّي هذه العشيرة</button>' : '') + '</div>').join("") + '</div>'
+    : '<div class="empty">لا عشائر بعد — كن أول من يؤسس من واتساب: <code>.عشيرة انشاء &lt;اسم&gt;</code></div>') + '</section>';
+  // الصدارة والسجل
+  h += '<section class="card"><h2>🏆 صدارة الموسم '+esc(S.season)+'</h2>' +
+    (S.leaderboard.length ? '<table><tr><th>#</th><th>العشيرة</th><th>نقاط الموسم</th><th>التصنيف</th><th>فوز/خسارة</th></tr>' +
+      S.leaderboard.map((e,i)=>'<tr><td>'+(["🥇","🥈","🥉"][i]||(i+1))+'</td><td>'+esc(e.name)+'</td><td>'+num(e.seasonPoints)+'</td><td>'+num(e.rating)+'</td><td>'+num(e.wins)+'/'+num(e.losses)+'</td></tr>').join("") + '</table>'
+    : '<div class="empty">الصدارة فارغة بعد.</div>') + '</section>';
+  if(S.log.length) h += '<section class="card"><h2>📜 آخر أحداث العشائر</h2><div class="log">' +
+    S.log.map(l=>'<div>'+esc(l.text || ((l.clanName||"")+" · "+l.kind+(l.amount?" · "+num(l.amount)+" 🍪":"")))+'</div>').join("") + '</div></section>';
+  $("app").innerHTML = h;
+}
+function pityBar(label, cur, hard){ const pct=Math.min(100, cur/hard*100);
+  return '<div style="font-size:13px;color:var(--mut)">'+label+': <b style="color:var(--txt)">'+num(cur)+'/'+num(hard)+'</b></div><div class="pitybar"><i style="width:'+pct+'%"></i></div>'; }
+function renderArsenal(){
+  const A = S.arsenal;
+  $("me").innerHTML = '<span class="chip">🍪 رصيدك <b>'+num(S.me.balance)+'</b></span>' +
+    (A ? '<span class="chip">✨ غبار النجوم <b>'+num(A.gacha.pity.starDust)+'</b></span><span class="chip">💪 قوة قتالك <b>'+num(A.combat.power)+'</b> (هجوم +'+num(A.combat.atk)+' · دفاع +'+num(A.combat.def)+')</span>' : '');
+  if(!A){ $("app").innerHTML='<div class="card empty">الترسانة غير متاحة حاليًا.</div>'; return; }
+  let h = "";
+  if(TAB==="gacha"){
+    const p = A.gacha.pity;
+    h += '<section class="card"><h2>🎴 بوابات السحب — النسب معلنة بشفافية</h2>' +
+      (A.gacha.featured ? '<p style="color:var(--mut);margin-bottom:10px">🌟 '+esc(A.gacha.featured.title||"البنر المميز")+': <b style="color:var(--gold)">'+esc(A.gacha.featured.name)+'</b> ('+esc(A.gacha.featured.rarity)+')</p>' : '') +
+      pityBar("🟡 ضمان الأسطورية (pity)", p.legendPity, p.legendHardPity) +
+      pityBar("🟣 ضمان الملحمية+", p.epicPity, p.epicHardPity) +
+      '<p style="color:var(--mut);font-size:12px;margin-bottom:12px">الضمان الناعم يبدأ عند '+num(p.legendSoftPity)+' ويرفع فرصة الأسطورية تدريجيًا، والأقصى مضمون 100% عند '+num(p.legendHardPity)+' (للبوابات المؤهلة). باقي '+num(p.pullsUntilHardPity)+' سحبة للضمان الأقصى.</p>' +
+      '<div class="grid">' + A.gacha.tiers.map(t =>
+        '<div class="clan"><div class="nm">'+esc(t.label)+'</div><div class="st">' +
+        t.rates.map(r=>esc(r.badge)+' <b style="color:var(--txt)">'+r.pct+'%</b>').join('<br>') +
+        (t.pityEligible?'<br>🎯 مؤهلة للضمان (pity)':'') + '</div>' +
+        '<button class="primary" onclick="act(\'pull\',{tier:\''+esc(t.key)+'\',count:1})">🎴 سحب ×1 — '+num(t.cost)+' 🍪</button>' +
+        '<button onclick="act(\'pull\',{tier:\''+esc(t.key)+'\',count:10})">🎴🎴 سحب ×10 — '+num(t.multiCost)+' 🍪 (خصم 10%)</button></div>').join("") + '</div></section>';
+    h += '<section class="card"><h2>👥 شخصياتي ('+A.gacha.characters.length+')</h2>' +
+      (A.gacha.characters.length ? '<div class="grid">' + A.gacha.characters.map(c =>
+        '<div class="clan'+(c.isFavorite?" mine":"")+'"><div class="nm">'+esc(c.name)+(c.isFavorite?' ⭐':'')+'</div>' +
+        '<div class="st">'+esc(c.badge)+' · '+esc(c.element)+' · Lv.'+num(c.level)+(c.awakening?' · C'+num(c.awakening):'')+'<br>⚔️ هجوم '+num(c.atk)+' · 🛡️ دفاع '+num(c.def)+' · 💪 قوة '+num(c.power)+'</div>' +
+        (c.isFavorite?'':'<button onclick="act(\'favoriteChar\',{uid:\''+esc(c.uid)+'\'})">⭐ تجهيز كشخصية قتال العشائر</button>') +
+        '<button onclick="act(\'upgradeChar\',{uid:\''+esc(c.uid)+'\'})">⬆️ ترقية مستوى</button></div>').join("") + '</div>'
+      : '<div class="empty">لا شخصيات بعد — اسحب من بوابة بالأعلى 🎴</div>') + '</section>';
+    if(A.gacha.history.length) h += '<section class="card"><h2>📜 سجل السحوبات</h2><div class="log">' +
+      A.gacha.history.map(x=>'<div>'+esc(x.badge||x.rarity)+' <b>'+esc(x.name)+'</b> · بوابة '+esc(x.tier||"")+' · عند ضمان '+num(x.pityAtPull||0)+(x.isNew?' · 🆕 جديد':'')+'</div>').join("") + '</div></section>';
+  } else {
+    const eq = A.weapons.inventory.find(w=>w.equipped);
+    const wp = A.gacha.weaponPull;
+    h += '<section class="card"><h2>🎴 سحب الأسلحة</h2>' +
+      pityBar("🟡 ضمان سلاح أسطوري+", wp.pity, wp.hardPity) + pityBar("🟣 ضمان ملحمي+", wp.epicPity, wp.epicHardPity) +
+      (wp.rates && wp.rates.length ? '<p style="color:var(--mut);font-size:13px">'+wp.rates.map(r=>esc(r.rarity)+' <b style="color:var(--txt)">'+r.pct+'%</b>').join(' · ')+'</p>' : '') +
+      (wp.featured && wp.featured.length ? '<p style="color:var(--mut);font-size:13px">🌟 أسلحة البنر: '+wp.featured.map(f=>esc(f.name)).join(' · ')+'</p>' : '') +
+      '<div class="row" style="margin-top:10px"><button class="primary" onclick="act(\'weaponPull\',{count:1})">🗡️ سحب سلاح ×1 — '+num(wp.cost)+' 🍪</button>' +
+      '<button onclick="act(\'weaponPull\',{count:10})">🗡️ سحب ×10 — '+num(wp.multiCost)+' 🍪</button></div></section>';
+    h += '<section class="card"><h2>🎒 مخزون أسلحتي ('+A.weapons.inventory.length+')</h2><div class="grid">' +
+      A.weapons.inventory.map(w => { const d = eq ? w.power-eq.power : 0;
+        return '<div class="clan'+(w.equipped?" mine":"")+'"><div class="nm">'+esc(w.name)+(w.equipped?' ⭐ مجهّز':'')+'</div>' +
+        '<div class="st">'+esc(w.badge)+' · Lv.'+num(w.level)+' · '+esc(w.refinementLabel||("R"+w.refinement))+'<br>⚔️ هجوم +'+num(w.atkBonus)+' · 🛡️ دفاع +'+num(w.defBonus)+' · 💪 قوة '+num(w.power) +
+        (!w.equipped && eq ? ' <span class="delta '+(d>=0?"up":"down")+'">('+(d>=0?"+":"")+num(d)+' مقابل المجهّز)</span>' : '') + '</div>' +
+        (w.equipped?'':'<button class="primary" onclick="act(\'equipWeapon\',{uid:\''+esc(w.uid)+'\'})">⭐ تجهيز (يؤثر في قتال العشائر)</button>') +
+        '<button onclick="act(\'upgradeWeapon\',{uid:\''+esc(w.uid)+'\'})">⬆️ ترقية — '+num(w.upgradeCost)+' 🍪</button>' +
+        '<button onclick="act(\'enhanceWeapon\',{uid:\''+esc(w.uid)+'\'})">💎 تطوير الصقل</button>' +
+        (w.sellable && !w.equipped ? '<button onclick="if(confirm(\'تفكيك هذا السلاح مقابل '+num(w.sellValue)+' مون؟\'))act(\'salvageWeapon\',{uid:\''+esc(w.uid)+'\'})">♻️ تفكيك — +'+num(w.sellValue)+' 🍪</button>' : '') +
+        '</div>'; }).join("") + '</div></section>';
+    h += '<section class="card"><h2>🛒 متجر الأسلحة</h2><div class="grid">' +
+      A.weapons.shop.map(w=>'<div class="clan"><div class="nm">'+esc(w.name)+'</div><div class="st">'+esc(w.badge)+' · ⚔️ +'+num(w.baseAtk)+' · 🛡️ +'+num(w.baseDef)+' · 💪 '+num(w.power)+'</div>' +
+        '<button onclick="act(\'buyWeapon\',{id:\''+esc(w.id)+'\'})">🛒 شراء — '+num(w.price)+' 🍪</button></div>').join("") + '</div></section>';
+  }
+  $("app").innerHTML = h;
+}
+
+load();
+setInterval(load, 4000);
+</script>
+</body>
+</html>

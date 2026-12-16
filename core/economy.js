@@ -1,45 +1,48 @@
 /**
  * 🗡️ MUSASHI BOT · core/economy.js
- * الطبقة المالية الموحدة (المرحلة 4 من RPG Overhaul).
+ * الطبقة المالية الموحدة — العملة: «المون» 🪙 (文) بدل الكوكيز.
  *
- * - كل كتابة مباشرة على user.cookies يجب أن تمر من هنا حتى تُسجَّل في دفتر
- *   المعاملات (core/transactions.js) إلزامياً.
+ * - الرصيد يُخزَّن في user.mon (يُهاجَر من user.cookies عبر
+ *   lib/economy/currency.js — getBalance يقرأ القديم إن لم يُهاجَر بعد،
+ *   وكل كتابة هنا تنقل المستخدم تلقائياً للمفتاح الجديد).
+ * - كل كتابة على الرصيد تمر من هنا حتى تُسجَّل في دفتر المعاملات
+ *   (core/transactions.js) إلزامياً.
  * - هذه الدوال *لا تقفل* بنفسها (المستدعي يقفل أصلاً عبر withLock —
- *   منع reentrant). الأنظمة الجديدة (أكواد/فعاليات) تستخدم withLock
- *   حول spend + grant معاً.
+ *   منع reentrant).
  * - دوال آمنة تماماً: لا تلقي استثناءات أبداً، وتُرجع { ok:false, ... } عند الفشل.
- * - صفر تغيير سلوكي على الأنظمة القائمة: نفس النتيجة النهائية على الرصيد،
- *   والفرق الوحيد هو تسجيل العملية في الدفتر.
+ * - الأسماء القديمة (earnCookies إلخ) باقية كمرادفات تصدير حتى لا ينكسر
+ *   أي مستدعٍ لم يُحدَّث بعد.
  */
 
 import { ensureUserRecord } from "./samurai.js";
 import { recordTransaction } from "./transactions.js";
+import { getBalance, setBalance } from "../lib/economy/currency.js";
 
 /** حساب المستخدم مع تهيئة المحفظة إن لزم (قراءة/كتابة داخل قفل المستدعي). */
 export function ensureEconomyUser(jid) {
   if (!jid || typeof jid !== "string") return null;
   const user = ensureUserRecord(jid);
   if (!user) return null;
-  const balance = Number(user.cookies);
-  if (!Number.isFinite(balance)) user.cookies = 0;
+  // تطبيع: أي رصيد قديم (cookies) يُقرأ ويُكتب في mon عند أول لمسة.
+  setBalance(user, getBalance(user));
   return user;
 }
 
-/** رصيد المستخدم الحالي (كوكيز). */
-export function getCookies(jid) {
+/** رصيد المستخدم الحالي (مون). */
+export function getMon(jid) {
   const user = ensureEconomyUser(jid);
   if (!user) return 0;
-  return Math.max(0, Math.floor(Number(user.cookies) || 0));
+  return Math.max(0, Math.floor(getBalance(user) || 0));
 }
 
 /**
- * إضافة كوكيز مع تسجيل إلزامي في الدفتر.
+ * إضافة مون مع تسجيل إلزامي في الدفتر.
  * @param {string} jid
  * @param {number} amount    المبلغ (موجب)
  * @param {object} [opts]    { type, note, at, counterparty, source }
  * @returns {{ok:boolean, balance?:number, amount?:number, error?:string}}
  */
-export function earnCookies(jid, amount, opts = {}) {
+export function earnMon(jid, amount, opts = {}) {
   const amt = Math.floor(Number(amount) || 0);
   if (!jid || typeof jid !== "string") return { ok: false, error: "معرّف مستخدم غير صالح." };
   if (amt <= 0) return { ok: false, error: "المبلغ يجب أن يكون عدداً موجباً." };
@@ -47,7 +50,7 @@ export function earnCookies(jid, amount, opts = {}) {
   const user = ensureEconomyUser(jid);
   if (!user) return { ok: false, error: "تعذّر الوصول إلى الحساب." };
 
-  user.cookies = (Math.max(0, Math.floor(Number(user.cookies) || 0))) + amt;
+  setBalance(user, Math.max(0, Math.floor(getBalance(user) || 0)) + amt);
   recordTransaction(jid, {
     type: String(opts.type || "earn").slice(0, 40),
     direction: "in",
@@ -57,14 +60,14 @@ export function earnCookies(jid, amount, opts = {}) {
     at: opts.at || Date.now(),
   });
   global.db?.touch?.();
-  return { ok: true, amount: amt, balance: Math.floor(Number(user.cookies) || 0) };
+  return { ok: true, amount: amt, balance: Math.floor(getBalance(user) || 0) };
 }
 
 /**
- * خصم كوكيز مع تسجيل إلزامي في الدفتر (يفحص الرصيد أولاً).
+ * خصم مون مع تسجيل إلزامي في الدفتر (يفحص الرصيد أولاً).
  * @returns {{ok:boolean, balance?:number, amount?:number, error?:string}}
  */
-export function spendCookies(jid, amount, opts = {}) {
+export function spendMon(jid, amount, opts = {}) {
   const amt = Math.floor(Number(amount) || 0);
   if (!jid || typeof jid !== "string") return { ok: false, error: "معرّف مستخدم غير صالح." };
   if (amt <= 0) return { ok: false, error: "المبلغ يجب أن يكون عدداً موجباً." };
@@ -72,12 +75,12 @@ export function spendCookies(jid, amount, opts = {}) {
   const user = ensureEconomyUser(jid);
   if (!user) return { ok: false, error: "تعذّر الوصول إلى الحساب." };
 
-  const balance = Math.max(0, Math.floor(Number(user.cookies) || 0));
+  const balance = Math.max(0, Math.floor(getBalance(user) || 0));
   if (balance < amt) {
     return { ok: false, error: "رصيدك غير كافٍ.", balance, amount: amt };
   }
 
-  user.cookies = balance - amt;
+  setBalance(user, balance - amt);
   recordTransaction(jid, {
     type: String(opts.type || "spend").slice(0, 40),
     direction: "out",
@@ -87,7 +90,7 @@ export function spendCookies(jid, amount, opts = {}) {
     at: opts.at || Date.now(),
   });
   global.db?.touch?.();
-  return { ok: true, amount: amt, balance: Math.floor(Number(user.cookies) || 0) };
+  return { ok: true, amount: amt, balance: Math.floor(getBalance(user) || 0) };
 }
 
 /**
@@ -95,7 +98,7 @@ export function spendCookies(jid, amount, opts = {}) {
  * تدير أقفالها بنفسها مثل أكواد الجوائز). لا أقفال داخلية.
  * @returns {{ok:boolean, senderBalance?:number, receiverBalance?:number, error?:string}}
  */
-export function transferCookies(fromJid, toJid, amount, opts = {}) {
+export function transferMon(fromJid, toJid, amount, opts = {}) {
   const amt = Math.floor(Number(amount) || 0);
   if (!fromJid || !toJid || typeof fromJid !== "string" || typeof toJid !== "string") {
     return { ok: false, error: "معرّفات مستخدمين غير صالحة." };
@@ -107,13 +110,13 @@ export function transferCookies(fromJid, toJid, amount, opts = {}) {
   const receiver = ensureEconomyUser(toJid);
   if (!sender || !receiver) return { ok: false, error: "تعذّر الوصول إلى الحسابات." };
 
-  const senderBalance = Math.max(0, Math.floor(Number(sender.cookies) || 0));
+  const senderBalance = Math.max(0, Math.floor(getBalance(sender) || 0));
   if (senderBalance < amt) {
     return { ok: false, error: "رصيدك غير كافٍ.", senderBalance, amount: amt };
   }
 
-  sender.cookies = senderBalance - amt;
-  receiver.cookies = (Math.max(0, Math.floor(Number(receiver.cookies) || 0))) + amt;
+  setBalance(sender, senderBalance - amt);
+  setBalance(receiver, Math.max(0, Math.floor(getBalance(receiver) || 0)) + amt);
 
   const note = String(opts.note || "").slice(0, 120);
   recordTransaction(fromJid, {
@@ -136,13 +139,13 @@ export function transferCookies(fromJid, toJid, amount, opts = {}) {
   return {
     ok: true,
     amount: amt,
-    senderBalance: Math.floor(Number(sender.cookies) || 0),
-    receiverBalance: Math.floor(Number(receiver.cookies) || 0),
+    senderBalance: Math.floor(getBalance(sender) || 0),
+    receiverBalance: Math.floor(getBalance(receiver) || 0),
   };
 }
 
-/** توزيع كوكيز على عدة مستخدمين (دفعات المطور/الفعاليات) — داخل قفل المستدعي. */
-export function distributeCookies(jids, amount, opts = {}) {
+/** توزيع مون على عدة مستخدمين (دفعات المطور/الفعاليات) — داخل قفل المستدعي. */
+export function distributeMon(jids, amount, opts = {}) {
   const results = [];
   const list = Array.isArray(jids) ? jids : [jids];
   for (const jid of list) {
@@ -150,8 +153,15 @@ export function distributeCookies(jids, amount, opts = {}) {
       results.push({ jid: String(jid || ""), ok: false, error: "معرّف غير صالح." });
       continue;
     }
-    const r = earnCookies(jid, amount, { ...opts, type: opts.type || "distribute" });
+    const r = earnMon(jid, amount, { ...opts, type: opts.type || "distribute" });
     results.push({ jid, ...r });
   }
   return results;
 }
+
+// ─── مرادفات توافقية بالأسماء القديمة (لا تُستخدم في كود جديد) ───
+export const getCookies = getMon;
+export const earnCookies = earnMon;
+export const spendCookies = spendMon;
+export const transferCookies = transferMon;
+export const distributeCookies = distributeMon;

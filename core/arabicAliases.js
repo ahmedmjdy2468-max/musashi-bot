@@ -24,6 +24,12 @@ export const ARABIC_ALIASES = {
   "game": "لعب",
   "randomgame": "لعب",
   "findgame": "بحث_لعبة",
+  // 🪙 العملة الجديدة «المون»: الأوامر القديمة تبقى مرادفات تعمل للأبد
+  "تحويل_كوكيز": "تحويل_مون",
+  "كوكيز": "رصيدي",
+  "مون": "رصيدي",
+  "موني": "رصيدي",
+  "رصيد_مون": "رصيدي",
 };
 
 export function registerArabicAliases(client, { logger = console } = {}) {
