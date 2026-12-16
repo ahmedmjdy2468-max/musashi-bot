@@ -8,6 +8,7 @@ import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard,
 import { bankLink, ensureBankAccount, getBankLog, weeklySummary, savingsInfo, publicWebBase, signWebToken } from "../../lib/bankWeb.js";
 import { walletOf } from "../../lib/bank/bankCore.js";
 import { savingsDailyInterest } from "../../lib/economy/balance.js";
+import { bankPortalFeatureLines } from "../../lib/bank/features.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
 const handler = async (m, { conn, bot }) => {
@@ -30,8 +31,8 @@ const handler = async (m, { conn, bot }) => {
     `> 👑 *الترتيب:* ${wallet + Number(acc.balance || 0) > 0 ? "من تصنيف الأغنياء" : "افتح الطريق"}`,
     "",
     `> 🏦 إيداع · 🌱 وديعة شرائح · 🔐 خزنة · 💳 قروض عادلة`,
-    `> 👑 الصدارة: *.توب* · 🎴 الغاتشا: *.غاتشا* · 🗡️ الأسلحة: *.الاسلحة*`,
-    `> 🎮 مركز الألعاب: *.مركز_الألعاب* · 🎛️ لوحة التحكم: *.لوحة_البوت*`,
+    ...bankPortalFeatureLines(),
+    `> 🎴 الغاتشا: *.غاتشا* · 🗡️ الأسلحة: *.الاسلحة* · 🎮 *.مركز_الألعاب* · 🎛️ *.لوحة_البوت*`,
     `> ${urlLabel.replace("> ", "")}`,
     MENU_BORDER,
   ];
@@ -71,13 +72,15 @@ const handler = async (m, { conn, bot }) => {
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("🏦 افتح البنك", url)] : []),
-          ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
           ...(publicWebBase() ? [ctaUrlButton("👑 قائمة top", `${publicWebBase()}/top?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
           ...(publicWebBase() ? [ctaUrlButton("🎴 الغاتشا", `${publicWebBase()}/games/gacha?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
           ...(publicWebBase() ? [ctaUrlButton("🗡️ الأسلحة", `${publicWebBase()}/weapons?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
           ...(publicWebBase() ? [ctaUrlButton("🎛️ لوحة التحكم", `${publicWebBase()}/panel?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
           quickReplyButton("🪙 رصيدي", ".رصيدي"),
           quickReplyButton("👑 توب", ".توب"),
+          quickReplyButton("💼 وظائف", ".وظائف"),
+          quickReplyButton("🎁 يومي", ".يومي"),
+          quickReplyButton("🛍️ المتجر", ".المتجر"),
         ],
       },
       isGroup ? null : m
@@ -93,6 +96,6 @@ const handler = async (m, { conn, bot }) => {
 handler.command = ["بنك"];
 handler.usage = ["بنك"];
 handler.category = "bank";
-handler.desc = "بطاقة بنك MUSASHI التفاعلية — تفتح صفحة البنك (رصيد، إيداع، سحب، وظائف، قروض، متجر) داخل واتساب برابط موقّع آمن.";
+handler.desc = "بطاقة بنك MUSASHI التفاعلية — تفتح صفحة البنك داخل واتساب برابط موقّع آمن، مع قسم ميزات البنك كاملاً (وظائف، مكافآت، متجر، هدايا، ادخار، شهادات، تأمين، حوالات مجدولة، قروض، ثروات) وأزرار سريعة.";
 
 export default handler;

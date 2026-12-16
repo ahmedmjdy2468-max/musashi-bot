@@ -24,7 +24,7 @@ function goalsListText(goals) {
       "╭─┈─┈─⨠ 🎯 أهداف الادخار ⨠─┈─┈─╮",
       "│ لا تملك أهدافاً بعد.",
       "│ أنشئ هدفك: *.هدف_ادخار <اسم> <المبلغ>*",
-      `│ (من ${fmt(GOAL_TARGET_MIN)} إلى ${fmt(GOAL_TARGET_MAX)} كوكي · حتى ${GOAL_MAX_ACTIVE} أهداف نشطة)`,
+      `│ (من ${fmt(GOAL_TARGET_MIN)} إلى ${fmt(GOAL_TARGET_MAX)} مون · حتى ${GOAL_MAX_ACTIVE} أهداف نشطة)`,
       "╰─┈─┈─⨠ ⚔️ ⨠─┈─┈─╯",
     ].join("\n");
   }
@@ -52,8 +52,8 @@ const handler = async (m, { command, text = "", args = [] }) => {
     const g = res.goal;
     return m.reply([
       "╭─┈─┈─⨠ 🎯 إيداع في الهدف ⨠─┈─┈─╮",
-      `│ ✅ ${g.name}: *${fmt(g.saved)}/${fmt(g.target)}* كوكي`,
-      `│ 🍪 المحفظة: ${fmt(res.wallet)} · 🏦 البنك: ${fmt(res.bank)}`,
+      `│ ✅ ${g.name}: *${fmt(g.saved)}/${fmt(g.target)}* مون`,
+      `│ 🪙 المحفظة: ${fmt(res.wallet)} · 🏦 البنك: ${fmt(res.bank)}`,
       ...(res.completed ? ["│ 🎉 اكتمل الهدف! أغلقه الآن: *.هدف_ادخار اغلاق*"] : []),
       "╰─┈─┈─⨠ ⚔️ ⨠─┈─┈─╯",
     ].join("\n"));
@@ -64,8 +64,8 @@ const handler = async (m, { command, text = "", args = [] }) => {
     if (!res.ok) return m.reply(`❌ ${res.error}`);
     return m.reply([
       "╭─┈─┈─⨠ 🎯 إغلاق هدف ⨠─┈─┈─╮",
-      `│ 🏁 ${res.closed.name} — سُحب *${fmt(res.payout)}* كوكي إلى محفظتك`,
-      `│ 🍪 المحفظة الآن: *${fmt(res.wallet)}* كوكي`,
+      `│ 🏁 ${res.closed.name} — سُحب *${fmt(res.payout)}* مون إلى محفظتك`,
+      `│ 🪙 المحفظة الآن: *${fmt(res.wallet)}* مون`,
       "╰─┈─┈─⨠ ⚔️ ⨠─┈─┈─╯",
     ].join("\n"));
   }
@@ -78,7 +78,7 @@ const handler = async (m, { command, text = "", args = [] }) => {
   if (!res.ok) return m.reply(`❌ ${res.error}`);
   return m.reply([
     "╭─┈─┈─⨠ 🎯 هدف جديد ⨠─┈─┈─╮",
-    `│ ✅ ${res.goal.name} — المستهدف: *${fmt(res.goal.target)}* كوكي`,
+    `│ ✅ ${res.goal.name} — المستهدف: *${fmt(res.goal.target)}* مون`,
     `│ 📥 ابدأ الإيداع: *.هدف_ادخار ايداع 1 <مبلغ>* (أقل إيداع ${fmt(GOAL_DEPOSIT_MIN)})`,
     "╰─┈─┈─⨠ ⚔️ ⨠─┈─┈─╯",
   ].join("\n"));

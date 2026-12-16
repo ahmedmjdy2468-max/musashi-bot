@@ -89,12 +89,12 @@ async function handler(m, { conn, bot }) {
             `🎴 الشخصية المفضلة: *${sam.favoriteCharacter}*`,
             `⚔️ انتصارات المبارزات: *${sam.wins}* (خسائر: ${sam.losses})`,
             `🏅 الإنجازات المفتوحة: *${sam.achievementsCount}*`,
-            `🍪 الكوكيز: *${cookies}*`,
+            `🪙 المون: *${cookies}*`,
             job
-                ? `💼 الوظيفة: *${job.icon} ${job.name}* — 🍪 ${job.salary}/يوم`
+                ? `💼 الوظيفة: *${job.icon} ${job.name}* — 🪙 ${job.salary}/يوم`
                 : `💼 الوظيفة: غير معيَّنة (اكتب *${m.prefix || "."}وظائف*)`,
             loan.active
-                ? `🏦 القرض: دين متبقٍ *${loan.debt}* كوكيز (اكتب *${m.prefix || "."}سداد الكل*)`
+                ? `🏦 القرض: دين متبقٍ *${loan.debt}* مون (اكتب *${m.prefix || "."}سداد الكل*)`
                 : `🏦 القرض: لا يوجد — سجلك نظيف`,
             gamePlays > 0
                 ? `🎮 ألعاب هذه المحادثة: 🏆 *${gameWins}* فوز من ${gamePlays} جولة${topGame ? ` (الأفضل: ${GAME_NAMES[topGame.game] || topGame.game})` : ""}`

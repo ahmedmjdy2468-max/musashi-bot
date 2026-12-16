@@ -74,9 +74,9 @@ const handler = async (m, { conn, command, text = "" }) => {
       `│ ✅ شهادة إيداع MUSASHI`,
       `╰─┈─┈─⍟📜⍟─┈─┈─╯`,
       ``,
-      `> 💰 *المبلغ:* ${fmt(c.amount)} كوكيز`,
+      `> 💰 *المبلغ:* ${fmt(c.amount)} مون`,
       `> ⏳ *الآجل:* ${c.termDays} أيام (${Math.round(c.rate * 100)}%)`,
-      `> 🎁 *الربح عند الاستحقاق:* +${fmt(res.profit)} كوكيز`,
+      `> 🎁 *الربح عند الاستحقاق:* +${fmt(res.profit)} مون`,
       `> 📅 *الاستحقاق:* ${new Date(c.maturesAt).toLocaleDateString("ar-EG")}`,
       `> 🏦 *رصيد البنك الآن:* ${fmt(res.remainingBank)}`,
       ``,
@@ -97,9 +97,9 @@ const handler = async (m, { conn, command, text = "" }) => {
         `│ ${res.matured ? "✅ استرداد شهادة مستحقة" : "⚠️ استرداد مبكر (بخصم رسوم)"}`,
         `╰─┈─┈─⍟🏦⍟─┈─┈─╯`,
         ``,
-        `> 💰 *الأصل المُعاد:* ${fmt(res.principal)} كوكيز`,
-        ...(res.profit > 0 ? [`> 🎁 *الربح:* +${fmt(res.profit)} كوكيز`] : res.fee > 0 ? [`> ✂️ *رسوم الاسترداد المبكر:* -${fmt(res.fee)} كوكيز`] : []),
-        `> 🏦 *رصيد البنك الآن:* ${fmt(res.remainingBank)} كوكيز`,
+        `> 💰 *الأصل المُعاد:* ${fmt(res.principal)} مون`,
+        ...(res.profit > 0 ? [`> 🎁 *الربح:* +${fmt(res.profit)} مون`] : res.fee > 0 ? [`> ✂️ *رسوم الاسترداد المبكر:* -${fmt(res.fee)} مون`] : []),
+        `> 🏦 *رصيد البنك الآن:* ${fmt(res.remainingBank)} مون`,
       ].join("\n"));
     }
     const list = certificatesListShared(m.sender);
@@ -107,7 +107,7 @@ const handler = async (m, { conn, command, text = "" }) => {
       return m.reply(`📜 لا تملك شهادات إيداع بعد.\n> الشراء: *.شهادة <مبلغ> <آجل 3|7|14>*\n> الآجال: ${CERT_TERMS.map((t) => `${t.days} أيام (${Math.round(t.rate * 100)}%)`).join(" · ")}`);
     }
     const lines = list.map((c, i) =>
-      `> ${i + 1}) ${c.matured ? "✅ مستحقة" : "⏳"} ${fmt(c.amount)} كوكيز · ${c.termDays} أيام · ربح +${fmt(c.profit)} · ${c.matured ? "جاهزة للاسترداد" : dueIn(c.remainingMs)}`);
+      `> ${i + 1}) ${c.matured ? "✅ مستحقة" : "⏳"} ${fmt(c.amount)} مون · ${c.termDays} أيام · ربح +${fmt(c.profit)} · ${c.matured ? "جاهزة للاسترداد" : dueIn(c.remainingMs)}`);
     return m.reply([
       `╭─┈─┈─⍟📜⍟─┈─┈─╮`,
       `│ 📜 شهاداتك (${list.length}/${CERT_MAX_ACTIVE})`,
@@ -132,7 +132,7 @@ const handler = async (m, { conn, command, text = "" }) => {
         `│ 🛡️ تأمين MUSASHI مُفعَّل`,
         `╰─┈─┈─⍟🛡️⍟─┈─┈─╯`,
         ``,
-        `> 💰 *الرسوم:* ${fmt(res.fee)} كوكيز`,
+        `> 💰 *الرسوم:* ${fmt(res.fee)} مون`,
         `> 📅 *ينتهي:* ${new Date(res.until).toLocaleDateString("ar-EG")}`,
         `> 🎁 *التعويض:* ${Math.round(INSURANCE_PAYOUT_RATE * 100)}% من نقاط مأخوذة بسرقة ناجحة (حتى ${fmt(INSURANCE_MAX_PAYOUT)} نقطة)`,
         ``,
@@ -147,7 +147,7 @@ const handler = async (m, { conn, command, text = "" }) => {
         `╰─┈─┈─⍟🛡️⍟─┈─┈─╯`,
         ``,
         `> ❌ *حالتك:* غير مؤمَّن`,
-        `> 💰 *الرسوم:* ${fmt(INSURANCE_FEE)} كوكيز لمدة 7 أيام`,
+        `> 💰 *الرسوم:* ${fmt(INSURANCE_FEE)} مون لمدة 7 أيام`,
         `> 🎁 *التعويض:* ${Math.round(INSURANCE_PAYOUT_RATE * 100)}% من أي نقاط تُسرق منك (حتى ${fmt(INSURANCE_MAX_PAYOUT)})`,
         ``,
         `> ✅ للاشتراك: *.تأمين اشتراك*`,
@@ -175,7 +175,7 @@ const handler = async (m, { conn, command, text = "" }) => {
         ``,
         `> 📌 الصيغة: *.حوالة @عضو <مبلغ> <ساعات> [مرة|يومي|اسبوعي]*`,
         `> 💡 مثال: *.حوالة @أحمد 1000 24 يومي*`,
-        `> 💰 الحدود: ${fmt(TRANSFER_MIN)} — ${fmt(TRANSFER_MAX)} كوكيز · رسوم ${Math.round(TRANSFER_FEE_RATE * 100)}% عند التنفيذ`,
+        `> 💰 الحدود: ${fmt(TRANSFER_MIN)} — ${fmt(TRANSFER_MAX)} مون · رسوم ${Math.round(TRANSFER_FEE_RATE * 100)}% عند التنفيذ`,
         `> 🧾 حوالاتك: *.حوالاتي*`,
       ].join("\n"));
     }
@@ -194,7 +194,7 @@ const handler = async (m, { conn, command, text = "" }) => {
       `╰─┈─┈─⍟💸⍟─┈─┈─╯`,
       ``,
       `> 👤 *إلى:* @${t.to.split("@")[0]}`,
-      `> 💰 *المبلغ:* ${fmt(t.amount)} كوكيز (رسوم ${fmt(t.fee)})`,
+      `> 💰 *المبلغ:* ${fmt(t.amount)} مون (رسوم ${fmt(t.fee)})`,
       `> ⏰ *التنفيذ:* ${new Date(t.execAt).toLocaleString("ar-EG")}`,
       `> 🔁 *التكرار:* ${t.repeat === "daily" ? "يومي" : t.repeat === "weekly" ? "أسبوعي" : "مرة واحدة"}`,
       ``,
@@ -210,14 +210,14 @@ const handler = async (m, { conn, command, text = "" }) => {
       if (!rate.allowed) return m.reply(rateBlocked());
       const res = await cancelScheduledTransferShared(m.sender, args[1] || "");
       if (!res.ok) return m.reply(`❌ ${res.error}`);
-      return m.reply(`✅ أُلغيت الحوالة (${fmt(res.cancelled.amount)} كوكيز إلى @${res.cancelled.to.split("@")[0]}).`);
+      return m.reply(`✅ أُلغيت الحوالة (${fmt(res.cancelled.amount)} مون إلى @${res.cancelled.to.split("@")[0]}).`);
     }
     const list = listScheduledTransfers(m.sender);
     if (!list.length) {
       return m.reply(`📅 لا تملك حوالات مجدولة.\n> الجدولة: *.حوالة @عضو <مبلغ> <ساعات> [مرة|يومي|اسبوعي]*`);
     }
     const lines = list.map((t, i) =>
-      `> ${i + 1}) ${t.due ? "⏰ مستحقة الآن" : "⏳"} ${fmt(t.amount)} كوكيز → @${t.to.split("@")[0]} · ${t.repeat === "daily" ? "يومي" : t.repeat === "weekly" ? "أسبوعي" : "مرة"} · ${new Date(t.execAt).toLocaleString("ar-EG")}`);
+      `> ${i + 1}) ${t.due ? "⏰ مستحقة الآن" : "⏳"} ${fmt(t.amount)} مون → @${t.to.split("@")[0]} · ${t.repeat === "daily" ? "يومي" : t.repeat === "weekly" ? "أسبوعي" : "مرة"} · ${new Date(t.execAt).toLocaleString("ar-EG")}`);
     return m.reply([
       `╭─┈─┈─⍟💸⍟─┈─┈─╮`,
       `│ 💸 حوالاتك المجدولة (${list.length}/${TRANSFER_MAX_ACTIVE})`,

@@ -88,8 +88,8 @@ const handler = async (m, { conn, command }) => {
 ┃ @${m.sender.split('@')[0]}
 ┃ ✨ حصلت على:${badges}
 ┃ 🎉 +${grant.xpAdded} نقطة خبرة
-┃ 🍪 +${grant.cookiesAdded} كوكيز
-${type === "daily" ? `┃ 🔥 سلسلة يومية: ${streak} يوم${bonus.xp ? `\n┃ 🏆 مكافأة الأسبوع (مشمولة): +${bonus.xp} XP و +${bonus.cookies} كوكيز` : ""}` : ""}
+┃ 🪙 +${grant.cookiesAdded} مون
+${type === "daily" ? `┃ 🔥 سلسلة يومية: ${streak} يوم${bonus.xp ? `\n┃ 🏆 مكافأة الأسبوع (مشمولة): +${bonus.xp} XP و +${bonus.cookies} مون` : ""}` : ""}
 
 ╭─┈─┈─┈─⟞${reward.border}⟝─┈─┈─┈─╮
 ┃ *تـسـتـقـبـل هـديـتك الـقـادمـة بـعـد* 🚀
