@@ -46,17 +46,17 @@
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E");
 }
 
-.mu[data-palette="scarlet"] { --accent:#ef8090; --accent-strong:#c25468; --accent-wash:rgba(220,110,128,.15); }
-.mu[data-palette="wisteria"] { --accent:#c5a0ff; --accent-strong:#986ae8; --accent-wash:rgba(164,119,235,.14); }
-.mu[data-palette="amethyst"] { --accent:#d1a7f2; --accent-strong:#aa71cf; --accent-wash:rgba(180,112,220,.14); }
-.mu[data-palette="saffron"] { --accent:#e2bd75; --accent-strong:#c59a4b; --accent-wash:rgba(216,179,102,.14); }
-.mu[data-palette="jade"] { --accent:#8ac2a6; --accent-strong:#559b78; --accent-wash:rgba(100,175,135,.14); }
-.mu[data-palette="indigo"] { --accent:#9cafe0; --accent-strong:#7184ba; --accent-wash:rgba(119,142,205,.15); }
-.mu[data-palette="rose"] { --accent:#df9ab5; --accent-strong:#c56c8d; --accent-wash:rgba(205,111,145,.14); }
-.mu[data-palette="copper"] { --accent:#d89775; --accent-strong:#bd704e; --accent-wash:rgba(198,111,77,.15); }
-.mu[data-palette="ice"] { --accent:#9cc8d1; --accent-strong:#62a2ad; --accent-wash:rgba(103,174,187,.14); }
-.mu[data-palette="plum"] { --accent:#ca9dc5; --accent-strong:#a56a9d; --accent-wash:rgba(171,105,162,.15); }
-.mu[data-palette="moon"] { --accent:#c3c5df; --accent-strong:#8f92b8; --accent-wash:rgba(144,148,190,.15); }
+.mu[data-palette="scarlet"] { --accent:#ef8090; --accent-strong:#c25468; --accent-wash:rgba(220,110,128,.15); --gold:#ef8090; --gold-wash:rgba(255,255,255,.08); }
+.mu[data-palette="wisteria"] { --accent:#c5a0ff; --accent-strong:#986ae8; --accent-wash:rgba(164,119,235,.14); --gold:#c5a0ff; --gold-wash:rgba(255,255,255,.08); }
+.mu[data-palette="amethyst"] { --accent:#d1a7f2; --accent-strong:#aa71cf; --accent-wash:rgba(180,112,220,.14); --gold:#d1a7f2; --gold-wash:rgba(255,255,255,.08); }
+.mu[data-palette="saffron"] { --accent:#e2bd75; --accent-strong:#c59a4b; --accent-wash:rgba(216,179,102,.14); --gold:#e2bd75; --gold-wash:rgba(255,255,255,.08); }
+.mu[data-palette="jade"] { --accent:#8ac2a6; --accent-strong:#559b78; --accent-wash:rgba(100,175,135,.14); --gold:#8ac2a6; --gold-wash:rgba(255,255,255,.08); }
+.mu[data-palette="indigo"] { --accent:#9cafe0; --accent-strong:#7184ba; --accent-wash:rgba(119,142,205,.15); --gold:#9cafe0; --gold-wash:rgba(255,255,255,.08); }
+.mu[data-palette="rose"] { --accent:#df9ab5; --accent-strong:#c56c8d; --accent-wash:rgba(205,111,145,.14); --gold:#df9ab5; --gold-wash:rgba(255,255,255,.08); }
+.mu[data-palette="copper"] { --accent:#d89775; --accent-strong:#bd704e; --accent-wash:rgba(198,111,77,.15); --gold:#d89775; --gold-wash:rgba(255,255,255,.08); }
+.mu[data-palette="ice"] { --accent:#9cc8d1; --accent-strong:#62a2ad; --accent-wash:rgba(103,174,187,.14); --gold:#9cc8d1; --gold-wash:rgba(255,255,255,.08); }
+.mu[data-palette="plum"] { --accent:#ca9dc5; --accent-strong:#a56a9d; --accent-wash:rgba(171,105,162,.15); --gold:#ca9dc5; --gold-wash:rgba(255,255,255,.08); }
+.mu[data-palette="moon"] { --accent:#c3c5df; --accent-strong:#8f92b8; --accent-wash:rgba(144,148,190,.15); --gold:#c3c5df; --gold-wash:rgba(255,255,255,.08); }
 
 .mu[data-mode="light"] {
   --bg: #eee9f3;
@@ -601,3 +601,27 @@ select.mu-phone-input, .mu-mini-select { appearance:auto; color:var(--ink); back
   .mu-grp-actions { flex-direction: row; order: 3; width: 100%; justify-content: space-between; margin-top: 6px; }
   .mu-grp-feats { grid-template-columns: 1fr; }
 }
+
+/* ── تطوير اللوحة: مشهد عام + معاينة + مساعد ── */
+.mu::after{content:"";position:fixed;inset:0;z-index:-2;background-image:var(--scene);background-size:cover;background-position:center;opacity:calc(var(--scene-opacity,.82)*.22);filter:saturate(.9);pointer-events:none}
+.mu-hero::before{opacity:var(--scene-opacity,.82)}
+.mu-custom-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.mu-custom-row input[type="color"]{width:44px;height:34px;border:1px solid var(--line-strong);border-radius:9px;background:transparent;cursor:pointer;vertical-align:middle}
+.mu-text-input{flex:1;min-width:180px;padding:10px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-soft);color:var(--ink)}
+.mu-import-label{cursor:pointer;display:inline-flex;align-items:center}
+.mu-scene-preview{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line-strong);margin:14px 0;min-height:150px}
+.mu-scene-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:var(--scene-opacity,.82)}
+.mu-scene-preview>div{position:relative;padding:20px;background:linear-gradient(90deg,color-mix(in srgb,var(--surface) 82%,transparent),transparent);display:grid;gap:7px;justify-items:start}
+.mu-scene-preview strong{letter-spacing:.14em;color:var(--gold)}
+.mu-scene-preview span{color:var(--muted);font-size:11px}
+.mu-palette[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:2px}
+.mu-scene[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:2px}
+.mu-ai-log{display:grid;gap:10px;max-height:52vh;overflow:auto;padding:6px 2px}
+.mu-ai-msg{max-width:88%;padding:11px 14px;border-radius:14px;line-height:1.9;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.mu-ai-msg.user{justify-self:start;background:var(--accent-wash);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.mu-ai-msg.assistant{justify-self:end;background:var(--surface-soft);border:1px solid var(--line)}
+.mu-ai-form{display:flex;gap:10px;margin-top:12px}
+.mu-ai-form textarea{flex:1;min-height:48px;resize:vertical;padding:11px 13px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface-soft);color:var(--ink)}
+.mu-error-box{padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--danger) 45%,transparent);color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,transparent);font-size:12px;line-height:1.9}
+@media (prefers-reduced-motion: reduce){.mu *{animation:none!important;transition:none!important}}
+@media (max-width:640px){.mu-ai-msg{max-width:100%}.mu-ai-form{flex-direction:column}}

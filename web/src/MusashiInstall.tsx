@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import "./musashi.css";
 import { useOwner } from "./useOwner";
-import { ConnectPanel, SiteStats, installSteps, DashboardPage, CommandsPage, GroupChatPage, ComplaintsPage, DevChatPage, ChannelPage, DevConsolePage } from "./pages";
+import { ConnectPanel, SiteStats, installSteps, DashboardPage, CommandsPage, GroupChatPage, ComplaintsPage, DevChatPage, ChannelPage, DevConsolePage, AssistantPage } from "./pages";
 
 type Destination =
   | "install"
@@ -13,6 +13,7 @@ type Destination =
   | "developer"
   | "channel"
   | "customize"
+  | "assistant"
   | "devConsole";
 
 type Palette = {
@@ -30,6 +31,7 @@ const destinations: { id: Destination; icon: string; label: string }[] = [
   { id: "complaints", icon: "📮", label: "الشكاوى" },
   { id: "developer", icon: "👨‍💻", label: "محادثة المطور" },
   { id: "channel", icon: "📢", label: "قناة البوت" },
+  { id: "assistant", icon: "🤖", label: "المساعد الذكي" },
   { id: "customize", icon: "🎨", label: "تخصيص الموقع" },
   { id: "devConsole", icon: "🔐", label: "لوحة المطور" },
 ];
@@ -121,6 +123,25 @@ function EmptyState({
   );
 }
 
+type Prefs = { palette: string; mode: "night" | "day"; clickSound: boolean; brightness: number; sceneId: string; customColor: string; imageUrl: string };
+const PREF_DEFAULTS: Prefs = { palette: "scarlet", mode: "night", clickSound: false, brightness: 82, sceneId: "sunset", customColor: "", imageUrl: "" };
+function readPrefs(): Prefs {
+  try {
+    const raw = localStorage.getItem("musashi-visual-preferences");
+    if (!raw) return PREF_DEFAULTS;
+    const p = JSON.parse(raw) as Partial<Prefs>;
+    return {
+      palette: palettes.some((i) => i.id === p.palette) || p.palette === "custom" ? p.palette! : PREF_DEFAULTS.palette,
+      mode: p.mode === "day" ? "day" : "night",
+      clickSound: Boolean(p.clickSound),
+      brightness: Math.max(35, Math.min(100, Number(p.brightness) || 82)),
+      sceneId: scenes.some((i) => i.id === p.sceneId) ? p.sceneId! : PREF_DEFAULTS.sceneId,
+      customColor: /^#[0-9a-f]{6}$/i.test(p.customColor || "") ? p.customColor! : "",
+      imageUrl: /^https:\/\//.test(p.imageUrl || "") ? p.imageUrl! : "",
+    };
+  } catch { return PREF_DEFAULTS; }
+}
+
 export function MusashiInstall() {
   const initialRoute = useRef<RouteState | null>(null);
   if (!initialRoute.current) initialRoute.current = readRoute();
@@ -130,12 +151,18 @@ export function MusashiInstall() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [showSteps, setShowSteps] = useState(false);
-  const [palette, setPalette] = useState("scarlet");
-  const [mode, setMode] = useState<"night" | "day">("night");
-  const [clickSound, setClickSound] = useState(false);
-  const [brightness, setBrightness] = useState(82);
-  const [sceneId, setSceneId] = useState("sunset");
-  const [uploadScene, setUploadScene] = useState("");
+  const [initialPrefs] = useState<Prefs>(readPrefs);
+  const [palette, setPalette] = useState(initialPrefs.palette);
+  const [mode, setMode] = useState<"night" | "day">(initialPrefs.mode);
+  const [clickSound, setClickSound] = useState(initialPrefs.clickSound);
+  const [brightness, setBrightness] = useState(initialPrefs.brightness);
+  const [sceneId, setSceneId] = useState(initialPrefs.sceneId);
+  const [customColor, setCustomColor] = useState(initialPrefs.customColor);
+  const [imageUrl, setImageUrl] = useState(initialPrefs.imageUrl);
+  const [imageUrlDraft, setImageUrlDraft] = useState(initialPrefs.imageUrl);
+  const [uploadScene, setUploadScene] = useState(() => {
+    try { const bg = localStorage.getItem("musashi-custom-bg"); return bg?.startsWith("data:image/") ? bg : ""; } catch { return ""; }
+  });
   const [search, setSearch] = useState("");
   const [protectedPreview, setProtectedPreview] = useState(false);
   const [toast, setToast] = useState("");
@@ -161,16 +188,18 @@ export function MusashiInstall() {
     const onPopState = () => {
       const next = readRoute();
       restoreScroll.current = null;
-      console.info("[musashi-route-pop]", routeKey(next), scrollPositions.current.get(routeKey(next)), window.history.state?.scrollY);
       setDestination(next.destination);
       setDashboardTab(next.dashboardTab);
       setDrawerOpen(false);
     };
     window.addEventListener("scroll", saveScroll, { passive: true });
     window.addEventListener("popstate", onPopState);
+    const onHash = () => { const next = readRoute(); setDestination(next.destination); setDashboardTab(next.dashboardTab); };
+    window.addEventListener("hashchange", onHash);
     return () => {
       window.removeEventListener("scroll", saveScroll);
       window.removeEventListener("popstate", onPopState);
+      window.removeEventListener("hashchange", onHash);
     };
   }, []);
 
@@ -185,38 +214,23 @@ export function MusashiInstall() {
   }, [destination, dashboardTab]);
 
   useEffect(() => {
-    try {
-      const bg = localStorage.getItem("musashi-custom-bg");
-      if (bg && bg.startsWith("data:image/")) setUploadScene(bg);
-      const saved = localStorage.getItem("musashi-visual-preferences");
-      if (saved) {
-        const prefs = JSON.parse(saved) as {
-          palette?: string;
-          mode?: "night" | "day";
-          clickSound?: boolean;
-          brightness?: number;
-          sceneId?: string;
-        };
-        if (palettes.some((item) => item.id === prefs.palette)) setPalette(prefs.palette!);
-        if (prefs.mode === "night" || prefs.mode === "day") setMode(prefs.mode);
-        if (typeof prefs.clickSound === "boolean") setClickSound(prefs.clickSound);
-        if (typeof prefs.brightness === "number") setBrightness(Math.max(35, Math.min(100, prefs.brightness)));
-        if (scenes.some((item) => item.id === prefs.sceneId)) setSceneId(prefs.sceneId!);
-      }
-    } catch {
-      localStorage.removeItem("musashi-visual-preferences");
-    } finally {
-      setPreferencesLoaded(true);
-    }
+    setPreferencesLoaded(true);
+    const onErr = (e: Event) => showToast(String((e as CustomEvent).detail || "حدث خطأ."));
+    window.addEventListener("mu-error", onErr);
+    return () => window.removeEventListener("mu-error", onErr);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (!preferencesLoaded) return;
-    localStorage.setItem(
-      "musashi-visual-preferences",
-      JSON.stringify({ palette, mode, clickSound, brightness, sceneId }),
-    );
-  }, [palette, mode, clickSound, brightness, sceneId, preferencesLoaded]);
+    try {
+      localStorage.setItem(
+        "musashi-visual-preferences",
+        JSON.stringify({ palette, mode, clickSound, brightness, sceneId, customColor, imageUrl }),
+      );
+    } catch { showToast("مساحة المتصفح ممتلئة — لم تُحفظ التفضيلات."); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [palette, mode, clickSound, brightness, sceneId, customColor, imageUrl, preferencesLoaded]);
 
   useEffect(
     () => () => {
@@ -228,9 +242,13 @@ export function MusashiInstall() {
   );
 
   const activeScene = scenes.find((scene) => scene.id === sceneId)?.src ?? scenes[0].src;
+  const sceneSrc = uploadScene || imageUrl || activeScene;
   const sceneStyle = {
-    "--scene": `url("${uploadScene || activeScene}")`,
+    "--scene": `url("${sceneSrc}")`,
     "--scene-opacity": `${brightness / 100}`,
+    ...(palette === "custom" && customColor
+      ? { "--accent": customColor, "--accent-strong": customColor, "--gold": customColor, "--accent-wash": `${customColor}26`, "--gold-wash": `${customColor}22` }
+      : {}),
   } as CSSProperties;
 
   const showToast = (message: string) => {
@@ -269,7 +287,6 @@ export function MusashiInstall() {
     const current = currentRoute.current;
     if (routeKey(current) === routeKey(next)) { setDrawerOpen(false); return; }
     const currentScroll = window.scrollY;
-    console.info("[musashi-route-go]", routeKey(current), currentScroll, routeKey(next));
     scrollPositions.current.set(routeKey(current), currentScroll);
     window.history.replaceState({ ...(window.history.state ?? {}), destination: current.destination, dashboardTab: current.dashboardTab, scrollY: currentScroll }, "", window.location.href);
     restoreScroll.current = scrollPositions.current.get(routeKey(next)) ?? 0;
@@ -283,18 +300,29 @@ export function MusashiInstall() {
 
   const uploadBackground = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = ""; // السماح بإعادة اختيار نفس الملف
     if (!file) return;
+    if (!file.type.startsWith("image/")) { showToast("اختر ملف صورة صالحًا."); return; }
     try {
       // تصغير الصورة وحفظها محلياً حتى تبقى بعد إعادة التحميل.
-      const bmp = await createImageBitmap(file);
-      const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+      const bmp = "createImageBitmap" in window
+        ? await createImageBitmap(file)
+        : await new Promise<HTMLImageElement>((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img); img.onerror = reject;
+            img.src = URL.createObjectURL(file);
+          });
+      const bw = "width" in bmp ? bmp.width : 0;
+      const bh = "height" in bmp ? bmp.height : 0;
+      const k = Math.min(1, 1024 / Math.max(bw, bh));
       const c = document.createElement("canvas");
-      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.width = Math.max(1, Math.round(bw * k)); c.height = Math.max(1, Math.round(bh * k));
       c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-      const url = c.toDataURL("image/jpeg", 0.72);
+      const url = c.toDataURL("image/jpeg", 0.62);
       setUploadScene(url);
-      try { localStorage.setItem("musashi-custom-bg", url); } catch { showToast("الصورة كبيرة للحفظ؛ ستبقى حتى إغلاق الصفحة."); return; }
-      showToast("تم تطبيق الخلفية وحفظها على هذا الجهاز.");
+      setImageUrl(""); setImageUrlDraft("");
+      try { localStorage.setItem("musashi-custom-bg", url); showToast("تم تطبيق صورتك وحفظها — تظهر في كل الموقع."); }
+      catch { showToast("طُبّقت الصورة لكنها كبيرة لحفظ المتصفح؛ ستبقى حتى إغلاق الصفحة."); }
     } catch {
       showToast("تعذّر قراءة الصورة.");
     }
@@ -306,7 +334,7 @@ export function MusashiInstall() {
   );
 
   return (
-    <div className="mu" data-palette={palette} data-mode={mode === "night" ? "dark" : "light"} onClickCapture={playClickSound}>
+    <div className="mu" data-palette={palette} data-mode={mode === "night" ? "dark" : "light"} style={sceneStyle} onClickCapture={playClickSound}>
       <div className="mu-shell">
         <button
           className={`mu-drawer-backdrop ${drawerOpen ? "open" : ""}`}
@@ -316,7 +344,7 @@ export function MusashiInstall() {
         />
         <aside className={`mu-sidebar ${drawerOpen ? "open" : ""}`} aria-label="التنقل الرئيسي">
           <div className="mu-brand">
-            <img className="mu-brand-mark mu-brand-mark-img" src={`${import.meta.env.BASE_URL}images/musashi/sky-samurai.jpg`} alt="MUSASHI" />
+            <img className="mu-brand-mark mu-brand-mark-img" src={sceneSrc} alt="MUSASHI" />
             <div>
               <div className="mu-brand-title">MUSASHI <span>BOT</span></div>
               <div className="mu-brand-tag">لوحة تحكم البوت الفرعي</div>
@@ -368,7 +396,7 @@ export function MusashiInstall() {
                 
               </div>
 
-              <div className="mu-hero" style={sceneStyle}>
+              <div className="mu-hero">
                 <div className="mu-hero-copy">
                   <div className="mu-eyebrow">مرحباً بك في موساشي</div>
                   <h2 className="mu-hero-title">جهّز اتصالك.<br /><em>ثم دع البوت يتكلم.</em></h2>
@@ -382,7 +410,7 @@ export function MusashiInstall() {
                   </div>
                 </div>
                 <div className="mu-hero-emblem" aria-hidden="true">
-                  <img className="mu-hero-emblem-portrait" src={`${import.meta.env.BASE_URL}images/musashi/sky-samurai.jpg`} alt="" aria-hidden="true" />
+                  <img className="mu-hero-emblem-portrait" src={sceneSrc} alt="" aria-hidden="true" />
                   <div className="mu-hero-emblem-lockup">
                     <span className="mu-hero-emblem-name">MUSASHI</span>
                     <span className="mu-hero-emblem-sub">BOT · V5.0</span>
@@ -427,10 +455,10 @@ export function MusashiInstall() {
               <div className="mu-settings-layout">
                 <div>
                   <section className="mu-panel mu-setting-section">
-                    <h2>ألوان الواجهة</h2><p>عشر نغمات مستوحاة من مواد وألوان اليابان القديمة.</p>
+                    <h2>ألوان الواجهة</h2><p>إحدى عشرة نغمة مستوحاة من اليابان القديمة، أو لونك الخاص. تُطبق فورًا على كل الموقع.</p>
                     <div className="mu-palette-grid">
                       {palettes.map((item) => (
-                        <button className="mu-palette" type="button" key={item.id} aria-pressed={palette === item.id} onClick={() => setPalette(item.id)}>
+                        <button className="mu-palette" type="button" key={item.id} aria-pressed={palette === item.id} onClick={() => { setPalette(item.id); showToast(`طُبّق لون «${item.label}» وحُفظ.`); }}>
                           <span className="mu-swatch" style={{ background: `linear-gradient(130deg,${item.color},${item.wash})` }} />
                           <small>{item.label}</small>
                         </button>
@@ -447,12 +475,30 @@ export function MusashiInstall() {
                           type="button"
                           aria-pressed={!uploadScene && sceneId === scene.id}
                           style={{ backgroundImage: `linear-gradient(0deg,rgba(13,9,17,.22),transparent),url("${scene.src}")` }}
-                          onClick={() => { setUploadScene(""); try { localStorage.removeItem("musashi-custom-bg"); } catch { /* تجاهل */ } setSceneId(scene.id); }}
+                          onClick={() => { setUploadScene(""); setImageUrl(""); setImageUrlDraft(""); try { localStorage.removeItem("musashi-custom-bg"); } catch { /* تجاهل */ } setSceneId(scene.id); showToast(`طُبّق مشهد «${scene.label}» في كل الموقع.`); }}
                         ><span>{scene.label}</span></button>
                       ))}
                       <label className="mu-scene-upload">＋<br />رفع صورة<input type="file" accept="image/*" onChange={(e) => void uploadBackground(e)} /></label>
                     </div>
-                    {uploadScene && <div className="mu-small-print">تُعرض الصورة المرفوعة في هذه الجلسة فقط.</div>}
+                    {uploadScene && <div className="mu-small-print">صورتك المرفوعة هي الفعّالة الآن ومحفوظة على هذا الجهاز.</div>}
+                    <div className="mu-custom-row">
+                      <label>لون مخصص <input type="color" value={customColor || "#c5a0ff"} onChange={(e) => { setCustomColor(e.currentTarget.value); setPalette("custom"); }} /></label>
+                      <span className="mu-small-print">يغيّر لون التمييز والذهب والأزرار فورًا.</span>
+                    </div>
+                    <div className="mu-custom-row">
+                      <input className="mu-text-input" dir="ltr" placeholder="https://… رابط صورة" value={imageUrlDraft} onChange={(e) => setImageUrlDraft(e.currentTarget.value)} aria-label="رابط صورة الخلفية" />
+                      <button className="mu-btn-secondary" type="button" onClick={() => {
+                        const u = imageUrlDraft.trim();
+                        if (!/^https:\/\//.test(u)) { showToast("أدخل رابط صورة يبدأ بـ https://"); return; }
+                        setUploadScene(""); try { localStorage.removeItem("musashi-custom-bg"); } catch { /* تجاهل */ }
+                        setImageUrl(u); showToast("طُبّقت صورة الرابط وحُفظت.");
+                      }}>تطبيق الرابط</button>
+                    </div>
+                    <div className="mu-scene-preview" role="img" aria-label="معاينة حية للخلفية والألوان">
+                      <img src={sceneSrc} alt="" onError={() => showToast("تعذّر تحميل الصورة الحالية — اختر مشهدًا آخر.")} />
+                      <div><strong>MUSASHI</strong><span>معاينة حية — هكذا يبدو موقعك الآن</span>
+                      <button className="mu-btn-primary" type="button" onClick={() => goTo("install")}>رؤيتها في الرئيسية</button></div>
+                    </div>
                     <label className="mu-range-row"><span>سطوع المشهد</span><input type="range" min="35" max="100" value={brightness} onChange={(event) => setBrightness(Number(event.currentTarget.value))} /><span className="mu-range-value">{brightness}%</span></label>
                   </section>
                 </div>
@@ -461,6 +507,32 @@ export function MusashiInstall() {
                     <h2>تفضيلات العرض</h2><p>إعدادات صغيرة، فرقها واضح.</p>
                     <div className="mu-toggle-row"><div className="mu-toggle-text"><strong>وضع النهار</strong><small>التبديل بين ليل هادئ ونهار فاتح</small></div><Toggle checked={mode === "day"} onClick={() => setMode((value) => value === "night" ? "day" : "night")} label="تبديل الوضع النهاري" /></div>
                     <div className="mu-toggle-row"><div className="mu-toggle-text"><strong>صوت النقر</strong><small>صوت نقرة خفيف على الأزرار — يُحفظ</small></div><Toggle checked={clickSound} onClick={() => setClickSound((value) => !value)} label="تفعيل تفضيل صوت النقر" /></div>
+                    <div className="mu-custom-row">
+                      <button className="mu-btn-secondary" type="button" onClick={() => {
+                        const blob = new Blob([JSON.stringify({ palette, mode, clickSound, brightness, sceneId, customColor, imageUrl }, null, 2)], { type: "application/json" });
+                        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "musashi-panel-settings.json"; a.click();
+                        URL.revokeObjectURL(a.href); showToast("نُزّلت نسخة إعدادات اللوحة.");
+                      }}>نسخ احتياطي للإعدادات</button>
+                      <label className="mu-btn-secondary mu-import-label">استعادة<input type="file" accept="application/json" hidden onChange={async (e) => {
+                        const f = e.currentTarget.files?.[0]; e.currentTarget.value = ""; if (!f) return;
+                        try {
+                          const p = JSON.parse(await f.text()) as Partial<Prefs>;
+                          if (p.palette) setPalette(p.palette);
+                          if (p.mode) setMode(p.mode);
+                          if (typeof p.brightness === "number") setBrightness(Math.max(35, Math.min(100, p.brightness)));
+                          if (p.sceneId) setSceneId(p.sceneId);
+                          setCustomColor(/^#[0-9a-f]{6}$/i.test(p.customColor || "") ? p.customColor! : "");
+                          setImageUrl(/^https:\/\//.test(p.imageUrl || "") ? p.imageUrl! : "");
+                          showToast("استُعيدت إعدادات اللوحة.");
+                        } catch { showToast("ملف الإعدادات غير صالح."); }
+                      }} /></label>
+                      <button className="mu-btn-quiet" type="button" onClick={() => {
+                        setPalette(PREF_DEFAULTS.palette); setMode(PREF_DEFAULTS.mode); setBrightness(PREF_DEFAULTS.brightness);
+                        setSceneId(PREF_DEFAULTS.sceneId); setCustomColor(""); setImageUrl(""); setImageUrlDraft(""); setUploadScene("");
+                        try { localStorage.removeItem("musashi-custom-bg"); } catch { /* تجاهل */ }
+                        showToast("أُعيد المظهر للافتراضي.");
+                      }}>إعادة تعيين</button>
+                    </div>
                     <div className="mu-toggle-row"><div className="mu-toggle-text"><strong>حفظ التفضيلات</strong><small>{preferencesLoaded ? "محفوظة محلياً على هذا الجهاز" : "جارٍ تحميل تفضيلات الجهاز"}</small></div><span style={{ color: "var(--success)", fontSize: 10 }}>● محلي</span></div>
                   </section>
                   <section className="mu-panel mu-setting-section">
@@ -473,6 +545,7 @@ export function MusashiInstall() {
             </section>
           )}
 
+          {destination === "assistant" && <AssistantPage owner={owner} goTo={nav} toast={showToast} />}
           {destination === "devConsole" && <DevConsolePage owner={owner} goTo={nav} toast={showToast} />}
         </main>
       </div>

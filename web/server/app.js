@@ -10,6 +10,7 @@ import {
 import { createHub } from "./hub.js";
 import { normPhone, maskPhone, cleanText, hasLink, hasBadWord, normalizeArabic, validAvatar } from "./util.js";
 import { BAD_WORDS } from "./badwords.js";
+import { aiStatus, aiChat, saveAiSettings, AiError } from "./ai.js";
 
 const DAY = 86_400_000;
 const OWNER_TTL = 30 * DAY;
@@ -137,7 +138,7 @@ export function createApp({ cfg, store, adapter }) {
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     res.setHeader("Content-Security-Policy",
       "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-      "font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; " +
+      "font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self'; connect-src 'self'; " +
       "frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
     next();
@@ -189,8 +190,39 @@ export function createApp({ cfg, store, adapter }) {
     next();
   };
 
+  // ───────── المساعد الذكي ─────────
+  const requireOwnerOrDev = (req, res, next) => {
+    if (readSession(req, "dev")) { req.dev = {}; return next(); }
+    return requireOwner(req, res, next);
+  };
+  const aiFail = (res, e) => e instanceof AiError
+    ? bad(res, e.status, e.code, e.message)
+    : bad(res, 502, "AI", "حدث خطأ في المساعد الذكي — حاول مرة أخرى.");
+  app.get("/api/ai/status", requireOwnerOrDev, (req, res) => res.json(aiStatus(store)));
+  app.post("/api/ai/chat", requireOwnerOrDev, limit("ai-chat", 20, 60_000, (r) => r.owner?.phone || r.ip), async (req, res) => {
+    try {
+      const out = await aiChat(store, req.body?.messages);
+      audit("ai_chat", out.provider, "ok", out.model);
+      res.json({ ok: true, ...out });
+    } catch (e) { audit("ai_chat", "", "fail", e?.code || ""); aiFail(res, e); }
+  });
+  app.post("/api/ai/test", requireDev, limit("ai-test", 10, 60_000), async (req, res) => {
+    try {
+      const out = await aiChat(store, [{ role: "user", content: "قل: جاهز" }], { timeoutMs: 20_000 });
+      audit("ai_test", out.provider, "ok", out.model);
+      res.json({ ok: true, provider: out.provider, model: out.model, reply: out.reply.slice(0, 200) });
+    } catch (e) { audit("ai_test", "", "fail", e?.code || ""); aiFail(res, e); }
+  });
+  app.patch("/api/dev/ai-settings", requireDev, (req, res) => {
+    try {
+      const settings = saveAiSettings(store, req.body || {});
+      audit("ai_settings", settings.provider, "ok", settings.model || "(افتراضي)");
+      res.json({ ok: true, ...aiStatus(store) });
+    } catch (e) { aiFail(res, e); }
+  });
+
   // ───────── عام ─────────
-  app.get("/api/health", (req, res) => res.json({ ok: true }));
+  app.get("/api/health", (req, res) => res.json({ ok: true, version: "5.1.0", uptimeSec: Math.floor(process.uptime()), aiConfigured: aiStatus(store).configured }));
 
   app.get("/api/stats", (req, res) => {
     const bots = Object.values(db.bots);
