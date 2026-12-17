@@ -1,0 +1,30 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "com.musashi.manga"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.musashi.manga"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+        // عنوان خدمة المانجا الحية في res/values/strings.xml (app_url)
+    }
+
+    buildTypes {
+        debug {
+            // توقيع تجريبي (debug) قابل للتثبيت المباشر — ليس توقيع متجر.
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            // لا keystore خاص في المستودع؛ توقيع الإصدار يتم خارجيًا عند الحاجة.
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

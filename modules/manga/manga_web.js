@@ -1,57 +1,64 @@
 /**
  * 🔱 MUSASHI BOT · modules/manga/manga_web.js
- * بوابة قارئ المانها الداخلي (إضافي بالكامل — لا يمس أي أمر قديم):
- * .مانجا_ويب → بطاقة تفاعلية تفتح القارئ (نمط Tachiyomi) من عملية البوت مباشرة.
- * في المجموعات: الرابط الموقّع يُرسل في الخاص فقط (لا روابط موقّعة في المجموعات).
+ * بوابة «مانجا موساشي» — الموقع والتطبيق الاثنان متاحان:
+ * .مانجا_ويب / .ويب_مانجا → بطاقة بزرّي CTA أخضرين متساويين:
+ * «📱 حمّل التطبيق» (/manga/download) و«🌐 افتح الموقع» (/manga).
+ * من يريد يثبّت التطبيق ومن يريد يقرأ من المتصفح مباشرة — نفس الحساب
+ * والمكتبة والخدمة. لا رابط طويل/توكن/رقم في النص، وفي المجموعات أيضًا.
  */
 import { IDENTITY } from "../../core/theme.js";
-import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
-import { mangaLink } from "../../lib/mangaWeb.js";
+import { ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
+import { mangaAppDownloadLink, mangaAppMeta, mangaSiteLink } from "../../lib/mangaAppDownload.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
-const handler = async (m, { conn }) => {
-  const url = mangaLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
+/** بطاقة الاختيار بين التطبيق والموقع — قابلة للفحص في الاختبارات. */
+export function mangaWebCard() {
+  const downloadUrl = mangaAppDownloadLink();
+  const siteUrl = mangaSiteLink();
+  const meta = mangaAppMeta();
+  const available = Boolean(downloadUrl && siteUrl);
   const body = [
     MENU_BORDER,
-    "┃📚19 〘 قارئ المانجا 〙",
+    "┃📚19 〘 مانجا موساشي — موقع وتطبيق 〙",
     MENU_BORDER,
-    "> 📖 مكتبة مانها/مانهوا كاملة: شائع · أحدث · بحث متعدد المصادر",
-    "> 🔖 مفضلة ومتابعات وآخر قراءة — محفوظة في حسابك تلقائياً",
-    "> 🌙 وضع ليلي مريح للعين · مستودعات جاهزة بأشهر الأعمال",
+    "> 📚 مكتبتك وقارئك وحسابك — اختر الطريقة اللي تناسبك",
+    "> 📱 التطبيق: أيقونة على شاشتك وحفظ فصول على جهازك",
+    "> 🌐 الموقع: افتح واقرأ مباشرة من المتصفح بلا تثبيت",
+    "> 🔖 نفس الحساب والمفضلة والمتابعات وآخر قراءة في الاثنين",
+    `> 📦 إصدار التطبيق ${meta.versionName || "1.0.0"} · أندرويد 7.0 فأحدث`,
     "",
-    url ? "> ♾️ رابطك الخاص دائم — بلا تاريخ انتهاء." : "> ⚙️ خدمة الويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
+    available
+      ? "> 👇 اضغط أحد الزرين الأخضرين: حمّل التطبيق أو افتح الموقع."
+      : "> ⚙️ خدمة الويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
     MENU_BORDER,
     `> *${creditLine()}*`,
   ].join("\n");
 
-  const isGroup = String(m.chat || "").endsWith("@g.us");
-  const targetJid = isGroup ? m.sender : m.chat;
-  const fallbackText = url ? webCtaFallback(body, ".مانجا_ويب") : body;
+  return {
+    title: "📚 مانجا موساشي — موقع وتطبيق",
+    body,
+    fallbackBody: available ? webCtaFallback(body, ".مانجا_ويب") : body,
+    footer: IDENTITY.signature,
+    buttons: available
+      ? [
+          ctaUrlButton("📱 حمّل التطبيق", downloadUrl),
+          ctaUrlButton("🌐 افتح الموقع", siteUrl),
+        ]
+      : [],
+  };
+}
+
+const handler = async (m, { conn }) => {
+  const card = mangaWebCard();
   try {
-    await sendInteractiveCard(
-      conn,
-      targetJid,
-      {
-        title: "📚 مكتبة المانجا MUSASHI",
-        body,
-        fallbackBody: fallbackText,
-        footer: IDENTITY.signature,
-        buttons: [
-          ...(url ? [openWebviewButton("📖 افتح القارئ", url)] : []),
-          ...(url ? [ctaUrlButton("🌐 فتح في المتصفح", url)] : []),
-        ],
-      },
-      isGroup ? null : m
-    );
+    await sendInteractiveCard(conn, m.chat, card, m);
   } catch {
-    if (!isGroup) return m.reply(fallbackText);
-    await conn.sendMessage(m.sender, { text: fallbackText }).catch(() => {});
+    return m.reply(card.fallbackBody);
   }
-  if (isGroup) return m.reply("📩 أرسلت لك رابط مكتبة المانجا في الخاص — افتحه من هناك 📚");
 };
 
-handler.command = ["مانجا_ويب", "المانها_الويب"];
-handler.usage = [".مانجا_ويب", ".المانها_الويب"];
+handler.command = ["مانجا_ويب", "ويب_مانجا", "المانها_الويب"];
+handler.usage = [".مانجا_ويب", ".ويب_مانجا", ".المانها_الويب"];
 handler.category = "manga";
-handler.desc = "يفتح لك قارئ المانجا الداخلي (نمط Tachiyomi): تصفح الأكثر شعبية والأحدث، ابحث في كل المصادر، واحفظ مفضلتك ومتابعاتك وآخر قراءة.";
+handler.desc = "يرسل زرين أخضرين لمانجا موساشي: «📱 حمّل التطبيق» للأندرويد (APK) أو «🌐 افتح الموقع» للقراءة مباشرة من المتصفح — نفس الحساب والمكتبة في الاثنين.";
 export default handler;

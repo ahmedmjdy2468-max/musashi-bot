@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مانجا موساشي</string>
+    <!-- عنوان خدمة Musashi الحية — غيّره هنا عند تغيير النطاق ثم أعد البناء -->
+    <string name="app_url">https://musashi.cc.cd/manga</string>
+</resources>

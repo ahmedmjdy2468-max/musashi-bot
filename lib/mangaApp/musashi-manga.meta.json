@@ -1,0 +1,12 @@
+{
+  "appName": "مانجا موساشي",
+  "packageId": "com.musashi.manga",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "minSdk": 24,
+  "targetSdk": 34,
+  "sizeBytes": 677292,
+  "sha256": "355747dcc84052a71cacc2a1320a4b1659700ed80ab69755a4767af2a713ce83",
+  "signing": "debug (قابل للتثبيت المباشر — ليس توقيع متجر)",
+  "serviceUrl": "https://musashi.cc.cd/manga"
+}
