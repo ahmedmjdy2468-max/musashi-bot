@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>قاطع الفواكه — MUSASHI BOT</title><style>
+:root{--g:#34D399;--g2:#10B981}*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{min-height:100vh;color:#fff;font-family:'Almarai','Tajawal','Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:radial-gradient(900px 480px at 90% -10%,rgba(16,185,129,.2),transparent 55%),linear-gradient(168deg,#07040F,#0a1510);overflow-x:hidden}
+h1{font-size:22px;font-weight:900;background:linear-gradient(90deg,var(--g),#fff,#F5C542);-webkit-background-clip:text;background-clip:text;color:transparent}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:14px;max-width:94vw}
+#hud>div{background:rgba(255,255,255,.06);border:1px solid rgba(52,211,153,.3);border-radius:999px;padding:6px 14px}
+#stage{position:relative;width:min(94vw,360px);border-radius:18px;overflow:hidden;border:1px solid rgba(52,211,153,.4);box-shadow:0 12px 36px rgba(0,0,0,.45)}
+#cv{display:block;width:100%;height:auto;background:#170f08;touch-action:none;cursor:crosshair}
+.bar{display:flex;gap:8px}.bar button{background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.45);color:var(--g);border-radius:999px;padding:9px 20px;font-size:15px;font-weight:900;font-family:inherit;cursor:pointer}
+.bar button:active{transform:scale(.95)}
+.go{background:linear-gradient(90deg,#047857,var(--g2));border:none;color:#fff;font-size:17px;font-weight:900;padding:13px 36px;border-radius:999px;cursor:pointer;font-family:inherit;box-shadow:0 0 18px rgba(16,185,129,.35)}
+#overlay{position:fixed;inset:0;z-index:20;background:rgba(4,10,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+#overlay h1{font-size:27px}#overlay p{line-height:1.9;color:rgba(255,255,255,.85)}
+.credit{font-size:10px;color:rgba(255,255,255,.32)}
+</style></head><body>
+<h1>🍉 قاطع الفواكه</h1>
+<div id="hud"><div>⭐ <span id="sc">0</span></div><div><span id="lives">❤️❤️❤️</span></div><div>⏱ <span id="time">60</span></div><div>🔥 <span id="combo">×1</span></div><div>🏆 <span id="best">0</span></div></div>
+<div id="stage"><canvas id="cv" width="360" height="480"></canvas></div>
+<div class="bar"><button id="pause" type="button">⏸ إيقاف</button><button id="restart" type="button">🔄 إعادة</button></div>
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<div id="overlay"></div>
+<script>
+(() => {
+const GAME="fruit",qs=new URLSearchParams(location.search),TOKEN=qs.get("t")||"",CHAT=qs.get("c")||"",PLAYER=qs.get("u")||"",NAME=qs.get("n")||"لاعب";
+if(TOKEN)setInterval(()=>{try{fetch("/api/games/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,token:TOKEN})}).catch(()=>{})}catch{}},60000);
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),ov=document.getElementById("overlay"),W=360,H=480;
+const KINDS=[{c:"#ef4444",i:"#fecaca",r:24,pts:10},{c:"#f97316",i:"#ffedd5",r:23,pts:10},{c:"#16a34a",i:"#f43f5e",r:30,pts:15},{c:"#84cc16",i:"#ecfccb",r:20,pts:10},{c:"#eab308",i:"#fef9c3",r:21,pts:10},{c:"#a855f7",i:"#f3e8ff",r:22,pts:20}];
+let state="menu",score=0,best=+(localStorage.getItem(GAME+"_best")||0),sent=false,last=performance.now();
+let items,parts,halves,trail,lives,timeLeft,spawnT,combo,comboT,flash,shake;
+document.getElementById("best").textContent=best;
+const sfx=n=>{try{if(typeof MusashiUI!=="undefined"&&MusashiUI.sfx&&MusashiUI.sfx[n])MusashiUI.sfx[n]()}catch{}};
+function show(title,desc,btn,fn){ov.innerHTML="<h1>"+title+"</h1><p>"+desc+"</p><button class='go' id='ovb' type='button'>"+btn+"</button>";ov.style.display="flex";document.getElementById("ovb").onclick=fn}
+function hud(){document.getElementById("sc").textContent=score;document.getElementById("lives").textContent="❤️".repeat(Math.max(0,lives))||"0";
+ document.getElementById("time").textContent=Math.ceil(timeLeft);document.getElementById("combo").textContent="×"+Math.min(5,1+Math.floor(combo/3))}
+function reset(){items=[];parts=[];halves=[];trail=[];score=0;lives=3;timeLeft=60;spawnT=.4;combo=0;comboT=0;flash=0;shake=0;sent=false;hud()}
+function start(){reset();state="play";ov.style.display="none";try{if(typeof MusashiUI!=="undefined")MusashiUI.startMusic()}catch{}}
+function gameOver(why){if(state==="over")return;state="over";sfx("lose");if(score>best){best=score;localStorage.setItem(GAME+"_best",best);document.getElementById("best").textContent=best}
+ if(!sent){sent=true;fetch("/api/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,chat:CHAT,player:PLAYER,name:NAME,score,token:TOKEN})}).catch(()=>{})}
+ show("🍉 "+why,"نتيجتك: <b style='color:#34D399;font-size:22px'>"+score+"</b><br>أُرسلت نتيجتك للوحة النقاط إن وُجدت جلسة","🔄 العب مرة أخرى",start)}
+function togglePause(){if(state==="play"){state="pause";show("⏸ إيقاف مؤقت","السيف ينتظرك يا بطل","▶ استئناف",togglePause)}else if(state==="pause"){state="play";ov.style.display="none"}}
+function spawn(){const bomb=Math.random()<.16,k=KINDS[Math.floor(Math.random()*KINDS.length)];
+ items.push({x:40+Math.random()*(W-80),y:H+40,vx:(Math.random()-.5)*130,vy:-(560+Math.random()*170),r:bomb?22:k.r,k,bomb,rot:Math.random()*6,vr:(Math.random()-.5)*4,sliced:false})}
+function slice(it){it.sliced=true;
+ if(it.bomb){lives--;combo=0;flash=.35;shake=10;sfx("lose");burst(it.x,it.y,"#f97316",26);hud();if(lives<=0)gameOver("انفجرت القنبلة الأخيرة! 💣");return}
+ combo++;comboT=.9;const mult=Math.min(5,1+Math.floor(combo/3));score+=it.k.pts*mult;sfx("coin");
+ halves.push({x:it.x,y:it.y,vx:it.vx-90,vy:it.vy*.4,r:it.r,k:it.k,side:-1,rot:it.rot,vr:-4});
+ halves.push({x:it.x,y:it.y,vx:it.vx+90,vy:it.vy*.4,r:it.r,k:it.k,side:1,rot:it.rot,vr:4});
+ burst(it.x,it.y,it.k.i,14);hud()}
+function burst(x,y,col,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*320,vy:(Math.random()-.5)*320,l:.55,col,r:2+Math.random()*4})}
+function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy||1;let t=((px-x1)*dx+(py-y1)*dy)/L;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
+function update(dt){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;hud();return gameOver("انتهى الوقت! ⏱")}
+ spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.55,1.05-(60-timeLeft)*.008);const n=1+Math.floor(Math.random()*(timeLeft<30?4:3));for(let i=0;i<n;i++)spawn()}
+ comboT-=dt;if(comboT<=0&&combo){combo=0;hud()}
+ flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt*26);
+ for(const it of items){it.vy+=760*dt;it.x+=it.vx*dt;it.y+=it.vy*dt;it.rot+=it.vr*dt;
+  if(it.x<it.r||it.x>W-it.r)it.vx*=-1}
+ items=items.filter(it=>!it.sliced&&it.y<H+70);
+ for(const h of halves){h.vy+=760*dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.rot+=h.vr*dt}
+ halves=halves.filter(h=>h.y<H+60);
+ parts=parts.filter(p=>(p.l-=dt)>0);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=420*dt});
+ const now=performance.now();trail=trail.filter(p=>now-p.t<110);hud()}
+function fruit(x,y,r,k,rot,side){ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+ if(side){ctx.beginPath();ctx.arc(0,0,r,side>0?-Math.PI/2:Math.PI/2,side>0?Math.PI/2:Math.PI*1.5);ctx.closePath();ctx.clip()}
+ ctx.fillStyle=k.c;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+ ctx.fillStyle=k.i;ctx.beginPath();ctx.arc(0,0,r*.78,0,7);ctx.fill();
+ ctx.fillStyle="rgba(0,0,0,.55)";for(let i=0;i<6;i++){const a=i/6*6.28;ctx.beginPath();ctx.ellipse(Math.cos(a)*r*.42,Math.sin(a)*r*.42,2.4,3.6,a,0,7);ctx.fill()}
+ ctx.fillStyle="#65a30d";ctx.beginPath();ctx.ellipse(6,-r-2,8,4,-.5,0,7);ctx.fill();
+ ctx.strokeStyle="#78350f";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-r+2);ctx.quadraticCurveTo(2,-r-7,7,-r-9);ctx.stroke();ctx.restore()}
+function draw(){ctx.save();if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#241207");bg.addColorStop(1,"#120a04");ctx.fillStyle=bg;ctx.fillRect(-12,-12,W+24,H+24);
+ ctx.strokeStyle="rgba(245,197,66,.08)";ctx.lineWidth=2;for(let i=0;i<7;i++){ctx.beginPath();ctx.moveTo(0,i*76);ctx.lineTo(W,i*76+26);ctx.stroke()}
+ for(const h of halves)fruit(h.x,h.y,h.r,h.k,h.rot,h.side);
+ for(const it of items){if(it.bomb){ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.rot*.3);
+   ctx.fillStyle="#1f2937";ctx.beginPath();ctx.arc(0,0,it.r,0,7);ctx.fill();ctx.fillStyle="rgba(255,255,255,.3)";ctx.beginPath();ctx.arc(-7,-8,6,0,7);ctx.fill();
+   ctx.strokeStyle="#92400e";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(4,-it.r+2);ctx.quadraticCurveTo(12,-it.r-9,18,-it.r-6);ctx.stroke();
+   ctx.fillStyle="#F5C542";ctx.beginPath();ctx.arc(19,-it.r-6,4+Math.sin(performance.now()/60)*1.6,0,7);ctx.fill();
+   ctx.fillStyle="#ef4444";ctx.font="900 17px Tahoma";ctx.textAlign="center";ctx.fillText("!",0,6);ctx.restore()}
+  else fruit(it.x,it.y,it.r,it.k,it.rot,0)}
+ for(const p of parts){ctx.globalAlpha=Math.max(0,p.l*1.8);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}ctx.globalAlpha=1;
+ if(trail.length>1){ctx.lineCap="round";for(let i=1;i<trail.length;i++){ctx.strokeStyle="rgba(52,211,153,"+(i/trail.length*.9)+")";ctx.lineWidth=2+i/trail.length*6;ctx.beginPath();ctx.moveTo(trail[i-1].x,trail[i-1].y);ctx.lineTo(trail[i].x,trail[i].y);ctx.stroke()}}
+ if(combo>=3&&state==="play"){ctx.fillStyle="#F5C542";ctx.font="900 24px Tahoma";ctx.textAlign="center";ctx.fillText("🔥 كومبو ×"+Math.min(5,1+Math.floor(combo/3)),W/2,42)}
+ if(flash>0){ctx.fillStyle="rgba(249,115,22,"+(flash*.9)+")";ctx.fillRect(-12,-12,W+24,H+24)}
+ ctx.restore()}
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state==="play")update(dt);draw();requestAnimationFrame(loop)}
+let down=false,prev=null;
+function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+cv.addEventListener("pointerdown",e=>{e.preventDefault();down=true;prev=pos(e);trail=[{...prev,t:performance.now()}]});
+cv.addEventListener("pointermove",e=>{if(!down||state!=="play")return;const p=pos(e);trail.push({...p,t:performance.now()});
+ if(prev&&Math.hypot(p.x-prev.x,p.y-prev.y)>7){for(const it of items)if(!it.sliced&&segDist(it.x,it.y,prev.x,prev.y,p.x,p.y)<it.r+4)slice(it)}
+ prev=p});
+addEventListener("pointerup",()=>{down=false;prev=null});
+addEventListener("keydown",e=>{if(e.code==="Space"&&(state==="menu"||state==="over")){e.preventDefault();start()}if(e.key==="p"||e.key==="P"||e.key==="Escape")togglePause()});
+reset();show("🍉 قاطع الفواكه","اسحب إصبعك أو الفأرة لقطع الفواكه!<br>احذر القنابل 💣 — 3 قلوب و60 ثانية، والقطع المتتابع يرفع الكومبو 🔥","▶ ابدأ",start);requestAnimationFrame(loop);
+document.getElementById("pause").onclick=togglePause;document.getElementById("restart").onclick=start;
+})();
+</script><script src="/ui/musashi-ui.js" defer></script></body></html>
