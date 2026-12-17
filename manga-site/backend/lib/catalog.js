@@ -25,6 +25,18 @@ const maxCoverBytes = () =>
 const maxPageBytes = () =>
   Math.max(1, Number(process.env.MAX_PAGE_IMAGE_MB) || 10) * 1024 * 1024;
 
+/* عدد صحيح صارم (نفس قاعدة app.js): رقم صحيح أو نص أرقام فقط —
+ * true/[2024]/'0x7e8'/2024.5 لا تتحول بصمت عبر Number()/floor */
+function strictInt(value, min, max) {
+  let n = null;
+  if (typeof value === 'number' && Number.isInteger(value)) n = value;
+  else if (typeof value === 'string' && /^-?\d{1,15}$/.test(value.trim())) {
+    n = Number(value.trim());
+  }
+  if (n == null || !Number.isSafeInteger(n) || n < min || n > max) return null;
+  return n;
+}
+
 function slugify(title) {
   const base = String(title || '').toLowerCase()
     .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -90,8 +102,8 @@ function validateWorkInput(body, partial) {
     out.status = body.status;
   }
   if (body.year != null && body.year !== '') {
-    const year = Math.floor(Number(body.year));
-    if (!isFinite(year) || year < 1900 || year > 2100) {
+    const year = strictInt(body.year, 1900, 2100);
+    if (year == null) {
       return fail('السنة بين 1900 و2100.');
     }
     out.year = year;
@@ -112,8 +124,8 @@ function validateChapterInput(body, partial) {
   const out = {};
   const fail = (detail) => ({ error: 'invalid_chapter', detail });
   if (!partial || body.number != null) {
-    const number = Math.floor(Number(body.number));
-    if (!isFinite(number) || number < 1 || number > 100000) {
+    const number = strictInt(body.number, 1, 100000);
+    if (number == null) {
       return fail('رقم الفصل عدد صحيح من 1 إلى 100000.');
     }
     out.number = number;
@@ -260,8 +272,9 @@ function serializePage(row) {
 }
 
 function parsePagination(query) {
-  const page = Math.max(1, Math.floor(Number(query.page) || 1));
-  const limit = Math.max(1, Math.min(60, Math.floor(Number(query.limit) || 24)));
+  query = query || {};
+  const page = strictInt(query.page, 1, 100000) || 1;
+  const limit = strictInt(query.limit, 1, 60) || 24;
   return { page, limit, offset: (page - 1) * limit };
 }
 
@@ -310,9 +323,8 @@ function listWorks(db, opts) {
     where.push('w.status = ?');
     params.push(opts.status);
   }
-  const year = Math.floor(Number(opts.year));
-  if (opts.year != null && opts.year !== '' && isFinite(year) &&
-      year >= 1900 && year <= 2100) {
+  const year = strictInt(opts.year, 1900, 2100);
+  if (year != null) {
     where.push('w.year = ?');
     params.push(year);
   }

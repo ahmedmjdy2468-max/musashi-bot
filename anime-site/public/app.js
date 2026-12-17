@@ -17,8 +17,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const arr = v => Array.isArray(v) ? v : [];
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('man-' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('man-' + k, JSON.stringify(v)); } catch {} }
+  set(k, v) { try { localStorage.setItem('man-' + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem('man-' + k); } catch {} }
 };
+store.del('session'); // legacy: session tokens are never persisted anymore
 let lang = store.get('lang', 'ar');
 let theme = store.get('theme', 'dark');
 let library = store.get('library', {});          // id -> {status, rating, fav, title, cover, nextAiring, addedAt}
@@ -218,7 +220,11 @@ const roleLabel = r => lang === 'ar' ? (ROLE_AR[r] || r || '') : (r || '');
 const descOf = a => lang === 'ar' ? (a?.descriptionAr || '') : (a?.description || '');
 
 /* ---------- API (defensive: legacy + expanded contract) ---------- */
-const sessionToken = () => store.get('session', '');
+/* Session token lives in memory only for this page session (fallback when a
+   webview blocks cookies); the durable session is the HttpOnly cookie.
+   Nothing credential-shaped is written to localStorage. */
+let memorySessionToken = '';
+const sessionToken = () => memorySessionToken;
 async function api(path, opts = {}) {
   const tok = sessionToken();
   const r = await fetch(localUrl(path), { credentials: 'same-origin', ...opts,
@@ -525,7 +531,7 @@ function mergedNotifs() {
 }
 
 /* ---------- Shared components ---------- */
-const imgTag = (src, seed, cls = '', alt = '') => `<img class="${cls}" loading="lazy" src="${esc(src || fallbackPoster(seed))}" alt="${esc(alt)}" onerror="this.onerror=null;this.src='${fallbackPoster(seed)}'">`;
+const imgTag = (src, seed, cls = '', alt = '') => `<img class="${cls}" loading="lazy" src="${esc(src || fallbackPoster(seed))}" alt="${esc(alt)}" data-fallback="${esc(fallbackPoster(seed))}">`;
 function card(a) {
   a = normAnime(a); remember([a]);
   const fav = library[a.id]?.fav, sc = scoreOf(a);
@@ -589,7 +595,7 @@ function toggleSaveNews(n) {
 const skeleton = n => `<div class="skel-grid">${'<div class="skel"></div>'.repeat(n || 12)}</div>`;
 const skeletonLines = () => `<div class="skel-lines">${'<div class="skel-line" style="width:' + '70%"></div>'.repeat(1)}<div class="skel-line" style="width:92%"></div><div class="skel-line" style="width:84%"></div><div class="skel-line" style="width:60%"></div></div>`;
 const emptyBox = (title, hint, ic = 'moon') => `<div class="empty"><div class="e-ic">${icon(ic)}</div><strong>${esc(title)}</strong>${hint ? `<p>${esc(hint)}</p>` : ''}</div>`;
-const errorBox = e => `<div class="empty"><div class="e-ic">${icon('alert')}</div><strong>${t().errorTitle}</strong><p>${esc(e?.message || e || '')}</p><br><button class="btn sm" onclick="render()">${t().retry}</button></div>`;
+const errorBox = e => `<div class="empty"><div class="e-ic">${icon('alert')}</div><strong>${t().errorTitle}</strong><p>${esc(e?.message || e || '')}</p><br><button class="btn sm" type="button" data-retry>${t().retry}</button></div>`;
 function adSlot(position) {
   const ads = arr(siteConfig?.ads).filter(a => a && a.active !== false && (!a.position || a.position === position || position === 'home'));
   const a = ads[0]; if (!a) return '';
@@ -845,7 +851,7 @@ function startHero(list) {
   let i = 0;
   const draw = () => {
     const a = list[i], sc = scoreOf(a), fav = library[a.id]?.fav;
-    hero.innerHTML = `<img class="hero-bg" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" onerror="this.onerror=null;this.src='${BASE}/hero-art.webp'">
+    hero.innerHTML = `<img class="hero-bg" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" data-fallback="${BASE}/hero-art.webp">
       <div class="hero-shade"></div>
       <div class="hero-body">
         <span class="hero-kicker">${icon('flame')} ${t().featured}</span>
@@ -1123,8 +1129,8 @@ async function viewSeason(app, p) {
   const which = p.get('which') === 'upcoming' ? 'upcoming' : 'current';
   app.innerHTML = `<div class="page-head"><h1>${t().navSeason}</h1></div>
     <div class="tabs" style="margin-top:20px">
-      <button class="${which === 'current' ? 'on' : ''}" onclick="location.hash='#/season'">${t().seasonCurrent}</button>
-      <button class="${which === 'upcoming' ? 'on' : ''}" onclick="location.hash='#/season?which=upcoming'">${t().seasonUpcoming}</button>
+      <button class="${which === 'current' ? 'on' : ''}" data-go-hash="#/season">${t().seasonCurrent}</button>
+      <button class="${which === 'upcoming' ? 'on' : ''}" data-go-hash="#/season?which=upcoming">${t().seasonUpcoming}</button>
     </div><div id="seasonResults" style="margin-top:26px">${skeleton()}</div>`;
   try {
     let items, meta = null;
@@ -1292,7 +1298,7 @@ async function viewDetails(app, id) {
     ].filter(([, v]) => v !== null && v !== undefined && v !== '');
     app.innerHTML = `
     <section class="detail-banner">
-      <img class="hero-bg" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" onerror="this.onerror=null;this.src='${BASE}/hero-art.webp'">
+      <img class="hero-bg" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" data-fallback="${BASE}/hero-art.webp">
       <div class="hero-shade"></div>
       <div class="detail-head">
         ${imgTag(a.cover, a.id, 'detail-cover')}
@@ -1477,7 +1483,7 @@ function viewLibrary(app, p) {
       <div class="stat"><b>${hours.toLocaleString()}</b><span>${ar ? 'ساعة مشاهدة تقديرية' : 'Est. watch hours'}</span></div>
     </div>
     <div class="tabs" style="margin:24px 0 28px">${tabs.map(([k, v]) =>
-      `<button type="button" class="${filter === k ? 'on' : ''}" onclick="location.hash='#/library?f=${k}'">${v}</button>`).join('')}</div>
+      `<button type="button" class="${filter === k ? 'on' : ''}" data-go-hash="#/library?f=${k}">${v}</button>`).join('')}</div>
     ${me ? '' : `<div class="invite-card" style="margin-bottom:24px"><div><h2>${ar ? 'احفظ أعمالك على كل أجهزتك' : 'Keep your anime on every device'}</h2>
       <p>${ar ? 'أعمالك هنا محفوظة على هذا الجهاز. سجّل الدخول لتراها في ملفك وتتزامن أينما فتحت موساشي أنمي.' : 'Your titles are on this device. Log in to sync them to your profile everywhere.'}</p></div>
       <span class="invite-acts"><a class="btn" href="#/login">${icon('user')} ${ar ? 'تسجيل الدخول' : 'Log in'}</a>
@@ -1499,11 +1505,11 @@ async function loadMe() {
     me = merged.user; library = me.library || {}; savedNews = me.savedNews || {};
     store.set('library', library); store.set('savedNews', savedNews);
     profile = { name: me.name, email: me.email, id: me.id }; store.set('profile', profile);
-  } catch { me = null; store.set('session', ''); }
+  } catch { me = null; memorySessionToken = ''; }
   applyShell(); updateBell(); refreshNotifications();
 }
 async function afterAuth(user, token) {
-  if (token) store.set('session', token);
+  if (token) memorySessionToken = token;
   me = user; library = user.library || library; savedNews = user.savedNews || savedNews;
   store.set('library', library); store.set('savedNews', savedNews);
   profile = { name: me.name, email: me.email, id: me.id }; store.set('profile', profile);
@@ -1511,7 +1517,7 @@ async function afterAuth(user, token) {
 }
 async function doLogout() {
   try { await api('/api/auth/logout', { method: 'POST', body: '{}' }); } catch {}
-  me = null; store.set('session', ''); myLists = null; serverNotifs = { items: [], unread: 0 }; applyShell(); updateBell(); toast(lang === 'ar' ? 'تم تسجيل الخروج' : 'Logged out'); location.hash = '#/home'; render();
+  me = null; memorySessionToken = ''; myLists = null; serverNotifs = { items: [], unread: 0 }; applyShell(); updateBell(); toast(lang === 'ar' ? 'تم تسجيل الخروج' : 'Logged out'); location.hash = '#/home'; render();
 }
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
@@ -1782,7 +1788,7 @@ async function viewProfile(app, p) {
         `<div class="stat ${i === 0 ? 'hot' : ''}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
     </section>
     <div class="tabs profile-tabs" role="tablist">${tabs.map(([k, v]) =>
-      `<button type="button" role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" onclick="location.hash='#/profile?tab=${k}'">${v}</button>`).join('')}</div>
+      `<button type="button" role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-go-hash="#/profile?tab=${k}">${v}</button>`).join('')}</div>
     <div id="profileTab"></div>`;
   window.scrollTo({ top: 0 });
   $('#logoutBtn').onclick = doLogout;
@@ -2327,7 +2333,7 @@ function viewAdmin(app, p) {
   app.innerHTML = `<div class="page-head"><h1>${t().adminTitle}</h1><p>${t().adminSub}</p></div>
     <div class="admin-layout">
       <aside class="admin-side">${tabs.map(([k, ic, label]) =>
-        `<button class="${tab === k ? 'on' : ''}" onclick="location.hash='#/admin?tab=${k}'">${icon(ic)} ${label}</button>`).join('')}
+        `<button class="${tab === k ? 'on' : ''}" data-go-hash="#/admin?tab=${k}">${icon(ic)} ${label}</button>`).join('')}
         <button id="adminLogout">${icon('logout')} ${t().logout}</button>
       </aside>
       <div class="admin-main" id="adminMain">${skeletonLines()}</div>
@@ -2730,7 +2736,16 @@ enhancePasswords();
 
 window.render = render;
 /* clickable cards (data-go) + keyboard */
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img?.tagName === 'IMG' && img.dataset.fallback && img.src !== img.dataset.fallback) {
+    img.src = img.dataset.fallback; delete img.dataset.fallback;
+  }
+}, true);
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-retry]')) { render(); return; }
+  const goHash = e.target.closest('[data-go-hash]');
+  if (goHash) { location.hash = goHash.dataset.goHash; return; }
   const prog = e.target.closest('[data-prog]');
   if (prog) { e.stopPropagation(); if (!prog.disabled) setProgress(prog.dataset.id, Number(prog.dataset.prog)); return; }
   const favBtn = e.target.closest('[data-fav-btn]');

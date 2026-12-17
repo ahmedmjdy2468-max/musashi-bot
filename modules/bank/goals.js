@@ -11,6 +11,7 @@ import {
   listGoals, goalCreate, goalDeposit, goalClose,
   GOAL_MAX_ACTIVE, GOAL_TARGET_MIN, GOAL_TARGET_MAX, GOAL_DEPOSIT_MIN,
 } from "../../core/bankGoals.js";
+import { strictAmount, resolveOwnedId } from "../../lib/bank/bankCore.js";
 
 const fmt = (n) => Number(n || 0).toLocaleString("ar-EG");
 
@@ -47,7 +48,10 @@ const handler = async (m, { command, text = "", args = [] }) => {
 
   const sub = (argv[0] || "").toLowerCase();
   if (sub === "ايداع" || sub === "إيداع") {
-    const res = await goalDeposit(m.sender, toLatinDigits(argv[1]), toLatinDigits(argv[2]));
+    const goalId = resolveOwnedId(listGoals(m.sender), toLatinDigits(argv[1]));
+    const amount = strictAmount(toLatinDigits(argv[2]));
+    if (!goalId || !amount) return m.reply("❌ هدف غير موجود أو مبلغ غير صحيح — اعرض أهدافك بـ *.اهدافي*. لم يُخصم شيء.");
+    const res = await goalDeposit(m.sender, goalId, amount);
     if (!res.ok) return m.reply(`❌ ${res.error}`);
     const g = res.goal;
     return m.reply([
@@ -60,7 +64,9 @@ const handler = async (m, { command, text = "", args = [] }) => {
   }
 
   if (sub === "اغلاق" || sub === "إغلاق") {
-    const res = await goalClose(m.sender, toLatinDigits(argv[1]));
+    const goalId = resolveOwnedId(listGoals(m.sender), toLatinDigits(argv[1]));
+    if (!goalId) return m.reply("❌ هدف غير موجود بهذا الرقم — اعرض أهدافك بـ *.اهدافي*. لم يُغلق شيء.");
+    const res = await goalClose(m.sender, goalId);
     if (!res.ok) return m.reply(`❌ ${res.error}`);
     return m.reply([
       "╭─┈─┈─⨠ 🎯 إغلاق هدف ⨠─┈─┈─╮",
@@ -71,6 +77,7 @@ const handler = async (m, { command, text = "", args = [] }) => {
   }
 
   const norm = toLatinDigits(argv.join(" "));
+  if (/-\s*\d[\d,]*\s*$/.test(norm)) return m.reply("❌ المبلغ المستهدف يجب أن يكون موجباً — السالب لا يتحول لموجب.");
   const target = norm.match(/(\d[\d,]*)\s*$/);
   const name = (target ? norm.slice(0, target.index) : norm).trim();
   if (!name && !target) return m.reply(goalsListText(listGoals(m.sender)));

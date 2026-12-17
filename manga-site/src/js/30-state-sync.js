@@ -257,6 +257,14 @@ function refreshUserStatus(inputId,statusId){
    - التعليقات/التوصيات/الترتيب من الباكند فقط؛ بلا باكند حالات
      فارغة صادقة، لا بيانات وهمية. */
 var BACKEND_URL_KEY='regressor_backend_url';
+/* توكن الجلسة في localStorage — مقايضة موثقة بصدق: البديل الآمن
+ * كليًا كوكي HttpOnly يتطلب تغيير مصادقة الباكند وبروكسي البوت
+ * (خارج نطاق هذا الملف) وكسر رابط باكند خارجي مضبوط من المستخدم
+ * (Bearer عبر CORS بلا كوكيز). التخفيف الحالي: CSP ببصمة سكربت
+ * تمنع حقن سكربت/معالج حدث يسرق التوكن، وجلسة خادمية قابلة
+ * للإلغاء (خروج/تغيير كلمة مرور يلغيها) بمهلة SESSION_TTL_DAYS.
+ * أي XSS داخل كود الواجهة نفسه يبقى قادرًا على قراءته — لهذا
+ * esc() على كل مدخل مستخدم شرط لا يُكسر. */
 var AUTH_KEY='regressor_auth_v1';
 var AUTH=null;
 try{AUTH=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');}catch(e){AUTH=null;}

@@ -14,6 +14,7 @@
  * - حفظ ذرّي كامل في UltraDB وتوافق 100% مع جميع البيانات والأوامر السابقة.
  */
 import crypto from "node:crypto";
+import { getBalance, setBalance, addBalance } from "../lib/economy/currency.js";
 import { withLock } from "./locks.js";
 import { ensureUserRecord, syncUserRank, unlockAchievement } from "./samurai.js";
 import { normalizeArabic } from "./normalizeArabic.js";
@@ -853,7 +854,7 @@ function executeSingleRollInBucket({ jid, user, gacha, materials, tier, costPerP
 
     const refundRate = maxAwakened ? 0.45 : 0.25;
     const refundCookies = Math.round(costPerPull * refundRate);
-    user.cookies = (Number(user.cookies) || 0) + refundCookies;
+    addBalance(user, refundCookies);
 
     return {
       character: existing,
@@ -1036,7 +1037,7 @@ export async function pullCharacter(
     }
 
     const cost = free || ticketAvailable ? 0 : tier.cost;
-    const balance = Number(user.cookies || 0);
+    const balance = getBalance(user);
     if (balance < cost) {
       return {
         ok: false,
@@ -1044,7 +1045,7 @@ export async function pullCharacter(
       };
     }
 
-    user.cookies = balance - cost;
+    setBalance(user, balance - cost);
     if (ticketAvailable) gacha.pullTickets = (gacha.pullTickets || 0) - 1;
     if (!free) gacha.lastPullAt = now;
 
@@ -1074,7 +1075,7 @@ export async function pullCharacter(
       epicPity: gacha.epicPity,
       guaranteedFeatured: Boolean(gacha.guaranteedFeatured),
       totalStarDust: gacha.starDust,
-      remainingCookies: user.cookies || 0,
+      remainingCookies: getBalance(user),
     };
   });
 
@@ -1149,7 +1150,7 @@ export async function pullMultiCharacters(
 
     const totalCost = free ? 0 : Math.round(tier.cost * pullsCount * MULTI_PULL_DISCOUNT);
     const costPerPull = Math.round(totalCost / pullsCount);
-    const balance = Number(user.cookies || 0);
+    const balance = getBalance(user);
     if (balance < totalCost) {
       return {
         ok: false,
@@ -1157,7 +1158,7 @@ export async function pullMultiCharacters(
       };
     }
 
-    user.cookies = balance - totalCost;
+    setBalance(user, balance - totalCost);
     if (!free) gacha.lastPullAt = now;
 
     const results = [];
@@ -1203,7 +1204,7 @@ export async function pullMultiCharacters(
       epicPity: gacha.epicPity,
       guaranteedFeatured: Boolean(gacha.guaranteedFeatured),
       totalStarDust: gacha.starDust,
-      remainingCookies: user.cookies || 0,
+      remainingCookies: getBalance(user),
     };
   });
 
@@ -1539,13 +1540,13 @@ export async function upgradeArtifact(jid, selector) {
       usedEssence = true;
     }
 
-    const balance = Number(user.cookies || 0);
+    const balance = getBalance(user);
     if (balance < cost) {
       if (usedEssence) materials.essence += 1;
       return { ok: false, error: `🪙 تحتاج *${cost}* مون لتطوير الأثر إلى +${st.level + 1} (رصيدك: ${balance}).` };
     }
 
-    user.cookies = balance - cost;
+    setBalance(user, balance - cost);
     art.level = st.level + 1;
 
     // كل 4 مستويات (+4 / +8 / +12) تعزيز خاصية فرعية عشوائية مثل Genshin Impact!
@@ -1566,7 +1567,7 @@ export async function upgradeArtifact(jid, selector) {
       usedEssence,
       substatUpgraded,
       artifact: computeArtifactStats(art),
-      remainingCookies: user.cookies,
+      remainingCookies: getBalance(user),
     };
   });
   if (locked) return { ok: false, error: "⏳ جاري تطوير الأثر، انتظر لحظة." };
@@ -1818,14 +1819,14 @@ export async function upgradeCharacter(jid, selector) {
       cost = Math.round(baseCost * 0.75);
     }
 
-    const balance = Number(user.cookies || 0);
+    const balance = getBalance(user);
     if (balance < cost) {
       if (usedMaterials.essence) materials.essence += usedMaterials.essence;
       return { ok: false, error: `🪙 تحتاج *${cost}* مون لتطوير *${found.char.name}* إلى Lv.${curLevel + 1} (رصيدك: ${balance}).` };
     }
 
     const beforeStage = getEvolutionStage(curLevel).stage;
-    user.cookies = balance - cost;
+    setBalance(user, balance - cost);
     found.char.level = curLevel + 1;
     global.db?.touch?.();
     try { global.db?.flushSync?.(); } catch {}
@@ -1835,7 +1836,7 @@ export async function upgradeCharacter(jid, selector) {
       cost,
       usedMaterials,
       evolved: stats.evolution.stage > beforeStage,
-      remainingCookies: user.cookies || 0,
+      remainingCookies: getBalance(user),
       stats,
     };
   });
@@ -1864,10 +1865,10 @@ export async function sellCharacter(jid, selector, { now = Date.now() } = {}) {
     if (gacha.favoriteUid === found.char.uid) {
       gacha.favoriteUid = gacha.characters[0]?.uid || null;
     }
-    user.cookies = (Number(user.cookies) || 0) + stats.sellValue;
+    addBalance(user, stats.sellValue);
     global.db?.touch?.();
     try { global.db?.flushSync?.(); } catch {}
-    return { ok: true, sold: stats, gainedCookies: stats.sellValue, balance: user.cookies };
+    return { ok: true, sold: stats, gainedCookies: stats.sellValue, balance: getBalance(user) };
   });
   if (locked) return { ok: false, error: "⏳ جاري تنفيذ عملية البيع، انتظر لحظة." };
   return result;
@@ -1938,7 +1939,7 @@ export function getPlayerDashboard(jid) {
     level: rank.level,
     rankName: rank.name,
     xp: Number(user.xp || 0),
-    cookies: Number(user.cookies || 0),
+    cookies: getBalance(user),
     charactersCount: col.characters.length,
     totalPulls: col.totalPulls,
     pityCounter: Number(gacha.pityCounter || 0),

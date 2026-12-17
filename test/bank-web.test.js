@@ -300,20 +300,20 @@ test("B7) قسم المالك: 403 لغير المالك و200 للمالك بب
   }
 });
 
-test("B8) جوائز الألعاب: كوكيز حقيقية بسقف يومي 300", async () => {
+test("B8) جوائز الألعاب: مون حقيقي بسقف يومي أمني", async () => {
   setupDb();
   const { recordWebScore, GAME_REWARD_DAILY_CAP, GAME_REWARD_MAX_PER_SCORE } = await import("../lib/gamesWeb.js");
   global.db.users[PLAYER] = { name: "أحمد", cookies: 0 };
   const first = await recordWebScore({ game: "xo", chat: CHAT, player: PLAYER, name: "أحمد", score: 4000 });
   assert.equal(first.isNewBest, true);
   assert.ok(first.reward > 0 && first.reward <= GAME_REWARD_MAX_PER_SCORE);
-  assert.equal(global.db.users[PLAYER].cookies, first.reward);
+  assert.equal(global.db.users[PLAYER].mon, first.reward);
   assert.equal(global.db.users[PLAYER].webGames.rewardToday, first.reward);
 
   global.db.users[PLAYER].webGames.rewardToday = GAME_REWARD_DAILY_CAP;
   const capped = await recordWebScore({ game: "xo", chat: CHAT, player: PLAYER, name: "أحمد", score: 5000 });
   assert.equal(capped.reward, 0, "تجاوز السقف اليومي لا يمنح شيئاً");
-  assert.equal(global.db.users[PLAYER].cookies, first.reward);
+  assert.equal(global.db.users[PLAYER].mon, first.reward);
 });
 
 test("B9) أسعار اليوم ثابتة للجميع والبيع دائماً 60% منها", () => {

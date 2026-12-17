@@ -14,6 +14,7 @@
  */
 import { withLock } from "./locks.js";
 import { takeCombinedPayment } from "./weapons.js";
+import { getBalance, addBalance } from "../lib/economy/currency.js";
 
 export const CASINO_MIN_BET = 50;
 export const CASINO_MAX_BET = 20_000;
@@ -101,15 +102,38 @@ export function getGameHistory(jid, limit = 30) {
 
 /* ═══════════════ أدوات مشتركة ═══════════════ */
 
+/**
+ * مبلغ صحيح موجب بصرامة: رقم JSON صحيح أو نص أرقام فقط (أوامر المحادثة).
+ * تُرفض الأنواع الشاذة التي كانت تُحوَّل بصمت: [100] و-100 و"+100" و"1e3"
+ * و100.5 وtrue — كان تجريد غير الأرقام يحوّل -100 إلى رهان 100.
+ * الأرقام العربية المشرقية (٠-٩) تُقبل وتُحوَّل.
+ */
+export function strictPositiveInt(raw) {
+  if (typeof raw === "number") {
+    return Number.isSafeInteger(raw) && raw > 0 ? raw : null;
+  }
+  if (typeof raw === "string") {
+    const latin = raw.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
+    if (!/^\d+$/.test(latin)) return null;
+    const n = Number(latin);
+    return Number.isSafeInteger(n) && n > 0 ? n : null;
+  }
+  return null;
+}
+
 export function normalizeBetAmount(raw) {
-  const n = Number(String(raw ?? "").replace(/[^\d]/g, ""));
-  if (!Number.isFinite(n) || n < CASINO_MIN_BET) {
+  const n = strictPositiveInt(raw);
+  if (n === null) {
+    return { ok: false, error: "💰 المبلغ يجب أن يكون رقمًا صحيحًا موجبًا (مثال: 100)." };
+  }
+  if (n < CASINO_MIN_BET) {
     return { ok: false, error: `💰 أدنى رهان *${CASINO_MIN_BET}* مون (الحد الأقصى *${CASINO_MAX_BET}*).` };
   }
   if (n > CASINO_MAX_BET) {
     return { ok: false, error: `💰 الحد الأقصى للرهان *${CASINO_MAX_BET}* مون.` };
   }
-  return { ok: true, amount: Math.floor(n) };
+  return { ok: true, amount: n };
 }
 
 /** تدويل أنواع رهان الروليت من نص عربي حر. */
@@ -172,7 +196,7 @@ export async function rouletteSpinShared(jid, bet, amount, { rng = Math.random }
 
       const payout = won ? size.amount * multiplier : 0;
       if (won) {
-        user.cookies = (Number(user.cookies) || 0) + payout;
+        addBalance(user, payout);
       }
       global.db.touch?.();
       const net = payout - size.amount;
@@ -187,7 +211,7 @@ export async function rouletteSpinShared(jid, bet, amount, { rng = Math.random }
         ok: true, game: "roulette", number, color,
         betType: bet.type, betValue: bet.value, betLabel: label,
         amount: size.amount, won, payout, net,
-        remainingCookies: Number(user.cookies || 0),
+        remainingCookies: getBalance(user),
         remainingBank: Number(global.db?.bank?.accounts?.[jid]?.balance || 0),
         message,
       };
@@ -251,7 +275,7 @@ export async function minesStartShared(jid, amount, { rng = Math.random, now = D
         ok: true, game: "mines", action: "start", started: true,
         bet: size.amount, minesCount: MINES_COUNT, size: MINES_SIZE,
         revealed: [], multiplier: 1, potentialPayout: size.amount,
-        remainingCookies: Number(user.cookies || 0),
+        remainingCookies: getBalance(user),
         remainingBank: Number(global.db?.bank?.accounts?.[jid]?.balance || 0),
         message: `⛏️ بدأت جولة ألغام برهان *${size.amount}* مون — ${MINES_COUNT} ألغام مخبأة في ${MINES_SIZE} خانة. كشف خانات آمنة يرفع المضاعف، والسحب قبل لغم يربح!`,
       };
@@ -263,13 +287,13 @@ export async function minesStartShared(jid, amount, { rng = Math.random, now = D
 
 /** فك خانة — لغم = خسارة ذرية للرهان، آمن = مضاعف أعلى. */
 export async function minesRevealShared(jid, tile, { rng = Math.random } = {}) {
-  const idx = Number(tile);
+  const idx = strictPositiveInt(tile); // [5] و"5.5" و-5 تُرفض — لا تحويل صامت
   const { locked, result } = await withLock(`casino:${jid}`, () =>
     (async () => {
       const store = minesStore();
       const round = store[jid];
       if (!round?.active) return { ok: false, error: "⛏️ لا توجد جولة ألغام نشطة — ابدأ بـ *.الغام <مبلغ>*." };
-      if (!Number.isInteger(idx) || idx < 1 || idx > MINES_SIZE) {
+      if (idx === null || idx < 1 || idx > MINES_SIZE) {
         return { ok: false, error: `⛏️ رقم الخانة يجب أن يكون بين 1 و ${MINES_SIZE}.` };
       }
       const pos = idx - 1; // الواجهة تبدأ من 1
@@ -284,8 +308,10 @@ export async function minesRevealShared(jid, tile, { rng = Math.random } = {}) {
         pushGameHistory(jid, { game: "ألغام", result: "خسارة", delta: -round.bet });
         return {
           ok: true, game: "mines", action: "reveal", exploded: true, tile: idx,
+          // مواقع الألغام تُكشف فقط بعد انتهاء الجولة (انفجار) — لا قبلها أبدًا
+          mines: [...round.mines], revealed: [...round.revealed],
           lost: round.bet, multiplier: 0, potentialPayout: 0,
-          remainingCookies: Number(user?.cookies || 0),
+          remainingCookies: getBalance(user),
           remainingBank: Number(global.db?.bank?.accounts?.[jid]?.balance || 0),
           message: `💥 لغم! خسرت رهانك *${round.bet}* مون. حظ أوفر في الجولة القادمة.`,
         };
@@ -300,11 +326,11 @@ export async function minesRevealShared(jid, tile, { rng = Math.random } = {}) {
         const payout = potential;
         round.active = false;
         delete store[jid];
-        if (user) user.cookies = (Number(user.cookies) || 0) + payout;
+        if (user) addBalance(user, payout);
         global.db.touch?.();
         logCasinoOp(jid, { op: "ألغام", action: "سحب كامل", amount: round.bet, payout, mult });
         pushGameHistory(jid, { game: "ألغام", result: "فوز", delta: payout - round.bet });
-        autoCashout = { payout, net: payout - round.bet };
+        autoCashout = { payout, net: payout - round.bet, mines: [...round.mines] };
       } else {
         global.db.touch?.();
       }
@@ -313,7 +339,7 @@ export async function minesRevealShared(jid, tile, { rng = Math.random } = {}) {
         safe: true, multiplier: mult, potentialPayout: potential,
         revealedCount: round.revealed.length, safeLeft: MINES_SAFE - round.revealed.length,
         autoCashout,
-        remainingCookies: Number(user?.cookies || 0),
+        remainingCookies: getBalance(user),
         remainingBank: Number(global.db?.bank?.accounts?.[jid]?.balance || 0),
         message: autoCashout
           ? `🏆 أكملت كل الخانات الآمنة (${MINES_SAFE}/${MINES_SAFE}) — سحب تلقائي *${autoCashout.payout}* مون (ربح صافي +${autoCashout.net})!`
@@ -338,15 +364,17 @@ export async function minesCashoutShared(jid) {
       const payout = Math.floor(round.bet * mult);
       round.active = false;
       delete store[jid];
-      if (user) user.cookies = (Number(user.cookies) || 0) + payout;
+      if (user) addBalance(user, payout);
       global.db.touch?.();
       const net = payout - round.bet;
       logCasinoOp(jid, { op: "ألغام", action: "سحب", amount: round.bet, payout, mult, revealed: round.revealed.length });
       pushGameHistory(jid, { game: "ألغام", result: "فوز", delta: net });
       return {
         ok: true, game: "mines", action: "cashout", cashedOut: true,
+        // الجولة أُغلقت بالسحب — كشف المواقع الآن آمن ومقصود للعرض
+        mines: [...round.mines], revealed: [...round.revealed],
         bet: round.bet, multiplier: mult, payout, net, revealedCount: round.revealed.length,
-        remainingCookies: Number(user?.cookies || 0),
+        remainingCookies: getBalance(user),
         remainingBank: Number(global.db?.bank?.accounts?.[jid]?.balance || 0),
         message: `🏦 سحبت *${payout}* مون (رهان ${round.bet} × ${mult}) — ربح صافي +${net}.`,
       };

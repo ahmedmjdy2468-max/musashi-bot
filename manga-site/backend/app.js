@@ -85,6 +85,33 @@ const readingCompleteMinCreditSec = () =>
 const readingTzOffsetMin = () =>
   Math.max(-720, Math.min(840,
     Number(process.env.READING_TZ_OFFSET_MIN) || 0));
+/* حساب غير مفعّل البريد لا يحجز بريده/اسمه للأبد: بعد هذه المهلة
+ * يُحذف عند أول تسجيل جديد فيتحرر الاسم (حجز بلا تحقق بريد). */
+const unverifiedTtlMs = () =>
+  Math.max(1, Number(process.env.UNVERIFIED_ACCOUNT_TTL_HOURS) || 72) *
+  3600 * 1000;
+
+/*
+ * عدد صحيح صارم لمدخلات العميل: يقبل رقم JSON صحيحًا أو نص أرقام
+ * (معلمات الاستعلام نصية دائمًا)، ويرفض الأنواع الشاذة التي كانت
+ * Number() تحوّلها بصمت: true→1 و[5]→5 و'0x10'→16 و'1e3'→1000
+ * و1.9→(floor)1 وInfinity. يعيد null عند الرفض أو خارج [min,max].
+ */
+/* نسخة جسم JSON: رقم فقط — نص رقمي في جسم JSON نوع شاذ أيضًا */
+function strictNumInt(value, min, max) {
+  return (typeof value === 'number' && Number.isInteger(value) &&
+    Number.isSafeInteger(value) && value >= min && value <= max)
+    ? value : null;
+}
+function strictInt(value, min, max) {
+  let n = null;
+  if (typeof value === 'number' && Number.isInteger(value)) n = value;
+  else if (typeof value === 'string' && /^-?\d{1,15}$/.test(value.trim())) {
+    n = Number(value.trim());
+  }
+  if (n == null || !Number.isSafeInteger(n) || n < min || n > max) return null;
+  return n;
+}
 
 function createApp(options) {
   options = options || {};
@@ -125,6 +152,66 @@ function createApp(options) {
     ? options.now : () => Date.now();
   const normalizeUsername = (v) => String(v == null ? '' : v).trim().toLowerCase();
   const normalizeEmail = (v) => String(v == null ? '' : v).trim().toLowerCase();
+  /* ترقيم صفحات صارم: page/limit أرقام صحيحة محدودة، والشاذ
+   * (مصفوفة/كائن/كسري/ضخم) يعود للافتراضي لا يتحول بصمت */
+  const pageLimit = (query, defaultLimit, maxLimit) => ({
+    page: strictInt(query && query.page, 1, 100000) || 1,
+    limit: strictInt(query && query.limit, 1, maxLimit) || defaultLimit,
+  });
+  /*
+   * تحرير حجوزات بلا تحقق: حسابات غير مفعّلة تجاوزت المهلة تُحذف
+   * (مع حجوزات أسمائها) فلا يستطيع أحد حجز اسم/بريد غيره للأبد
+   * بتسجيل لا يفعّله. وحجوزات أسماء يتيمة (مالكها ليس حسابًا، من
+   * سجل المرحلة 1) أقدم من 90 يومًا تُحرَّر بالمثل. تُستدعى عند
+   * كل تسجيل جديد فقط — لا مهمة خلفية ولا حذف لحساب مفعّل أبدًا.
+   */
+  function purgeStaleUnverified() {
+    const cutoff = now() - unverifiedTtlMs();
+    const stale = db.prepare(
+      'SELECT id FROM users WHERE email_verified_at IS NULL AND created_at < ?')
+      .all(cutoff);
+    if (stale.length) {
+      db.exec('BEGIN');
+      try {
+        for (const u of stale) {
+          db.prepare('DELETE FROM username_claims WHERE owner_id = ?').run(u.id);
+          db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
+        }
+        db.exec('COMMIT');
+      } catch (e) {
+        try { db.exec('ROLLBACK'); } catch (_) { /* لا معاملة */ }
+        throw e;
+      }
+    }
+    db.prepare(`DELETE FROM username_claims
+      WHERE owner_id != 'reserved' AND claimed_at < ?
+        AND owner_id NOT IN (SELECT id FROM users)`)
+      .run(now() - 90 * 24 * 3600 * 1000);
+  }
+  /*
+   * دور المشرف لا يُمنح لأول مسجّل أبدًا (قاعدة فارغة تُفتح قبل
+   * المالك = أول غريب يصبح مشرفًا). يُمنح فقط صراحةً من البيئة:
+   *  - بريد التسجيل يطابق ADMIN_EMAIL (ولا جلسة قبل تحقق البريد،
+   *    فلا يستطيع غريب تفعيل بريد المالك)، أو
+   *  - رمز إعداد ADMIN_SETUP_TOKEN (16 حرفًا على الأقل في البيئة)
+   *    يُقدَّم في جسم التسجيل adminSetupToken ويُقارن بزمن ثابت،
+   *    وبشرط ألا يوجد مشرف بعد — فلا يعمل الرمز بعد إنشاء أول
+   *    مشرف ولو تسرّب لاحقًا. غير ذلك: مستخدم عادي دائمًا.
+   */
+  function registrationRole(email, body) {
+    const adminEmail = normalizeEmail(process.env.ADMIN_EMAIL || '');
+    if (adminEmail && email === adminEmail) return 'admin';
+    const setupToken = String(process.env.ADMIN_SETUP_TOKEN || '');
+    const given = body && typeof body.adminSetupToken === 'string'
+      ? body.adminSetupToken : '';
+    if (setupToken.length >= 16 && given &&
+        timingSafeEqualHex(sha256Hex(given), sha256Hex(setupToken))) {
+      const admins = db.prepare(
+        "SELECT COUNT(*) AS c FROM users WHERE role = 'admin'").get().c;
+      if (admins === 0) return 'admin';
+    }
+    return 'user';
+  }
 
   /* خصوصية المستخدم بصيغة موحدة — مصدر واحد لكل نقاط الملفات:
      البريد مخفي افتراضيًا، والمكتبة والتعليقات ظاهرتان افتراضيًا */
@@ -455,17 +542,58 @@ function createApp(options) {
 
   /* الواجهة نفسها من الباكند: http://localhost:8787/app
    * (عندها يُكتشف رابط الباكند تلقائيًا لأنه localhost) */
-  const FRONTEND_CSP = "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
-    "img-src 'self' data: blob: https:; media-src 'self' data: blob:; " +
-    "font-src 'self' data:; connect-src 'self' https: http:; " +
-    "worker-src 'self'; manifest-src 'self'; object-src 'none'; " +
-    "base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+  /*
+   * CSP الواجهة بلا 'unsafe-inline' للسكربتات: الملف الواحد فيه
+   * سكربت وستايل داخليان واحد لكل منهما، فيُسمح لهما ببصمة
+   * sha256 لمحتواهما بالضبط (تُحسب من index.html المقدَّم نفسه
+   * وتُخزَّن مؤقتًا بحجمه ووقت تعديله؛ وبنفس البصمات في meta
+   * داخل الملف من أداة البناء). أي سكربت/معالج حدث محقون لاحقًا
+   * لا يطابق البصمة فيُحظر — وهذا ما يحمي توكن الجلسة في
+   * localStorage من السرقة عبر XSS محقون (انظر تعليق AUTH في
+   * src/js/30-state-sync.js لما يتبقى موثقًا بصدق).
+   * المتبقي اضطرارًا: style-src-attr 'unsafe-inline' لأن الواجهة
+   * تولّد مئات سمات style= في قوالبها (لا تنفيذ كود منها)، و
+   * connect-src https: عام لأن فحص صحة المصادر وباكندًا خارجيًا
+   * مضبوطًا من المستخدم يحتاجانه — لكن http: العام أُزيل، وبقي
+   * http محلي فقط لتطوير localhost. إن تعذّرت قراءة الملف/بصمته
+   * نعود لسياسة بلا سكربت داخلي أصلًا (تكسر الواجهة بصوت عالٍ
+   * ولا تفتح unsafe-inline بصمت).
+   */
+  let cspCache = { key: '', value: '' };
+  function frontendCsp() {
+    const file = path.join(__dirname, '..', 'index.html');
+    let html = '';
+    let key = 'missing';
+    try {
+      const st = fs.statSync(file);
+      key = st.size + ':' + st.mtimeMs;
+      if (cspCache.key === key) return cspCache.value;
+      html = fs.readFileSync(file, 'utf8');
+    } catch (e) { /* ملف مفقود: سياسة مغلقة أدناه */ }
+    const hashOf = (tag) => {
+      const m = new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>')
+        .exec(html);
+      return m ? "'sha256-" + crypto.createHash('sha256')
+        .update(m[1], 'utf8').digest('base64') + "'" : "'none'";
+    };
+    const value = "default-src 'self'; " +
+      "script-src 'self' " + hashOf('script') + '; ' +
+      "style-src 'self' " + hashOf('style') + '; ' +
+      "style-src-attr 'unsafe-inline'; " +
+      "img-src 'self' data: blob: https:; media-src 'self' data: blob:; " +
+      "font-src 'self' data:; " +
+      "connect-src 'self' https: http://localhost:* http://127.0.0.1:*; " +
+      "worker-src 'self'; manifest-src 'self'; object-src 'none'; " +
+      "frame-src 'none'; base-uri 'self'; form-action 'self'; " +
+      "frame-ancestors 'self'";
+    cspCache = { key, value };
+    return value;
+  }
   function frontendHeaders(res) {
     /* الهيكل بلا كاش HTTP خادع: المتصفح يعيد التحقق دائمًا فيصل
        التحديث، وSW وحده يدير نسخته دون إنترنت. */
     res.setHeader('cache-control', 'no-cache');
-    res.setHeader('content-security-policy', FRONTEND_CSP);
+    res.setHeader('content-security-policy', frontendCsp());
     res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
     res.setHeader('permissions-policy',
       'camera=(), microphone=(), geolocation=()');
@@ -726,17 +854,25 @@ function createApp(options) {
     res.json({ username: result.username, valid: true, available: result.available });
   });
 
-  app.post('/api/usernames/claim', optionalAuth, (req, res) => {
+  /*
+   * حجز اسم مستخدم: مصادقة موثّقة البريد شرط (requireAuth لا
+   * يقبل إلا جلسة حساب مفعّل)، والحجز لاسم صاحب الحساب نفسه
+   * فقط — تأكيد idempotent لملكيته. كان بلا مصادقة وبـ ownerId
+   * حر من العميل فاستطاع أي غريب حجز أي اسم للأبد ومنع صاحبه
+   * من التسجيل؛ وحتى بمصادقة، حجز أسماء الغير احتكار أسماء.
+   * تغيير الاسم الفعلي عبر PATCH /api/me/profile. الواجهة لا
+   * تستخدم هذه النقطة أصلًا (فحص التوفر فقط).
+   */
+  app.post('/api/usernames/claim', requireAuth, (req, res) => {
     const username = normalizeUsername(req.body && req.body.username);
-    /* عند الدخول المالك هو الحساب؛ وإلا ownerId القديم للتوافق */
-    const owner = req.user ? req.user.id
-      : String((req.body && req.body.ownerId) || '').trim();
+    const owner = req.user.id;
     if (!USERNAME_RE.test(username)) {
       return err(res, 400, 'invalid_username',
         USERNAME_DETAIL);
     }
-    if (owner.length < 4 || owner.length > 128) {
-      return err(res, 400, 'invalid_owner', 'ownerId مطلوب (4 إلى 128 حرفًا).');
+    if (username !== req.user.username) {
+      return err(res, 403, 'claim_own_username_only',
+        'لا يمكن حجز اسم غير اسم حسابك؛ لتغيير اسمك استخدم تعديل الملف.');
     }
     const existingUser = userByUsername(username);
     if (existingUser) {
@@ -782,6 +918,7 @@ function createApp(options) {
     }
     const bErr = birthError(birth);
     if (bErr) return err(res, 400, bErr.error, bErr.detail);
+    purgeStaleUnverified();
     const existingEmail = userByEmail(email);
     if (existingEmail) {
       return res.status(409).json({
@@ -794,9 +931,8 @@ function createApp(options) {
     if (!state.available) {
       return err(res, 409, 'username_taken', 'اسم المستخدم «' + username + '» مأخوذ من شخص آخر.');
     }
-    const count = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
-    const adminEmail = normalizeEmail(process.env.ADMIN_EMAIL || '');
-    const role = (count === 0 || (adminEmail && email === adminEmail)) ? 'admin' : 'user';
+    /* لا مشرف لأول مسجّل: ADMIN_EMAIL أو رمز إعداد صريح فقط */
+    const role = registrationRole(email, req.body);
     const user = {
       id: newId('u-'), email, username,
       display_name: displayName || username,
@@ -1090,8 +1226,16 @@ function createApp(options) {
       }
       fields.birth = birth;
     }
-    if (body.avatarGrad != null) fields.avatar_grad = Math.max(0, Math.min(7, Number(body.avatarGrad) || 0));
-    if (body.coverGrad != null) fields.cover_grad = Math.max(0, Math.min(7, Number(body.coverGrad) || 0));
+    if (body.avatarGrad != null) {
+      const g = strictNumInt(body.avatarGrad, 0, 7);
+      if (g == null) return err(res, 400, 'invalid_grad', 'avatarGrad عدد صحيح من 0 إلى 7.');
+      fields.avatar_grad = g;
+    }
+    if (body.coverGrad != null) {
+      const g = strictNumInt(body.coverGrad, 0, 7);
+      if (g == null) return err(res, 400, 'invalid_grad', 'coverGrad عدد صحيح من 0 إلى 7.');
+      fields.cover_grad = g;
+    }
     if (body.privacy != null && typeof body.privacy === 'object') {
       /* دمج جزئي: حقل غائب يبقى كما هو، لا يُصفَّر ضمنيًا */
       const cur = privacyOf(user);
@@ -1152,8 +1296,13 @@ function createApp(options) {
         (data.birth === '' || !birthError(data.birth))) {
       fields.birth = data.birth;
     }
-    if (data.avatarGrad != null) fields.avatar_grad = Math.max(0, Math.min(7, Number(data.avatarGrad) || 0));
-    if (data.coverGrad != null) fields.cover_grad = Math.max(0, Math.min(7, Number(data.coverGrad) || 0));
+    const grad = (v) => strictNumInt(v, 0, 7);
+    if (data.avatarGrad != null && grad(data.avatarGrad) != null) {
+      fields.avatar_grad = grad(data.avatarGrad);
+    }
+    if (data.coverGrad != null && grad(data.coverGrad) != null) {
+      fields.cover_grad = grad(data.coverGrad);
+    }
     if (data.privacy && typeof data.privacy === 'object') {
       const cur = privacyOf(user);
       fields.privacy_json = JSON.stringify({
@@ -1183,11 +1332,18 @@ function createApp(options) {
     db.exec('BEGIN');
     try {
       for (const rec of records) {
+        /* updatedAt طابع جهاز: عدد صحيح غير سالب ولا يتجاوز وقت
+           السيرفر بأكثر من 24 ساعة (انحراف ساعة معقول) — طابع
+           مستقبلي ضخم كان يسمّم السجل فيفوز للأبد على كل جهاز
+           آخر؛ ما بعد الحد يُهمل كسجل فاسد وبقية السجلات تمر.
+           سالب/كسري/نصي شاذ يُهمل بالمثل. */
         if (!rec || SYNC_KINDS.indexOf(rec.kind) < 0 ||
             typeof rec.id !== 'string' || !rec.id || rec.id.length > 128 ||
-            typeof rec.updatedAt !== 'number' || !isFinite(rec.updatedAt)) {
+            strictNumInt(rec.updatedAt, 0,
+              now() + 24 * 3600 * 1000) == null) {
           continue;
         }
+        const recUpdatedAt = rec.updatedAt;
         /* المرحلة ب: سجل المزامنة لا يمنح شارة ولا دورًا ولا رقمًا
            رسميًا أبدًا — تُحذف حقول السلطة من سجل الملف قبل الحفظ
            حتى لا تصل حتى كبيانات لجهاز آخر. سجلا activity/completed
@@ -1209,7 +1365,7 @@ function createApp(options) {
         const existing = db.prepare(
           'SELECT * FROM sync_records WHERE user_id = ? AND kind = ? AND record_id = ?')
           .get(req.user.id, rec.kind, rec.id);
-        if (existing && existing.updated_at > rec.updatedAt) {
+        if (existing && existing.updated_at > recUpdatedAt) {
           conflicts.push({
             kind: rec.kind, id: rec.id,
             data: JSON.parse(existing.data_json),
@@ -1217,7 +1373,7 @@ function createApp(options) {
           });
           continue;
         }
-        if (existing && existing.updated_at === rec.updatedAt &&
+        if (existing && existing.updated_at === recUpdatedAt &&
             existing.data_json === dataJson && !!existing.deleted === !!rec.deleted) {
           applied.push(rec.kind + ':' + rec.id);
           continue;
@@ -1227,7 +1383,7 @@ function createApp(options) {
           (user_id, kind, record_id, data_json, updated_at, deleted, seq)
           VALUES (?, ?, ?, ?, ?, ?, ?)`)
           .run(req.user.id, rec.kind, rec.id, dataJson,
-            Math.floor(rec.updatedAt), rec.deleted ? 1 : 0, seq);
+            recUpdatedAt, rec.deleted ? 1 : 0, seq);
         if (rec.kind === 'profile' && !rec.deleted) applyProfileRecord(req.user, recData);
         /* المرحلة ج: مفتاحا الإشعارات العامة في إعدادات الجهاز
            ينعكسان على إعدادات الحساب الخادمية حتى يحترمهما
@@ -1262,7 +1418,7 @@ function createApp(options) {
   });
 
   app.get('/api/sync/pull', requireAuth, (req, res) => {
-    const since = Math.max(0, Number(req.query.since) || 0);
+    const since = strictInt(req.query.since, 0, Number.MAX_SAFE_INTEGER) || 0;
     const rows = db.prepare(
       'SELECT * FROM sync_records WHERE user_id = ? AND seq > ? ORDER BY seq ASC LIMIT 2000')
       .all(req.user.id, since);
@@ -1450,14 +1606,12 @@ function createApp(options) {
       ? req.query.scope : 'all';
     let chapterFilter = null;
     if (req.query.chapter != null && req.query.chapter !== '') {
-      chapterFilter = Math.floor(Number(req.query.chapter));
-      if (!isFinite(chapterFilter) || chapterFilter < 1) {
+      chapterFilter = strictInt(req.query.chapter, 1, 100000);
+      if (chapterFilter == null) {
         return err(res, 400, 'invalid_chapter', 'رقم فصل غير صالح.');
       }
     }
-    const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
-    const limit = Math.max(1, Math.min(100,
-      Math.floor(Number(req.query.limit)) || 50));
+    const { page, limit } = pageLimit(req.query, 50, 100);
     const workId = req.params.workId;
     const all = db.prepare(
       'SELECT *, rowid AS _rowid FROM comments WHERE work_id = ?')
@@ -1539,8 +1693,8 @@ function createApp(options) {
     }
     let chapter = null;
     if (req.body && req.body.chapter != null) {
-      chapter = Math.floor(Number(req.body.chapter));
-      if (!isFinite(chapter) || chapter < 1 || chapter > 100000) {
+      chapter = strictNumInt(req.body.chapter, 1, 100000);
+      if (chapter == null) {
         return err(res, 400, 'invalid_chapter', 'رقم فصل غير صالح.');
       }
     }
@@ -1621,8 +1775,8 @@ function createApp(options) {
       }
       let value;
       if (mode === 'vote') {
-        value = Number(req.body && req.body.value);
-        if (![1, -1, 0].includes(value)) {
+        value = strictNumInt(req.body && req.body.value, -1, 1);
+        if (value == null) {
           return err(res, 400, 'invalid_value',
             'القيمة 1 (إعجاب) أو -1 (عدم إعجاب) أو 0 (إلغاء).');
         }
@@ -1753,9 +1907,7 @@ function createApp(options) {
   app.get('/api/notifications', requireAuth, (req, res) => {
     const kind = ['chapters', 'interactions'].includes(req.query.kind)
       ? req.query.kind : null;
-    const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
-    const limit = Math.max(1, Math.min(100,
-      Math.floor(Number(req.query.limit)) || 50));
+    const { page, limit } = pageLimit(req.query, 50, 100);
     const where = kind ? 'user_id = ? AND kind = ?' : 'user_id = ?';
     const args = kind ? [req.user.id, kind] : [req.user.id];
     const total = db.prepare(
@@ -1946,8 +2098,8 @@ function createApp(options) {
   app.get('/api/catalog/works/:id/chapters/:number/pages',
     async (req, res, next) => {
       try {
-        const number = Math.floor(Number(req.params.number));
-        if (!isFinite(number) || number < 1) {
+        const number = strictInt(req.params.number, 1, 100000);
+        if (number == null) {
           return err(res, 400, 'invalid_chapter', 'رقم فصل غير صالح.');
         }
         const work = await catalogAdapter.getManga(req.params.id);
@@ -2061,12 +2213,11 @@ function createApp(options) {
   app.post('/api/catalog/page-reports', optionalAuth, (req, res) => {
     const body = req.body || {};
     const workId = String(body.workId || '');
-    const chapterNumber = Math.floor(Number(body.chapterNumber));
-    const pageNumber = Math.floor(Number(body.pageNumber));
+    const chapterNumber = strictNumInt(body.chapterNumber, 1, 100000);
+    const pageNumber = strictNumInt(body.pageNumber, 1, 100000);
     const reason = String(body.reason || '').trim().slice(0, 300);
     if (!catalogLib.WORK_ID_RE.test(workId) ||
-        !isFinite(chapterNumber) || chapterNumber < 1 ||
-        !isFinite(pageNumber) || pageNumber < 1) {
+        chapterNumber == null || pageNumber == null) {
       return err(res, 400, 'invalid_report',
         'البلاغ يحتاج workId وchapterNumber وpageNumber صالحة.');
     }
@@ -2535,8 +2686,8 @@ function createApp(options) {
       fields.size_bytes = null;
     }
     if (body.pageNumber != null) {
-      const n = Math.floor(Number(body.pageNumber));
-      if (!isFinite(n) || n < 1 || n > 100000) {
+      const n = strictNumInt(body.pageNumber, 1, 100000);
+      if (n == null) {
         if (newFile) catalogLib.deleteUpload(uploadsDir, newFile);
         return err(res, 400, 'invalid_page', 'رقم صفحة غير صالح.');
       }
@@ -2589,6 +2740,7 @@ function createApp(options) {
    * المرسلة مع الاشتراك وبمفضلة الحساب المزامَنة معًا. */
   const pushCfg = pushLib.pushConfig(options.push || {});
   const pushFetch = (options.push && options.push.fetchImpl) || null;
+  const pushLookup = (options.push && options.push.lookup) || null;
 
   app.get('/api/push/config', (req, res) => {
     res.json({
@@ -2597,7 +2749,7 @@ function createApp(options) {
     });
   });
 
-  app.post('/api/push/subscribe', optionalAuth, (req, res) => {
+  app.post('/api/push/subscribe', optionalAuth, async (req, res) => {
     if (!pushCfg) {
       return err(res, 503, 'push_not_configured',
         'إشعارات Push غير مهيأة على هذا السيرفر (مفاتيح VAPID).');
@@ -2606,7 +2758,19 @@ function createApp(options) {
       req.body && (req.body.subscription || req.body));
     if (!sub) {
       return err(res, 400, 'invalid_subscription',
-        'اشتراك Push غير صالح: endpoint https ومفاتيح p256dh/auth مطلوبة.');
+        'اشتراك Push غير صالح: endpoint https عام ومفاتيح p256dh/auth مطلوبة.');
+    }
+    /* SSRF: فحص DNS عند الاشتراك — مضيف يحلّ لعنوان خاص/محلي
+       يُرفض الآن لا عند الإرسال فقط. (درز الاختبار fetchImpl بلا
+       lookup يتجاوز DNS وحده؛ الإنتاج بلا fetchImpl يفحص دائمًا،
+       والفحص النحوي في validateSubscription لا يُتجاوز أبدًا.) */
+    if (!pushFetch || pushLookup) {
+      const resolved = await pushLib.resolvePublicPushEndpoint(
+        sub.endpoint, pushLookup || undefined);
+      if (!resolved) {
+        return err(res, 400, 'invalid_subscription',
+          'اشتراك Push غير صالح: endpoint يجب أن يكون نطاقًا عامًا.');
+      }
     }
     const favorites = Array.isArray(req.body && req.body.favorites)
       ? [...new Set(req.body.favorites.map((x) => String(x))
@@ -2690,10 +2854,13 @@ function createApp(options) {
         tag: 'chapter-' + work.id + '-' + chapterNumber,
       };
       for (const sub of subs) {
+        /* إعادة فحص SSRF عند كل إرسال داخل sendPush (اشتراكات
+           قديمة مخزنة قبل الحظر أو DNS تغيّر لخاص تُحظر وتُحذف) */
         const out = await pushLib.sendPush(pushCfg, {
           endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth,
-        }, payload, pushFetch || undefined);
-        if (out.gone) {
+        }, payload, pushFetch || undefined,
+        pushLookup ? { lookup: pushLookup } : undefined);
+        if (out.gone || out.blocked) {
           result.removed += deletePushSubscription(sub.endpoint);
         } else if (out.status >= 200 && out.status < 300) {
           result.sent++;
@@ -2765,8 +2932,8 @@ function createApp(options) {
     const row = db.prepare('SELECT * FROM recommendations WHERE id = ? AND deleted = 0')
       .get(req.params.id);
     if (!row) return err(res, 404, 'not_found', 'التوصية غير موجودة.');
-    const value = Number(req.body && req.body.value);
-    if ([-1, 0, 1].indexOf(value) < 0) {
+    const value = strictNumInt(req.body && req.body.value, -1, 1);
+    if (value == null) {
       return err(res, 400, 'invalid_value', 'القيمة -1 أو 0 أو 1.');
     }
     if (value === 0) {
@@ -2870,9 +3037,8 @@ function createApp(options) {
 
   app.post('/api/reading/sessions', requireAuth, (req, res) => {
     const workId = String((req.body && req.body.workId) || '');
-    const chapter = Math.floor(Number(req.body && req.body.chapter));
-    if (!WORK_ID_RE.test(workId) || !isFinite(chapter) ||
-        chapter < 1 || chapter > 100000) {
+    const chapter = strictNumInt(req.body && req.body.chapter, 1, 100000);
+    if (!WORK_ID_RE.test(workId) || chapter == null) {
       return err(res, 400, 'invalid_chapter',
         'عمل وفصل صالحان مطلوبان لفتح جلسة قراءة.');
     }
@@ -2921,8 +3087,9 @@ function createApp(options) {
       });
     }
     const seq = req.body && req.body.seq != null
-      ? Math.floor(Number(req.body.seq)) : null;
-    if (seq != null && (!isFinite(seq) || seq <= session.last_seq)) {
+      ? strictNumInt(req.body.seq, 0, Number.MAX_SAFE_INTEGER) : null;
+    if (req.body && req.body.seq != null &&
+        (seq == null || seq <= session.last_seq)) {
       /* نبضة مكررة/قديمة: تُهمل بلا احتساب ولا تحديث طابع */
       return res.json({ ok: true, ignored: 'duplicate_seq',
         creditedSeconds: 0, session: sessionJson(session) });
@@ -2988,10 +3155,9 @@ function createApp(options) {
      الجهاز تبقى حالة جهاز ولا تدخل العدد الخادمي. */
   app.post('/api/reading/complete', requireAuth, (req, res) => {
     const workId = String((req.body && req.body.workId) || '');
-    const chapter = Math.floor(Number(req.body && req.body.chapter));
+    const chapter = strictNumInt(req.body && req.body.chapter, 1, 100000);
     const sessionId = String((req.body && req.body.sessionId) || '');
-    if (!WORK_ID_RE.test(workId) || !isFinite(chapter) ||
-        chapter < 1 || chapter > 100000) {
+    if (!WORK_ID_RE.test(workId) || chapter == null) {
       return err(res, 400, 'invalid_chapter', 'عمل وفصل صالحان مطلوبان.');
     }
     if (!publishedChapter(workId, chapter)) {
@@ -3240,9 +3406,7 @@ function createApp(options) {
       return res.json({ comments: [], private: true,
         pagination: { page: 1, limit: 0, total: 0, totalPages: 1 } });
     }
-    const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
-    const limit = Math.max(1, Math.min(100,
-      Math.floor(Number(req.query.limit)) || 50));
+    const { page, limit } = pageLimit(req.query, 50, 100);
     const total = db.prepare(`SELECT COUNT(*) AS c FROM comments
       WHERE user_id = ? AND deleted = 0`).get(u.id).c;
     const rows = db.prepare(`SELECT * FROM comments

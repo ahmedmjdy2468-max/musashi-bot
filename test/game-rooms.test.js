@@ -278,6 +278,8 @@ test("GR5) تكامل handleGamesWebRequest — صفحات الألعاب الج
     assert.equal(JSON.parse(res.body).room.status, "playing");
 
     res = await call("GET", "/api/rooms?game=xo");
+    assert.equal(res.statusCode, 401, "اللوبي بلا توكن يُرفض (أكواد الغرف سرية)");
+    res = await call("GET", `/api/rooms?game=xo&t=${encodeURIComponent(tokenA)}`);
     assert.equal(res.statusCode, 200, "قائمة الغرف فشلت");
     const lobby = JSON.parse(res.body).rooms;
     assert.ok(lobby.some((r) => r.id === roomId), "الغرفة غير ظاهرة في اللوبي");

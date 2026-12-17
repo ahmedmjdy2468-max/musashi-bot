@@ -28,7 +28,7 @@ import { maskJid, displayJid } from "../core/privacy.js";
 import {
   createGameRoom, joinGameRoom, resetGameRoomsForTests,
 } from "../core/gameRooms.js";
-import { handleGamesWebRequest } from "../lib/gamesWeb.js";
+import { handleGamesWebRequest, startPlaySession } from "../lib/gamesWeb.js";
 import { handleMangaWebRequest } from "../lib/mangaWeb.js";
 import { signWebToken } from "../lib/bankWeb.js";
 
@@ -194,8 +194,9 @@ test("PF3: HTTP /api/chess/profile و /api/chess/result بالتوكن", async (
   const badBody = await callGames("POST", "/api/chess/result", JSON.stringify({ token, result: "maybe" }));
   assert.equal(badBody.res.statusCode, 400);
 
+  const chessSession = startPlaySession(P1, "chess", { level: 3, now: Date.now() - 300_000 });
   const rec = await callGames("POST", "/api/chess/result", JSON.stringify({
-    token, result: "win", level: 3, moves: 34, reason: "checkmate", checkmate: true,
+    token, result: "win", level: 3, moves: 34, reason: "checkmate", checkmate: true, sessionId: chessSession.sessionId,
   }));
   assert.equal(rec.res.statusCode, 200);
   assert.equal(rec.json.ok, true);

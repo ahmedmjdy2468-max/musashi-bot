@@ -219,7 +219,7 @@
   const GAME_TITLES = { xo: "❌ اكس او", connect4: "🔴 كونكت فور", rps: "✊ حجر ورقة مقص", trivia: "🧠 ترافيا", chess: "♟️ شطرنج" };
   async function loadRooms() {
     try {
-      const r = await fetch("/api/rooms");
+      const r = await fetch("/api/rooms?t=" + encodeURIComponent(TOKEN));
       const data = await r.json().catch(() => null);
       const rooms = (data?.rooms || []).filter((x) => x.status === "waiting" || x.players < x.maxPlayers);
       $("roomsList").innerHTML = rooms.length ? rooms.map((x) =>

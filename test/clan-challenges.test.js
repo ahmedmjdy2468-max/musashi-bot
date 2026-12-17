@@ -81,7 +81,7 @@ test("CC3) الحسم: فائز حتمي بقوة أعلى + مكافآت ونق
   const clanB = global.db.clans[Object.keys(global.db.clans).find((k) => global.db.clans[k].name === "عشيرة الذئب")];
   const pointsA = Number(clanA.points);
   const pointsB = Number(clanB.points);
-  const cookiesB = Number(global.db.users["leader-b@s.whatsapp.net"].cookies || 0);
+  const cookiesB = Number(global.db.users["leader-b@s.whatsapp.net"].mon ?? global.db.users["leader-b@s.whatsapp.net"].cookies ?? 0);
 
   const res = await acceptClanChallenge("leader-b@s.whatsapp.net", { now: NOW + 1000 });
   assert.equal(res.ok, true);
@@ -91,7 +91,7 @@ test("CC3) الحسم: فائز حتمي بقوة أعلى + مكافآت ونق
   assert.equal(res.challenge.winnerName, "عشيرة الصقر");
   assert.equal(Number(clanA.points), pointsA + CLAN_WIN_POINTS);
   assert.equal(Number(clanB.points), Math.max(0, pointsB - CLAN_LOSS_POINTS));
-  assert.ok(Number(global.db.users["leader-a@s.whatsapp.net"].cookies) > cookiesB);
+  assert.ok(Number(global.db.users["leader-a@s.whatsapp.net"].mon ?? global.db.users["leader-a@s.whatsapp.net"].cookies ?? 0) > cookiesB);
   assert.ok(clanA.warHistory?.length === 1 && clanB.warHistory?.length === 1);
   assert.equal(global.db.users["leader-b@s.whatsapp.net"].samurai.achievements.includes("clan_warrior"), true);
 
