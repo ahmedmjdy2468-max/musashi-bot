@@ -929,6 +929,8 @@ test('حقول كلمة المرور في الأنمي لها عين بعيدة 
   assert.ok(app.includes('enhancePasswords'));
   assert.ok(css.includes('.pass-wrap input{direction:ltr;text-align:left;padding-left:58px!important'));
   assert.ok(css.includes('.pass-toggle{position:absolute;left:4px;'));
+});
+
 test('أنيميشن تحميل موساشي في الواجهة والأنماط', () => {
   const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
@@ -989,6 +991,8 @@ test('register consent: required checkbox with legal links, submit blocked witho
   assert.ok(guard > 0 && req > guard, 'consent guard precedes register request');
   assert.ok(js.includes('delete data.consent;'), 'consent flag not posted');
   assert.match(css, /\.consent-row\{[^}]*flex-wrap:wrap/);
+});
+
 test('luxury palettes: optional, CTA-only loud color, WCAG, default unchanged', () => {
   const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');

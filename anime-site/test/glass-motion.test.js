@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
-const glassCss = css.slice(css.indexOf('Liquid glass motion')).replace(/\/\*[\s\S]*?\*\//g, '');
+const glassCss = css.slice(css.indexOf('Liquid glass motion'), css.indexOf('أنيميشن تحميل بهوية موساشي')).replace(/\/\*[\s\S]*?\*\//g, '');
 const helper = app.slice(app.indexOf('Liquid glass motion'), app.indexOf('episode progress controls'));
 
 test('library and profile tabs are liquid with tab semantics', () => {
