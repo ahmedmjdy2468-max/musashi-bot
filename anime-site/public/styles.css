@@ -986,3 +986,35 @@ svg.ic[data-icon] :is(path,circle,rect,ellipse){transform-box:fill-box;transform
 @keyframes icBlink{0%,100%{transform:scaleY(1)}45%{transform:scaleY(.25)}}
 @keyframes icShake{0%,100%{transform:rotate(0)}30%{transform:rotate(-9deg)}65%{transform:rotate(8deg)}}
 @media(prefers-reduced-motion:reduce){svg.ic[data-icon]{transition:none!important;animation:none!important}svg.ic[data-icon] :is(path,circle,rect,ellipse){animation:none!important;stroke-dasharray:none!important}}
+/* ===== حركة تسجيل موساشي: نقاط تتمدد لخانات رمز ثم علامة صح ===== */
+#resetFields{display:flex;flex-direction:column;gap:15px}
+#resetFields[hidden]{display:none}
+.otp-field{display:flex;flex-direction:column;gap:6px}
+.otp-label{font-size:13px;font-weight:700;color:var(--muted)}
+.otp-wrap{position:relative;display:flex;gap:8px;direction:ltr;max-width:100%}
+.form .otp-wrap .otp-box{flex:1 1 0;min-width:0;width:auto;max-width:56px;height:58px;padding:0;text-align:center;font-size:25px;font-weight:800;background:var(--surface2);border:2px solid var(--line2);border-radius:15px;color:var(--ink);caret-color:var(--accent);transition:border-color .18s,background .18s,transform .18s,box-shadow .18s}
+.form .otp-wrap .otp-box:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);transform:translateY(-2px)}
+.form .otp-wrap .otp-box.filled{border-color:var(--magenta)}
+.otp-morph .otp-box{animation:otpDotGrow .62s cubic-bezier(.22,1.2,.36,1) both;animation-delay:calc(var(--i)*60ms)}
+@keyframes otpDotGrow{0%{transform:scale(.16);border-radius:50%;background:var(--grad);border-color:var(--magenta);color:transparent}55%{transform:scale(1.07);border-radius:19px;color:transparent}100%{transform:scale(1);border-radius:15px}}
+.otp-wrap.otp-error .otp-box{border-color:var(--danger)}
+.otp-shake{animation:otpShake .42s ease}
+@keyframes otpShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.otp-status{min-height:19px;margin:2px 2px 0;font-size:13px;font-weight:700;color:var(--muted)}
+.otp-wrap.otp-error~.otp-status{color:var(--danger)}
+.otp-check{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0}
+.otp-check svg{width:62px;height:62px}
+.otp-check-ring{stroke:var(--ok);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:151;stroke-dashoffset:151;transform:rotate(-90deg);transform-origin:center}
+.otp-check-mark{stroke:var(--ok);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:34;stroke-dashoffset:34}
+.otp-done .otp-box{animation:otpBoxDone .45s ease both;animation-delay:calc(var(--i)*35ms)}
+@keyframes otpBoxDone{to{transform:scale(.16);border-radius:50%;background:var(--ok);border-color:var(--ok);color:transparent;opacity:0}}
+.otp-done .otp-check{opacity:1}
+.otp-done .otp-check-ring{animation:otpDraw .55s ease .18s both}
+.otp-done .otp-check-mark{animation:otpDraw .38s ease .55s both}
+@keyframes otpDraw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){
+.otp-morph .otp-box,.otp-shake,.otp-done .otp-box,.otp-done .otp-check-ring,.otp-done .otp-check-mark{animation:none}
+.form .otp-wrap .otp-box{transition:none}
+.otp-done .otp-box{opacity:0}
+.otp-done .otp-check-ring,.otp-done .otp-check-mark{stroke-dashoffset:0}
+}
