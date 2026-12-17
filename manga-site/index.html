@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3vkVpqDk5YgbflaaQ5jarbgzVCipUhvq7N4w9ZjGDcM='; style-src 'self' 'sha256-Krs8Y4OpfFl9QAD2l3pYf3HvB+nzUArQm1m0rZ7lguw='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O6YRmOVTq+yjWmVvKN7bufjq+cHX8YnbdGTG8CG/TaQ='; style-src 'self' 'sha256-1ZIrMPg9+PNi6yltUzJ4lyCT4uJl0ttM89rqRnu1WVQ='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -515,10 +515,10 @@ html[dir=ltr] .rec-text{line-height:1.7}
 .domain-chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-weight:800;font-size:13px;color:var(--muted);direction:ltr}
 .domain-chip:active{border-color:var(--blue);color:var(--text)}
 .pass-wrap{position:relative}
-.pass-wrap input{padding-inline-end:48px}
-.pass-toggle{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--muted)}
+.field .pass-wrap input{direction:ltr;text-align:left;padding-left:58px;padding-right:16px}
+.pass-toggle{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:11px;display:grid;place-items:center;color:var(--muted)}
 .pass-criteria{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px}
-.pass-count{font-weight:900;color:var(--blue);margin-bottom:7px}
+.pass-count{font-weight:900;color:var(--blue);margin-bottom:7px;unicode-bidi:isolate}
 .pass-criteria ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .pass-criteria li{display:flex;align-items:center;gap:8px;color:var(--faint);font-size:13.5px;font-weight:700}
 .pass-criteria li .ic{opacity:.25;flex:none}
@@ -1747,7 +1747,7 @@ var STRINGS_AR={
 "chooseGender":"اختر الجنس (ذكر أو أنثى)",
 "enterBirthDate":"أدخل تاريخ ميلادك",
 "underageError":"يجب أن يكون عمرك 13 سنة على الأقل لإنشاء حساب",
-"passwordCriteriaCount":"{score} من 4",
+"passwordCriteriaCount":"قوة كلمة المرور: {score} من 4",
 "critLength":"8 أحرف على الأقل",
 "critLetter":"حرف واحد على الأقل",
 "critDigit":"رقم واحد على الأقل",
@@ -2911,7 +2911,7 @@ var STRINGS_EN={
 "chooseGender":"Choose your gender (male or female)",
 "enterBirthDate":"Enter your date of birth",
 "underageError":"You must be at least 13 years old to create an account",
-"passwordCriteriaCount":"{score} of 4",
+"passwordCriteriaCount":"Password strength: {score} of 4",
 "critLength":"At least 8 characters",
 "critLetter":"At least one letter",
 "critDigit":"At least one number",

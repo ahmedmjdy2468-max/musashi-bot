@@ -830,3 +830,5 @@ input,select,textarea{max-width:100%}
 .char-native,.char-alt{color:var(--muted);margin:4px 0}
 .team-card{align-items:center;text-align:center}
 .char-grid .person,.team-grid .person{height:100%}
+
+.pass-wrap{position:relative;display:block}.pass-wrap input{direction:ltr;text-align:left;padding-left:58px!important;padding-right:16px!important}.pass-toggle{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;border-radius:11px}.pass-toggle svg{width:20px;height:20px}

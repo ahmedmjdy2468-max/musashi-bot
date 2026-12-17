@@ -482,10 +482,10 @@ html[dir=ltr] .rec-text{line-height:1.7}
 .domain-chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-weight:800;font-size:13px;color:var(--muted);direction:ltr}
 .domain-chip:active{border-color:var(--blue);color:var(--text)}
 .pass-wrap{position:relative}
-.pass-wrap input{padding-inline-end:48px}
-.pass-toggle{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--muted)}
+.field .pass-wrap input{direction:ltr;text-align:left;padding-left:58px;padding-right:16px}
+.pass-toggle{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:11px;display:grid;place-items:center;color:var(--muted)}
 .pass-criteria{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px}
-.pass-count{font-weight:900;color:var(--blue);margin-bottom:7px}
+.pass-count{font-weight:900;color:var(--blue);margin-bottom:7px;unicode-bidi:isolate}
 .pass-criteria ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .pass-criteria li{display:flex;align-items:center;gap:8px;color:var(--faint);font-size:13.5px;font-weight:700}
 .pass-criteria li .ic{opacity:.25;flex:none}

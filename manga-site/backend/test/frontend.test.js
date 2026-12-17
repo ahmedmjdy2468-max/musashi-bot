@@ -407,3 +407,11 @@ test('مرحلة 3: إنجليزية بلا عربي واجهة مع عمل كت
   assert.ok(!arabic.test(readerOut), 'عربي باقٍ في قارئ EN');
   ctx.stopTimers();
 });
+
+test('كلمة المرور: العين لا تتداخل مع النقاط وعدّاد القوة عربي واضح', () => {
+  assert.ok(html.includes('.field .pass-wrap input{direction:ltr;text-align:left;padding-left:58px;padding-right:16px}'));
+  assert.ok(html.includes('.pass-toggle{position:absolute;left:4px;'));
+  assert.ok(html.includes('width:44px;height:44px'));
+  assert.ok(html.includes('قوة كلمة المرور: {score} من 4'));
+  assert.ok(!html.includes('"passwordCriteriaCount":"{score} من 4"'));
+});
