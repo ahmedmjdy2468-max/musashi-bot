@@ -85,7 +85,7 @@ const P = {
   eyeOff:'M3 12s3.5-6 9-6c2 0 3.7.8 5.1 1.9M21 12s-3.5 6-9 6c-2 0-3.7-.8-5.1-1.9|M4 4l16 16',
   refresh:'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5'
 };
-const icon = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(P[n] || '').split('|').map(d => `<path d="${d}"/>`).join('')}</svg>`;
+const icon = (n, cls = 'ic') => `<svg class="${cls}" data-icon="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(P[n] || '').split('|').map(d => `<path pathLength="1" d="${d}"/>`).join('')}</svg>`;
 const starFill = (cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8Z"/></svg>`;
 const heartFill = () => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5S4 15.3 4 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.9-8 10.9Z"/></svg>`;
 
