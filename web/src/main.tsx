@@ -7,7 +7,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
     if (this.state.failed) return (
-      <main style={{ padding: 32, fontFamily: "sans-serif", direction: "rtl", textAlign: "center" }}>
+      <main style={{ padding: 32, fontFamily: "'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif", fontSize: 16, lineHeight: 1.8, direction: "rtl", textAlign: "center" }}>
         <h1>حدث خطأ في الواجهة</h1>
         <p>أعد تحميل الصفحة. إن تكرر الخطأ، امسح تفضيلات الموقع من المتصفح أو أبلغ المطور.</p>
         <button type="button" onClick={() => window.location.reload()}>إعادة التحميل</button>
