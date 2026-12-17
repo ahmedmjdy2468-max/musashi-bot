@@ -124,7 +124,7 @@ export function drawLadder(level) {
     const n = i + 1;
     const safe = SAFE_LEVELS.includes(n);
     const marker = n === level ? "▶" : safe ? "🛡️" : " ";
-    const label = `${String(n).padStart(2, "0")} ─ 🍪 ${amount}`;
+    const label = `${String(n).padStart(2, "0")} ─ 🪙 ${amount}`;
     return n === level ? `*${marker} ${label}*` : `${marker} ${label}`;
   })
     .reverse()
@@ -137,7 +137,7 @@ function questionText(session) {
   const lifelines = session.lifelines;
   const badge = (used) => (used ? "~~" : "");
   return [
-    `> ┃ ⌯💰︙ *السؤال ${session.qi + 1}/15* — الجائزة: 🍪 *${amount} كوكيز*`,
+    `> ┃ ⌯💰︙ *السؤال ${session.qi + 1}/15* — الجائزة: 🪙 *${amount} مون*`,
     `> ┃ ⌯❓︙ *${q.q}*`,
     ...q.options.map((opt, i) => {
       if (session.hidden?.includes(i)) return `> ┃ ⌯${ARABIC_DIGITS[i]}︙ ━━ محذوف ━━`;
@@ -195,7 +195,7 @@ async function endRun(chatId, conn, reasonText, { won = false, walked = false } 
       `🏆 *مليونير جديد!*`,
       reasonText,
       `👤 @${player.split("@")[0]} أجاب على الأسئلة الـ 15 كلها!`,
-      `🍪 الجائزة الكبرى: *${amount} كوكيز* | 🎁 +${grant.xpAdded} XP${formatRewardBadges(grant)}`,
+      `🪙 الجائزة الكبرى: *${amount} مون* | 🎁 +${grant.xpAdded} XP${formatRewardBadges(grant)}`,
       `> *${IDENTITY.signature}*`,
     ].join("\n");
   } else if (walked) {
@@ -206,7 +206,7 @@ async function endRun(chatId, conn, reasonText, { won = false, walked = false } 
       `🚪 *انسحاب ذكي!*`,
       reasonText,
       `👤 @${player.split("@")[0]} انسحب عند السؤال ${level}.`,
-      `🍪 المبلغ المضمون: *${amount} كوكيز*`,
+      `🪙 المبلغ المضمون: *${amount} مون*`,
       `> *${IDENTITY.signature}*`,
     ].join("\n");
   } else {
@@ -219,7 +219,7 @@ async function endRun(chatId, conn, reasonText, { won = false, walked = false } 
       `💔 *إجابة خاطئة!*`,
       reasonText,
       `✅ الإجابة الصحيحة: *${correct.options[correct.correct]}*`,
-      `🛡️ @${player.split("@")[0]} يغادر بالمبلغ المضمون: *${safe} كوكيز*`,
+      `🛡️ @${player.split("@")[0]} يغادر بالمبلغ المضمون: *${safe} مون*`,
       `> *${IDENTITY.signature}*`,
     ].join("\n");
   }
@@ -311,8 +311,8 @@ const handler = async (m, { conn, text = "" }) => {
     .sendMessage(m.chat, {
       text: [
         `💰 *من سيربح المليون* — MUSASHI`,
-        `👤 @${m.sender.split("@")[0]} يتسابق على 🍪 *1000 كوكيز*!`,
-        `🛡️ ملاذان آمنان: السؤال 5 (🍪 75) والسؤال 10 (🍪 330).`,
+        `👤 @${m.sender.split("@")[0]} يتسابق على 🪙 *1000 مون*!`,
+        `🛡️ ملاذان آمنان: السؤال 5 (🪙 75) والسؤال 10 (🪙 330).`,
         `🆘 ثلاث مساعدات: 50:50، اتصال، جمهور.`,
         `⏱️ 3 دقائق لكل سؤال — بالتوفيق!`,
         `> *${IDENTITY.signature}*`,
@@ -345,7 +345,7 @@ handler.before = async (m, { conn }) => {
     session.current = session.run[session.qi];
     await conn
       .sendMessage(m.chat, {
-        text: `✅ *إجابة صحيحة!* (+${CORRECT_POINTS} نقطة توكي)\n🧭 ننتقل للسؤال ${session.qi + 1} — الجائزة: 🍪 *${MONEY_LADDER[session.qi]} كوكيز*`,
+        text: `✅ *إجابة صحيحة!* (+${CORRECT_POINTS} نقطة توكي)\n🧭 ننتقل للسؤال ${session.qi + 1} — الجائزة: 🪙 *${MONEY_LADDER[session.qi]} مون*`,
       })
       .catch(() => {});
     await postQuestion(m.chat, conn);

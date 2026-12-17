@@ -4,7 +4,7 @@
  * (.روليت / .الغام) ومن الويب (/api/casino/*) معاً — ممنوع أي مسار منطق موازٍ
  * حتى لا يختلف الاقتصاد بين الواجهتين ولا يحدث غش.
  *
- * - الرهان: 50 حتى 20,000 كوكيز — الخصم ذري داخل قفل (المحفظة أولاً ثم البنك،
+ * - الرهان: 50 حتى 20,000 مون — الخصم ذري داخل قفل (المحفظة أولاً ثم البنك،
  *   نفس دالة weapons.takeCombinedPayment الحالية).
  * - روليت: عجلة أوروبية 0..36 — رقم ×36، أحمر/أسود وزوجي/فردي ×2 (الصفر يخسرها).
  * - ألغام: شبكة 5×5 فيها 3 ألغام — كل خانة آمنة ترفع المضاعف ×1.18؛
@@ -104,10 +104,10 @@ export function getGameHistory(jid, limit = 30) {
 export function normalizeBetAmount(raw) {
   const n = Number(String(raw ?? "").replace(/[^\d]/g, ""));
   if (!Number.isFinite(n) || n < CASINO_MIN_BET) {
-    return { ok: false, error: `💰 أدنى رهان *${CASINO_MIN_BET}* كوكيز (الحد الأقصى *${CASINO_MAX_BET}*).` };
+    return { ok: false, error: `💰 أدنى رهان *${CASINO_MIN_BET}* مون (الحد الأقصى *${CASINO_MAX_BET}*).` };
   }
   if (n > CASINO_MAX_BET) {
-    return { ok: false, error: `💰 الحد الأقصى للرهان *${CASINO_MAX_BET}* كوكيز.` };
+    return { ok: false, error: `💰 الحد الأقصى للرهان *${CASINO_MAX_BET}* مون.` };
   }
   return { ok: true, amount: Math.floor(n) };
 }
@@ -178,8 +178,8 @@ export async function rouletteSpinShared(jid, bet, amount, { rng = Math.random }
       const net = payout - size.amount;
       const label = { red: "أحمر", black: "أسود", even: "زوجي", odd: "فردي", number: `رقم ${bet.value}` }[bet.type];
       const message = won
-        ? `🎉 توقّعك صحيح! خرج *${number} ${color === "red" ? "أحمر" : color === "black" ? "أسود" : "أخضر (صفر)"}* — ربحت *${payout}* كوكيز (ربح صافي +${net}).`
-        : `💸 خرج *${number} ${color === "red" ? "أحمر" : color === "black" ? "أسود" : "أخضر (صفر)"}* — خسرت رهانك *${size.amount}* كوكيز (${label}).`;
+        ? `🎉 توقّعك صحيح! خرج *${number} ${color === "red" ? "أحمر" : color === "black" ? "أسود" : "أخضر (صفر)"}* — ربحت *${payout}* مون (ربح صافي +${net}).`
+        : `💸 خرج *${number} ${color === "red" ? "أحمر" : color === "black" ? "أسود" : "أخضر (صفر)"}* — خسرت رهانك *${size.amount}* مون (${label}).`;
 
       logCasinoOp(jid, { op: "روليت", bet: label, amount: size.amount, number, won, payout });
       pushGameHistory(jid, { game: "روليت", result: won ? "فوز" : "خسارة", delta: net });
@@ -253,7 +253,7 @@ export async function minesStartShared(jid, amount, { rng = Math.random, now = D
         revealed: [], multiplier: 1, potentialPayout: size.amount,
         remainingCookies: Number(user.cookies || 0),
         remainingBank: Number(global.db?.bank?.accounts?.[jid]?.balance || 0),
-        message: `⛏️ بدأت جولة ألغام برهان *${size.amount}* كوكيز — ${MINES_COUNT} ألغام مخبأة في ${MINES_SIZE} خانة. كشف خانات آمنة يرفع المضاعف، والسحب قبل لغم يربح!`,
+        message: `⛏️ بدأت جولة ألغام برهان *${size.amount}* مون — ${MINES_COUNT} ألغام مخبأة في ${MINES_SIZE} خانة. كشف خانات آمنة يرفع المضاعف، والسحب قبل لغم يربح!`,
       };
     })()
   );
@@ -287,7 +287,7 @@ export async function minesRevealShared(jid, tile, { rng = Math.random } = {}) {
           lost: round.bet, multiplier: 0, potentialPayout: 0,
           remainingCookies: Number(user?.cookies || 0),
           remainingBank: Number(global.db?.bank?.accounts?.[jid]?.balance || 0),
-          message: `💥 لغم! خسرت رهانك *${round.bet}* كوكيز. حظ أوفر في الجولة القادمة.`,
+          message: `💥 لغم! خسرت رهانك *${round.bet}* مون. حظ أوفر في الجولة القادمة.`,
         };
       }
 
@@ -316,8 +316,8 @@ export async function minesRevealShared(jid, tile, { rng = Math.random } = {}) {
         remainingCookies: Number(user?.cookies || 0),
         remainingBank: Number(global.db?.bank?.accounts?.[jid]?.balance || 0),
         message: autoCashout
-          ? `🏆 أكملت كل الخانات الآمنة (${MINES_SAFE}/${MINES_SAFE}) — سحب تلقائي *${autoCashout.payout}* كوكيز (ربح صافي +${autoCashout.net})!`
-          : `✅ خانة آمنة! المضاعف الآن *×${mult}* — لو سحبت الآن تأخذ *${potential}* كوكيز.`,
+          ? `🏆 أكملت كل الخانات الآمنة (${MINES_SAFE}/${MINES_SAFE}) — سحب تلقائي *${autoCashout.payout}* مون (ربح صافي +${autoCashout.net})!`
+          : `✅ خانة آمنة! المضاعف الآن *×${mult}* — لو سحبت الآن تأخذ *${potential}* مون.`,
       };
     })()
   );
@@ -348,7 +348,7 @@ export async function minesCashoutShared(jid) {
         bet: round.bet, multiplier: mult, payout, net, revealedCount: round.revealed.length,
         remainingCookies: Number(user?.cookies || 0),
         remainingBank: Number(global.db?.bank?.accounts?.[jid]?.balance || 0),
-        message: `🏦 سحبت *${payout}* كوكيز (رهان ${round.bet} × ${mult}) — ربح صافي +${net}.`,
+        message: `🏦 سحبت *${payout}* مون (رهان ${round.bet} × ${mult}) — ربح صافي +${net}.`,
       };
     })()
   );

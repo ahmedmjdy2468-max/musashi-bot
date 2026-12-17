@@ -152,7 +152,7 @@ handler.before = async (m, { conn }) => {
       const grant = grantReward(winnerJid, { xp: 500, cookies: 10, isGameWin: true, source: "game:xo" });
       recordQuestProgress(winnerJid, "game", 1);
       recordGameResult(m.chat, winnerJid, "xo");
-      text = `${drawBoard(game.board)}\n\n🎉 @${winnerJid.split("@")[0]} فاز!\n\n🏆 +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`;
+      text = `${drawBoard(game.board)}\n\n🎉 @${winnerJid.split("@")[0]} فاز!\n\n🏆 +${grant.xpAdded} XP | 🪙 +${grant.cookiesAdded} مون${formatRewardBadges(grant)}`;
     } else {
       text = `${drawBoard(game.board)}\n\n🤝 تعادل!`;
     }

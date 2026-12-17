@@ -36,7 +36,7 @@ async function sendPortal(m, conn) {
     `> ⚔️ *سلاحك المجهّز:* ${w.name} (${w.rarityMeta?.badge || ""})`,
     `> 📈 *المستوى:* Lv.${w.level} · ${w.refinementLabel}`,
     `> 💥 *ATK:* +${w.atkBonus} · 🛡️ *DEF:* +${w.defBonus}`,
-    `> 👛 *المحفظة:* ${wallet} كوكيز · 🏦 *البنك:* ${bank} كوكيز`,
+    `> 👛 *المحفظة:* ${wallet} مون · 🏦 *البنك:* ${bank} مون`,
     "",
     `> 🛒 شراء · 📈 ترقية · 💎 تطوير — كل ذلك من صفحة واحدة`,
     `> ${urlLabel.replace("> ", "")}`,
@@ -84,8 +84,8 @@ const handler = async (m, { command, text = "", conn }) => {
       `🔥 *تمت ترقية سلاحك بنجاح!*`,
       `┃ ⚔️ السلاح الآن: *${w.name}* (*Lv.${w.level} · ${w.refinementLabel}*)`,
       `┃ 💥 ATK: *+${w.atkBonus}* · 🛡️ DEF: *+${w.defBonus}*`,
-      `┃ 🍪 التكلفة: ${res.cost} (محفظة ${res.walletUsed} · بنك ${res.bankUsed})`,
-      `┃ 👛 المتبقي: *${res.remainingCookies}* كوكيز · 🏦 *${res.remainingBank}* كوكيز`,
+      `┃ 🪙 التكلفة: ${res.cost} (محفظة ${res.walletUsed} · بنك ${res.bankUsed})`,
+      `┃ 👛 المتبقي: *${res.remainingCookies}* مون · 🏦 *${res.remainingBank}* مون`,
     ].join("\n"));
   }
 

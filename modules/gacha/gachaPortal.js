@@ -66,7 +66,7 @@ function portalBody({ banner, pity, cookies, webUrl }) {
     `🎯 *معزّزات 4★:* ${epics}`,
     `⚖️ *50/50:* ${pity.guaranteedFeatured ? "مضمون ✅" : "50/50 🎲"}${pity.radianceReady ? " · ✨ إشعاع القدر جاهز!" : ""}`,
     `🎮 *القدر 5★:* ${pity.legendPity}/${LEGEND_PITY_HARD} ${pityBar(pity.legendPity, LEGEND_PITY_HARD)}`,
-    `🍪 *كوكيزك:* ${cookies} · ✨ *غبار النجوم:* ${pity.starDust}`,
+    `🪙 *مونك:* ${cookies} · ✨ *غبار النجوم:* ${pity.starDust}`,
     `💡 ${softHint}`,
     "",
     `🎴 *افتح الغاتشا المتحركة (سحب ×1 و×10 بأنيميشن ووميض نادر):* اضغط الزر بالأسفل${webUrl ? "" : " — الخدمة غير مهيأة حالياً"}`,
@@ -96,12 +96,12 @@ function formatFreePullResult(res, remainingMs) {
     `> 📺 *الأنمي:* ${s.anime} · 🔮 *العنصر:* ${s.element}`,
     `> ⚡ *القوة:* ${s.power} · ${res.isNew ? "🆕 جديدة!" : `♻️ برج ${s.constellationLevel}`}`,
     ...(res.isDuplicate && res.duplicateReward
-      ? [`> ♻️ استرداد كوكيز: +${res.duplicateReward.refundCookies} · ✨ غبار: +${res.starDustGained}`]
+      ? [`> ♻️ استرداد مون: +${res.duplicateReward.refundCookies} · ✨ غبار: +${res.starDustGained}`]
       : [`> ✨ غبار النجوم: +${res.starDustGained}`]),
     ...(bannerBadge ? [`> ${bannerBadge}`] : []),
     ...(res.hitHardPity ? [`> 🔥 تم تفعيل القدر الأقصى (Hard Pity)!`] : res.hitSoftPity ? [`> ✨ القدر الناعم!`] : []),
     `> 🎮 *القدر 5★ الآن:* ${res.pityCounter}/${LEGEND_PITY_HARD}`,
-    `> 🍪 رصيدك: ${res.remainingCookies} · ✨ غبارك: ${res.totalStarDust}`,
+    `> 🪙 رصيدك: ${res.remainingCookies} · ✨ غبارك: ${res.totalStarDust}`,
     "",
     `⏳ *سحبتك المجانية القادمة بعد:* ${formatRemaining(remainingMs)}`,
     MENU_BORDER,

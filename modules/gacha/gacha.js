@@ -60,7 +60,7 @@ function formatBannersMessage() {
     const multiCost = Math.round(t.cost * 10 * 0.9);
     return [
       `┃ *${t.label}*`,
-      `┃   🍪 فردي: *${t.cost}* · عشري (×10 بخصم 10%): *${multiCost}*${t.minLevel > 0 ? ` · 🔒 *Lv.${t.minLevel}+*` : ""}`,
+      `┃   🪙 فردي: *${t.cost}* · عشري (×10 بخصم 10%): *${multiCost}*${t.minLevel > 0 ? ` · 🔒 *Lv.${t.minLevel}+*` : ""}`,
       `┃   🎲 النسب: ${rates}`,
       `┃   📌 الأوامر: *.سحب ${t.key}* · *.سحب_عشري ${t.key}*`,
     ].join("\n");
@@ -73,7 +73,7 @@ function formatBannersMessage() {
     `┃`,
     ...blocks,
     `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
-    `💡 النسخ المكررة تفتح *الأبراج (C1→C6)* + خبرة + مواد + غبار نجوم + استرداد كوكيز!`,
+    `💡 النسخ المكررة تفتح *الأبراج (C1→C6)* + خبرة + مواد + غبار نجوم + استرداد مون!`,
     `📌 عرض البنر والقدر: *.بنر* · *.القدر* · *.سجل_السحب* · *.متجر_النجوم*`,
     `> *${IDENTITY.signature}*`,
   ].join("\n");
@@ -209,10 +209,10 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
       `┃`,
       ...listLines,
       `┃`,
-      `┃ 🍪 التكلفة (خصم 10%): *${res.totalCost}*${res.totalRefund ? ` · استرداد مكررات: *+${res.totalRefund}*` : ""}`,
+      `┃ 🪙 التكلفة (خصم 10%): *${res.totalCost}*${res.totalRefund ? ` · استرداد مكررات: *+${res.totalRefund}*` : ""}`,
       `┃ ✨ غبار نجوم مكتسب: *+${res.totalDustGained}* (الإجمالي: *${res.totalStarDust}*)`,
       `┃ 🎲 القدر — SHUKUMEI الآن: *${res.pityCounter}/${LEGEND_PITY_HARD}* · 50/50: *${res.guaranteedFeatured ? "مضمون ✅" : "50/50"}*`,
-      `┃ 🍪 رصيدك المتبقي: *${res.remainingCookies}*`,
+      `┃ 🪙 رصيدك المتبقي: *${res.remainingCookies}*`,
       `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
     ].join("\n");
 
@@ -261,7 +261,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
       ...(bannerBadge ? [`┃ ${bannerBadge}`] : []),
       ...(res.hitHardPity ? [`┃ 🔥 *تم تفعيل القدر الأقصى (Hard Pity)!*`] : res.hitSoftPity ? [`┃ ✨ *تم تفعيل القدر الناعم (Soft Pity)!*`] : []),
       `┃ 🔢 رقمها في مجموعتك: *#${res.index}* · ✨ غبار نجوم: *+${res.starDustGained}*`,
-      `┃ 🍪 التكلفة: *${res.cost}* · المتبقي: *${res.remainingCookies}*`,
+      `┃ 🪙 التكلفة: *${res.cost}* · المتبقي: *${res.remainingCookies}*`,
       ...(res.usedTicket ? [`┃ 🎫 استُخدمت تذكرة سحب · رصيد التذاكر: *${res.remainingTickets}*`] : []),
       ...(res.tier.pityEligible ? [`┃ 🎲 القدر: *${res.pityCounter}/${LEGEND_PITY_HARD}* · 50/50: *${res.guaranteedFeatured ? "مضمون ✅" : "50/50"}*`] : []),
     ];
@@ -272,7 +272,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
         `┃ ♻️ *تحويل نسخة مكررة عادلة (برج ${d.constellationCode}):*`,
         ...(d.constellationUnlocked ? [`┃    • 🌟 فتح *${d.constellationUnlocked.code} — ${d.constellationUnlocked.title}*: ${d.constellationUnlocked.desc}`] : [`┃    • ✨ وصلت لأقصى برج (C6)!`]),
         `┃    • خبرة: +${d.xpGained} XP · مواد: +${d.materials.essence} جوهر${d.materials.spiritStone ? ` +${d.materials.spiritStone} حجر روح` : ""}${d.materials.dragonCore ? ` +${d.materials.dragonCore} نواة تنين` : ""}`,
-        `┃    • استرداد كوكيز: +${d.refundCookies}`
+        `┃    • استرداد مون: +${d.refundCookies}`
       );
     }
 
@@ -425,7 +425,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
       `┃ 📊 الرئيسي الآن: *${a.mainLabel}*`,
       ...(res.substatUpgraded ? [`┃ 🌟 *مكافأة +${a.level}:* ارتفعت خاصية *${res.substatUpgraded}* الفرعية!`] : []),
       ...(res.usedEssence ? [`┃ 🔮 استُخدم 1 جوهر تطوير (خصم 30%)`] : []),
-      `┃ 🍪 التكلفة: ${res.cost} · المتبقي: *${res.remainingCookies}*`,
+      `┃ 🪙 التكلفة: ${res.cost} · المتبقي: *${res.remainingCookies}*`,
     ].join("\n"));
   }
 
@@ -474,7 +474,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
     const extraLines = [
       `┃ 🔢 الرقم: *#${res.index}*${res.isFavorite ? " ⭐ (المفضلة)" : ""}`,
       `┃ 📈 خبرة الشخصية: ${s.charXp}/${s.nextCharXp} XP`,
-      ...(s.upgradeCost > 0 ? [`┃ ⬆️ تكلفة التطوير التالي: *${s.upgradeCost}* كوكيز (تخفيض 25% مع جوهر التطوير)`] : [`┃ ✨ وصلت للحد الأقصى (Lv.20)!`]),
+      ...(s.upgradeCost > 0 ? [`┃ ⬆️ تكلفة التطوير التالي: *${s.upgradeCost}* مون (تخفيض 25% مع جوهر التطوير)`] : [`┃ ✨ وصلت للحد الأقصى (Lv.20)!`]),
       `┃ 🌌 الأبراج: *.الابراج ${res.index}*`,
     ];
     const caption = formatCharacterCardCaption(s, { extraLines });
@@ -494,7 +494,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
     if (!col.characters.length) {
       return m.reply(
         target === m.sender
-          ? `🎴 لا تملك أي شخصيات أنمي بعد!\nابدأ السحب عبر *.سحب شخصية* (500 كوكيز) أو اعرض البنر المميز عبر *.بنر*.`
+          ? `🎴 لا تملك أي شخصيات أنمي بعد!\nابدأ السحب عبر *.سحب شخصية* (500 مون) أو اعرض البنر المميز عبر *.بنر*.`
           : "🎴 هذا العضو لا يملك أي شخصيات أنمي بعد."
       );
     }
@@ -593,8 +593,8 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
       `┃ 🧬 *${s.name}* → *Lv.${s.level}* (${s.constellationLevel})`,
       `┃ 🌀 التطور: *${s.evolution.name}*${res.evolved ? " 🎉 (مرحلة جديدة!)" : ""}`,
       `┃ ⚡ القوة: *${s.power}* (HP ${s.hp} | ATK ${s.atk} | DEF ${s.def} | SPD ${s.spd})`,
-      ...(res.usedMaterials?.essence ? [`┃ 🔮 استُخدم 1 جوهر تطوير (خصم 25% كوكيز)`] : []),
-      `┃ 🍪 التكلفة: ${res.cost} · المتبقي: *${res.remainingCookies}*`,
+      ...(res.usedMaterials?.essence ? [`┃ 🔮 استُخدم 1 جوهر تطوير (خصم 25% مون)`] : []),
+      `┃ 🪙 التكلفة: ${res.cost} · المتبقي: *${res.remainingCookies}*`,
       `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
     ].join("\n"));
   }
@@ -659,7 +659,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
           `┃ 👤 اللاعب: @${target.split("@")[0]}`,
           `┃ ⛩️ الرتبة: *${d.rankName}* (Lv.${d.level} · ${d.xp} XP)`,
           `┃ 🏆 الترتيب العام: *${d.leaderboardRank ? `#${d.leaderboardRank} من ${d.leaderboardTotal}` : "غير مصنّف"}*`,
-          `┃ 🍪 الكوكيز: *${d.cookies}* · ✨ غبار النجوم: *${d.starDust}* · 🎒 الحقيبة: *${d.bagItemsCount}*`,
+          `┃ 🪙 المون: *${d.cookies}* · ✨ غبار النجوم: *${d.starDust}* · 🎒 الحقيبة: *${d.bagItemsCount}*`,
           `┃ 🎴 الشخصيات: *${d.charactersCount}* · إجمالي القوة: *${d.totalPower}*`,
           `┃ 🎲 القدر: *${d.pityCounter}/${LEGEND_PITY_HARD}* · 50/50: *${d.guaranteedFeatured ? "مضمون ✅" : "50/50"}*`,
           `┃ 🛡️ الفريق: *${d.team.members.length}/3*${d.team.resonance ? ` (${d.team.resonance.icon} ${d.team.resonance.name})` : ""}`,
@@ -728,7 +728,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
     const res = await sellCharacter(m.sender, arg);
     if (!res.ok) return m.reply(res.error);
     return m.reply(
-      `💰 تم بيع *${res.sold.name}* (${res.sold.rarity}) مقابل *+${res.gainedCookies}* كوكيز!\n🍪 رصيدك الحالي: *${res.balance}* كوكيز.`
+      `💰 تم بيع *${res.sold.name}* (${res.sold.rarity}) مقابل *+${res.gainedCookies}* مون!\n🪙 رصيدك الحالي: *${res.balance}* مون.`
     );
   }
 

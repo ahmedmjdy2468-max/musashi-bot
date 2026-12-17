@@ -824,7 +824,7 @@ function executeSingleRollInBucket({ jid, user, gacha, materials, tier, costPerP
     gacha.pullHistory.splice(0, gacha.pullHistory.length - 30);
   }
 
-  // ── النسخ المكررة تتحول إلى برج (Constellation C1..C6) + خبرة + مواد + غبار نجوم + استرداد كوكيز ──
+  // ── النسخ المكررة تتحول إلى برج (Constellation C1..C6) + خبرة + مواد + غبار نجوم + استرداد مون ──
   if (existingIdx >= 0) {
     const existing = gacha.characters[existingIdx];
     const currentAwakening = Number(existing.awakening || 0);
@@ -1040,7 +1040,7 @@ export async function pullCharacter(
     if (balance < cost) {
       return {
         ok: false,
-        error: `🍪 رصيدك غير كافٍ لبوابة *${tier.label}*!\nالتكلفة: *${cost}* كوكيز · رصيدك الحالي: *${balance}* كوكيز.\n💡 اجمع الكوكيز من *.يومي* · *.مهامي* · *.مبارزة* · *.سؤال* · *.حرب_العشائر*.`,
+        error: `🪙 رصيدك غير كافٍ لبوابة *${tier.label}*!\nالتكلفة: *${cost}* مون · رصيدك الحالي: *${balance}* مون.\n💡 اجمع المون من *.يومي* · *.مهامي* · *.مبارزة* · *.سؤال* · *.حرب_العشائر*.`,
       };
     }
 
@@ -1153,7 +1153,7 @@ export async function pullMultiCharacters(
     if (balance < totalCost) {
       return {
         ok: false,
-        error: `🍪 رصيدك غير كافٍ للسحب العشري (*${tier.label}*)!\nالتكلفة بخصم 10%: *${totalCost}* كوكيز · رصيدك: *${balance}* كوكيز.`,
+        error: `🪙 رصيدك غير كافٍ للسحب العشري (*${tier.label}*)!\nالتكلفة بخصم 10%: *${totalCost}* مون · رصيدك: *${balance}* مون.`,
       };
     }
 
@@ -1542,7 +1542,7 @@ export async function upgradeArtifact(jid, selector) {
     const balance = Number(user.cookies || 0);
     if (balance < cost) {
       if (usedEssence) materials.essence += 1;
-      return { ok: false, error: `🍪 تحتاج *${cost}* كوكيز لتطوير الأثر إلى +${st.level + 1} (رصيدك: ${balance}).` };
+      return { ok: false, error: `🪙 تحتاج *${cost}* مون لتطوير الأثر إلى +${st.level + 1} (رصيدك: ${balance}).` };
     }
 
     user.cookies = balance - cost;
@@ -1821,7 +1821,7 @@ export async function upgradeCharacter(jid, selector) {
     const balance = Number(user.cookies || 0);
     if (balance < cost) {
       if (usedMaterials.essence) materials.essence += usedMaterials.essence;
-      return { ok: false, error: `🍪 تحتاج *${cost}* كوكيز لتطوير *${found.char.name}* إلى Lv.${curLevel + 1} (رصيدك: ${balance}).` };
+      return { ok: false, error: `🪙 تحتاج *${cost}* مون لتطوير *${found.char.name}* إلى Lv.${curLevel + 1} (رصيدك: ${balance}).` };
     }
 
     const beforeStage = getEvolutionStage(curLevel).stage;

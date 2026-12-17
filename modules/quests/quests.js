@@ -13,7 +13,7 @@ function formatQuestRow(q) {
   const status = q.claimed ? "✅ مُستلمة" : q.completed ? "🎁 جاهزة للاستلام!" : `⏳ ${q.progress}/${q.target}`;
   return [
     `• *${q.title}* — ${status}`,
-    `  ${progressBar(pct, 8)} | 🎁 ${q.cookies} كوكيز + ${q.xp} XP`,
+    `  ${progressBar(pct, 8)} | 🎁 ${q.cookies} مون + ${q.xp} XP`,
   ].join("\n");
 }
 
@@ -30,7 +30,7 @@ const handler = async (m, { command }) => {
     return m.reply([
       `╭─┈─┈─⟞ 🎁 تم استلام مكافآت المهام! ⟝─┈─┈─╮`,
       items,
-      `┃ 🍪 الكوكيز المكتسبة: *+${res.totalCookies}*`,
+      `┃ 🪙 المون المكتسبة: *+${res.totalCookies}*`,
       `┃ ⭐ الخبرة المكتسبة: *+${res.totalXp} XP*`,
       ...(res.leveledUp ? [`┃ 🎉 *ترقية!* رتبتك الآن: *${res.rank.name}*`] : []),
       `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
@@ -63,6 +63,6 @@ const handler = async (m, { command }) => {
 handler.command = ["مهامي", "استلام"];
 handler.usage = ["مهامي", "استلام"];
 handler.category = "quests";
-handler.desc = "عرض تقدم المهام اليومية والأسبوعية المتجددة واستلام مكافآت الكوكيز والخبرة";
+handler.desc = "عرض تقدم المهام اليومية والأسبوعية المتجددة واستلام مكافآت المون والخبرة";
 
 export default handler;

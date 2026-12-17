@@ -203,7 +203,7 @@ handler.before = async (m, { conn }) => {
         renderConnect4Board(game.board),
         ``,
         `🎉 *فاز المحارب @${winJid.split("@")[0]} في Connect 4!*`,
-        `🏆 الجائزة: +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,
+        `🏆 الجائزة: +${grant.xpAdded} XP | 🪙 +${grant.cookiesAdded} مون${formatRewardBadges(grant)}`,
       ].join("\n");
     } else {
       msg = `${renderConnect4Board(game.board)}\n\n🤝 *انتهت المباراة بالتعادل!*`;

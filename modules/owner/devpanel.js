@@ -39,7 +39,7 @@ function statsBody(m, { bot, conn }) {
     MENU_BORDER,
     `> 👑 المالك: ${devOwnerName({ bot, conn })}`,
     `> 👥 المستخدمون: *${st.users}* · 🏳️ المجموعات: *${st.groups}*`,
-    `> 🏦 رصيد البنك الكلي: *${st.bankTotal}* كوكيز`,
+    `> 🏦 رصيد البنك الكلي: *${st.bankTotal}* مون`,
     `> 🎮 جولات مُسجَّلة: *${st.gameRounds}*`,
     `> ⏱️ وقت التشغيل: *${st.uptimeLabel}* · 💾 الذاكرة: *${st.memRss}*MB`,
     `> 🟢 Node: ${st.nodeVersion}`,

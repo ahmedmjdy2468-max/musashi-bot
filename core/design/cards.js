@@ -473,14 +473,14 @@ export async function renderProfileCard({
   ctx.fillText(`الخبرة والمستوى التالي: ${xp} / ${nextXp} (${pct}%)`, rightX, 246);
   drawProgressBarCanvas(ctx, 350, 264, rightX - 350, 22, pct, PALETTE.gold);
 
-  // الصف الأول: 4 بطاقات أساسية (المستوى · الخبرة · الكوكيز · الانتصارات)
+  // الصف الأول: 4 بطاقات أساسية (المستوى · الخبرة · المون · الانتصارات)
   const gap = 20;
   const cardW = Math.floor((W - 128 - gap * 3) / 4);
   const row1Y = 330;
   const row1 = [
     { label: "المستوى", value: `Lv.${level}`, valueColor: PALETTE.gold },
     { label: "نقاط الخبرة", value: `${xp}`, valueColor: PALETTE.purpleSoft },
-    { label: "رصيد الكوكيز", value: `${cookies}`, valueColor: PALETTE.cyan },
+    { label: "رصيد المون", value: `${cookies}`, valueColor: PALETTE.cyan },
     { label: "انتصارات المبارزات", value: `${wins}`, valueColor: PALETTE.emerald },
   ];
   row1.forEach((t, i) => {

@@ -117,7 +117,7 @@ const handler = async (m, { conn, args = [] }) => {
           text: [
             `╭─┈─┈─⟞ 🥇 بطل ${res.tournament.title}! ⟝─┈─┈─╮`,
             `┃ 👑 البطل المتوّج: @${res.champion.split("@")[0]}`,
-            `┃ 🎁 الجائزة: +${res.champGrant.xpAdded} XP · 🍪 +${res.champGrant.cookiesAdded} كوكيز${formatRewardBadges(res.champGrant)}`,
+            `┃ 🎁 الجائزة: +${res.champGrant.xpAdded} XP · 🪙 +${res.champGrant.cookiesAdded} مون${formatRewardBadges(res.champGrant)}`,
             `┃ 🏅 تم فتح إنجاز *بطل الدوجو 🥇*!`,
             `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
             `> *${IDENTITY.signature}*`,

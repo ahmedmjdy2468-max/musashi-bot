@@ -29,7 +29,7 @@ const QUESTION_TIMEOUT_MS = 45_000;
 const REWARD = { xp: 150, cookies: 4 };
 
 function formatQuestion(question) {
-    return `🧠 *تحدي المعلومات*\n\n${question.question}\n\n${question.choices.map((choice, index) => `${index + 1}. ${choice}`).join("\n")}\n\nرد على هذه الرسالة برقم الإجابة خلال 45 ثانية. الفائز يحصل على +${REWARD.xp} XP و +${REWARD.cookies} كوكيز.`;
+    return `🧠 *تحدي المعلومات*\n\n${question.question}\n\n${question.choices.map((choice, index) => `${index + 1}. ${choice}`).join("\n")}\n\nرد على هذه الرسالة برقم الإجابة خلال 45 ثانية. الفائز يحصل على +${REWARD.xp} XP و +${REWARD.cookies} مون.`;
 }
 
 const handler = async (m, { conn }) => {
@@ -79,7 +79,7 @@ handler.before = async (m, { conn }) => {
     recordGameResult(m.chat, m.sender, "trivia");
 
     await conn.sendMessage(m.chat, {
-        text: `🎉 إجابة صحيحة يا @${m.sender.split("@")[0]}!\n⭐ +${grant.xpAdded} XP  |  🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,
+        text: `🎉 إجابة صحيحة يا @${m.sender.split("@")[0]}!\n⭐ +${grant.xpAdded} XP  |  🪙 +${grant.cookiesAdded} مون${formatRewardBadges(grant)}`,
         mentions: [m.sender],
     }, { quoted: m });
 

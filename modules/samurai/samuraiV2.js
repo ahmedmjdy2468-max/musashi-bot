@@ -1,8 +1,8 @@
 /**
  * ⛩️ MUSASHI BOT · modules/samurai/samuraiV2.js
  * تطوير قسم الساموراي والعشائر (نمط Toki بحقوق AHMED MAGDI):
- * - .تدريب          → جلسة تدريب يومية للساموراي (كل ساعتين) بـ XP وكوكيز
- * - .تبرع_عشيرة <مبلغ> → تبرع بالكوكيز لخزنة عشيرتك (نقاط + مكافأة ولاء)
+ * - .تدريب          → جلسة تدريب يومية للساموراي (كل ساعتين) بـ XP ومون
+ * - .تبرع_عشيرة <مبلغ> → تبرع بالمون لخزنة عشيرتك (نقاط + مكافأة ولاء)
  * - .ترقية_عشيرة     → قائد العشيرة فقط: ترقية مستوى العشيرة من الخزنة (رفع مكافأة الحرب)
  * - .شاراتي          → عرض كل شارات/إنجازات الساموراي (المفتوحة والمغلقة)
  * - .سجل_الحرب       → سجل آخر معارك عشيرتك ونقاطها
@@ -103,7 +103,7 @@ const handler = async (m, { bot, command, text = "" }) => {
       usageBox("جـلـسـة الـتـدريـب", [
         `> ${scenario.icon} ${scenario.text}`,
         "",
-        `> 🎁 *المكافآت:* +${grant.xpAdded} XP · +${grant.cookiesAdded} 🍪${formatRewardBadgesSafe(grant)}`,
+        `> 🎁 *المكافآت:* +${grant.xpAdded} XP · +${grant.cookiesAdded} 🪙${formatRewardBadgesSafe(grant)}`,
         `> ⛩️ *الرتبة:* ${rank.title} · المستوى *Lv.${rank.level}*`,
         `> 📊 ${xpBar(Number(rank.xp || 0), Number(rank.nextLevelXp || rank.level * 500 || 500))}`,
         `> ⏳ الجلسة القادمة بعد ساعتين`,
@@ -122,8 +122,8 @@ const handler = async (m, { bot, command, text = "" }) => {
       return m.reply(
         usageBox("تـبـريـع لـلـعـشـيـرة", [
           `> ✍️ *الاستخدام:* .تبرع_عشيرة <المبلغ>`,
-          `> 💰 الحد الأدنى: *${MIN_DONATION}* كوكيز`,
-          `> 📊 خزنة *${clan.name}* الحالية: *${Number(clan.treasury || 0)}* 🍪`,
+          `> 💰 الحد الأدنى: *${MIN_DONATION}* مون`,
+          `> 📊 خزنة *${clan.name}* الحالية: *${Number(clan.treasury || 0)}* 🪙`,
           `> 💡 كل تبرع يرفع نقاط العشيرة في حرب العشائر!`,
         ])
       );
@@ -132,7 +132,7 @@ const handler = async (m, { bot, command, text = "" }) => {
     if (!user) return m.reply("❌ تعذّر تحديد حسابك.");
     const balance = Number(user.cookies || 0);
     if (balance < amount) {
-      return m.reply(`🍪 رصيدك غير كافٍ! رصيدك: *${balance}* كوكيز · المطلوب: *${amount}*.`);
+      return m.reply(`🪙 رصيدك غير كافٍ! رصيدك: *${balance}* مون · المطلوب: *${amount}*.`);
     }
     user.cookies = balance - amount;
     clan.treasury = (Number(clan.treasury) || 0) + amount;
@@ -152,11 +152,11 @@ const handler = async (m, { bot, command, text = "" }) => {
     return m.reply(
       usageBox("تـم الـتـبـريـع!", [
         `> 🏯 *العشيرة:* ${clan.name}`,
-        `> 💰 *تبرعك:* ${amount} 🍪`,
-        `> 🏦 *الخزنة الآن:* ${Number(clan.treasury)} 🍪`,
+        `> 💰 *تبرعك:* ${amount} 🪙`,
+        `> 🏦 *الخزنة الآن:* ${Number(clan.treasury)} 🪙`,
         `> 📈 *نقاط العشيرة:* ${Number(clan.points)} (+${Math.floor(amount / 100)})`,
         `> 🎁 *مكافأة الولاء:* +${grant.xpAdded} XP${formatRewardBadgesSafe(grant)}`,
-        `> 👑 *أكبر متبرع:* ${clan.topDonor.name} (${clan.topDonor.total} 🍪)`,
+        `> 👑 *أكبر متبرع:* ${clan.topDonor.name} (${clan.topDonor.total} 🪙)`,
       ])
     );
   }
@@ -180,8 +180,8 @@ const handler = async (m, { bot, command, text = "" }) => {
       return m.reply(
         usageBox("تـرقـيـة الـعـشـيـرة", [
           `> 🏯 *العشيرة:* ${clan.name} · المستوى *${clan.level}/${CLAN_MAX_LEVEL}*`,
-          `> 💰 *تكلفة الترقية:* ${cost} 🍪 من الخزنة`,
-          `> 🏦 *الخزنة الآن:* ${Number(clan.treasury)} 🍪`,
+          `> 💰 *تكلفة الترقية:* ${cost} 🪙 من الخزنة`,
+          `> 🏦 *الخزنة الآن:* ${Number(clan.treasury)} 🪙`,
           `> 💡 نوّع الخزنة: *.تبرع_عشيرة <المبلغ>*`,
         ])
       );
@@ -194,7 +194,7 @@ const handler = async (m, { bot, command, text = "" }) => {
         `> 🏯 *العشيرة:* ${clan.name}`,
         `> 🆙 *المستوى الجديد:* ${clan.level}/${CLAN_MAX_LEVEL}`,
         `> 🔥 *مكافأة حرب العشائر:* +${(clan.level - 1) * 3} نقطة إضافية لكل مشارك`,
-        `> 💸 *انخفاض الخزنة:* -${cost} 🍪 (المتبقي: ${Number(clan.treasury)})`,
+        `> 💸 *انخفاض الخزنة:* -${cost} 🪙 (المتبقي: ${Number(clan.treasury)})`,
       ])
     );
   }
@@ -242,7 +242,7 @@ const handler = async (m, { bot, command, text = "" }) => {
     return m.reply(
       usageBox("سـجـل حـرب الـعـشـيـرة", [
         `> 🏯 *العشيرة:* ${clan.name} · المستوى *${Number(clan.level || 1)}*`,
-        `> 📈 *النقاط:* ${Number(clan.points)} · ⚔️ *المعارك:* ${Number(clan.wars)} · 🏦 الخزنة: ${Number(clan.treasury || 0)} 🍪`,
+        `> 📈 *النقاط:* ${Number(clan.points)} · ⚔️ *المعارك:* ${Number(clan.wars)} · 🏦 الخزنة: ${Number(clan.treasury || 0)} 🪙`,
         "",
         ...rows,
       ])

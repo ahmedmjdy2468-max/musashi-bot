@@ -57,7 +57,7 @@ const handler = async (m, { conn, bot }) => {
         });
         recordQuestProgress(id, "game", 1);
         recordGameResult(chatId, id, "eye");
-        prizes.push(`${prize.emoji} @${id.split("@")[0]} - ${score} نقطة (+${grant.xpAdded} XP · 🍪 +${grant.cookiesAdded})${formatRewardBadges(grant)}`);
+        prizes.push(`${prize.emoji} @${id.split("@")[0]} - ${score} نقطة (+${grant.xpAdded} XP · 🪙 +${grant.cookiesAdded})${formatRewardBadges(grant)}`);
       }
 
       await conn.sendMessage(chatId, {

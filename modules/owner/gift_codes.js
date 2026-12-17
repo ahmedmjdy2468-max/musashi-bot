@@ -58,7 +58,7 @@ function parseRewardSpec(spec) {
       return { kind: "weapon", rarity: val };
     case "اموال":
     case "أموال":
-    case "كوكيز": {
+    case "مون": {
       const amount = Math.floor(Number(val) || 0);
       return amount > 0 ? { kind: "cookies", amount } : null;
     }
@@ -302,7 +302,7 @@ const handler = async (m, { conn, text = "", command }) => {
       });
       if (results.locked) return m.reply("⏳ جاري تنفيذ عملية توزيع أخرى، انتظر لحظة.");
       const okCount = results.filter((r) => r.ok).length;
-      return m.reply(`✅ تم توزيع *${amount}* كوكيز على *${okCount}* عضو في المجموعة. 🍪`);
+      return m.reply(`✅ تم توزيع *${amount}* مون على *${okCount}* عضو في المجموعة. 🪙`);
     }
     const target = resolveTargetJid(m);
     if (!target) return m.reply("رد على رسالة المستخدم أو منشنه (أو اكتب *الكل* لتوزيع المجموعة): *.توزيع_اموال <مبلغ>*");
@@ -311,7 +311,7 @@ const handler = async (m, { conn, text = "", command }) => {
     );
     if (res.locked) return m.reply("⏳ جاري تنفيذ عملية توزيع أخرى، انتظر لحظة.");
     if (!res.ok) return m.reply(res.error || "تعذّر التوزيع.");
-    return m.reply(`✅ تم إرسال *${amount}* كوكيز إلى @${target.split("@")[0]} 🍪`, { mentions: [target] });
+    return m.reply(`✅ تم إرسال *${amount}* مون إلى @${target.split("@")[0]} 🪙`, { mentions: [target] });
   }
 
   /* ─── إدارة قائمة المطورين (المالك الأساسي فقط) ─── */

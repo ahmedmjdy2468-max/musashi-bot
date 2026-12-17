@@ -735,7 +735,7 @@ export async function pullWeapon(jid, { now = Date.now(), free = false, forceWea
     const cost = free ? 0 : WEAPON_PULL_COST;
     const balance = Number(user.cookies || 0);
     if (balance < cost) {
-      return { ok: false, error: `🍪 رصيدك غير كافٍ لسحب سلاح!\nالتكلفة: *${cost}* كوكيز · رصيدك: *${balance}* كوكيز.` };
+      return { ok: false, error: `🪙 رصيدك غير كافٍ لسحب سلاح!\nالتكلفة: *${cost}* مون · رصيدك: *${balance}* مون.` };
     }
 
     const banner = getCurrentWeaponBanner(now);
@@ -795,7 +795,7 @@ export async function pullMultiWeapons(jid, { count = 10, now = Date.now(), free
     if (balance < totalCost) {
       return {
         ok: false,
-        error: `🍪 رصيدك غير كافٍ للسحب العشري للأسلحة!\nالتكلفة بخصم 10%: *${totalCost}* كوكيز · رصيدك: *${balance}* كوكيز.`,
+        error: `🪙 رصيدك غير كافٍ للسحب العشري للأسلحة!\nالتكلفة بخصم 10%: *${totalCost}* مون · رصيدك: *${balance}* مون.`,
       };
     }
 
@@ -950,7 +950,7 @@ export async function buyWeapon(jid, selector) {
     if (balance < tpl.price) {
       return {
         ok: false,
-        error: `🍪 رصيدك غير كافٍ لشراء *${tpl.name}*!\nالسعر: *${tpl.price}* كوكيز · رصيدك الحالي: *${balance}* كوكيز.`,
+        error: `🪙 رصيدك غير كافٍ لشراء *${tpl.name}*!\nالسعر: *${tpl.price}* مون · رصيدك الحالي: *${balance}* مون.`,
       };
     }
 
@@ -1020,7 +1020,7 @@ export async function sellWeapon(jid, selector, { confirm = false } = {}) {
         needsConfirm: true,
         weapon: stats,
         sellValue: stats.sellValue,
-        error: `⚠️ *${stats.name}* (Lv.${stats.level}) هو سلاحك *المُجهَّز* حالياً!\nللبيع أعد الأمر مضافاً إليه كلمة *تأكيد*:\n*.بيع_سلاح ${num !== null ? num : raw} تأكيد*\n💰 قيمة البيع: *${stats.sellValue}* كوكيز`,
+        error: `⚠️ *${stats.name}* (Lv.${stats.level}) هو سلاحك *المُجهَّز* حالياً!\nللبيع أعد الأمر مضافاً إليه كلمة *تأكيد*:\n*.بيع_سلاح ${num !== null ? num : raw} تأكيد*\n💰 قيمة البيع: *${stats.sellValue}* مون`,
       };
     }
 
@@ -1084,7 +1084,7 @@ export async function upgradeWeapon(jid) {
     if (balance < info.upgradeCost) {
       return {
         ok: false,
-        error: `🍪 تحتاج *${info.upgradeCost}* كوكيز لتطوير *${info.name}* إلى Lv.${info.level + 1} (رصيدك: ${balance}).`,
+        error: `🪙 تحتاج *${info.upgradeCost}* مون لتطوير *${info.name}* إلى Lv.${info.level + 1} (رصيدك: ${balance}).`,
       };
     }
     user.cookies = balance - info.upgradeCost;

@@ -60,7 +60,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
 
     const headerNotice = reg.alreadyRegistered
       ? "⚔️ *بطاقة الساموراي الخاصة بك*"
-      : `🎉 *تم تسجيلك رسمياً في نظام الساموراي!*\n🎁 مكافأة القسم: *+${reg.bonusXp} XP* و *+${reg.bonusCookies} كوكيز*`;
+      : `🎉 *تم تسجيلك رسمياً في نظام الساموراي!*\n🎁 مكافأة القسم: *+${reg.bonusXp} XP* و *+${reg.bonusCookies} مون*`;
 
     const caption = [
       headerNotice,
@@ -69,7 +69,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       `┃ 👤 المحارب: *${pushName}*`,
       `┃ 🏅 الرتبة: *${sam.rankName}* (Lv.${sam.level})`,
       `┃ ⭐ الخبرة: *${sam.xp}* / ${sam.nextXp} XP`,
-      `┃ 🍪 الكوكيز: *${sam.cookies}*`,
+      `┃ 🪙 المون: *${sam.cookies}*`,
       `┃ 🏯 العشيرة: *${sam.clanName}*`,
       `┃ 🎴 الشخصية المفضلة: *${sam.favoriteCharacter}*`,
       `┃ ⚔️ المبارزات: *${sam.wins}* فوز / ${sam.losses} خسارة`,
@@ -119,7 +119,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
         `📌 *شروط التأسيس:*`,
         `• المستوى: *Lv.${CLAN_MIN_LEVEL}* فأعلى`,
         `• انتصارات المبارزات: *${CLAN_MIN_WINS}* انتصارات على الأقل`,
-        `• التكلفة: *${CLAN_CREATE_COST}* كوكيز`,
+        `• التكلفة: *${CLAN_CREATE_COST}* مون`,
         `• فاصل 7 أيام بين تأسيس عشيرة وأخرى`,
         ``,
         `💡 يمكنك الانضمام لعشيرة قائمة مجاناً عبر *.العشائر* ثم *.انضمام_عشيرة <الاسم>*.`,
@@ -134,7 +134,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
           `🏯 *تم تأسيس عشيرة الساموراي بنجاح!*`,
           `┃ 🚩 الاسم: *${res.clan.name}*`,
           `┃ 👑 القائد: @${m.sender.split("@")[0]}`,
-          `┃ 🍪 الرصيد المتبقي: *${res.remainingCookies}* كوكيز`,
+          `┃ 🪙 الرصيد المتبقي: *${res.remainingCookies}* مون`,
           `> يمكن لبقية الأعضاء الانضمام عبر: *.انضمام_عشيرة ${res.clan.name}*`,
         ].join("\n"),
         mentions: [m.sender],
@@ -203,7 +203,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
   if (cmd === normalizeArabic("العشائر")) {
     const clans = listClans();
     if (!clans.length) {
-      return m.reply(`🏯 لا توجد عشائر بعد! كن أول مؤسس عبر *.انشاء_عشيرة <اسم>* (التكلفة ${CLAN_CREATE_COST} كوكيز).`);
+      return m.reply(`🏯 لا توجد عشائر بعد! كن أول مؤسس عبر *.انشاء_عشيرة <اسم>* (التكلفة ${CLAN_CREATE_COST} مون).`);
     }
     const top = clans.slice(0, 10);
     const lines = top.map(
@@ -236,7 +236,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       `╭─┈─┈─⟞ 🏯 ${res.clan.name} ⟝─┈─┈─╮`,
       `┃ 🔥 نقاط أُضيفت لعشيرتك: *+${res.pointsGained}*`,
       `┃ 🏆 إجمالي نقاط العشيرة: *${res.clan.points}*`,
-      `┃ ⭐ مكافأتك: *+${res.xpAdded} XP* و *+${res.cookiesAdded} كوكيز*`,
+      `┃ ⭐ مكافأتك: *+${res.xpAdded} XP* و *+${res.cookiesAdded} مون*`,
       ...(res.leveledUp ? [`┃ 🎉 *ترقية!* رتبتك الآن: *${res.rank.name}*`] : []),
       `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
       `> *${IDENTITY.signature}*`,

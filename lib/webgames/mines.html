@@ -77,7 +77,7 @@
     <div class="result" id="result"></div>
 
     <div class="glass amount" id="amountBox">
-      <label>💰 مبلغ الرهان (50 — 20,000 كوكيز)</label>
+      <label>💰 مبلغ الرهان (50 — 20,000 مون)</label>
       <input id="amount" type="number" inputmode="numeric" min="50" max="20000" value="100">
     </div>
 
@@ -125,7 +125,7 @@
     const s = STATE;
     if (s && s.active) {
       $("mult").textContent = "×" + s.multiplier;
-      $("payout").textContent = "السحب الآن = " + fmt(s.potentialPayout) + " كوكيز";
+      $("payout").textContent = "السحب الآن = " + fmt(s.potentialPayout) + " مون";
       $("cashBtn").disabled = !s.revealed.length;
       $("startBtn").disabled = true;
       $("amountBox").classList.remove("show");
@@ -140,7 +140,7 @@
       if (explosion) {
         if (typeof MusashiUI !== "undefined") { MusashiUI.sfx.boom(); setTimeout(() => { if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose(); }, 400); }
         $("mult").textContent = "💥";
-        $("payout").textContent = "انفجرت الجولة — خسرت " + fmt(explosion.lost) + " كوكيز";
+        $("payout").textContent = "انفجرت الجولة — خسرت " + fmt(explosion.lost) + " مون";
         $("grid").innerHTML = Array.from({ length: 25 }, (_, i) => {
           const isMine = (explosion.mines || []).includes(i);
           return '<div class="cell ' + (i === explosion.tileIdx ? "boom" : "dim") + '">' + (isMine ? "💣" : "") + '</div>';

@@ -36,7 +36,7 @@ const handler = async (m, { text = "" }) => {
     const medals = ["🥇", "🥈", "🥉"];
     const lines = champions.map((c, i) => {
       const reward = WEEKLY_REWARDS.find((r) => r.rank === i + 1);
-      return `${medals[i]} @${c.jid.split("@")[0]} — *${fmt(c.points)}* نقطة (ربح ${fmt(reward.cookies)} كوكيز)`;
+      return `${medals[i]} @${c.jid.split("@")[0]} — *${fmt(c.points)}* نقطة (ربح ${fmt(reward.cookies)} مون)`;
     });
     return m.reply(
       [
@@ -72,7 +72,7 @@ const handler = async (m, { text = "" }) => {
       ``,
       `📊 ترتيبك: *${me.rank ? `#${me.rank} من ${me.totalPlayers}` : "غير مصنّف"}* — نقاطك: *${fmt(me.points)}*`,
       `⚔️ مبارزات: *${me.duels}* · 🎮 ألعاب: *${me.games}* · 🎴 سحب: *${me.pulls}*`,
-      `🎁 مكافآت نهاية الأسبوع: 🥇 ${fmt(WEEKLY_REWARDS[0].cookies)} · 🥈 ${fmt(WEEKLY_REWARDS[1].cookies)} · 🥉 ${fmt(WEEKLY_REWARDS[2].cookies)} كوكيز`,
+      `🎁 مكافآت نهاية الأسبوع: 🥇 ${fmt(WEEKLY_REWARDS[0].cookies)} · 🥈 ${fmt(WEEKLY_REWARDS[1].cookies)} · 🥉 ${fmt(WEEKLY_REWARDS[2].cookies)} مون`,
       `> نقاط النشاط: فوز مبارزة +15 · مشاركة +4 · لعبة +5 · سحبة +2 · حرب عشائر +8`,
       `> *${IDENTITY.signature}*`,
     ].join("\n"),

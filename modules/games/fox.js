@@ -111,7 +111,7 @@ const handler = async (m, { conn, text = "" }) => {
           const grant = grantReward(p, { xp: 300, cookies: 6, isGameWin: true, source: "game:fox" });
           recordQuestProgress(p, "game", 1);
           recordGameResult(m.chat, p, "fox");
-          winnerLines.push(`• @${p.split("@")[0]}: +${grant.xpAdded} XP · 🍪 +${grant.cookiesAdded}${formatRewardBadges(grant)}`);
+          winnerLines.push(`• @${p.split("@")[0]}: +${grant.xpAdded} XP · 🪙 +${grant.cookiesAdded}${formatRewardBadges(grant)}`);
         }
       }
       rewardSummary = `🎉 *نجح اللاعبون في كشف الثعلب!*\n${winnerLines.join("\n")}`;
@@ -119,7 +119,7 @@ const handler = async (m, { conn, text = "" }) => {
       const grant = grantReward(game.fox, { xp: 600, cookies: 12, isGameWin: true, source: "game:fox" });
       recordQuestProgress(game.fox, "game", 1);
       recordGameResult(m.chat, game.fox, "fox");
-      rewardSummary = `🔥 *خدعكم الثعلب الماكر وفاز بالجولة!* (+${grant.xpAdded} XP · 🍪 +${grant.cookiesAdded}${formatRewardBadges(grant)})`;
+      rewardSummary = `🔥 *خدعكم الثعلب الماكر وفاز بالجولة!* (+${grant.xpAdded} XP · 🪙 +${grant.cookiesAdded}${formatRewardBadges(grant)})`;
     }
 
     const resultText = [

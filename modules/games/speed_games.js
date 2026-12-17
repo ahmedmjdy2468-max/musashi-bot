@@ -135,7 +135,7 @@ function endSpeedGame(chatId, { conn }) {
       isGameWin: true,
       source: `game:speed:${session.game}`,
     });
-    rewardText = `\n🏆 الفائز: @${winner[0].split("@")[0]}\n🎁 +${grant.xpAdded || 100} XP | 🍪 +${grant.cookiesAdded || 8} كوكيز${formatRewardBadgesSafe(grant)}`;
+    rewardText = `\n🏆 الفائز: @${winner[0].split("@")[0]}\n🎁 +${grant.xpAdded || 100} XP | 🪙 +${grant.cookiesAdded || 8} مون${formatRewardBadgesSafe(grant)}`;
   }
   disposeSession(chatId);
   conn

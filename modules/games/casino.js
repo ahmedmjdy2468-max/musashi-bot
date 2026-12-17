@@ -42,7 +42,7 @@ function rateBlocked() {
 }
 
 function footer(user, res) {
-  return `> 👛 المحفظة: *${res.remainingCookies}* كوكيز · 🏦 البنك: *${res.remainingBank}* كوكيز`;
+  return `> 👛 المحفظة: *${res.remainingCookies}* مون · 🏦 البنك: *${res.remainingBank}* مون`;
 }
 
 function rouletteCard(m, conn, isGroup) {
@@ -54,7 +54,7 @@ function rouletteCard(m, conn, isGroup) {
     "┃🎰 ❄️ 【 مركز الكازينو — روليت 】",
     MENU_BORDER,
     `> 🎯 *الرهانات:* احمر · اسود · زوجي · فردي (×2) · رقم محدد (×36)`,
-    `> 💰 *الحدود:* من ${CASINO_MIN_BET} إلى ${CASINO_MAX_BET} كوكيز`,
+    `> 💰 *الحدود:* من ${CASINO_MIN_BET} إلى ${CASINO_MAX_BET} مون`,
     `> 👛 *المحفظة:* ${Number(user.cookies || 0)} · 🏦 *البنك:* ${Number(acc?.balance || 0)}`,
     "",
     `> 📌 الصيغة: *.روليت <مبلغ> <نوع>* — مثال: *.روليت 500 احمر* أو *.روليت 500 رقم 7*`,
@@ -92,7 +92,7 @@ function minesCard(m, conn, isGroup) {
   const state = getMinesState(m.sender);
   const url = casinoLink("mines", m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
   const liveLine = state.active
-    ? `> ⛏️ *جولة نشطة:* رهان ${state.bet} · مضاعف ×${state.multiplier} · لو سحبت الآن تأخذ *${state.potentialPayout}* كوكيز`
+    ? `> ⛏️ *جولة نشطة:* رهان ${state.bet} · مضاعف ×${state.multiplier} · لو سحبت الآن تأخذ *${state.potentialPayout}* مون`
     : "> ⛏️ لا توجد جولة نشطة — ابدأ بـ *.الغام <مبلغ>*";
   const body = [
     MENU_BORDER,
@@ -160,7 +160,7 @@ const handler = async (m, { command, text = "", conn }) => {
       "┃🎰 ❄️ 【 روليت MUSASHI 】",
       MENU_BORDER,
       `> ${wheel} خرج الرقم *${res.number}* (${res.color === "red" ? "أحمر" : res.color === "black" ? "أسود" : "أخضر"})`,
-      `> 🎯 رهانك: ${res.betLabel} · المبلغ: *${res.amount}* كوكيز`,
+      `> 🎯 رهانك: ${res.betLabel} · المبلغ: *${res.amount}* مون`,
       `> ${res.won ? `🏆 ${res.message}` : `💀 ${res.message}`}`,
       footer(m.sender, res),
       MENU_BORDER,
@@ -192,7 +192,7 @@ const handler = async (m, { command, text = "", conn }) => {
         MENU_BORDER,
         "┃💣 ❄️ 【 ألغام MUSASHI 】",
         MENU_BORDER,
-        `> 🏆 سحبت *${res.payout}* كوكيز (مضاعف ×${res.multiplier} — ربح صافي +${res.net})`,
+        `> 🏆 سحبت *${res.payout}* مون (مضاعف ×${res.multiplier} — ربح صافي +${res.net})`,
         footer(m.sender, res),
         MENU_BORDER,
         `> *${creditLine()}*`,
@@ -242,7 +242,7 @@ const handler = async (m, { command, text = "", conn }) => {
       "┃💣 ❄️ 【 ألغام MUSASHI 】",
       MENU_BORDER,
       `> ⛏️ ${res.message}`,
-      `> 🎯 الرهان: *${res.bet}* كوكيز · اكتب *.الغام فك <1-${MINES_SIZE}>* للكشف و*.الغام سحب* لجني أرباحك`,
+      `> 🎯 الرهان: *${res.bet}* مون · اكتب *.الغام فك <1-${MINES_SIZE}>* للكشف و*.الغام سحب* لجني أرباحك`,
       footer(m.sender, res),
       MENU_BORDER,
       `> *${creditLine()}*`,
@@ -260,7 +260,7 @@ handler.usage = [
 ];
 handler.example = ".روليت 500 احمر";
 handler.category = "games";
-handler.desc = "كازينو MUSASHI — روليت (أحمر/أسود ×2، رقم محدد ×36) وألغام 5×5 بمضاعف يكبر مع كل خانة آمنة وسحب قبل اللغم. نفس منطق الويب حرفياً: حدها 50–20,000 كوكيز و20 لفّة بالدقيقة.";
+handler.desc = "كازينو MUSASHI — روليت (أحمر/أسود ×2، رقم محدد ×36) وألغام 5×5 بمضاعف يكبر مع كل خانة آمنة وسحب قبل اللغم. نفس منطق الويب حرفياً: حدها 50–20,000 مون و20 لفّة بالدقيقة.";
 handler.usePrefix = true;
 
 export default handler;

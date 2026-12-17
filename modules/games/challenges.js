@@ -49,7 +49,7 @@ const handler = async (m, { conn, command }) => {
             `╭─┈─┈─⟞ 🧩 لعبة الألغاز ⟝─┈─┈─╮`,
             `┃ ❓ *اللغز:* ${item.q}`,
             `╰─┈─┈─⟞ 🟣 ⟝─┈─┈─╯`,
-            `> ⏱️ لديك 30 ثانية للإجابة! الجائزة: +150 XP و +3 كوكيز`
+            `> ⏱️ لديك 30 ثانية للإجابة! الجائزة: +150 XP و +3 مون`
         ].join("\n");
 
         await m.reply(msg);
@@ -74,7 +74,7 @@ const handler = async (m, { conn, command }) => {
             `┃ 🔀 *رتب الحروف التالية لتكوين كلمة صحيحة:*`,
             `┃ ⇦ *[ ${item.scrambled} ]*`,
             `╰─┈─┈─⟞ 🟣 ⟝─┈─┈─╯`,
-            `> ⏱️ لديك 30 ثانية! الجائزة: +150 XP و +3 كوكيز`
+            `> ⏱️ لديك 30 ثانية! الجائزة: +150 XP و +3 مون`
         ].join("\n");
 
         await m.reply(msg);
@@ -194,7 +194,7 @@ handler.before = async (m, { conn }) => {
             recordQuestProgress(m.sender, "game", 1);
             recordGameResult(m.chat, m.sender, "number");
             await conn.sendMessage(m.chat, {
-                text: `🎉 *إجابة عبقرية يا @${m.sender.split("@")[0]}!*\nالرقم الصحيح هو *${game.answer}* (من المحاولة ${game.attempts})\n🏆 +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,
+                text: `🎉 *إجابة عبقرية يا @${m.sender.split("@")[0]}!*\nالرقم الصحيح هو *${game.answer}* (من المحاولة ${game.attempts})\n🏆 +${grant.xpAdded} XP | 🪙 +${grant.cookiesAdded} مون${formatRewardBadges(grant)}`,
                 mentions: [m.sender]
             }, { quoted: m });
             return true;
@@ -222,7 +222,7 @@ handler.before = async (m, { conn }) => {
             recordQuestProgress(m.sender, "game", 1);
             recordGameResult(m.chat, m.sender, "memory");
             await conn.sendMessage(m.chat, {
-                text: `🧠 *ذاكرة حديدية يا @${m.sender.split("@")[0]}!*\nالترتيب الصحيح: ${game.rawAnswer}\n🏆 +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,
+                text: `🧠 *ذاكرة حديدية يا @${m.sender.split("@")[0]}!*\nالترتيب الصحيح: ${game.rawAnswer}\n🏆 +${grant.xpAdded} XP | 🪙 +${grant.cookiesAdded} مون${formatRewardBadges(grant)}`,
                 mentions: [m.sender]
             }, { quoted: m });
             return true;
@@ -240,7 +240,7 @@ handler.before = async (m, { conn }) => {
         recordQuestProgress(m.sender, "game", 1);
         recordGameResult(m.chat, m.sender, "challenge");
         await conn.sendMessage(m.chat, {
-            text: `🎉 *إجابة صحيحة يا @${m.sender.split("@")[0]}!*\n✅ الجواب: *${game.answer}*\n🏆 +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,
+            text: `🎉 *إجابة صحيحة يا @${m.sender.split("@")[0]}!*\n✅ الجواب: *${game.answer}*\n🏆 +${grant.xpAdded} XP | 🪙 +${grant.cookiesAdded} مون${formatRewardBadges(grant)}`,
             mentions: [m.sender]
         }, { quoted: m });
         return true;

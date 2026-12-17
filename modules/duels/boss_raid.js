@@ -40,7 +40,7 @@ const handler = async (m, { conn, command }) => {
       `╭─┈─┈─⟞ ${r.boss.name} ⟝─┈─┈─╮`,
       `┃ 🏷️ التصنيف: *${r.boss.tier}*`,
       `┃ ❤️ الصحة: ${bossHpBar(r.hp, r.maxHp)}`,
-      `┃ 🎁 حوض الجوائز: *${r.boss.rewardCookies} كوكيز* + *${r.boss.rewardXp} XP*`,
+      `┃ 🎁 حوض الجوائز: *${r.boss.rewardCookies} مون* + *${r.boss.rewardXp} XP*`,
       `┃ 👥 المحاربون المشاركون: *${fighters}* · ⏳ متبقي: ${minsLeft} دقيقة`,
       `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
       `🔥 تعاونوا واهجموا جميعاً بالأمر: *.ضرب_الزعيم*`,
@@ -62,7 +62,7 @@ const handler = async (m, { conn, command }) => {
         .slice(0, 8)
         .map(
           (p) =>
-            `${p.rank}. ${p.isMvp ? "👑 MVP " : ""}${safeUserName(global.db, p.jid)} — 💥 ${p.totalDamage} ضرر | 🎁 +${p.cookiesAdded} كوكيز · +${p.xpAdded} XP`
+            `${p.rank}. ${p.isMvp ? "👑 MVP " : ""}${safeUserName(global.db, p.jid)} — 💥 ${p.totalDamage} ضرر | 🎁 +${p.cookiesAdded} مون · +${p.xpAdded} XP`
         );
       return conn.sendMessage(
         m.chat,
