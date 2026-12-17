@@ -33,7 +33,7 @@ svg.ic.sm{width:19px;height:19px}
 .section-head h2{font-size:21px;margin:0;display:flex;align-items:center;gap:8px}
 .count-blue{color:var(--blue);font-weight:700;font-size:15px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
-.btn{background:var(--blue);color:var(--on-accent,#06263f);font-weight:800;border-radius:14px;padding:12px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px}
+.btn{background:var(--cta,var(--blue));color:var(--on-accent,#06263f);font-weight:800;border-radius:14px;padding:12px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px}
 .btn:active{filter:brightness(.92)}
 .btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
 .btn.danger{background:#3a1717;color:var(--red)}
@@ -82,7 +82,7 @@ svg.ic.sm{width:19px;height:19px}
 .continue .t{font-weight:800;font-size:18px;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .progress{height:6px;background:#2c2c2c;border-radius:99px;overflow:hidden;margin-top:9px}
 .progress>i{display:block;height:100%;background:var(--blue);border-radius:99px}
-.play-btn{width:58px;height:58px;border-radius:50%;background:var(--blue);color:var(--on-accent,#06263f);display:grid;place-items:center;flex:none}
+.play-btn{width:58px;height:58px;border-radius:50%;background:var(--cta,var(--blue));color:var(--on-accent,#06263f);display:grid;place-items:center;flex:none}
 .close-x{position:absolute;top:8px;inset-inline-end:8px;width:34px;height:34px;border-radius:50%;background:var(--card2);display:grid;place-items:center;color:var(--muted)}
 /* bottom nav */
 #bottomnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:760px;background:color-mix(in srgb,var(--bg2) 96%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding:8px 8px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:50}
@@ -222,7 +222,7 @@ select.sel{background:var(--card2);border:1px solid var(--line);border-radius:11
 .vote-btn{width:40px;height:40px;display:grid;place-items:center;color:#bdbdbd;border-radius:50%}
 .vote-btn:active{background:var(--card2)}
 .vote-btn.on{color:var(--blue)}
-.fab{position:fixed;bottom:calc(98px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:max(18px,calc(50% - 362px));width:64px;height:64px;border-radius:50%;background:var(--blue);color:var(--on-accent,#0b1c2c);display:grid;place-items:center;z-index:60;box-shadow:0 10px 26px rgba(0,0,0,.55)}
+.fab{position:fixed;bottom:calc(98px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:max(18px,calc(50% - 362px));width:64px;height:64px;border-radius:50%;background:var(--cta,var(--blue));color:var(--on-accent,#0b1c2c);display:grid;place-items:center;z-index:60;box-shadow:0 10px 26px rgba(0,0,0,.55)}
 .spin{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 /* leaderboard */
@@ -330,7 +330,7 @@ body.theme-light .pod.first{background:linear-gradient(180deg,#fdf3d7,var(--card
 body.theme-light .lb-row.me{background:linear-gradient(90deg,var(--blue-soft),var(--card) 70%)}
 body{transition:background .3s,color .3s}
 .card{box-shadow:0 6px 22px rgba(0,0,0,.18)}
-.btn{transition:transform .15s,filter .15s,box-shadow .15s;box-shadow:0 6px 18px color-mix(in srgb,var(--blue) 32%,transparent)}
+.btn{transition:transform .15s,filter .15s,box-shadow .15s;box-shadow:0 6px 18px color-mix(in srgb,var(--cta,var(--blue)) 32%,transparent)}
 .btn.ghost,.btn.danger{box-shadow:none}
 .btn:hover{filter:brightness(1.07)}
 .btn:active{transform:scale(.97)}
@@ -651,7 +651,7 @@ body.theme-light .dev-key{color:var(--blue)}
 
 /* one-tap local chapter save */
 .save-local-note{margin:2px 0 8px;color:var(--muted)}
-.save-chapter-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 12px;border-radius:13px;background:var(--blue);color:var(--on-accent,#06263f);font-weight:900;font-size:13.5px;white-space:nowrap}
+.save-chapter-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 12px;border-radius:13px;background:var(--cta,var(--blue));color:var(--on-accent,#06263f);font-weight:900;font-size:13.5px;white-space:nowrap}
 .save-chapter-btn.saved{background:#123324;color:#5eeaa0;border:1px solid #1e5c3d}
 .save-chapter-btn.partial{background:#2a2410;color:#f5c542;border:1px solid #5c4d1e}
 .save-chapter-btn.saving{background:var(--card2);color:var(--blue);border:1px solid var(--line)}
@@ -660,8 +660,43 @@ body.theme-light .dev-key{color:var(--blue)}
 .saved-menu button{width:100%;display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;font-weight:800;text-align:start}
 .saved-menu button:active{background:var(--card2)}
 .saved-menu button.danger{color:var(--red)}
-.reader-save-float{position:absolute;z-index:5;inset-inline-end:14px;bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:min(320px,calc(100% - 28px));display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 7px;padding:11px 14px;border-radius:16px;background:var(--blue);color:var(--on-accent,#06263f);font-weight:900;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.reader-save-float{position:absolute;z-index:5;inset-inline-end:14px;bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:min(320px,calc(100% - 28px));display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 7px;padding:11px 14px;border-radius:16px;background:var(--cta,var(--blue));color:var(--on-accent,#06263f);font-weight:900;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 .reader-save-float small{flex-basis:100%;font-size:11.5px;font-weight:700;opacity:.85}
 .reader-save-float.saving{background:var(--card2);color:var(--blue);border:1px solid var(--line)}
 #reader.chrome-hidden .reader-save-float{display:none}
 @media(max-width:480px){.chapter-row{gap:8px}.save-chapter-btn{padding:8px 9px;font-size:12.5px}.saved-menu{min-width:150px}}
+
+/* ===== لوحات فاخرة اختيارية (لونان متناغمان + صارخ للأزرار الرئيسية) ===== */
+body.theme-lux-cream{--bg:#f5eddc;--bg2:#efe3cb;--card:#fffaf0;--card2:#f1e6d0;--line:#d8c8a8;--text:#1a140d;--muted:#574a38;--faint:#66573f;--red:#b3261e;--green:#146c2e;--gold:#7a5b00;color-scheme:light}
+body.theme-lux-navy{--bg:#071633;--bg2:#0a1f44;--card:#0e2a5c;--card2:#14356e;--line:#2a4a86;--text:#ffffff;--muted:#c9d7f5;--faint:#a9bde6;color-scheme:dark}
+body.theme-lux-charcoal{--bg:#1b1d21;--bg2:#22252b;--card:#262a31;--card2:#30353e;--line:#454b56;--text:#f0e7d3;--muted:#c9bda3;--faint:#b3a58c;color-scheme:dark}
+/* الكريمي فاتح: نفس تكييفات الثيم الفاتح للمكونات */
+body.theme-lux-cream .rec-chip{border-color:#d8c8a8;color:#3d2c17}
+body.theme-lux-cream .rec-text{color:#241a0e}
+body.theme-lux-cream .rec-author{color:#66573f}
+body.theme-lux-cream .rank-badge{background:#eadfc6;color:#3d2c17}
+body.theme-lux-cream .ar-badge{background:#eadfc6;color:#3d2c17}
+body.theme-lux-cream #toast{background:#241a0e;border-color:#574a38;color:#fffaf0}
+body.theme-lux-cream .progress,body.theme-lux-cream .goal-bar,body.theme-lux-cream .xp-bar{background:#e2d3b4}
+body.theme-lux-cream .dots button{background:#d8c8a8}
+body.theme-lux-cream .switch{background:#d8c8a8}
+body.theme-lux-cream .switch.on{background:var(--blue)}
+body.theme-lux-cream .switch::after{background:#fffaf0}
+body.theme-lux-cream .api-badge.none{background:#fdf3d7}
+body.theme-lux-cream .api-badge.api{background:#e2f6ea}
+body.theme-lux-cream .api-badge.blocked,body.theme-lux-cream .api-badge.down{background:#fde8e8}
+body.theme-lux-cream .pod.first{background:linear-gradient(180deg,#fdf3d7,var(--card))}
+body.theme-lux-cream .lb-row.me{background:linear-gradient(90deg,var(--blue-soft),var(--card) 70%)}
+body.theme-lux-cream .user-badge.dev{color:#5e35b1;background:#ede7f6}
+body.theme-lux-cream .user-badge.premium{color:#7a5b00;background:#fff3cd}
+body.theme-lux-cream .card{box-shadow:0 6px 22px rgba(61,44,23,.14)}
+/* بطاقات معاينة اللوحات في الإعدادات */
+.lux-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 0 14px}
+@media(max-width:480px){.lux-grid{grid-template-columns:1fr 1fr 1fr;gap:8px}}
+.lux-card{border:2px solid var(--line);border-radius:16px;padding:10px;text-align:start;display:flex;flex-direction:column;gap:7px;min-height:104px;transition:transform .15s,border-color .15s}
+.lux-card:hover,.lux-card:focus-visible{transform:translateY(-2px)}
+.lux-card.on{border-color:var(--cta,var(--blue));box-shadow:0 0 0 2px var(--cta,var(--blue))}
+.lux-swatches{display:flex;gap:5px}
+.lux-swatches i{width:22px;height:22px;border-radius:8px;border:1px solid rgba(127,127,127,.35)}
+.lux-name{font-weight:900;font-size:13.5px;line-height:1.4}
+.lux-demo-btn{align-self:flex-start;border-radius:9px;padding:5px 12px;font-weight:900;font-size:12.5px}
