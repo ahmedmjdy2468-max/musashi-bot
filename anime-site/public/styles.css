@@ -944,3 +944,45 @@ html[data-theme="light"] .comment-acts{background:linear-gradient(135deg,rgba(25
   .bottomnav a.active{background:linear-gradient(160deg,rgba(124,58,237,.22),rgba(236,72,153,.14))}
 }
 @media (prefers-reduced-motion:reduce){.mainnav a{transition:none!important}}
+
+/* ===== أيقونات SVG متحركة أصلية بهوية موساشي =====
+   حركات صغيرة عند اللمس/التمرير/التركيز/التفعيل فقط، بلا مكتبات.
+   رسم خط (pathLength=1) + نبض/دوران/امتلاء حسب نوع الأيقونة. */
+svg.ic[data-icon]{transform-origin:50% 50%;transition:transform .28s cubic-bezier(.34,1.56,.64,1)}
+svg.ic[data-icon] :is(path,circle,rect,ellipse){transform-box:fill-box;transform-origin:center}
+:is(button,a,[role="button"],label):active svg.ic[data-icon]{transform:scale(.88)}
+:is(button,a,[role="button"]):focus-visible svg.ic[data-icon]{transform:scale(1.12)}
+@media(hover:hover) and (pointer:fine){
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="search"]{transform:rotate(-10deg) scale(1.14)}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="home"]{transform:translateY(-2px) scale(1.08)}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="user"]{transform:translateY(-1.5px) scale(1.1)}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="bell"]{animation:icBell .55s ease-in-out;transform-origin:50% 12%}
+ :is(button,a,[role="button"]):hover svg.ic:is([data-icon="heart"],[data-icon="star"]){animation:icPop .45s cubic-bezier(.34,1.8,.64,1)}
+ :is(button,a,[role="button"]):hover svg.ic:is([data-icon="bookmark"],[data-icon="bookmarkPlus"]){transform:translateY(2px) scale(1.08)}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="download"]{animation:icDrop .6s ease-in-out}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="share"]{transform:scale(1.14) rotate(6deg)}
+ :is(button,a,[role="button"]):hover svg.ic:is([data-icon="refresh"],[data-icon="history"]){transform:rotate(-160deg)}
+ :is(button,a,[role="button"]):hover svg.ic:is([data-icon="gear"],[data-icon="settings"],[data-icon="sun"]){transform:rotate(70deg)}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="moon"]{transform:rotate(-18deg) scale(1.1)}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="menu"]{transform:scaleX(1.18)}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="flame"]{animation:icFlame .5s ease-in-out}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="eye"]{animation:icBlink .45s ease-in-out}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="plus"]{transform:rotate(90deg) scale(1.12)}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="trash"]{animation:icShake .45s ease-in-out}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="send"]{transform:translate(-2px,-2px) scale(1.1)}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="play"]{transform:scale(1.18)}
+ :is(button,a,[role="button"]):hover svg.ic:is([data-icon="book"],[data-icon="news"],[data-icon="article"],[data-icon="list"],[data-icon="grid"],[data-icon="layers"]){transform:translateY(-2px) rotate(-3deg)}
+ :is(button,a,[role="button"]):hover svg.ic:is([data-icon="check"],[data-icon="checkCircle"],[data-icon="shield"]) :is(path,circle){stroke-dasharray:1;animation:icDraw .55s ease-out}
+ :is(button,a,[role="button"]):hover svg.ic[data-icon="search"] circle{stroke-dasharray:1;animation:icDraw .6s ease-out}
+}
+/* حالة مفعّلة: امتلاء + نبضة واحدة */
+:is(.on,.active,[aria-pressed="true"],[aria-selected="true"]) svg.ic:is([data-icon="heart"],[data-icon="star"],[data-icon="bookmark"],[data-icon="bookmarkPlus"],[data-icon="home"],[data-icon="bell"]){animation:icPop .45s cubic-bezier(.34,1.8,.64,1)}
+:is(.on,.active,[aria-pressed="true"]) svg.ic:is([data-icon="heart"],[data-icon="star"],[data-icon="bookmark"],[data-icon="bookmarkPlus"]) :is(path,circle){fill:currentColor}
+@keyframes icPop{0%{transform:scale(1)}45%{transform:scale(1.32)}100%{transform:scale(1)}}
+@keyframes icBell{0%,100%{transform:rotate(0)}25%{transform:rotate(16deg)}55%{transform:rotate(-13deg)}80%{transform:rotate(7deg)}}
+@keyframes icDrop{0%,100%{transform:translateY(0)}40%{transform:translateY(3px)}70%{transform:translateY(-1.5px)}}
+@keyframes icDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes icFlame{0%,100%{transform:scale(1)}40%{transform:scale(1.16,1.24) skewX(-4deg)}70%{transform:scale(1.06,1.1) skewX(3deg)}}
+@keyframes icBlink{0%,100%{transform:scaleY(1)}45%{transform:scaleY(.25)}}
+@keyframes icShake{0%,100%{transform:rotate(0)}30%{transform:rotate(-9deg)}65%{transform:rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){svg.ic[data-icon]{transition:none!important;animation:none!important}svg.ic[data-icon] :is(path,circle,rect,ellipse){animation:none!important;stroke-dasharray:none!important}}
