@@ -586,8 +586,9 @@ function toggleSaveNews(n) {
   store.set('savedNews', savedNews); syncLists();
   document.querySelectorAll(`[data-save-news="${CSS.escape(String(n.id))}"]`).forEach(b => b.classList.toggle('on', !!savedNews[n.id]));
 }
-const skeleton = n => `<div class="skel-grid">${'<div class="skel"></div>'.repeat(n || 12)}</div>`;
-const skeletonLines = () => `<div class="skel-lines">${'<div class="skel-line" style="width:' + '70%"></div>'.repeat(1)}<div class="skel-line" style="width:92%"></div><div class="skel-line" style="width:84%"></div><div class="skel-line" style="width:60%"></div></div>`;
+const musashiLoader = () => `<div class="musashi-loader" role="status" aria-label="${t().loading}"><span class="mon-coin" aria-hidden="true">文</span><span class="katana" aria-hidden="true"></span></div>`;
+const skeleton = n => `${musashiLoader()}<div class="skel-grid">${'<div class="skel"></div>'.repeat(n || 12)}</div>`;
+const skeletonLines = () => `${musashiLoader()}<div class="skel-lines">${'<div class="skel-line" style="width:' + '70%"></div>'.repeat(1)}<div class="skel-line" style="width:92%"></div><div class="skel-line" style="width:84%"></div><div class="skel-line" style="width:60%"></div></div>`;
 const emptyBox = (title, hint, ic = 'moon') => `<div class="empty"><div class="e-ic">${icon(ic)}</div><strong>${esc(title)}</strong>${hint ? `<p>${esc(hint)}</p>` : ''}</div>`;
 const errorBox = e => `<div class="empty"><div class="e-ic">${icon('alert')}</div><strong>${t().errorTitle}</strong><p>${esc(e?.message || e || '')}</p><br><button class="btn sm" onclick="render()">${t().retry}</button></div>`;
 function adSlot(position) {

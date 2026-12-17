@@ -917,3 +917,12 @@ test('v2.4 team page payload + staff dedupe + warm public copy', async () => {
   assert.ok(js.includes("credentials: 'same-origin'"), 'fetch sends cookies explicitly');
   assert.ok(js.includes('Authorization'), 'bearer fallback wired');
 });
+
+test('أنيميشن تحميل موساشي في الواجهة والأنماط', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+  assert.match(app, /musashiLoader/);
+  assert.match(css, /\.musashi-loader \.mon-coin/);
+  assert.match(css, /katanaSlash/);
+  assert.match(css, /prefers-reduced-motion:reduce\)\{\.musashi-loader/);
+});

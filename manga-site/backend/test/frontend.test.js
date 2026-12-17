@@ -407,3 +407,14 @@ test('مرحلة 3: إنجليزية بلا عربي واجهة مع عمل كت
   assert.ok(!arabic.test(readerOut), 'عربي باقٍ في قارئ EN');
   ctx.stopTimers();
 });
+
+test('أنيميشن تحميل موساشي: عملة مون وكاتانا وهياكل وتقليل حركة', () => {
+  assert.match(html, /musashi-loader/);
+  assert.match(html, /mon-coin/);
+  assert.match(html, /katanaSlash/);
+  assert.match(html, /prefers-reduced-motion:reduce\)\{\.musashi-loader/);
+  const ctx = loadFrontend();
+  assert.match(ctx.skeletonGridHTML(2), /musashi-loader/);
+  assert.match(ctx.skeletonRowsHTML(2), /musashi-loader/);
+  ctx.stopTimers();
+});

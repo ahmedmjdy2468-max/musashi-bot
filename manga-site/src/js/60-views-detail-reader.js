@@ -175,7 +175,7 @@ function readerNeighborChapter(delta){
 }
 function readerPageImagesHTML(r){
  if(r.state==='loading')
-  return '<div class="reader-state"><div class="spin-loader"></div>'+
+  return '<div class="reader-state"><div class="spin-loader" aria-hidden="true">文</div>'+
    t('loadingChapter_0c783')+
    t('fetchingChapterPages_2649a')+r.chapter+t('fromTheSiteCatalog_dedd7');
  if(r.state==='nobackend')
