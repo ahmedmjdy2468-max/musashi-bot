@@ -4,16 +4,28 @@
  * عبر SMTP اختياري من متغيرات البيئة:
  *   SMTP_HOST, SMTP_PORT (افتراضي 587), SMTP_SECURE=1 للمنفذ 465,
  *   SMTP_USER, SMTP_PASS, MAIL_FROM
- * بلا SMTP: في التطوير (NODE_ENV != production) يُعاد الرمز في رد
- * الطلب (devToken/devCode) ويُطبع في سجل السيرفر؛ في الإنتاج لا
- * يُسرَّب الرمز أبدًا في الرد ويُسجَّل تحذير فقط — اضبط SMTP قبل
- * الإطلاق وإلا لن تصل رموز التحقق/الاستعادة للمستخدمين.
+ * بلا SMTP كامل: بديل التطوير (devToken/devCode في رد الطلب وطباعته
+ * في السجل) يعمل فقط إن كان NODE_ENV مضبوطًا صراحةً على
+ * development أو test. في production — وكذلك إن لم يُضبط NODE_ENV
+ * أصلًا (حال الاستضافة عادةً) — لا يُسرَّب الرمز أبدًا في الرد
+ * ويُسجَّل تحذير فقط؛ اضبط SMTP قبل الإطلاق وإلا لن تصل رموز
+ * التحقق/الاستعادة للمستخدمين.
+ * SMTP يُعدّ مضبوطًا فقط باكتمال HOST+USER+PASS معًا (Gmail وكل
+ * المزوّدين العمليين يتطلبون مصادقة)؛ مضيف وحده = غير مضبوط،
+ * فيكون mailSent=false بصدق بدل فشل إرسال صامت.
  */
 function smtpConfigured() {
-  return !!process.env.SMTP_HOST;
+  return !!(String(process.env.SMTP_HOST || '').trim() &&
+    String(process.env.SMTP_USER || '').trim() &&
+    String(process.env.SMTP_PASS || '').trim());
 }
 function isProduction() {
   return process.env.NODE_ENV === 'production';
+}
+/* بديل التطوير مفتوح صراحةً فقط — غياب NODE_ENV يعني إنتاجًا آمنًا */
+function isDevFallback() {
+  return process.env.NODE_ENV === 'development' ||
+    process.env.NODE_ENV === 'test';
 }
 
 function transporter() {
@@ -23,9 +35,7 @@ function transporter() {
     host: process.env.SMTP_HOST,
     port,
     secure: process.env.SMTP_SECURE === '1' || port === 465,
-    auth: process.env.SMTP_USER
-      ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS || '' }
-      : undefined,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
   });
 }
 function mailFrom() {
@@ -58,5 +68,6 @@ async function sendVerificationEmail(email, code, ttlMinutes) {
 }
 
 module.exports = {
-  smtpConfigured, isProduction, sendResetEmail, sendVerificationEmail,
+  smtpConfigured, isProduction, isDevFallback,
+  sendResetEmail, sendVerificationEmail,
 };
