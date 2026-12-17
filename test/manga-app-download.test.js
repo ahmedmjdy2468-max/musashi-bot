@@ -1,6 +1,7 @@
 /**
- * تطبيق مانجا موساشي: أوامر .مانجا_ويب/.ويب_مانجا → صفحة تحميل APK،
- * ومسارا /manga/download و/manga/download/apk يخدمان فعليًا.
+ * مانجا موساشي موقعًا وتطبيقًا: أوامر .مانجا_ويب/.ويب_مانجا → زرّا CTA
+ * (تحميل التطبيق + فتح الموقع)، ومسارا /manga/download و/manga/download/apk
+ * يخدمان فعليًا، وصفحة الاختيار تعرض الخيارين ببروز متوازن.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -11,18 +12,41 @@ import { fileURLToPath } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 
-test("الأمران يوجّهان لصفحة تحميل التطبيق بزر CTA بلا رابط مكشوف", async () => {
-  const handler = (await import("../modules/manga/manga_web.js")).default;
-  assert.ok(handler.command.includes("مانجا_ويب"));
-  assert.ok(handler.command.includes("ويب_مانجا"));
-  assert.ok(handler.command.includes("المانها_الويب"));
-  const src = read("modules/manga/manga_web.js");
-  assert.match(src, /mangaAppDownloadLink/);
-  assert.match(src, /ctaUrlButton\("📱 حمّل تطبيق مانجا موساشي"/);
-  assert.doesNotMatch(src, /mangaLink|signWebToken/);
+test("الأمران يرسلان زرّي CTA متساويين: تحميل التطبيق وفتح الموقع، بلا رابط مكشوف", async () => {
+  const prev = process.env.GAMES_URL;
+  process.env.GAMES_URL = "https://musashi.example";
+  try {
+    const mod = await import("../modules/manga/manga_web.js");
+    const handler = mod.default;
+    assert.ok(handler.command.includes("مانجا_ويب"));
+    assert.ok(handler.command.includes("ويب_مانجا"));
+    assert.ok(handler.command.includes("المانها_الويب"));
+
+    const card = mod.mangaWebCard();
+    assert.equal(card.buttons.length, 2, "زرّان بالضبط");
+    const params = card.buttons.map((b) => {
+      assert.equal(b.name, "cta_url");
+      return JSON.parse(b.buttonParamsJson);
+    });
+    assert.equal(params[0].display_text, "📱 حمّل التطبيق");
+    assert.equal(params[0].url, "https://musashi.example/manga/download");
+    assert.equal(params[1].display_text, "🌐 افتح الموقع");
+    assert.equal(params[1].url, "https://musashi.example/manga");
+    // لا رابط/توكن/رقم ظاهر في نص البطاقة ولا في الاحتياطي
+    for (const text of [card.title, card.body, card.fallbackBody]) {
+      assert.doesNotMatch(text, /https?:\/\//);
+      assert.doesNotMatch(text, /[?&](t|token|u|c)=/);
+    }
+    assert.match(card.body, /موقع وتطبيق/);
+    const src = read("modules/manga/manga_web.js");
+    assert.doesNotMatch(src, /mangaLink|signWebToken/);
+  } finally {
+    if (prev === undefined) delete process.env.GAMES_URL;
+    else process.env.GAMES_URL = prev;
+  }
 });
 
-test("صفحة التحميل تعرض الإصدار والحجم الفعلي وخطوات التثبيت وبديل الموقع", async () => {
+test("صفحة الاختيار تعرض التطبيق والموقع ببروز متوازن مع الإصدار والحجم وخطوات التثبيت", async () => {
   const { renderMangaDownloadPage, mangaAppApkBuffer, mangaAppMeta } =
     await import("../lib/mangaAppDownload.js");
   const html = renderMangaDownloadPage();
@@ -35,6 +59,12 @@ test("صفحة التحميل تعرض الإصدار والحجم الفعلي 
   assert.match(html, /href="\/manga\/download\/apk"/);
   assert.match(html, /السماح من هذا المصدر/);
   assert.match(html, /href="\/manga"/);
+  // الخياران بنفس مكوّن الزر وبنفس البروز، لا بديل ثانوي صغير
+  assert.equal((html.match(/class="choice-btn"/g) || []).length, 2);
+  assert.match(html, /📱 حمّل التطبيق/);
+  assert.match(html, /🌐 افتح الموقع/);
+  assert.match(html, /موقع وتطبيق/);
+  assert.doesNotMatch(html, /بديل|أو افتح الموقع/);
   assert.doesNotMatch(html, /\{\{[A-Z_]+\}\}/);
 });
 

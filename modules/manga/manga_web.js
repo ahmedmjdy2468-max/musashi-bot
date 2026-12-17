@@ -1,55 +1,64 @@
 /**
  * 🔱 MUSASHI BOT · modules/manga/manga_web.js
- * بوابة تطبيق «مانجا موساشي» (Android APK):
- * .مانجا_ويب / .ويب_مانجا → بطاقة بزر CTA أخضر يفتح صفحة تحميل التطبيق
- * (/manga/download) بدل فتح موقع المانجا مباشرة. الموقع والباكند كما هما،
- * والتطبيق يفتح خدمة Musashi الحية نفسها. لا رابط طويل/توكن/رقم في النص.
+ * بوابة «مانجا موساشي» — الموقع والتطبيق الاثنان متاحان:
+ * .مانجا_ويب / .ويب_مانجا → بطاقة بزرّي CTA أخضرين متساويين:
+ * «📱 حمّل التطبيق» (/manga/download) و«🌐 افتح الموقع» (/manga).
+ * من يريد يثبّت التطبيق ومن يريد يقرأ من المتصفح مباشرة — نفس الحساب
+ * والمكتبة والخدمة. لا رابط طويل/توكن/رقم في النص، وفي المجموعات أيضًا.
  */
 import { IDENTITY } from "../../core/theme.js";
 import { ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
-import { mangaAppDownloadLink, mangaAppMeta } from "../../lib/mangaAppDownload.js";
+import { mangaAppDownloadLink, mangaAppMeta, mangaSiteLink } from "../../lib/mangaAppDownload.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
-const handler = async (m, { conn }) => {
-  const url = mangaAppDownloadLink();
+/** بطاقة الاختيار بين التطبيق والموقع — قابلة للفحص في الاختبارات. */
+export function mangaWebCard() {
+  const downloadUrl = mangaAppDownloadLink();
+  const siteUrl = mangaSiteLink();
   const meta = mangaAppMeta();
+  const available = Boolean(downloadUrl && siteUrl);
   const body = [
     MENU_BORDER,
-    "┃📱19 〘 تطبيق مانجا موساشي 〙",
+    "┃📚19 〘 مانجا موساشي — موقع وتطبيق 〙",
     MENU_BORDER,
-    "> 📚 مكتبتك وقارئك وحسابك في تطبيق أندرويد واحد",
-    "> 🔖 مفضلة ومتابعات وآخر قراءة — نفس حسابك في الموقع",
-    "> 💾 احفظ الفصول على جهازك واقرأ بلا نت",
-    `> 📦 الإصدار ${meta.versionName || "1.0.0"} · أندرويد 7.0 فأحدث`,
+    "> 📚 مكتبتك وقارئك وحسابك — اختر الطريقة اللي تناسبك",
+    "> 📱 التطبيق: أيقونة على شاشتك وحفظ فصول على جهازك",
+    "> 🌐 الموقع: افتح واقرأ مباشرة من المتصفح بلا تثبيت",
+    "> 🔖 نفس الحساب والمفضلة والمتابعات وآخر قراءة في الاثنين",
+    `> 📦 إصدار التطبيق ${meta.versionName || "1.0.0"} · أندرويد 7.0 فأحدث`,
     "",
-    url
-      ? "> ⬇️ اضغط الزر الأخضر لتحميل التطبيق وخطوات التثبيت."
+    available
+      ? "> 👇 اضغط أحد الزرين الأخضرين: حمّل التطبيق أو افتح الموقع."
       : "> ⚙️ خدمة الويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
     MENU_BORDER,
     `> *${creditLine()}*`,
   ].join("\n");
 
-  const fallbackText = url ? webCtaFallback(body, ".مانجا_ويب") : body;
+  return {
+    title: "📚 مانجا موساشي — موقع وتطبيق",
+    body,
+    fallbackBody: available ? webCtaFallback(body, ".مانجا_ويب") : body,
+    footer: IDENTITY.signature,
+    buttons: available
+      ? [
+          ctaUrlButton("📱 حمّل التطبيق", downloadUrl),
+          ctaUrlButton("🌐 افتح الموقع", siteUrl),
+        ]
+      : [],
+  };
+}
+
+const handler = async (m, { conn }) => {
+  const card = mangaWebCard();
   try {
-    await sendInteractiveCard(
-      conn,
-      m.chat,
-      {
-        title: "📱 مانجا موساشي — حمّل التطبيق",
-        body,
-        fallbackBody: fallbackText,
-        footer: IDENTITY.signature,
-        buttons: url ? [ctaUrlButton("📱 حمّل تطبيق مانجا موساشي", url)] : [],
-      },
-      m
-    );
+    await sendInteractiveCard(conn, m.chat, card, m);
   } catch {
-    return m.reply(fallbackText);
+    return m.reply(card.fallbackBody);
   }
 };
 
 handler.command = ["مانجا_ويب", "ويب_مانجا", "المانها_الويب"];
 handler.usage = [".مانجا_ويب", ".ويب_مانجا", ".المانها_الويب"];
 handler.category = "manga";
-handler.desc = "يرسل زر تحميل تطبيق «مانجا موساشي» للأندرويد (APK): مكتبتك وقارئك وحسابك في تطبيق واحد يفتح خدمة موساشي الحية نفسها، مع خطوات التثبيت.";
+handler.desc = "يرسل زرين أخضرين لمانجا موساشي: «📱 حمّل التطبيق» للأندرويد (APK) أو «🌐 افتح الموقع» للقراءة مباشرة من المتصفح — نفس الحساب والمكتبة في الاثنين.";
 export default handler;
