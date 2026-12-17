@@ -3,6 +3,9 @@
 // Local news/articles/comments/users/admin collections live in data/ (JSON files).
 // Optional Anastasia adapter: disabled unless ANASTASIA_API_BASE is set with an
 // official/authorized endpoint + key. No hidden endpoints, no scraping, no fake news.
+// Arabic synopses: server-side translation with a persistent cache in
+// data/translations.json, reusing the bot's existing AI keys from the main
+// .env (inherited via the supervisor). Provider/model are never shown to users.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,11 +33,13 @@ const ANILIST_URL = process.env.ANILIST_API_URL || 'https://graphql.anilist.co';
 const JIKAN_URL = process.env.JIKAN_API_URL || 'https://api.jikan.moe/v4';
 const ANASTASIA_BASE = (process.env.ANASTASIA_API_BASE || '').replace(/\/$/, '');
 const ANASTASIA_KEY = process.env.ANASTASIA_API_KEY || '';
+const TRANSLATIONS_FILE = path.join(DATA_DIR, 'translations.json');
 
 const cache = new Map(); // key -> {at, data}
 const CACHE_TTL = 5 * 60 * 1000;
 const hits = new Map(); // ip -> [timestamps] (global)
 const commentHits = new Map(); // ip -> [timestamps] (comment posts)
+const translateHits = new Map(); // ip -> [timestamps] (manual translate button)
 
 function rateLimited(map, ip, limit) {
   const now = Date.now();
@@ -254,6 +259,243 @@ function newsFromBody(b, existing = {}) {
 const publicNews = n => ({ ...n }); // body included; list UIs may ignore it
 const lightNews = n => { const { body, ...rest } = n; return rest; };
 
+
+/* ---------------- Arabic translation (persistent cache + manual overrides) ----------------
+   Keys come from the bot's main .env, inherited by this process through the
+   supervisor (lib/animeSiteSupervisor.js spreads process.env): the same names
+   the Musashi assistant reads in lib/ai.js. TRANSLATE_* vars override/customise.
+   The provider and model are internal details and never reach the UI. */
+const envVal = (...names) => {
+  for (const n of names) {
+    let v = String(process.env[n] ?? '').trim();
+    if (v.length >= 2 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))) v = v.slice(1, -1).trim();
+    if (v) return v;
+  }
+  return '';
+};
+function translateConfig() {
+  return {
+    customUrl: envVal('TRANSLATE_API_URL'),
+    customKey: envVal('TRANSLATE_API_KEY'),
+    base: envVal('TRANSLATE_BASE_URL', 'AI_BASE_URL').replace(/\/$/, ''),
+    model: envVal('TRANSLATE_MODEL', 'AI_MODEL'),
+    gemini: envVal('GEMINI_API_KEY', 'GOOGLE_GENERATIVE_AI_API_KEY', 'GOOGLE_API_KEY'),
+    groq: envVal('GROQ_API_KEY'),
+    openrouter: envVal('OPENROUTER_API_KEY'),
+    openai: envVal('OPENAI_API_KEY'),
+    generic: envVal('AI_API_KEY', 'AI_KEY')
+  };
+}
+const translationConfigured = () => {
+  const c = translateConfig();
+  return !!(c.customUrl || c.customKey || c.gemini || c.groq || c.openrouter || c.openai || c.generic);
+};
+let translations = { entries: {}, overrides: {} };
+function loadTranslations() {
+  try {
+    const j = JSON.parse(fs.readFileSync(TRANSLATIONS_FILE, 'utf8'));
+    translations = {
+      entries: isPlainObject(j?.entries) ? j.entries : {},
+      overrides: isPlainObject(j?.overrides) ? j.overrides : {}
+    };
+  } catch { translations = { entries: {}, overrides: {} }; }
+  return translations;
+}
+function saveTranslations() {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = TRANSLATIONS_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(translations, null, 2));
+  fs.renameSync(tmp, TRANSLATIONS_FILE);
+}
+loadTranslations();
+const isArabicText = text => {
+  const letters = String(text || '').match(/[A-Za-z\u0600-\u06FF]/g) || [];
+  if (!letters.length) return false;
+  const ar = letters.filter(ch => ch >= '\u0600' && ch <= '\u06FF').length;
+  return ar / letters.length > 0.5;
+};
+const TRANSLATE_PROMPT = 'ترجم النص التالي إلى عربية فصحى مبسطة وواضحة، مع الحفاظ على أسماء الشخصيات والأعمال كما هي أو بنطقها الشائع. أعد الترجمة فقط دون أي شرح أو مقدمة أو علامات اقتباس.';
+async function translateViaOpenAiCompatible(base, key, model, text) {
+  const j = await fetchJson(`${base}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model, temperature: 0.2,
+      messages: [{ role: 'system', content: TRANSLATE_PROMPT }, { role: 'user', content: text }]
+    })
+  }, 30000);
+  const out = j?.choices?.[0]?.message?.content;
+  if (!out || !String(out).trim()) throw new Error('empty translation');
+  return String(out).trim();
+}
+async function translateViaGemini(key, text) {
+  const wanted = [envVal('GEMINI_MODEL').replace(/^models\//i, ''), 'gemini-3.8-flash', 'gemini-3.5-flash-lite']
+    .filter((m, i, a) => m && !/^gemini-(1\.|2\.0|2\.5)/i.test(m) && a.indexOf(m) === i);
+  let last;
+  for (const model of wanted) {
+    try {
+      const j = await fetchJson(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: TRANSLATE_PROMPT }] },
+            contents: [{ role: 'user', parts: [{ text }] }]
+          })
+        }, 30000);
+      const out = (j?.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('').trim();
+      if (out) return out;
+      last = new Error('empty translation');
+    } catch (e) { last = e; }
+  }
+  throw last || new Error('empty translation');
+}
+async function callTranslator(text) {
+  const c = translateConfig();
+  const attempts = [];
+  if (c.customUrl) attempts.push(async () => {
+    const j = await fetchJson(c.customUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(c.customKey ? { Authorization: `Bearer ${c.customKey}` } : {}) },
+      body: JSON.stringify({ text, target: 'ar', ...(c.model ? { model: c.model } : {}) })
+    }, 30000);
+    const out = j?.translated || j?.translation || j?.ar || j?.text;
+    if (!out || !String(out).trim()) throw new Error('empty translation');
+    return String(out).trim();
+  });
+  if (c.customKey && c.base) attempts.push(() => translateViaOpenAiCompatible(c.base, c.customKey, c.model || 'gpt-4o-mini', text));
+  if (c.gemini) attempts.push(() => translateViaGemini(c.gemini, text));
+  if (c.groq) attempts.push(() => translateViaOpenAiCompatible('https://api.groq.com/openai/v1', c.groq, envVal('GROQ_MODEL') || 'llama-3.3-70b-versatile', text));
+  if (c.openrouter) attempts.push(() => translateViaOpenAiCompatible('https://openrouter.ai/api/v1', c.openrouter, envVal('OPENROUTER_MODEL') || 'openai/gpt-4o-mini', text));
+  if (c.openai) attempts.push(() => translateViaOpenAiCompatible('https://api.openai.com/v1', c.openai, envVal('OPENAI_MODEL') || 'gpt-4o-mini', text));
+  if (c.generic) attempts.push(() => translateViaOpenAiCompatible(c.base || 'https://api.openai.com/v1', c.generic, c.model || 'gpt-4o-mini', text));
+  let last;
+  for (const run of attempts) {
+    try {
+      const out = await run();
+      if (!isArabicText(out)) throw new Error('translation not Arabic');
+      return out;
+    } catch (e) { last = e; }
+  }
+  throw last || new Error('translation_not_configured');
+}
+const translateInflight = new Map();
+const translateFailAt = new Map(); // hash -> ts (cooldown so a dead key is not hammered)
+/** -> { ar, status } status: original|cached|translated|unavailable|failed|empty */
+async function translateText(rawText, { force = false } = {}) {
+  const text = clean(String(rawText || '').replace(/<[^>]+>/g, ' '), 6000);
+  if (!text) return { ar: null, status: 'empty' };
+  if (isArabicText(text)) return { ar: text, status: 'original' };
+  const hash = crypto.createHash('sha256').update(text).digest('hex');
+  const hit = translations.entries[hash];
+  if (hit?.ar) return { ar: hit.ar, status: 'cached' };
+  if (!translationConfigured()) return { ar: null, status: 'unavailable' };
+  if (!force && Date.now() - (translateFailAt.get(hash) || 0) < 10 * 60_000) return { ar: null, status: 'failed' };
+  if (translateInflight.has(hash)) return translateInflight.get(hash);
+  const job = (async () => {
+    try {
+      const ar = await callTranslator(text);
+      translations.entries[hash] = { ar, updatedAt: Date.now() };
+      const keys = Object.keys(translations.entries);
+      if (keys.length > 5000) { // bound growth: drop oldest
+        keys.sort((a, b) => (translations.entries[a].updatedAt || 0) - (translations.entries[b].updatedAt || 0))
+          .slice(0, keys.length - 5000).forEach(k => delete translations.entries[k]);
+      }
+      saveTranslations();
+      translateFailAt.delete(hash);
+      return { ar, status: 'translated' };
+    } catch {
+      translateFailAt.set(hash, Date.now());
+      return { ar: null, status: 'failed' };
+    } finally { translateInflight.delete(hash); }
+  })();
+  translateInflight.set(hash, job);
+  return job;
+}
+const overrideFor = item => {
+  if (!item) return null;
+  return translations.overrides[String(item.id)]
+    || (item.sourceId != null ? translations.overrides[`al-${item.sourceId}`] : null)
+    || null;
+};
+/** Attach Arabic title/description. Cached/override only unless translate:true. */
+async function applyArabic(item, { translate = false, force = false } = {}) {
+  if (!item || typeof item !== 'object') return item;
+  const out = { ...item };
+  const ov = overrideFor(out);
+  if (ov?.titleAr) out.titleAr = ov.titleAr;
+  const original = clean(String(out.description || '').replace(/<[^>]+>/g, ' '), 6000);
+  out.descriptionOriginal = original || '';
+  if (ov?.descriptionAr) {
+    out.descriptionAr = ov.descriptionAr;
+    out.translationStatus = 'manual';
+  } else if (!original) {
+    out.descriptionAr = null; out.translationStatus = 'empty';
+  } else if (isArabicText(original)) {
+    out.descriptionAr = original; out.translationStatus = 'original';
+  } else {
+    const hash = crypto.createHash('sha256').update(original).digest('hex');
+    const hit = translations.entries[hash];
+    if (hit?.ar) { out.descriptionAr = hit.ar; out.translationStatus = 'cached'; }
+    else if (translate) {
+      const r = await translateText(original, { force });
+      out.descriptionAr = r.ar; out.translationStatus = r.status;
+    } else {
+      out.descriptionAr = null;
+      out.translationStatus = translationConfigured() ? 'pending' : 'unavailable';
+    }
+  }
+  return out;
+}
+const applyArabicList = items => Promise.all((items || []).map(i => applyArabic(i)));
+
+/* ---------------- data sources: real last-known health ---------------- */
+const sourceHealth = {
+  anilist: { lastOkAt: 0, lastErrorAt: 0, lastError: '' },
+  jikan: { lastOkAt: 0, lastErrorAt: 0, lastError: '' }
+};
+function markSource(id, ok, err) {
+  const h = sourceHealth[id]; if (!h) return;
+  if (ok) { h.lastOkAt = Date.now(); }
+  else { h.lastErrorAt = Date.now(); h.lastError = clean(err?.message || err || '', 160); }
+}
+function sourceStatus(id) {
+  const h = sourceHealth[id];
+  if (!h || (!h.lastOkAt && !h.lastErrorAt)) return 'unknown';
+  return h.lastOkAt >= h.lastErrorAt ? 'ok' : 'error';
+}
+function sourcesPayload() {
+  const news = publishedNews(readNews());
+  return {
+    sources: [
+      { id: 'anilist', name: 'AniList', role: 'primary', configured: true, status: sourceStatus('anilist'),
+        lastOkAt: sourceHealth.anilist.lastOkAt || null, lastErrorAt: sourceHealth.anilist.lastErrorAt || null,
+        noteAr: 'المصدر الأساسي: بيانات الأنمي والمانغا والشخصيات والاستوديوهات وجدول البث عبر واجهة AniList الرسمية العامة.',
+        noteEn: 'Primary source: anime/manga/character/studio data and airing schedule via the official public AniList API.' },
+      { id: 'jikan', name: 'Jikan', role: 'fallback', configured: true, status: sourceStatus('jikan'),
+        lastOkAt: sourceHealth.jikan.lastOkAt || null, lastErrorAt: sourceHealth.jikan.lastErrorAt || null,
+        noteAr: 'مصدر احتياطي عام يُستخدم تلقائيًا فقط إذا تعذّر الوصول إلى AniList.',
+        noteEn: 'Public fallback used automatically only when AniList is unreachable.' },
+      { id: 'local', name: 'MUSASHI ANIME', role: 'editorial', configured: true, status: 'ok',
+        count: news.length, lastOkAt: null, lastErrorAt: null,
+        noteAr: 'الأخبار والمقالات التحريرية يكتبها فريق موساشي من لوحة الإدارة وتُحفظ على هذا الخادم.',
+        noteEn: 'Editorial news/articles are written by the Musashi team in the admin panel and stored on this server.' },
+      { id: 'anastasia', name: 'Anastasia Anime', role: 'optional-adapter', configured: !!ANASTASIA_BASE,
+        status: ANASTASIA_BASE ? 'configured' : 'disabled', lastOkAt: null, lastErrorAt: null,
+        noteAr: 'لا توجد واجهة API عامة موثقة لأنستازيا أنمي، ولا نستخدم أي نقاط مخفية أو سحب محتوى. المحوّل معطّل افتراضيًا ولا يعمل إلا بنقطة وصول رسمية ومفتاح وإذن يحصل عليه مالك الموقع من أنستازيا نفسها. بيانات هذا الموقع ليست من مصادر أنستازيا الداخلية.',
+        noteEn: 'Anastasia Anime has no documented public API; we use no hidden endpoints and no scraping. The adapter is disabled by default and only works with an official endpoint, key and permission obtained from Anastasia itself. This site\'s data is not from Anastasia\'s internal sources.' }
+    ],
+    translation: {
+      configured: translationConfigured(),
+      cached: Object.keys(translations.entries).length,
+      overrides: Object.keys(translations.overrides).length,
+      noteAr: 'قصص الأنمي ووصف الشخصيات تُترجم للعربية على الخادم وتُحفظ في كاش دائم، فلا تُترجم مرتين. التجاوز اليدوي من الإدارة يغلب الترجمة الآلية.',
+      noteEn: 'Synopses and character descriptions are translated to Arabic server-side and kept in a persistent cache. Manual admin overrides win over automatic translation.'
+    }
+  };
+}
+
 /* ---------------- AniList ---------------- */
 const MEDIA_FIELDS = `id title{romaji english native} coverImage{extraLarge large color} bannerImage
   description(asHtml:false) averageScore meanScore popularity favourites trending episodes duration
@@ -262,12 +504,15 @@ const MEDIA_FIELDS = `id title{romaji english native} coverImage{extraLarge larg
   nextAiringEpisode{episode airingAt timeUntilAiring}
   trailer{id site thumbnail}`;
 async function anilist(query, variables) {
-  const j = await fetchJson(ANILIST_URL, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ query, variables })
-  });
-  if (j?.errors?.length) throw new Error(j.errors[0].message || 'AniList error');
-  return j.data;
+  try {
+    const j = await fetchJson(ANILIST_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ query, variables })
+    });
+    if (j?.errors?.length) throw new Error(j.errors[0].message || 'AniList error');
+    markSource('anilist', true);
+    return j.data;
+  } catch (e) { markSource('anilist', false, e); throw e; }
 }
 function normAniList(m) {
   if (!m) return null;
@@ -331,7 +576,11 @@ function normJikan(a) {
   };
 }
 async function jikan(pathname) {
-  return fetchJson(`${JIKAN_URL}${pathname}`, { headers: { Accept: 'application/json' } });
+  try {
+    const j = await fetchJson(`${JIKAN_URL}${pathname}`, { headers: { Accept: 'application/json' } });
+    markSource('jikan', true);
+    return j;
+  } catch (e) { markSource('jikan', false, e); throw e; }
 }
 const jikanList = async (pathname, map = normJikan) => {
   try { const j = await jikan(pathname); return (j.data || []).map(map); } catch { return []; }
@@ -425,7 +674,15 @@ async function getHome() {
       };
     }));
   // featured pins are local/admin state: apply fresh on every request, not cached
-  return applyFeatured({ ...home });
+  const out = applyFeatured({ ...home });
+  // Hero synopses are translated (then served from the persistent cache);
+  // every other list gets cached/manual Arabic only, never a burst of calls.
+  out.featured = await Promise.all((out.featured || []).map((item, i) =>
+    applyArabic(item, { translate: i < 5 })));
+  for (const k of ['trending', 'latest', 'updated', 'currentSeason', 'season', 'upcoming', 'popular', 'topRated', 'newest', 'manga']) {
+    if (Array.isArray(out[k])) out[k] = await applyArabicList(out[k]);
+  }
+  return out;
 }
 async function getSearch(p) {
   const key = 'search:' + p.toString();
@@ -568,13 +825,13 @@ function relatedNewsFor(item) {
       n.tags.some(t => titles.includes(t.toLowerCase())))
     .sort((a, b) => b.createdAt - a.createdAt).slice(0, 6).map(lightNews);
 }
-async function getDetails(id) {
+async function getDetails(id, { forceTranslate = false } = {}) {
   const [src, num] = String(id).split('-');
   const result = await cached('details:' + id, () => withFallback('details',
     async () => {
       if (src !== 'al') throw new Error('not anilist id');
       const q = `query($id:Int){ Media(id:$id,type:ANIME){ ${MEDIA_FIELDS}
-        characters(sort:ROLE,perPage:12){ edges{ role node{ id name{full native} image{large} favourites }
+        characters(sort:ROLE,perPage:12){ edges{ role node{ id name{full native} image{large} favourites description(asHtml:false) }
           voiceActors(language:JAPANESE){ name{full} image{large} } } }
         staff(perPage:10){ edges{ role node{ name{full} image{large} } } }
         relations{ edges{ relationType node{ id title{romaji english} coverImage{large} format status } } }
@@ -586,6 +843,7 @@ async function getDetails(id) {
         id: e.node?.id ? `char-${e.node.id}` : null,
         role: e.role, name: e.node?.name?.full || '', native: e.node?.name?.native || '',
         image: e.node?.image?.large || '', favourites: e.node?.favourites || 0,
+        description: (e.node?.description || '').replace(/<[^>]+>/g, ''),
         voice: e.voiceActors?.[0] ? { name: e.voiceActors[0].name?.full || '', image: e.voiceActors[0].image?.large || '' } : null
       }));
       base.staff = (m.staff?.edges || []).map(e => ({ role: e.role, name: e.node?.name?.full || '', image: e.node?.image?.large || '' }));
@@ -610,6 +868,7 @@ async function getDetails(id) {
       base.characters = (chars.data || []).slice(0, 12).map(c => ({
         id: c.character?.mal_id ? `jk-char-${c.character.mal_id}` : null,
         role: c.role, name: c.character?.name || '', image: c.character?.images?.jpg?.image_url || '',
+        description: c.character?.about || '',
         voice: (c.voice_actors || []).find(v => v.language === 'Japanese')
           ? { name: c.voice_actors.find(v => v.language === 'Japanese').person?.name || '', image: c.voice_actors.find(v => v.language === 'Japanese').person?.images?.jpg?.image_url || '' } : null
       }));
@@ -623,7 +882,15 @@ async function getDetails(id) {
       return { item: base };
     }), 30 * 60 * 1000);
   // related local news is fresh (not cached with upstream payload)
-  return { provider: result.provider, item: { ...result.item, relatedNews: relatedNewsFor(result.item) } };
+  const item = await applyArabic({ ...result.item }, { translate: true, force: forceTranslate });
+  if (Array.isArray(item.characters)) {
+    item.characters = await Promise.all(item.characters.map(async c => {
+      if (!c.description) return { ...c, descriptionAr: null, translationStatus: 'empty' };
+      const r = await translateText(c.description, { force: forceTranslate });
+      return { ...c, descriptionAr: r.ar, translationStatus: r.status };
+    }));
+  }
+  return { provider: result.provider, item: { ...item, relatedNews: relatedNewsFor(result.item) } };
 }
 
 
@@ -958,7 +1225,7 @@ function backupPayload() {
     return { ...rest, privacy: sanitizePrivacy(u.privacy), following: [...(u.following || [])] };
   });
   return {
-    version: '2.2.0', exportedAt: new Date().toISOString(),
+    version: '2.3.0', exportedAt: new Date().toISOString(),
     store: {
       visits: store.visits, pathVisits: store.pathVisits, visitsByDay: visitsByDayLast30(),
       comments: store.comments.map(c => publicComment(c, null, true)),
@@ -966,7 +1233,11 @@ function backupPayload() {
       featured: store.featured, announcements: store.announcements, ads: store.ads,
       media: store.media, categories: store.categories, manualEpisodes: store.manualEpisodes
     },
-    news: readNews()
+    news: readNews(),
+    translations: {
+      entries: translations.entries,
+      overrides: translations.overrides
+    }
   };
 }
 function sanitizeImportedUser(raw) {
@@ -1031,8 +1302,29 @@ function importBackup(b) {
   const news = Array.isArray(src.news) ? src.news.slice(0, 5000).filter(isPlainObject).map(normalizeNews) : null;
   store = next; ensureStoreShape(); saveStore();
   if (news) writeNews(news);
+  if (isPlainObject(b?.translations)) {
+    const entries = {}, overrides = {};
+    if (isPlainObject(b.translations.entries)) {
+      for (const [k, v] of Object.entries(b.translations.entries).slice(0, 5000)) {
+        if (/^[a-f0-9]{64}$/.test(k) && isPlainObject(v) && clean(v.ar, 6000)) {
+          entries[k] = { ar: clean(v.ar, 6000), updatedAt: Number(v.updatedAt) || Date.now() };
+        }
+      }
+    }
+    if (isPlainObject(b.translations.overrides)) {
+      for (const [k, v] of Object.entries(b.translations.overrides).slice(0, 5000)) {
+        const id = clean(k, 80);
+        if (id && !BAD_KEYS.has(id) && isPlainObject(v)) {
+          overrides[id] = { titleAr: clean(v.titleAr, 300), descriptionAr: clean(v.descriptionAr, 6000), updatedAt: Number(v.updatedAt) || Date.now() };
+        }
+      }
+    }
+    translations = { entries, overrides };
+    saveTranslations();
+  }
   return { news: news ? news.length : readNews().length, users: store.users.length,
-    comments: store.comments.length, notifications: store.notifications.length, customLists: store.customLists.length };
+    comments: store.comments.length, notifications: store.notifications.length, customLists: store.customLists.length,
+    translations: Object.keys(translations.entries).length, overrides: Object.keys(translations.overrides).length };
 }
 function purgeUserRefs(userId) {
   store.notifications = store.notifications.filter(n => n.userId !== userId);
@@ -1215,17 +1507,24 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/api/')) {
       if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
 
-      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '2.2.0', anastasiaAdapter: !!ANASTASIA_BASE, adminConfigured: !!ADMIN_TOKEN, basePath: BASE_PATH, time: new Date().toISOString() });
+      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '2.3.0', anastasiaAdapter: !!ANASTASIA_BASE, adminConfigured: !!ADMIN_TOKEN, translationConfigured: translationConfigured(), sources: { anilist: sourceStatus('anilist'), jikan: sourceStatus('jikan') }, basePath: BASE_PATH, time: new Date().toISOString() });
+      if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, sourcesPayload());
+      const translateMatch = /^\/api\/anime\/(.+)\/translate$/.exec(p);
+      if (translateMatch && req.method === 'POST') {
+        if (rateLimited(translateHits, ip, 30)) return sendJson(res, 429, { error: 'rate_limited', message: 'محاولات ترجمة كثيرة، انتظر قليلًا ثم حاول مجددًا.' });
+        const r = await getDetails(safeDecode(translateMatch[1]), { forceTranslate: true });
+        return sendJson(res, 200, r);
+      }
       if (p === '/api/home') return sendJson(res, 200, await getHome());
       if (p === '/api/search/all') {
         const q = clean(url.searchParams.get('q'), 100);
         if (!q) return sendJson(res, 400, { error: 'q_required' });
         return sendJson(res, 200, await getSearchAll(q));
       }
-      if (p === '/api/search') return sendJson(res, 200, await getSearch(url.searchParams));
-      if (p === '/api/top') return sendJson(res, 200, await getTop(url.searchParams));
-      if (p === '/api/season') return sendJson(res, 200, await getSeason(url.searchParams.get('which') === 'upcoming' ? 'upcoming' : 'current'));
-      if (p === '/api/schedule') return sendJson(res, 200, await getSchedule());
+      if (p === '/api/search') { const r = await getSearch(url.searchParams); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }); }
+      if (p === '/api/top') { const r = await getTop(url.searchParams); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }); }
+      if (p === '/api/season') { const r = await getSeason(url.searchParams.get('which') === 'upcoming' ? 'upcoming' : 'current'); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }); }
+      if (p === '/api/schedule') { const r = await getSchedule(); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }); }
       if (p.startsWith('/api/anime/')) return sendJson(res, 200, await getDetails(safeDecode(p.slice(11))));
       if (p === '/api/anastasia/news') return sendJson(res, 200, await anastasiaNews());
       if (p === '/api/site-config' && req.method === 'GET') return sendJson(res, 200, siteConfig());
@@ -1793,6 +2092,36 @@ const server = http.createServer(async (req, res) => {
             return sendJson(res, 200, { ok: true });
           }
         }
+        if (p === '/api/admin/sources' && req.method === 'GET') return sendJson(res, 200, sourcesPayload());
+        if (p === '/api/admin/overrides' && req.method === 'GET') {
+          const items = Object.entries(translations.overrides)
+            .map(([animeId, v]) => ({ animeId, titleAr: v.titleAr || '', descriptionAr: v.descriptionAr || '', updatedAt: v.updatedAt || null }))
+            .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          return sendJson(res, 200, { items, translation: sourcesPayload().translation });
+        }
+        const overrideMatch = /^\/api\/admin\/overrides\/(.+)$/.exec(p);
+        if (overrideMatch) {
+          const animeId = clean(safeDecode(overrideMatch[1]), 80);
+          if (!animeId || BAD_KEYS.has(animeId)) return sendJson(res, 400, { error: 'bad_id' });
+          if (req.method === 'PUT' || req.method === 'POST') {
+            const b = await readBody(req);
+            const titleAr = clean(b.titleAr ?? b.title, 300);
+            const descriptionAr = clean(b.descriptionAr ?? b.description, 6000);
+            if (!titleAr && !descriptionAr) {
+              delete translations.overrides[animeId];
+              saveTranslations();
+              return sendJson(res, 200, { ok: true, deleted: true, animeId });
+            }
+            translations.overrides[animeId] = { titleAr, descriptionAr, updatedAt: Date.now() };
+            saveTranslations();
+            return sendJson(res, 200, { ok: true, item: { animeId, titleAr, descriptionAr, updatedAt: translations.overrides[animeId].updatedAt } });
+          }
+          if (req.method === 'DELETE') {
+            delete translations.overrides[animeId];
+            saveTranslations();
+            return sendJson(res, 200, { ok: true, deleted: true, animeId });
+          }
+        }
         const collMatch = /^\/api\/admin\/(featured|announcements|ads|media|categories|manualEpisodes)(?:\/(.+))?$/.exec(p);
         if (collMatch) {
           const [, name, rawId] = collMatch;
@@ -1858,4 +2187,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 if (process.env.NODE_ENV !== 'test') server.listen(PORT, HOST, () => console.log(`Musashi Anime on http://${HOST}:${PORT}${BASE_PATH}/`));
-export { server, currentSeason, nextSeason, normAniList, normJikan };
+export { server, currentSeason, nextSeason, normAniList, normJikan, translateText, translationConfigured, sourcesPayload };

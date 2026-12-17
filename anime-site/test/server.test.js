@@ -34,7 +34,7 @@ before(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       if (query.includes('Media(id')) {
         res.end(JSON.stringify({ data: { Media: { ...media(1, 'Test Anime'),
-          characters: { edges: [{ role: 'MAIN', node: { id: 11, name: { full: 'Hero', native: '主人公' }, image: { large: '' }, favourites: 99 }, voiceActors: [{ name: { full: 'VA One' }, image: { large: '' } }] }] },
+          characters: { edges: [{ role: 'MAIN', node: { id: 11, name: { full: 'Hero', native: '主人公' }, image: { large: '' }, favourites: 99, description: 'A brave hero who never gives up.' }, voiceActors: [{ name: { full: 'VA One' }, image: { large: '' } }] }] },
           staff: { edges: [{ role: 'Director', node: { name: { full: 'Dir One' }, image: { large: '' } } }] },
           relations: { edges: [{ relationType: 'SEQUEL', node: { id: 2, title: { romaji: 'Test 2' }, coverImage: { large: '' }, format: 'TV', status: 'NOT_YET_RELEASED' } }] },
           recommendations: { edges: [{ node: { mediaRecommendation: { id: 3, title: { romaji: 'Rec Anime' }, coverImage: { large: '' }, averageScore: 90, format: 'TV', status: 'FINISHED' } } }] },
@@ -61,7 +61,9 @@ before(async () => {
     });
   });
   await new Promise(r => stub.listen(18998, r));
-  app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...process.env, NODE_ENV: 'development', PORT: '18999', ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir, ANILIST_API_URL: 'http://127.0.0.1:18998', JIKAN_API_URL: 'http://127.0.0.1:9' } });
+  const cleanEnv = { ...process.env };
+  for (const k of ['GEMINI_API_KEY','GOOGLE_GENERATIVE_AI_API_KEY','GOOGLE_API_KEY','GROQ_API_KEY','OPENROUTER_API_KEY','OPENAI_API_KEY','AI_API_KEY','AI_KEY','TRANSLATE_API_KEY','TRANSLATE_API_URL','TRANSLATE_BASE_URL','ANASTASIA_API_BASE','ANASTASIA_API_KEY']) delete cleanEnv[k];
+  app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv, NODE_ENV: 'development', PORT: '18999', ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir, ANILIST_API_URL: 'http://127.0.0.1:18998', JIKAN_API_URL: 'http://127.0.0.1:9' } });
   for (let i = 0; i < 40; i++) {
     try { const r = await fetch(APP + '/api/health'); if (r.ok) break; } catch {}
     await new Promise(r => setTimeout(r, 200));
@@ -382,7 +384,7 @@ const myNotifs = ck => getJson('/api/me/notifications', { Cookie: ck });
 
 test('v2.2 library fields sanitized + merge keeps higher progress', async () => {
   const health = await getJson('/api/health');
-  assert.equal(health.version, '2.2.0');
+  assert.equal(health.version, '2.3.0');
   const soon = Math.floor(Date.now() / 1000) + 12 * 3600;
   const far = Math.floor(Date.now() / 1000) + 10 * 86400;
   const reg = await authPost('/api/auth/register', { name: 'سارة', email: 'sara@example.com', password: 'pass1234',
@@ -666,7 +668,7 @@ test('admin overview visitsByDay + counts, backup export/import preserves sessio
   assert.equal(ov.news.scheduled, 1);
   assert.equal((await fetch(APP + '/api/admin/backup')).status, 401);
   const backup = await getJson('/api/admin/backup', ADMIN);
-  assert.equal(backup.version, '2.2.0');
+  assert.equal(backup.version, '2.3.0');
   const raw = JSON.stringify(backup);
   for (const secret of ['passHash', '"salt"', '"sessions"', '"reset"']) assert.ok(!raw.includes(secret), secret);
   assert.ok(backup.store.users.some(u => u.id === userAId));
@@ -728,4 +730,118 @@ test('bot embedding: /anime prefix stripped, webp served from .b64, .b64 not exp
   }
   const js = await (await fetch(APP + '/anime/app.js')).text();
   assert.ok(js.includes("const BASE = '/anime'"), 'frontend base prefix');
+});
+
+test('v2.3 sources: real status, anastasia disabled, translation unconfigured without key', async () => {
+  await fetch(APP + '/api/home'); // ensure AniList was really used
+  const j = await (await fetch(APP + '/api/sources')).json();
+  const byId = Object.fromEntries(j.sources.map(x => [x.id, x]));
+  assert.equal(byId.anilist.role, 'primary');
+  assert.equal(byId.anilist.status, 'ok');
+  assert.ok(byId.anilist.lastOkAt > 0);
+  assert.equal(byId.jikan.role, 'fallback');
+  assert.ok(['unknown', 'error'].includes(byId.jikan.status));
+  assert.equal(byId.local.role, 'editorial');
+  assert.equal(byId.anastasia.status, 'disabled');
+  assert.equal(byId.anastasia.configured, false);
+  assert.ok(byId.anastasia.noteAr.includes('لا توجد واجهة API عامة موثقة'));
+  assert.equal(j.translation.configured, false);
+  const health = await (await fetch(APP + '/api/health')).json();
+  assert.equal(health.translationConfigured, false);
+  assert.equal(health.sources.anilist, 'ok');
+});
+
+test('v2.3 no key: honest unavailable state, original kept, translate button endpoint explains', async () => {
+  const det = await (await fetch(APP + '/api/anime/al-1')).json();
+  assert.equal(det.item.descriptionAr, null);
+  assert.equal(det.item.translationStatus, 'unavailable');
+  assert.ok(det.item.descriptionOriginal.includes('Story'));
+  assert.equal(det.item.characters[0].descriptionAr, null);
+  assert.equal(det.item.characters[0].translationStatus, 'unavailable');
+  const r = await post('/api/anime/al-1/translate', {});
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.equal(j.item.translationStatus, 'unavailable');
+  assert.equal(j.item.descriptionAr, null);
+});
+
+test('v2.3 manual override wins over translation and persists in data/translations.json', async () => {
+  const put = await fetch(APP + '/api/admin/overrides/al-1', {
+    method: 'PUT', headers: ADMIN,
+    body: JSON.stringify({ titleAr: 'أنمي الاختبار', descriptionAr: 'قصة عربية كتبتها الإدارة يدويًا.' })
+  });
+  assert.equal(put.status, 200);
+  const det = await (await fetch(APP + '/api/anime/al-1')).json();
+  assert.equal(det.item.titleAr, 'أنمي الاختبار');
+  assert.equal(det.item.descriptionAr, 'قصة عربية كتبتها الإدارة يدويًا.');
+  assert.equal(det.item.translationStatus, 'manual');
+  const list = await (await fetch(APP + '/api/admin/overrides', { headers: ADMIN })).json();
+  assert.equal(list.items[0].animeId, 'al-1');
+  const onDisk = JSON.parse(fs.readFileSync(path.join(dataDir, 'translations.json'), 'utf8'));
+  assert.equal(onDisk.overrides['al-1'].titleAr, 'أنمي الاختبار');
+  const backup = await (await fetch(APP + '/api/admin/backup', { headers: ADMIN })).json();
+  assert.equal(backup.translations.overrides['al-1'].descriptionAr, 'قصة عربية كتبتها الإدارة يدويًا.');
+  const del = await fetch(APP + '/api/admin/overrides/al-1', { method: 'DELETE', headers: ADMIN });
+  assert.equal(del.status, 200);
+  const det2 = await (await fetch(APP + '/api/anime/al-1')).json();
+  assert.equal(det2.item.translationStatus, 'unavailable');
+  assert.ok(!det2.item.titleAr);
+});
+
+test('v2.3 translation cache: second request makes no translator call', async () => {
+  let calls = 0;
+  const translator = http.createServer((req, res) => {
+    let body = ''; req.on('data', c => body += c); req.on('end', () => {
+      calls += 1;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ translated: 'هذه ترجمة عربية كاملة للقصة والوصف من خادم الاختبار.' }));
+    });
+  });
+  await new Promise(r => translator.listen(18997, r));
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'musashi-anime-tr-'));
+  fs.writeFileSync(path.join(dir2, 'news.json'), '[]');
+  const cleanEnv = { ...process.env };
+  for (const k of ['GEMINI_API_KEY','GOOGLE_GENERATIVE_AI_API_KEY','GOOGLE_API_KEY','GROQ_API_KEY','OPENROUTER_API_KEY','OPENAI_API_KEY','AI_API_KEY','AI_KEY']) delete cleanEnv[k];
+  const app2 = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv, NODE_ENV: 'development', PORT: '18996',
+    ADMIN_TOKEN: 'test-token', DATA_DIR: dir2, ANILIST_API_URL: 'http://127.0.0.1:18998',
+    JIKAN_API_URL: 'http://127.0.0.1:9', TRANSLATE_API_URL: 'http://127.0.0.1:18997/translate' } });
+  try {
+    for (let i = 0; i < 40; i++) {
+      try { const r = await fetch('http://127.0.0.1:18996/api/health'); if (r.ok) break; } catch {}
+      await new Promise(r => setTimeout(r, 200));
+    }
+    const health = await (await fetch('http://127.0.0.1:18996/api/health')).json();
+    assert.equal(health.translationConfigured, true);
+    const det1 = await (await fetch('http://127.0.0.1:18996/api/anime/al-1')).json();
+    assert.ok(det1.item.descriptionAr.includes('ترجمة عربية'));
+    assert.ok(det1.item.characters[0].descriptionAr.includes('ترجمة عربية'));
+    const afterFirst = calls;
+    assert.ok(afterFirst >= 2, 'story + character translated once each');
+    const det2 = await (await fetch('http://127.0.0.1:18996/api/anime/al-1')).json();
+    assert.equal(det2.item.descriptionAr, det1.item.descriptionAr);
+    assert.equal(calls, afterFirst, 'second request served from persistent cache, no new call');
+    const onDisk = JSON.parse(fs.readFileSync(path.join(dir2, 'translations.json'), 'utf8'));
+    assert.ok(Object.keys(onDisk.entries).length >= 2, 'cache persisted to data/translations.json');
+    const src = await (await fetch('http://127.0.0.1:18996/api/sources')).json();
+    assert.equal(src.translation.configured, true);
+    assert.ok(src.translation.cached >= 2);
+  } finally {
+    app2.kill(); translator.close();
+    fs.rmSync(dir2, { recursive: true, force: true });
+  }
+});
+
+test('v2.3 overflow hardening + Arabic labels in frontend assets', async () => {
+  const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+  assert.ok(css.includes('*,*::before,*::after{box-sizing:border-box}'));
+  assert.ok(css.includes('.auth-art-text{inset-inline:0'), 'auth hero text pinned inside card');
+  assert.ok(css.includes('overflow-x:clip'));
+  assert.ok(css.includes('overflow-wrap:break-word'));
+  assert.ok(css.includes('minmax(min(272px,100%),1fr)'), 'grids never exceed viewport');
+  assert.ok(!/width:\s*100vw/.test(css), 'no 100vw fixed width');
+  const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  for (const label of ['أكشن', 'مسلسل تلفزيوني', 'جزء لاحق', 'رئيسي', 'ترجم للعربية', 'عرض النص الأصلي', 'حول موساشي أنمي والمصادر']) {
+    assert.ok(js.includes(label), 'missing Arabic label: ' + label);
+  }
+  assert.ok(!/GEMINI|GROQ|OPENAI|OPENROUTER/.test(js), 'provider names never reach the UI');
 });

@@ -170,6 +170,52 @@ days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']}
 };
 const t = () => I18N[lang];
 const GENRES = ['Action','Adventure','Comedy','Drama','Fantasy','Horror','Mecha','Music','Mystery','Psychological','Romance','Sci-Fi','Slice of Life','Sports','Supernatural','Thriller'];
+/* Arabic labels for every external enum (values stay English for API filters) */
+const GENRE_AR = { Action:'أكشن', Adventure:'مغامرات', Comedy:'كوميديا', Drama:'دراما', Ecchi:'إيتشي',
+  Fantasy:'خيال', Horror:'رعب', 'Mahou Shoujo':'فتاة ساحرة', Mecha:'ميكا', Music:'موسيقى', Mystery:'غموض',
+  Psychological:'نفسي', Romance:'رومانسي', 'Sci-Fi':'خيال علمي', 'Slice of Life':'شريحة من الحياة',
+  Sports:'رياضة', Supernatural:'خارق للطبيعة', Thriller:'إثارة', 'Martial Arts':'فنون قتالية',
+  School:'مدرسي', Military:'عسكري', Historical:'تاريخي', Parody:'محاكاة ساخرة', Demons:'شياطين',
+  Magic:'سحر', Vampire:'مصاصو دماء', Space:'فضاء', Game:'ألعاب', Cars:'سيارات', Dementia:'جنون',
+  Josei:'جوسي', Seinen:'سينين', Shoujo:'شوجو', Shounen:'شونين', Kids:'أطفال', Harem:'حريم',
+  'Super Power':'قوى خارقة', Samurai:'ساموراي', Police:'شرطة', 'Award Winning':'حائز على جوائز',
+  'Boys Love':'حب الفتيان', 'Girls Love':'حب الفتيات', Suspense:'تشويق', Gourmet:'طعام',
+  'Avant Garde':'طليعي', Workplace:'مكان العمل', 'Idols (Female)':'آيدول', 'Idols (Male)':'آيدول',
+  'Magical Sex Shift':'تحول سحري', 'Video Game':'ألعاب فيديو', 'Visual Arts':'فنون بصرية',
+  'Anthropomorphic':'مجسّم', 'CGDCT':'فتيات لطيفات', Childcare:'رعاية أطفال', 'Combat Sports':'رياضات قتالية',
+  Delinquents:'جانحون', Detective:'تحقيق', Educational:'تعليمي', 'Gag Humor':'فكاهة',
+  Gore:'دموي', 'High Stakes Game':'ألعاب عالية المخاطر', 'Iyashikei':'مريح', 'Love Polygon':'مثلث حب',
+  'Magical Girl':'فتاة ساحرة', 'Mahou Shounen':'فتى ساحر', 'Medical':'طبي', 'Memoir':'مذكرات',
+  'Mythology':'أساطير', 'Organized Crime':'جريمة منظمة', 'Otaku Culture':'ثقافة الأوتاكو',
+  'Performing Arts':'فنون أدائية', Pets:'حيوانات أليفة', Reincarnation:'تناسخ', 'Reverse Harem':'حريم معكوس',
+  'Romantic Subtext':'رومانسية ضمنية', Showbiz:'عالم الترفيه', 'Strategy Game':'ألعاب استراتيجية',
+  'Survival':'نجاة', 'Team Sports':'رياضات جماعية', 'Time Travel':'سفر عبر الزمن', 'Urban Fantasy':'خيال حضري',
+  Villainess:'شريرة', 'Visual Novel':'رواية بصرية', 'Adult Cast':'طاقم بالغ', 'Crossdressing':'تنكر',
+  'Isekai':'إيسيكاي', 'Shoujo Ai':'شوجو آي', 'Shounen Ai':'شونين آي', Yaoi:'ياوي', Yuri:'يوري',
+  Hentai:'هنتاي', 'Erotica':'إيروتيكا', Suspense2:'تشويق' };
+const FORMAT_AR = { TV:'مسلسل تلفزيوني', TV_SHORT:'مسلسل قصير', MOVIE:'فيلم', SPECIAL:'حلقة خاصة',
+  OVA:'أوفا', ONA:'أونا (بث شبكي)', MUSIC:'فيديو موسيقي', MANGA:'مانغا', NOVEL:'رواية',
+  ONE_SHOT:'قصة واحدة', CM:'إعلان', PV:'فيديو ترويجي', 'TV Special':'حلقة تلفزيونية خاصة' };
+const RELATION_AR = { ADAPTATION:'اقتباس', PREQUEL:'جزء سابق', SEQUEL:'جزء لاحق', PARENT:'العمل الأصلي',
+  SIDE_STORY:'قصة جانبية', CHARACTER:'شخصية مشتركة', SUMMARY:'ملخص', ALTERNATIVE:'نسخة بديلة',
+  SPIN_OFF:'عمل فرعي', OTHER:'ذو صلة', SOURCE:'المصدر', COMPILATION:'تجميع', CONTAINS:'يتضمن',
+  'Sequel':'جزء لاحق', 'Prequel':'جزء سابق', 'Side Story':'قصة جانبية', 'Spin-off':'عمل فرعي',
+  'Alternative Version':'نسخة بديلة', 'Alternative Setting':'عالم بديل', 'Full Story':'القصة الكاملة',
+  'Parent Story':'القصة الأصلية', 'Summary':'ملخص', 'Character':'شخصية مشتركة', 'Other':'ذو صلة',
+  'Adaptation':'اقتباس' };
+const ROLE_AR = { MAIN:'رئيسي', SUPPORTING:'مساند', BACKGROUND:'خلفية', Director:'المخرج',
+  'Original Creator':'المؤلف الأصلي', 'Character Design':'تصميم الشخصيات', 'Series Composition':'تكوين السلسلة',
+  'Music':'الموسيقى', 'Script':'السيناريو', 'Storyboard':'لوحة القصة', 'Episode Director':'مخرج الحلقة',
+  'Animation Director':'مخرج التحريك', 'Key Animation':'تحريك رئيسي', 'Art Director':'المخرج الفني',
+  'Sound Director':'مخرج الصوت', 'Producer':'المنتج', 'Theme Song Performance':'أداء الأغنية',
+  'Theme Song Composition':'تلحين الأغنية', 'Theme Song Lyrics':'كلمات الأغنية', 'Inserted Song Performance':'أغنية داخلية' };
+const genreLabel = g => lang === 'ar' ? (GENRE_AR[g] || g || '') : (g || '');
+const formatLabel = f => lang === 'ar' ? (FORMAT_AR[f] || f || '') : (f || '');
+const statusLabel = st => t().statuses[st] || (st === 'SCHEDULED' ? (lang === 'ar' ? 'مجدول' : 'Scheduled') : (st || ''));
+const relationLabel = r => lang === 'ar' ? (RELATION_AR[r] || r || '') : (r || '');
+const roleLabel = r => lang === 'ar' ? (ROLE_AR[r] || r || '') : (r || '');
+/* Arabic synopsis by default; original only on explicit request (details toggle) */
+const descOf = a => lang === 'ar' ? (a?.descriptionAr || '') : (a?.description || '');
 
 /* ---------- API (defensive: legacy + expanded contract) ---------- */
 async function api(path, opts = {}) {
@@ -207,7 +253,11 @@ function normTitles(a) {
   if (typeof ti === 'string') return { romaji: ti, english: ti, native: '' };
   return { romaji: ti.romaji || ti.en || ti.english || a.name || '', english: ti.english || ti.en || ti.romaji || a.name || '', native: ti.native || ti.japanese || '' };
 }
-function titleOf(a) { const ti = normTitles(a || {}); return (lang === 'en' ? (ti.english || ti.romaji) : (ti.romaji || ti.english)) || ti.native || '—'; }
+function titleOf(a) {
+  if (lang === 'ar' && a?.titleAr) return a.titleAr;
+  const ti = normTitles(a || {});
+  return (lang === 'en' ? (ti.english || ti.romaji) : (ti.romaji || ti.english)) || ti.native || '—';
+}
 function scoreOf(a) { const s = Number(a?.score ?? a?.averageScore ?? a?.meanScore); if (!Number.isFinite(s) || s <= 0) return null; return s > 10 ? s / 10 : s; }
 const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
 function airingAtSec(na) {
@@ -476,7 +526,7 @@ const imgTag = (src, seed, cls = '', alt = '') => `<img class="${cls}" loading="
 function card(a) {
   a = normAnime(a); remember([a]);
   const fav = library[a.id]?.fav, sc = scoreOf(a);
-  const meta = [a.format, seasonLabel(a), a.episodes ? a.episodes + ' ' + t().ep : ''].filter(Boolean);
+  const meta = [formatLabel(a.format), seasonLabel(a), a.episodes ? a.episodes + ' ' + t().ep : ''].filter(Boolean);
   return `<article class="card" role="link" tabindex="0" data-go="#/anime/${encodeURIComponent(a.id)}" aria-label="${esc(titleOf(a))}">
     <div class="card-poster">${imgTag(a.cover, a.id, '', titleOf(a))}
       ${sc ? `<span class="card-score">${starFill()}${sc.toFixed(1)}</span>` : ''}
@@ -485,7 +535,7 @@ function card(a) {
     </div>
     <h3 dir="auto">${esc(titleOf(a))}</h3>
     <div class="card-sub">${meta.map(x => `<span>${esc(x)}</span>`).join('')}
-      ${a.status ? `<span class="${a.status === 'RELEASING' ? 'st' : ''}">${esc(t().statuses[a.status] || a.status)}</span>` : ''}</div>
+      ${a.status ? `<span class="${a.status === 'RELEASING' ? 'st' : ''}">${esc(statusLabel(a.status))}</span>` : ''}</div>
   </article>`;
 }
 const sectionHead = (title, moreHref, sub = '') => `<div class="section-head"><h2>${esc(title)}</h2>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}
@@ -729,7 +779,7 @@ async function viewHome(app) {
       ${home.topRated.length ? `<div>${sectionHead(t().topRated, '#/top')}
         ${home.topRated.slice(0, 5).map(a => { remember([a]);
           return `<button class="mini-row" data-go="#/anime/${encodeURIComponent(a.id)}">${imgTag(a.cover, a.id)}
-            <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3><span class="card-sub"><span>${esc(seasonLabel(a))}</span><span>${esc(a.format || '')}</span></span></span>
+            <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3><span class="card-sub"><span>${esc(seasonLabel(a))}</span><span>${esc(formatLabel(a.format))}</span></span></span>
             <span class="score-big">${starFill()}${scoreOf(a) ? scoreOf(a).toFixed(1) : '—'}</span></button>`; }).join('')}
       </div>` : ''}
     </div></section>` : '';
@@ -738,7 +788,7 @@ async function viewHome(app) {
       <div class="genre-cloud">${home.genres.slice(0, 18).map(g => {
         const name = typeof g === 'string' ? g : (g.name || g.title || ''); if (!name) return '';
         const count = typeof g === 'object' ? (g.count ?? g.total) : null;
-        return `<a class="chip" href="#/browse?genre=${encodeURIComponent(name)}">${esc(name)}${count != null ? ` <small>${Number(count).toLocaleString()}</small>` : ''}</a>`;
+        return `<a class="chip" href="#/browse?genre=${encodeURIComponent(name)}">${esc(genreLabel(name))}${count != null ? ` <small>${Number(count).toLocaleString()}</small>` : ''}</a>`;
       }).join('')}</div></section>` : '';
 
     const charsBlock = home.characters.length ? `<section class="section">${sectionHead(t().characters)}
@@ -790,13 +840,14 @@ function startHero(list) {
         <h1 class="hero-title" dir="auto">${esc(titleOf(a))}</h1>
         <div class="hero-meta">
           ${sc ? `<span class="gold">${starFill()} ${sc.toFixed(1)}</span>` : ''}
-          ${a.format ? `<span>${esc(a.format)}</span>` : ''}
+          ${a.format ? `<span>${esc(formatLabel(a.format))}</span>` : ''}
           ${seasonLabel(a) ? `<span>${esc(seasonLabel(a))}</span>` : ''}
           ${a.episodes ? `<span>${a.episodes} ${t().ep}</span>` : ''}
-          ${a.genres.slice(0, 3).map(g => `<span>${esc(g)}</span>`).join('')}
+          ${a.genres.slice(0, 3).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}
           ${a.nextAiring ? `<span>${icon('clock')} ${t().nextEp} ${a.nextAiring.episode ?? ''} · <b data-cd="${a.nextAiring.airingAt}"></b></span>` : ''}
         </div>
-        ${a.description ? `<p class="hero-desc" dir="auto">${esc(a.description)}</p>` : ''}
+        ${descOf(a) ? `<p class="hero-desc" dir="auto">${esc(descOf(a))}</p>`
+          : (lang === 'ar' && a.description ? `<p class="hero-desc">${'القصة بالعربية داخل صفحة التفاصيل.'}</p>` : '')}
         <div class="hero-actions">
           <a class="btn" href="#/anime/${encodeURIComponent(a.id)}">${icon('play')} ${t().viewAnime}</a>
           <button type="button" class="btn ghost hero-fav ${fav ? 'on' : ''}" data-fav="${esc(a.id)}" data-fav-btn="${esc(a.id)}" aria-pressed="${!!fav}">${icon('heart')} ${t().fav}</button>
@@ -885,7 +936,7 @@ async function fillDiscover() {
     if (bb && pick.length) {
       bb.innerHTML = `<div style="margin-top:34px">${sectionHead(ar ? 'لأنك تابعت' : 'Because you followed',
         '#/browse?genre=' + encodeURIComponent(topGenres[0]),
-        (ar ? 'من تصنيفات مكتبتك: ' : 'From your library genres: ') + topGenres.join(' · '))}
+        (ar ? 'من تصنيفات مكتبتك: ' : 'From your library genres: ') + topGenres.map(genreLabel).join(' · '))}
         <div class="rail">${pick.map(card).join('')}</div></div>`;
       startCountdowns();
     }
@@ -993,11 +1044,11 @@ function filtersHtml(p) {
   const years = []; for (let y = new Date().getFullYear() + 1; y >= 1990; y--) years.push(y);
   const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(cur || '') === String(v) ? 'selected' : ''}>${esc(label)}</option>`;
   return `<form class="filters" id="filterForm">
-    <label>${t().fGenre}<select name="genre">${opt('', t().all, p.get('genre'))}${GENRES.map(g => opt(g, g, p.get('genre'))).join('')}</select></label>
+    <label>${t().fGenre}<select name="genre">${opt('', t().all, p.get('genre'))}${GENRES.map(g => opt(g, genreLabel(g), p.get('genre'))).join('')}</select></label>
     <label>${t().fYear}<select name="year">${opt('', t().all, p.get('year'))}${years.map(y => opt(y, y, p.get('year'))).join('')}</select></label>
     <label>${t().fSeason}<select name="season">${opt('', t().all, p.get('season'))}${Object.keys(t().seasons).map(s => opt(s, t().seasons[s], p.get('season'))).join('')}</select></label>
     <label>${t().fStatus}<select name="status">${opt('', t().all, p.get('status'))}${Object.entries(t().statuses).map(([k, v]) => opt(k, v, p.get('status'))).join('')}</select></label>
-    <label>${t().fFormat}<select name="format">${opt('', t().all, p.get('format'))}${['TV','MOVIE','OVA','ONA','SPECIAL','TV_SHORT'].map(f => opt(f, f, p.get('format'))).join('')}</select></label>
+    <label>${t().fFormat}<select name="format">${opt('', t().all, p.get('format'))}${['TV','MOVIE','OVA','ONA','SPECIAL','TV_SHORT'].map(f => opt(f, formatLabel(f), p.get('format'))).join('')}</select></label>
     <label>${t().fSort}<select name="sort">${opt('popular', t().sortPop, p.get('sort') || 'popular')}${opt('trending', t().sortTrend, p.get('sort'))}${opt('score', t().sortScore, p.get('sort'))}${opt('newest', t().sortNew, p.get('sort'))}${opt('updated', t().sortUpd, p.get('sort'))}</select></label>
   </form>`;
 }
@@ -1075,7 +1126,7 @@ async function viewTop(app, p) {
   const genre = p.get('genre') || '', season = p.get('season') || '';
   app.innerHTML = `<div class="page-head"><h1>${t().topTitle}</h1></div>
     <form class="filters" id="topForm">
-      <label>${t().fGenre}<select name="genre"><option value="">${t().all}</option>${GENRES.map(g => `<option ${g === genre ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
+      <label>${t().fGenre}<select name="genre"><option value="">${t().all}</option>${GENRES.map(g => `<option value="${esc(g)}" ${g === genre ? 'selected' : ''}>${esc(genreLabel(g))}</option>`).join('')}</select></label>
       <label>${t().fSeason}<select name="season"><option value="">${t().all}</option>${Object.entries(t().seasons).map(([k, v]) => `<option value="${k}" ${k === season ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     </form><div id="topResults">${skeleton(5)}</div>`;
   $('#topForm').addEventListener('change', e => {
@@ -1094,9 +1145,9 @@ async function viewTop(app, p) {
       return `<button class="top-item" data-go="#/anime/${encodeURIComponent(a.id)}">
         <span class="rank-num">${i + 1}</span>${imgTag(a.cover, a.id)}
         <span style="flex:1;min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3>
-        <span class="card-sub"><span>${esc(a.format || '')}</span><span>${esc(seasonLabel(a))}</span>${a.popularity ? `<span>${t().popularity} ${Number(a.popularity).toLocaleString()}</span>` : ''}</span>
-        ${a.description ? `<p dir="auto">${esc(a.description)}</p>` : ''}
-        <span class="genre-row" style="margin-top:8px">${a.genres.slice(0, 3).map(g => `<span class="genre">${esc(g)}</span>`).join('')}</span></span>
+        <span class="card-sub"><span>${esc(formatLabel(a.format))}</span><span>${esc(seasonLabel(a))}</span>${a.popularity ? `<span>${t().popularity} ${Number(a.popularity).toLocaleString()}</span>` : ''}</span>
+        ${descOf(a) ? `<p dir="auto">${esc(descOf(a))}</p>` : ''}
+        <span class="genre-row" style="margin-top:8px">${a.genres.slice(0, 3).map(g => `<span class="genre">${esc(genreLabel(g))}</span>`).join('')}</span></span>
         ${sc ? `<span class="top-score"><b>${sc.toFixed(1)}</b><span>${t().score}</span></span>` : ''}</button>`;
     }).join('')}</div>` : emptyBox(t().empty, t().emptyHint, 'trophy');
   } catch (e) { const box = $('#topResults'); if (box) box.innerHTML = errorBox(e); }
@@ -1142,7 +1193,7 @@ async function viewSchedule(app, p) {
           <span>${t().ep} ${a.nextAiring.episode ?? '—'}${a.manual ? ' · ' + t().manual : ''}</span></span>
           ${imgTag(a.cover, a.id)}
           <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3>
-          <span class="card-sub"><span>${esc(a.format || '')}</span>${a.genres.slice(0, 2).map(g => `<span>${esc(g)}</span>`).join('')}</span></span>
+          <span class="card-sub"><span>${esc(formatLabel(a.format))}</span>${a.genres.slice(0, 2).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}</span></span>
           <span class="countdown"><b data-cd="${a.nextAiring.airingAt}" data-full="1"></b><span>${t().nextEp}</span></span>
         </button>`;
       }).join('')}</div>` : emptyBox(t().noSchedule, t().emptyHint, 'calendar');
@@ -1154,10 +1205,37 @@ async function viewSchedule(app, p) {
 }
 
 /* ---------- Anime details ---------- */
-function personHtml(c, sub) {
+function personHtml(c, sub, extra = '') {
   const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
   return `<div class="person">${img ? `<img loading="lazy" src="${esc(img)}" alt="">` : `<span class="ph">${icon('user')}</span>`}
-    <strong dir="auto">${esc(name)}</strong><small>${esc(sub || '')}</small></div>`;
+    <strong dir="auto">${esc(name)}</strong><small>${esc(sub || '')}</small>${extra}</div>`;
+}
+function storyHtml(a, chars = []) {
+  const ar = lang === 'ar';
+  const original = a.descriptionOriginal || a.description || '';
+  if (!original && !a.descriptionAr) return '';
+  if (!ar) return `<h2>${t().story}</h2><p class="story" dir="auto">${esc(original)}</p>`;
+  const charsMissing = arr(chars).some(c => c.description && !c.descriptionAr);
+  const needsTranslate = (!a.descriptionAr && original) || charsMissing;
+  const statusNote = a.translationStatus === 'manual' ? 'قصة عربية بإشراف إدارة موساشي.'
+    : a.translationStatus === 'unavailable' ? 'الترجمة العربية غير مهيأة على الخادم بعد — أضف مفتاح الذكاء في ملف بيئة البوت الرئيسي ثم أعد التشغيل، وستظهر القصة بالعربية تلقائيًا.'
+    : a.translationStatus === 'failed' ? 'تعذّرت الترجمة العربية الآن، جرّب زر «ترجم للعربية» مجددًا بعد قليل.'
+    : '';
+  return `<h2>${t().story}</h2>
+    ${a.descriptionAr ? `<p class="story" id="storyText" dir="auto">${esc(a.descriptionAr)}</p>`
+      : `<p class="story story-missing">القصة العربية غير متوفرة بعد لهذا العمل.</p>`}
+    ${statusNote ? `<p class="story-note">${esc(statusNote)}</p>` : ''}
+    <div class="story-acts">
+      ${needsTranslate ? `<button type="button" class="btn sm" id="translateBtn">${icon('globe')} ترجم للعربية</button>` : ''}
+      ${original ? `<button type="button" class="btn plain sm" id="originalBtn" aria-expanded="false">عرض النص الأصلي</button>` : ''}
+    </div>
+    ${original ? `<p class="story story-original" id="storyOriginal" dir="auto" hidden>${esc(original)}</p>` : ''}`;
+}
+function charDescHtml(c) {
+  if (lang !== 'ar') return c.description ? `<p class="person-desc" dir="auto">${esc(c.description)}</p>` : '';
+  if (c.descriptionAr) return `<p class="person-desc" dir="auto">${esc(c.descriptionAr)}</p>`;
+  if (c.description) return `<p class="person-desc person-desc-missing">وصف الشخصية بالعربية غير متوفر بعد — اضغط «ترجم للعربية» أعلى الصفحة.</p>`;
+  return '';
 }
 async function viewDetails(app, id) {
   app.innerHTML = skeleton(4);
@@ -1179,12 +1257,12 @@ async function viewDetails(app, id) {
     const relNews = normNewsList(a.relatedNews);
     remember([...relations, ...recs]);
     const facts = [
-      [t().status, t().statuses[a.status] || a.status], [t().format, a.format], [t().season, seasonLabel(a)],
+      [t().status, statusLabel(a.status)], [t().format, formatLabel(a.format)], [t().season, seasonLabel(a)],
       [t().episodes, a.episodes], [t().duration, a.duration ? a.duration + ' ' + t().minute : null],
       [t().studio, a.studios.join(lang === 'ar' ? '، ' : ', ')],
       [t().popularity, a.popularity ? Number(a.popularity).toLocaleString() : null],
       [t().favourites, a.favourites ? Number(a.favourites).toLocaleString() : null],
-      [t().fGenre, a.genres.join(lang === 'ar' ? '، ' : ', ')]
+      [t().fGenre, a.genres.map(genreLabel).join(lang === 'ar' ? '، ' : ', ')]
     ].filter(([, v]) => v !== null && v !== undefined && v !== '');
     app.innerHTML = `
     <section class="detail-banner">
@@ -1197,9 +1275,9 @@ async function viewDetails(app, id) {
           ${altTitles.length ? `<div class="detail-titles">${altTitles.map(x => `<span dir="auto">${esc(x)}</span>`).join('')}</div>` : ''}
           <div class="hero-meta">
             ${sc ? `<span class="gold">${starFill()} ${sc.toFixed(1)} / 10</span>` : ''}
-            ${a.format ? `<span>${esc(a.format)}</span>` : ''}${seasonLabel(a) ? `<span>${esc(seasonLabel(a))}</span>` : ''}
-            ${a.status ? `<span>${esc(t().statuses[a.status] || a.status)}</span>` : ''}
-            ${a.genres.slice(0, 4).map(g => `<span>${esc(g)}</span>`).join('')}
+            ${a.format ? `<span>${esc(formatLabel(a.format))}</span>` : ''}${seasonLabel(a) ? `<span>${esc(seasonLabel(a))}</span>` : ''}
+            ${a.status ? `<span>${esc(statusLabel(a.status))}</span>` : ''}
+            ${a.genres.slice(0, 4).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}
           </div>
           <div class="detail-actions">
             <button type="button" class="btn" id="favBtn" aria-pressed="${!!lib.fav}">${icon('heart')} ${lib.fav ? t().following : t().follow}</button>
@@ -1220,12 +1298,13 @@ async function viewDetails(app, id) {
     </section>
     <div class="detail-grid">
       <div class="detail-main">
-        ${a.description ? `<h2>${t().story}</h2><p class="story" dir="auto">${esc(a.description)}</p>` : ''}
+        ${storyHtml(a, chars)}
         ${trailer}
         ${chars.length ? `<h2>${t().chars}</h2><div class="people-grid">${chars.slice(0, 18).map(c =>
-          personHtml(c, [c.role, c.voice ? `${t().voice}: ${c.voice.name || c.voice}` : ''].filter(Boolean).join(' · '))).join('')}</div>` : ''}
-        ${staff.length ? `<h2>${t().staff}</h2><div class="people-grid">${staff.slice(0, 12).map(s => personHtml(s, s.role)).join('')}</div>` : ''}
-        ${relations.length ? `<h2>${t().relations}</h2><div class="rel-rail">${relations.slice(0, 14).map(r => card(r)).join('')}</div>` : ''}
+          personHtml(c, [roleLabel(c.role), c.voice ? `${t().voice}: ${c.voice.name || c.voice}` : ''].filter(Boolean).join(' · '), charDescHtml(c))).join('')}</div>` : ''}
+        ${staff.length ? `<h2>${t().staff}</h2><div class="people-grid">${staff.slice(0, 12).map(s => personHtml(s, roleLabel(s.role))).join('')}</div>` : ''}
+        ${relations.length ? `<h2>${t().relations}</h2><div class="rel-rail">${relations.slice(0, 14).map(r =>
+          `<div class="rel-item">${r.relation ? `<span class="genre rel-tag">${esc(relationLabel(r.relation))}</span>` : ''}${card(r)}</div>`).join('')}</div>` : ''}
         ${recs.length ? `<h2>${t().recommendations}</h2><div class="rel-rail">${recs.slice(0, 14).map(card).join('')}</div>` : ''}
         ${relNews.length ? `<h2>${t().relatedNews}</h2><div class="news-list">${relNews.slice(0, 5).map(newsRow).join('')}</div>` : ''}
         ${commentsHtml('anime', a.id)}
@@ -1240,7 +1319,27 @@ async function viewDetails(app, id) {
       </aside>
     </div>`;
     window.scrollTo({ top: 0 });
-    setMeta(titleOf(a) + ' | MUSASHI ANIME', a.description ? a.description.slice(0, 200) : titleOf(a), a.banner || a.cover || BASE + '/hero-art.webp');
+    setMeta(titleOf(a) + ' | MUSASHI ANIME', (descOf(a) || a.description || titleOf(a)).slice(0, 200), a.banner || a.cover || BASE + '/hero-art.webp');
+    const origBtn = $('#originalBtn');
+    if (origBtn) origBtn.onclick = () => {
+      const box = $('#storyOriginal'); if (!box) return;
+      box.hidden = !box.hidden;
+      origBtn.setAttribute('aria-expanded', String(!box.hidden));
+      origBtn.textContent = box.hidden ? 'عرض النص الأصلي' : 'إخفاء النص الأصلي';
+    };
+    const trBtn = $('#translateBtn');
+    if (trBtn) trBtn.onclick = async () => {
+      trBtn.disabled = true; trBtn.textContent = 'جارٍ الترجمة للعربية…';
+      try {
+        const r = await api('/api/anime/' + encodeURIComponent(a.id) + '/translate', { method: 'POST', body: '{}' });
+        const item = r.item || {};
+        if (item.descriptionAr) { toast('تمت الترجمة للعربية'); render(); return; }
+        toast(item.translationStatus === 'unavailable'
+          ? 'الترجمة غير مهيأة على الخادم بعد: أضف مفتاح الذكاء في بيئة البوت الرئيسية وأعد التشغيل.'
+          : 'تعذّرت الترجمة الآن، حاول مجددًا بعد قليل.');
+      } catch (e) { toast(e.message); }
+      trBtn.disabled = false; trBtn.innerHTML = icon('globe') + ' ترجم للعربية';
+    };
     track('anime', a.id);
     $('#favBtn').onclick = () => { toggleFav(a); render(); };
     $('#statusSel').onchange = e => { if (!e.target.value) return; const e1 = ensureLib(a); e1.status = e.target.value;
@@ -1249,7 +1348,7 @@ async function viewDetails(app, id) {
     $('#listBtn').onclick = () => openListPicker(a);
     $('#shareAnimeBtn').onclick = async () => {
       const url = location.href;
-      if (navigator.share) { try { await navigator.share({ title: titleOf(a), text: a.description?.slice(0, 140) || '', url }); } catch {} }
+      if (navigator.share) { try { await navigator.share({ title: titleOf(a), text: (descOf(a) || a.description || '').slice(0, 140), url }); } catch {} }
       else { await navigator.clipboard?.writeText(url).catch(() => {}); toast(t().copied); }
     };
     $('#stars').querySelectorAll('[data-star]').forEach(b => b.onclick = () => { const e2 = ensureLib(a); e2.rating = Number(b.dataset.star); e2.updatedAt = Date.now(); saveLibrary(); render(); });
@@ -1325,7 +1424,7 @@ function libCard(id, v, readonly = false) {
     <h3 dir="auto">${esc(v.title || id)}</h3>
     <div class="card-sub"><span>${esc(ST_LABEL()[v.status] || '')}</span>
     ${num(v.rating) ? `<span style="color:var(--gold)">${starFill()} ${num(v.rating)}/5</span>` : ''}
-    ${arr(v.genres).slice(0, 2).map(g => `<span>${esc(g)}</span>`).join('')}</div>
+    ${arr(v.genres).slice(0, 2).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}</div>
     ${readonly
       ? (total > 0 || prog > 0 ? `<div class="progress-ctl"><div class="progress-row"><span class="prog-label">${lang === 'ar' ? 'التقدم' : 'Progress'} <b>${prog}${total ? ' / ' + total : ''}</b>${total ? ` <small>${pct}%</small>` : ''}</span></div>
           ${total ? `<div class="progress-bar"><span style="width:${pct}%"></span></div>` : ''}</div>` : '')
@@ -1499,6 +1598,7 @@ function statsHtml(entries) {
   const genreCount = {};
   vals.forEach(v => arr(v.genres).forEach(g => genreCount[g] = (genreCount[g] || 0) + 1));
   const genreRows = Object.entries(genreCount).sort((a, b) => b[1] - a[1]).slice(0, 8)
+    .map(([g, n]) => [genreLabel(g), n])
     .map(([label, value]) => ({ label, value }));
   const statusRows = [['watching', '#a855f7'], ['planned', '#38bdf8'], ['completed', '#34d399'], ['dropped', '#fb7185']]
     .map(([k, color]) => ({ label: ST_LABEL()[k], value: vals.filter(v => v.status === k).length, color }));
@@ -1898,6 +1998,124 @@ async function viewUser(app, username) {
   startCountdowns();
 }
 
+/* ---------- Sources / about ---------- */
+const SOURCE_STATUS = {
+  ok: ['يعمل', 'Working'], error: ['آخر محاولة فشلت', 'Last attempt failed'],
+  unknown: ['لم يُستخدم بعد في هذه الجلسة', 'Not used yet this session'],
+  disabled: ['معطّل', 'Disabled'], configured: ['مهيأ من المالك', 'Configured by owner']
+};
+const SOURCE_ROLE = {
+  primary: ['المصدر الأساسي', 'Primary'], fallback: ['احتياطي', 'Fallback'],
+  editorial: ['تحريري محلي', 'Local editorial'], 'optional-adapter': ['محوّل اختياري', 'Optional adapter']
+};
+function sourcesHtml(j) {
+  const ar = lang === 'ar';
+  const rows = arr(j?.sources).map(src => {
+    const st = SOURCE_STATUS[src.status] || [src.status, src.status];
+    const role = SOURCE_ROLE[src.role] || [src.role, src.role];
+    const when = src.lastOkAt ? fmtDate(src.lastOkAt, true) : '';
+    return `<article class="source-card">
+      <div class="source-head"><strong dir="auto">${esc(src.name)}</strong>
+        <span class="genre">${esc(ar ? role[0] : role[1])}</span>
+        <span class="source-status st-${esc(src.status)}">${esc(ar ? st[0] : st[1])}</span></div>
+      <p>${esc(ar ? src.noteAr : src.noteEn)}</p>
+      ${src.count != null ? `<p class="source-meta">${ar ? 'منشور حاليًا' : 'Published now'}: ${Number(src.count).toLocaleString()}</p>` : ''}
+      ${when ? `<p class="source-meta">${ar ? 'آخر نجاح' : 'Last success'}: ${esc(when)}</p>` : ''}
+    </article>`;
+  }).join('');
+  const tr = j?.translation || {};
+  return `<div class="sources-grid">${rows}</div>
+    <section class="panel" style="margin-top:22px">
+      <h2>${icon('globe')} ${ar ? 'تعريب القصص' : 'Arabic synopses'}</h2>
+      <p class="hint">${esc(ar ? tr.noteAr : tr.noteEn)}</p>
+      <p class="source-meta">${ar ? 'حالة الترجمة' : 'Translation'}: <strong>${tr.configured
+        ? (ar ? 'مهيأة وتعمل على الخادم' : 'Configured on the server')
+        : (ar ? 'غير مهيأة بعد — أضف مفتاح الذكاء في بيئة البوت الرئيسية وأعد التشغيل' : 'Not configured yet')}</strong>
+        · ${ar ? 'ترجمات محفوظة' : 'Cached translations'}: ${Number(tr.cached || 0).toLocaleString()}
+        · ${ar ? 'تجاوزات يدوية' : 'Manual overrides'}: ${Number(tr.overrides || 0).toLocaleString()}</p>
+    </section>`;
+}
+async function viewAbout(app) {
+  const ar = lang === 'ar';
+  app.innerHTML = `<div class="page-head"><h1>${ar ? 'حول موساشي أنمي والمصادر' : 'About Musashi Anime & sources'}</h1>
+    <p>${ar ? 'من أين تأتي البيانات والأخبار، وما حالة كل مصدر الآن فعليًا.' : 'Where the data and news come from, and each source\'s real current status.'}</p></div>
+    <div id="sourcesBox" style="margin-top:26px">${skeletonLines()}</div>`;
+  try {
+    const j = await api('/api/sources');
+    const box = $('#sourcesBox'); if (box) box.innerHTML = sourcesHtml(j);
+  } catch (e) { const box = $('#sourcesBox'); if (box) box.innerHTML = errorBox(e); }
+}
+async function adminSources() {
+  const box = $('#adminMain'); if (!box) return;
+  const ar = lang === 'ar';
+  box.innerHTML = `<h2>${ar ? 'المصادر والتعريب' : 'Sources & translation'}</h2>
+    <p class="hint">${ar ? 'حالة كل مصدر فعليًا كما يراها الخادم الآن. أنستازيا: لا API عام موثق، والمحوّل معطّل إلا بنقطة رسمية ومفتاح وإذن من أنستازيا نفسها — لا نقاط مخفية ولا سحب محتوى، وبيانات الموقع ليست من مصادرها الداخلية.'
+      : 'Real status of each source as the server sees it now. Anastasia has no documented public API; the adapter stays disabled without an official endpoint, key and permission from Anastasia itself.'}</p>
+    <div id="adminSourcesBox">${skeletonLines()}</div>`;
+  try {
+    const j = await adminApi('/api/admin/sources');
+    const el = $('#adminSourcesBox'); if (el) el.innerHTML = sourcesHtml(j);
+  } catch (e) { const el = $('#adminSourcesBox'); if (el) el.innerHTML = errorBox(e); }
+}
+async function adminOverrides() {
+  const box = $('#adminMain'); if (!box) return;
+  const ar = lang === 'ar';
+  box.innerHTML = `<h2>${ar ? 'تجاوز عربي يدوي' : 'Manual Arabic overrides'}</h2>
+    <p class="hint">${ar ? 'عنوان و/أو قصة عربية لكل أنمي بمعرّفه (مثل al-12345 من رابط التفاصيل). التجاوز اليدوي يغلب الترجمة الآلية دائمًا ويُحفظ على الخادم. اترك الحقلين فارغين واحفظ لحذف التجاوز.'
+      : 'Arabic title and/or synopsis per anime id (e.g. al-12345). Manual overrides always win over automatic translation.'}</p>
+    <form class="form admin-form panel" id="overrideForm">
+      <label>${ar ? 'معرّف الأنمي' : 'Anime ID'}<input name="animeId" required maxlength="80" dir="ltr" style="text-align:start" placeholder="al-12345"></label>
+      <label>${ar ? 'العنوان بالعربية' : 'Arabic title'}<input name="titleAr" maxlength="300"></label>
+      <label>${ar ? 'القصة بالعربية' : 'Arabic synopsis'}<textarea name="descriptionAr" rows="5" maxlength="6000"></textarea></label>
+      <div><button class="btn" type="submit">${icon('check')} ${t().saveBtn}</button></div>
+      <p class="form-ok" id="overrideOk" hidden></p>
+    </form>
+    <div id="overrideList">${skeletonLines()}</div>`;
+  const draw = async () => {
+    const list = $('#overrideList'); if (!list) return;
+    try {
+      const j = await adminApi('/api/admin/overrides');
+      const items = arr(j.items);
+      list.innerHTML = items.length ? `<div class="table-wrap"><table><thead><tr>
+        <th>${ar ? 'المعرّف' : 'ID'}</th><th>${ar ? 'العنوان العربي' : 'Arabic title'}</th>
+        <th>${ar ? 'القصة' : 'Synopsis'}</th><th></th></tr></thead><tbody>
+        ${items.map(o => `<tr><td dir="ltr">${esc(o.animeId)}</td><td>${esc(o.titleAr || '—')}</td>
+          <td><span class="cell-s">${esc((o.descriptionAr || '').slice(0, 120))}</span></td>
+          <td><span class="row-acts">
+            <button type="button" class="mini-btn" data-ov-edit="${esc(o.animeId)}">${t().edit}</button>
+            <button type="button" class="mini-btn danger" data-ov-del="${esc(o.animeId)}">${t().del}</button>
+          </span></td></tr>`).join('')}</tbody></table></div>`
+        : emptyBox(ar ? 'لا تجاوزات يدوية بعد' : 'No manual overrides yet', '', 'edit');
+      list.querySelectorAll('[data-ov-edit]').forEach(b => b.onclick = () => {
+        const o = items.find(x => x.animeId === b.dataset.ovEdit); if (!o) return;
+        const f = $('#overrideForm');
+        f.animeId.value = o.animeId; f.titleAr.value = o.titleAr || ''; f.descriptionAr.value = o.descriptionAr || '';
+        f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      list.querySelectorAll('[data-ov-del]').forEach(b => b.onclick = async () => {
+        if (!confirm(t().confirmDel)) return;
+        try { await adminApi('/api/admin/overrides/' + encodeURIComponent(b.dataset.ovDel), { method: 'DELETE' }); toast(t().done); draw(); }
+        catch (e) { toast(e.message); }
+      });
+    } catch (e) { list.innerHTML = errorBox(e); }
+  };
+  $('#overrideForm').onsubmit = async e => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const id = String(fd.get('animeId') || '').trim();
+    try {
+      await adminApi('/api/admin/overrides/' + encodeURIComponent(id), {
+        method: 'PUT',
+        body: JSON.stringify({ titleAr: fd.get('titleAr'), descriptionAr: fd.get('descriptionAr') })
+      });
+      const ok = $('#overrideOk'); ok.hidden = false;
+      ok.textContent = ar ? 'تم الحفظ — سيظهر العنوان/القصة بالعربية فورًا ويغلب الترجمة الآلية.' : 'Saved.';
+      toast(t().done); draw();
+    } catch (err) { toast(err.message); }
+  };
+  draw();
+}
+
 /* ---------- Admin ---------- */
 const FL = { /* field labels */
   title:['العنوان','Title'], body:['النص','Body'], excerpt:['ملخص','Excerpt'], category:['التصنيف','Category'],
@@ -1981,7 +2199,9 @@ function viewAdmin(app, p) {
   }
   const tab = p.get('tab') || 'overview';
   const tabs = [['overview', 'chart', t().overview],
-    ...Object.entries(ADMIN_ENTITIES).map(([k, v]) => [k, v.icon, v.label()])];
+    ...Object.entries(ADMIN_ENTITIES).map(([k, v]) => [k, v.icon, v.label()]),
+    ['sources', 'globe', lang === 'ar' ? 'المصادر والتعريب' : 'Sources'],
+    ['overrides', 'edit', lang === 'ar' ? 'تجاوز عربي يدوي' : 'Arabic overrides']];
   app.innerHTML = `<div class="page-head"><h1>${t().adminTitle}</h1><p>${t().adminSub}</p></div>
     <div class="admin-layout">
       <aside class="admin-side">${tabs.map(([k, ic, label]) =>
@@ -1991,7 +2211,10 @@ function viewAdmin(app, p) {
       <div class="admin-main" id="adminMain">${skeletonLines()}</div>
     </div>`;
   $('#adminLogout').onclick = () => { sessionStorage.removeItem('man-admin'); location.hash = '#/home'; };
-  if (tab === 'overview') adminOverview(); else adminEntity(tab);
+  if (tab === 'overview') adminOverview();
+  else if (tab === 'sources') adminSources();
+  else if (tab === 'overrides') adminOverrides();
+  else adminEntity(tab);
 }
 function visitsChart(visitsByDay) {
   const ar = lang === 'ar';
@@ -2364,6 +2587,7 @@ function render() {
   else if (path === 'register') viewAuth(app, 'register');
   else if (path === 'forgot') viewAuth(app, 'forgot');
   else if (path === 'admin') viewAdmin(app, p);
+  else if (path === 'about' || path === 'sources') viewAbout(app);
   else if (path === 'notifications') viewNotifications(app);
   else if (path.startsWith('user/')) viewUser(app, decodeURIComponent(path.slice(5)));
   else if (path.startsWith('anime/')) viewDetails(app, decodeURIComponent(path.slice(6)));
@@ -2437,7 +2661,7 @@ async function runSuggest(q) {
     groups =
       suggestGroup(t().sgAnime, anime.map(a => `<button data-go="#/anime/${encodeURIComponent(a.id)}">${imgTag(a.cover, a.id)}
         <span style="min-width:0"><span class="sg-t" dir="auto">${esc(titleOf(a))}</span>
-        <span class="sg-s">${esc(a.format || '')} · ${esc(seasonLabel(a))}${scoreOf(a) ? ' · ' + scoreOf(a).toFixed(1) : ''}</span></span></button>`).join('')) +
+        <span class="sg-s">${esc(formatLabel(a.format))} · ${esc(seasonLabel(a))}${scoreOf(a) ? ' · ' + scoreOf(a).toFixed(1) : ''}</span></span></button>`).join('')) +
       suggestGroup(t().sgNews, news.map(n => `<button data-go="#/news/${encodeURIComponent(n.id)}">${n.image ? imgTag(n.image, n.id) : ''}
         <span style="min-width:0"><span class="sg-t">${esc(n.title)}</span><span class="sg-s">${esc(catLabel(n.category))} · ${fmtDate(n.createdAt)}</span></span></button>`).join('')) +
       suggestGroup(t().sgArticles, articles.map(n => `<button data-go="#/news/${encodeURIComponent(n.id)}">${n.image ? imgTag(n.image, n.id) : ''}
@@ -2459,7 +2683,7 @@ async function runSuggest(q) {
       const items = normList(j.items || j).slice(0, 8); remember(items);
       groups = suggestGroup(t().sgAnime, items.map(a => `<button data-go="#/anime/${encodeURIComponent(a.id)}">${imgTag(a.cover, a.id)}
         <span style="min-width:0"><span class="sg-t" dir="auto">${esc(titleOf(a))}</span>
-        <span class="sg-s">${esc(a.format || '')} · ${esc(seasonLabel(a))}${scoreOf(a) ? ' · ' + scoreOf(a).toFixed(1) : ''}</span></span></button>`).join(''));
+        <span class="sg-s">${esc(formatLabel(a.format))} · ${esc(seasonLabel(a))}${scoreOf(a) ? ' · ' + scoreOf(a).toFixed(1) : ''}</span></span></button>`).join(''));
     } catch { groups = ''; }
   }
   box.innerHTML = (groups || `<div class="sg-empty">${t().empty}</div>`) +

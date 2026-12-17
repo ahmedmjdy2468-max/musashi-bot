@@ -252,6 +252,9 @@ test("A7) تبنّي باكند يدوي + بيئة الابن (ADMIN_TOKEN/DATA
     process.env.ADMIN_TOKEN = "general-token";
     process.env.SMTP_HOST = "smtp.example.com";
     process.env.ANASTASIA_API_BASE = "https://official.example/api";
+    process.env.GEMINI_API_KEY = "gemini-test";
+    process.env.GROQ_API_KEY = "groq-test";
+    process.env.TRANSLATE_MODEL = "translate-test-model";
     delete process.env.ANIME_DATA_DIR;
     delete process.env.DATA_DIR;
     const env = animeSiteChildEnv(8899, {});
@@ -260,6 +263,9 @@ test("A7) تبنّي باكند يدوي + بيئة الابن (ADMIN_TOKEN/DATA
     assert.equal(env.ADMIN_TOKEN, "anime-token", "ANIME_ADMIN_TOKEN يتقدم على العام");
     assert.equal(env.SMTP_HOST, "smtp.example.com", "SMTP_* تُمرَّر");
     assert.equal(env.ANASTASIA_API_BASE, "https://official.example/api", "ANASTASIA_* تُمرَّر");
+    assert.equal(env.GEMINI_API_KEY, "gemini-test", "مفاتيح الذكاء تُمرَّر لتعريب القصص");
+    assert.equal(env.GROQ_API_KEY, "groq-test", "مفاتيح الذكاء تُمرَّر لتعريب القصص");
+    assert.equal(env.TRANSLATE_MODEL, "translate-test-model", "TRANSLATE_* تُمرَّر");
     assert.match(env.DATA_DIR, /anime-site[/\\]data$/, "DATA_DIR الافتراضي anime-site/data");
     assert.equal(env.NODE_ENV, "production", "test من بيئة البوت لا تُمرَّر (الموقع لا يستمع فيها)");
     assert.equal(animeSiteChildEnv(8899, { NODE_ENV: "development" }).NODE_ENV, "development", "opts.env الصريح يُحفظ");
@@ -270,7 +276,7 @@ test("A7) تبنّي باكند يدوي + بيئة الابن (ADMIN_TOKEN/DATA
     process.env.ANIME_DATA_DIR = "/tmp/anime-data-x";
     assert.equal(animeSiteChildEnv(8899, {}).DATA_DIR, "/tmp/anime-data-x");
   } finally {
-    for (const k of ["ANIME_ADMIN_TOKEN", "ADMIN_TOKEN", "SMTP_HOST", "ANASTASIA_API_BASE", "ANIME_DATA_DIR", "DATA_DIR"]) {
+    for (const k of ["ANIME_ADMIN_TOKEN", "ADMIN_TOKEN", "SMTP_HOST", "ANASTASIA_API_BASE", "ANIME_DATA_DIR", "DATA_DIR", "GEMINI_API_KEY", "GROQ_API_KEY", "TRANSLATE_MODEL"]) {
       if (saved[k] === undefined) delete process.env[k];
       else process.env[k] = saved[k];
     }
