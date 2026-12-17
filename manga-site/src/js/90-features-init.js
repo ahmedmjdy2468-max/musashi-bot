@@ -769,8 +769,160 @@ function emailDomainChipsHTML(inputId){
     'data-input="'+inputId+'">'+esc(d[0])+'</button>';
   }).join('')+'</div>';
 }
+
+/* ===== حركة تسجيل موساشي الأصلية =====
+   نقاط كلمة المرور تتمدد وتتحول لخانات رمز من 6 أرقام، ثم علامة
+   صح متحركة عند نجاح التحقق فقط. كود أصلي بالكامل: إدخال ولصق
+   كامل وحذف وأسهم وتنقل تلقائي وإرسال تلقائي عند الاكتمال، وخطأ
+   يهزّ الخانات ويحمّرها دون فقدان الأرقام المدخلة. */
+function otpDigits(str){
+ return String(str||'').replace(/[٠-٩]/g,function(ch){
+  return String(ch.charCodeAt(0)-0x660);
+ }).replace(/\D/g,'');
+}
+function otpBoxes(){return $$('.otp-box');}
+function otpValue(){
+ return otpBoxes().map(function(b){return b.value;}).join('');
+}
+function otpSync(){
+ var boxes=otpBoxes();
+ boxes.forEach(function(b){
+  b.classList.toggle('filled',!!b.value);
+ });
+ var hidden=$('#verifyCode');
+ if(hidden)hidden.value=otpValue();
+ if(ui.pendingVerify)ui.pendingVerify.codeDraft=otpValue();
+}
+function otpFocus(i){
+ var boxes=otpBoxes();
+ var b=boxes[Math.max(0,Math.min(5,i))];
+ if(b){b.focus();try{b.select();}catch(e){}}
+}
+function otpFocusSoon(){
+ var reduced=window.matchMedia&&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ setTimeout(function(){otpFocus(0);},reduced?30:640);
+}
+var _otpSubmitting=false;
+function otpAutoSubmit(){
+ if(_otpSubmitting)return;
+ var btn=$('#verifySubmit');
+ if(btn)btn.click();
+}
+function otpSetFrom(start,str){
+ var boxes=otpBoxes(),digits=otpDigits(str),i;
+ for(i=0;i<digits.length&&start+i<6;i++)
+  boxes[start+i].value=digits[i];
+ otpSync();
+ if(/^\d{6}$/.test(otpValue()))otpAutoSubmit();
+ else otpFocus(Math.min(5,start+digits.length));
+}
+function otpShake(msg){
+ var wrap=$('#otpWrap');if(!wrap)return;
+ wrap.classList.remove('otp-done');
+ wrap.classList.add('otp-error');
+ wrap.classList.remove('otp-shake');
+ void wrap.offsetWidth;
+ wrap.classList.add('otp-shake');
+ otpBoxes().forEach(function(b){
+  b.setAttribute('aria-invalid','true');
+ });
+ var st=$('#otpStatus');
+ if(st)st.textContent=msg||'';
+}
+function otpClearError(){
+ var wrap=$('#otpWrap');if(!wrap)return;
+ wrap.classList.remove('otp-error','otp-shake');
+ otpBoxes().forEach(function(b){
+  b.removeAttribute('aria-invalid');
+ });
+ var st=$('#otpStatus');if(st)st.textContent='';
+}
+function otpPlaySuccess(){
+ var wrap=$('#otpWrap');
+ var st=$('#otpStatus');
+ if(st)st.textContent=tt('تم التحقق بنجاح','Verified successfully');
+ if(!wrap)return Promise.resolve();
+ wrap.classList.remove('otp-error','otp-shake');
+ wrap.classList.add('otp-done');
+ var reduced=window.matchMedia&&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ return new Promise(function(resolve){
+  setTimeout(resolve,reduced?80:980);
+ });
+}
+function otpBoxesHTML(draft,morph){
+ var h='<div class="otp-wrap'+(morph?' otp-morph':'')+'" id="otpWrap" '+
+  'dir="ltr" role="group" aria-labelledby="verifyCodeLabel">';
+ for(var i=0;i<6;i++){
+  var d=(draft||'')[i]||'';
+  h+='<input class="otp-box'+(d?' filled':'')+'" id="verifyCode'+i+'" '+
+   'data-otp-i="'+i+'" style="--i:'+i+'" inputmode="numeric" '+
+   'autocomplete="'+(i===0?'one-time-code':'off')+'" maxlength="1" '+
+   'aria-label="'+esc(tt('الرقم '+(i+1)+' من 6',
+     'Digit '+(i+1)+' of 6'))+'" value="'+esc(d)+'">';
+ }
+ h+='<span class="otp-check" aria-hidden="true">'+
+  '<svg viewBox="0 0 52 52">'+
+  '<circle class="otp-check-ring" cx="26" cy="26" r="24" fill="none"/>'+
+  '<path class="otp-check-mark" d="M15 27l7.5 7.5L37 19" fill="none"/>'+
+  '</svg></span></div>';
+ return h;
+}
+function otpIsBox(el){
+ return !!(el&&el.classList&&el.classList.contains('otp-box'));
+}
+document.addEventListener('input',function(e){
+ if(!otpIsBox(e.target))return;
+ otpClearError();
+ var i=parseInt(e.target.getAttribute('data-otp-i'),10)||0;
+ var digits=otpDigits(e.target.value);
+ if(!digits){e.target.value='';otpSync();return;}
+ if(digits.length>1){otpSetFrom(i,digits);return;}
+ e.target.value=digits;
+ otpSync();
+ if(/^\d{6}$/.test(otpValue()))otpAutoSubmit();
+ else if(i<5)otpFocus(i+1);
+});
+document.addEventListener('keydown',function(e){
+ if(!otpIsBox(e.target))return;
+ var i=parseInt(e.target.getAttribute('data-otp-i'),10)||0;
+ var boxes=otpBoxes();
+ if(e.key==='Backspace'){
+  e.preventDefault();otpClearError();
+  if(e.target.value){e.target.value='';otpSync();}
+  else if(i>0){boxes[i-1].value='';otpSync();otpFocus(i-1);}
+ }else if(e.key==='Delete'){
+  e.preventDefault();otpClearError();
+  e.target.value='';otpSync();
+ }else if(e.key==='ArrowRight'){
+  e.preventDefault();otpFocus(i+1);
+ }else if(e.key==='ArrowLeft'){
+  e.preventDefault();otpFocus(i-1);
+ }else if(e.key==='Home'){
+  e.preventDefault();otpFocus(0);
+ }else if(e.key==='End'){
+  e.preventDefault();otpFocus(5);
+ }
+});
+document.addEventListener('paste',function(e){
+ if(!otpIsBox(e.target))return;
+ var clip=e.clipboardData||window.clipboardData;
+ var digits=otpDigits(clip&&clip.getData?clip.getData('text'):'');
+ if(!digits)return;
+ e.preventDefault();otpClearError();
+ var i=parseInt(e.target.getAttribute('data-otp-i'),10)||0;
+ /* لصق رمز كامل يبدأ من أول خانة دائمًا */
+ otpSetFrom(digits.length>=6?0:i,digits);
+});
+document.addEventListener('focusin',function(e){
+ if(otpIsBox(e.target)){
+  try{e.target.select();}catch(err){}
+ }
+});
 function verifyPanelHTML(){
  var pv=ui.pendingVerify||{email:'',devCode:'',resendAfterSec:0};
+ var morph=!!ui.otpMorph;ui.otpMorph=false;
  var h='<form id="verifyForm" novalidate>'+
   '<h2 class="verify-title">'+esc(t('verifyTitle'))+'</h2>'+
   '<p class="sub" style="line-height:1.85">'+
@@ -781,11 +933,15 @@ function verifyPanelHTML(){
  h+='<div class="field"><label for="verifyEmail">'+esc(t('emailLabel'))+'</label>'+
   '<input id="verifyEmail" type="email" dir="ltr" style="text-align:left" '+
   'autocomplete="email" value="'+esc(pv.email||'')+'"></div>'+
-  '<div class="field"><label for="verifyCode">'+esc(t('verifyCodeLabel'))+
-  '</label><input id="verifyCode" class="verify-code" dir="ltr" '+
-  'inputmode="numeric" autocomplete="one-time-code" maxlength="6" '+
-  'placeholder="'+esc(t('verifyCodePlaceholder'))+'"></div>'+
-  '<button class="btn block" type="submit" style="padding:15px;font-size:16px">'+
+  '<div class="field"><label id="verifyCodeLabel" for="verifyCode0">'+
+  esc(t('verifyCodeLabel'))+'</label>'+
+  otpBoxesHTML(pv.codeDraft||'',morph)+
+  '<input type="hidden" id="verifyCode" value="'+
+  esc(pv.codeDraft||'')+'">'+
+  '<p class="otp-status" id="otpStatus" role="status" '+
+  'aria-live="polite"></p></div>'+
+  '<button class="btn block" type="submit" id="verifySubmit" '+
+  'style="padding:15px;font-size:16px">'+
   esc(t('verifyButton'))+'</button></form>'+
   '<button type="button" class="btn ghost block" id="resendCodeBtn" '+
   'data-action="resend-code" style="margin-top:12px">'+
@@ -961,9 +1117,10 @@ document.addEventListener('submit',function(e){
     if(err&&err.error==='email_not_verified'){
      ui.pendingVerify={email:(err.data&&err.data.email)||identifier,
       devCode:'',resendAfterSec:0};
-     ui.authTab='verify';
+     ui.authTab='verify';ui.otpMorph=true;
      toast(authErrorText(err));
      render(true);
+     otpFocusSoon();
      return;
     }
     toast(authErrorText(err));
@@ -992,16 +1149,18 @@ document.addEventListener('submit',function(e){
    .then(function(res){
     ui.pendingVerify={email:res.email||email,devCode:res.devCode||'',
      resendAfterSec:res.resendAfterSec||0};
-    ui.authTab='verify';
+    ui.authTab='verify';ui.otpMorph=true;
     toast(t('accountCreatedVerify'));
     render(true);
     startResendCountdown(ui.pendingVerify.resendAfterSec);
+    otpFocusSoon();
    }).catch(function(err){
     if(err&&err.error==='email_taken'&&err.data&&err.data.verificationRequired){
      ui.pendingVerify={email:email,devCode:'',resendAfterSec:0};
-     ui.authTab='verify';
+     ui.authTab='verify';ui.otpMorph=true;
      toast(authErrorText(err));
      render(true);
+     otpFocusSoon();
      return;
     }
     toast(authErrorText(err));
@@ -1013,21 +1172,39 @@ document.addEventListener('submit',function(e){
   var vEmail=$('#verifyEmail');
   if(vEmail&&vEmail.value.trim())pv.email=vEmail.value.trim();
   var code=$('#verifyCode').value.trim();
-  if(!/^\d{6}$/.test(code)){toast(t('enterVerifyCode'));return;}
+  if(!/^\d{6}$/.test(code)){
+   toast(t('enterVerifyCode'));
+   otpShake(t('enterVerifyCode'));
+   otpFocus(otpValue().length);
+   return;
+  }
+  if(_otpSubmitting)return;
+  _otpSubmitting=true;
+  var submitBtn=$('#verifySubmit');
+  if(submitBtn)submitBtn.disabled=true;
   api('/api/auth/verify-email',{method:'POST',
    body:{email:pv.email,code:code}})
+   .then(function(data){
+    /* علامة الصح بعد نجاح التحقق من السيرفر فقط */
+    return otpPlaySuccess().then(function(){return data;});
+   })
    .then(function(data){
     ui.pendingVerify=null;ui.authTab='login';
     return afterAuth(data,guestProfile);
    })
    .then(function(){
+    _otpSubmitting=false;
     toast(t('welcome_1d262')+S.profile.name+t('yourAccountWasCreatedAndYour_29722'));
     go('profile');
    }).catch(function(err){
+    _otpSubmitting=false;
+    var btn=$('#verifySubmit');
+    if(btn)btn.disabled=false;
     var msg=authErrorText(err);
     if(err&&err.data&&typeof err.data.attemptsLeft==='number'&&err.data.attemptsLeft>0)
      msg+=' — '+t('attemptsLeft',{n:err.data.attemptsLeft});
     toast(msg);
+    otpShake(msg);
    });
  }
  if(e.target.id==='forgotForm'){
