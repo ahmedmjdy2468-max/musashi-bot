@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دون اتصال | MUSASHI ANIME</title>
+<meta name="theme-color" content="#08070d">
+<link rel="icon" href="/anime/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;min-height:100vh;display:grid;place-items:center;
+    padding:24px;color:#f4f1fa;text-align:center;
+    background:radial-gradient(820px 460px at 85% -120px,rgba(124,58,237,.28),transparent 62%),
+    radial-gradient(680px 420px at 8% 8%,rgba(192,38,211,.14),transparent 60%),
+    linear-gradient(180deg,#0d0b16,#08070d)}
+  .box{max-width:440px}
+  .mark{width:76px;height:76px;margin:0 auto 22px;border-radius:22px;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(120deg,#7c3aed,#c026d3 55%,#ec4899);box-shadow:0 16px 40px rgba(168,85,247,.4)}
+  .mark svg{width:40px;height:40px}
+  h1{font-family:'Alexandria','IBM Plex Sans Arabic',sans-serif;font-size:26px;font-weight:800;line-height:1.5}
+  h1 em{font-style:normal;background:linear-gradient(120deg,#a855f7,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+  p{color:#9a93b4;line-height:2;margin:12px 0 26px;font-size:15px}
+  .btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:12px 28px;border:0;border-radius:14px;cursor:pointer;
+    background:linear-gradient(120deg,#7c3aed,#c026d3 55%,#ec4899);color:#fff;font-family:inherit;font-weight:700;font-size:15px;
+    box-shadow:0 12px 30px rgba(168,85,247,.35)}
+  .btn:focus-visible{outline:2px solid #a855f7;outline-offset:3px}
+  small{display:block;margin-top:20px;color:#8f88ad;font-size:12.5px}
+</style>
+</head>
+<body>
+  <main class="box">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 16.5v-5a6 6 0 0 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>
+        <path d="M4 4l16 16"/>
+      </svg>
+    </div>
+    <h1>أنت دون اتصال<br><em>MUSASHI ANIME</em></h1>
+    <p>تعذّر الوصول إلى الشبكة الآن. مكتبتك وقوائمك المحفوظة على جهازك بأمان،
+       وستعود الأخبار وجدول البث فور عودة الاتصال.</p>
+    <button class="btn" type="button" onclick="location.reload()">حاول مجددًا</button>
+    <small>إذا استمرت المشكلة، تحقق من اتصالك ثم أعد فتح الموقع.</small>
+  </main>
+  <script>
+    addEventListener('online', function () { location.href = '/#/home'; });
+  </script>
+</body>
+</html>

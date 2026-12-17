@@ -1,0 +1,1861 @@
+// Musashi Anime — original code, Musashi identity.
+// Data: AniList official public GraphQL API (primary), Jikan public API (fallback).
+// Local news/articles/comments/users/admin collections live in data/ (JSON files).
+// Optional Anastasia adapter: disabled unless ANASTASIA_API_BASE is set with an
+// official/authorized endpoint + key. No hidden endpoints, no scraping, no fake news.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const PUB = path.join(ROOT, 'public');
+const DATA_DIR = (process.env.ANIME_DATA_DIR || process.env.DATA_DIR)
+  ? path.resolve(process.env.ANIME_DATA_DIR || process.env.DATA_DIR) : path.join(ROOT, 'data');
+const NEWS_FILE = path.join(DATA_DIR, 'news.json');
+const STORE_FILE = path.join(DATA_DIR, 'store.json');
+const MEDIA_DIR = path.join(DATA_DIR, 'media');
+/* داخل البوت: المشرف يضبط ANIME_SITE_PORT (أو PORT) لمنفذ داخلي، والوصول
+   العام عبر بادئة /anime على منفذ البوت. ANIME_ADMIN_TOKEN وSMTP_* تأتي من
+   .env الرئيسي للبوت (العملية ترث بيئته) — لا .env منفصل هنا. */
+const PORT = Number(process.env.ANIME_SITE_PORT || process.env.PORT || 8899);
+const HOST = process.env.HOST || '127.0.0.1';
+/* بادئة النشر العامة. الواجهة تطلب دائمًا /anime/... والخادم يجرّد البادئة
+   إن وصلته، فيعمل سواء جرّدها بروكسي البوت أم مرّر المسار كما هو، ويعمل
+   أيضًا مستقلًا على الجذر (طلبات /anime/... تُجرَّد هنا). */
+const BASE_PATH = '/anime';
+const ADMIN_TOKEN = process.env.ANIME_ADMIN_TOKEN || process.env.ADMIN_TOKEN || '';
+const ANILIST_URL = process.env.ANILIST_API_URL || 'https://graphql.anilist.co';
+const JIKAN_URL = process.env.JIKAN_API_URL || 'https://api.jikan.moe/v4';
+const ANASTASIA_BASE = (process.env.ANASTASIA_API_BASE || '').replace(/\/$/, '');
+const ANASTASIA_KEY = process.env.ANASTASIA_API_KEY || '';
+
+const cache = new Map(); // key -> {at, data}
+const CACHE_TTL = 5 * 60 * 1000;
+const hits = new Map(); // ip -> [timestamps] (global)
+const commentHits = new Map(); // ip -> [timestamps] (comment posts)
+
+function rateLimited(map, ip, limit) {
+  const now = Date.now();
+  if (map.size > 5000) for (const [k, v] of map) if (!v.length || now - v[v.length - 1] > 60_000) map.delete(k);
+  const arr = (map.get(ip) || []).filter(t => now - t < 60_000);
+  arr.push(now); map.set(ip, arr);
+  return arr.length > limit;
+}
+async function cached(key, fn, ttl = CACHE_TTL) {
+  const c = cache.get(key);
+  if (c && Date.now() - c.at < ttl) return c.data;
+  const data = await fn();
+  cache.set(key, { at: Date.now(), data });
+  return data;
+}
+async function fetchJson(url, opts = {}, timeout = 12000) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const r = await fetch(url, { ...opts, signal: ctl.signal, headers: { 'User-Agent': 'MusashiAnime/2.0', ...(opts.headers || {}) } });
+    const text = await r.text();
+    let json = null; try { json = JSON.parse(text); } catch {}
+    if (!r.ok) throw new Error(`HTTP ${r.status} from ${new URL(url).host}`);
+    return json;
+  } finally { clearTimeout(t); }
+}
+
+/* ---------------- input hygiene ---------------- */
+const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, n);
+const cleanUrl = (s, n = 600) => {
+  const v = clean(s, n);
+  if (!v || /[\s"'<>\\]/.test(v)) return '';
+  if (/^https:\/\/[^\s/$.?#].[^\s]*$/i.test(v)) return v;
+  if (v.startsWith('/') && !v.startsWith('//')) return v; // same-origin path (incl. /media/)
+  return '';
+};
+const clampInt = (v, min, max) => Math.max(min, Math.min(max, Math.floor(Number(v) || 0)));
+const isPlainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const safeDecode = s => { try { return decodeURIComponent(s); } catch { return String(s ?? ''); } };
+const xmlEscape = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+const cleanTags = v => (Array.isArray(v) ? v : String(v || '').split(','))
+  .map(t => clean(t, 40)).filter(Boolean).slice(0, 12);
+
+/* ---------------- local store (data/store.json) ---------------- */
+const EMPTY_STORE = () => ({
+  visits: 0, pathVisits: {}, visitsByDay: {}, comments: [], users: [],
+  notifications: [], customLists: [],
+  featured: [], announcements: [], ads: [], media: [], categories: [], manualEpisodes: []
+});
+const STORE_ARRAY_KEYS = ['comments', 'users', 'notifications', 'customLists',
+  'featured', 'announcements', 'ads', 'media', 'categories', 'manualEpisodes'];
+function sanitizePrivacy(v, existing = {}) {
+  const src = isPlainObject(v) ? v : {};
+  const pick = k => src[k] !== undefined ? !!src[k] : (existing[k] !== undefined ? !!existing[k] : true);
+  return { publicProfile: pick('publicProfile'), showLists: pick('showLists'), showStats: pick('showStats') };
+}
+function normalizeComment(c) {
+  if (!isPlainObject(c)) return null;
+  const { likeCount, likedByMe, reportCount, ...base } = c; // computed, never stored
+  return {
+    ...base,
+    id: String(c.id || crypto.randomUUID()),
+    parentId: clean(c.parentId, 80),
+    likes: Array.isArray(c.likes) ? [...new Set(c.likes.map(x => clean(x, 80)).filter(Boolean))].slice(0, 10000) : [],
+    likeNotified: Array.isArray(c.likeNotified) ? [...new Set(c.likeNotified.map(x => clean(x, 80)).filter(Boolean))] : [],
+    reports: Array.isArray(c.reports) ? c.reports.filter(isPlainObject).map(r => ({
+      userId: clean(r.userId, 80), reason: clean(r.reason, 300), createdAt: Number(r.createdAt) || Date.now()
+    })).slice(0, 1000) : [],
+    hidden: !!c.hidden
+  };
+}
+function normalizeNotification(n) {
+  if (!isPlainObject(n) || !n.userId) return null;
+  const out = {
+    id: String(n.id || crypto.randomUUID()), userId: clean(n.userId, 80),
+    type: clean(n.type, 40) || 'info', title: clean(n.title, 300), body: clean(n.body, 600),
+    href: clean(n.href, 300), read: !!n.read, createdAt: Number(n.createdAt) || Date.now()
+  };
+  if (n.dedupeKey) out.dedupeKey = clean(n.dedupeKey, 200);
+  return out;
+}
+function sanitizeListItem(it) {
+  if (!isPlainObject(it)) return null;
+  const id = clean(it.id, 80);
+  if (!id || BAD_KEYS.has(id)) return null;
+  return { id, title: clean(it.title, 300), cover: cleanUrl(it.cover), addedAt: Number(it.addedAt) || Date.now() };
+}
+function normalizeCustomList(l) {
+  if (!isPlainObject(l) || !l.userId) return null;
+  const seen = new Set(); const items = [];
+  for (const raw of (Array.isArray(l.items) ? l.items : []).slice(0, 500)) {
+    const it = sanitizeListItem(raw);
+    if (it && !seen.has(it.id)) { seen.add(it.id); items.push(it); }
+  }
+  return {
+    id: String(l.id || crypto.randomUUID()), userId: clean(l.userId, 80),
+    name: clean(l.name, 80), desc: clean(l.desc, 300),
+    privacy: l.privacy === 'private' ? 'private' : 'public', items,
+    createdAt: Number(l.createdAt) || Date.now(),
+    updatedAt: Number(l.updatedAt) || Number(l.createdAt) || Date.now()
+  };
+}
+/* Safe migration: only adds defaults / coerces shapes, never drops known data. */
+function ensureStoreShape() {
+  for (const k of STORE_ARRAY_KEYS) if (!Array.isArray(store[k])) store[k] = [];
+  if (!isPlainObject(store.pathVisits)) store.pathVisits = {};
+  if (!isPlainObject(store.visitsByDay)) store.visitsByDay = {};
+  store.visits = Math.max(0, Number(store.visits) || 0);
+  store.comments = store.comments.map(normalizeComment).filter(Boolean);
+  store.notifications = store.notifications.map(normalizeNotification).filter(Boolean);
+  store.customLists = store.customLists.map(normalizeCustomList).filter(Boolean);
+  for (const u of store.users) {
+    if (!isPlainObject(u)) continue;
+    u.privacy = sanitizePrivacy(u.privacy);
+    u.following = Array.isArray(u.following) ? [...new Set(u.following.map(x => clean(x, 80)).filter(Boolean))].slice(0, 5000) : [];
+    u.library = sanitizeLibrary(u.library);
+    u.savedNews = sanitizeSaved(u.savedNews);
+    if (!Array.isArray(u.sessions)) u.sessions = [];
+  }
+  store.users = store.users.filter(isPlainObject);
+  return store;
+}
+let store = EMPTY_STORE();
+function loadStore() {
+  try {
+    const j = JSON.parse(fs.readFileSync(STORE_FILE, 'utf8'));
+    store = { ...EMPTY_STORE(), ...(isPlainObject(j) ? j : {}) };
+  } catch { store = EMPTY_STORE(); }
+  return ensureStoreShape();
+}
+function saveStore() {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = STORE_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(store, null, 2));
+  fs.renameSync(tmp, STORE_FILE);
+}
+loadStore();
+
+/* ---------------- local news/articles (data/news.json, preserved) ---------------- */
+const NEWS_CATEGORIES = ['breaking', 'official', 'season', 'delay', 'movie', 'studio', 'manga', 'general'];
+const ARTICLE_CATEGORIES = ['analysis', 'review', 'report'];
+const CATEGORY_LABELS = {
+  breaking: 'عاجل', official: 'رسمي', season: 'موسم جديد', delay: 'تأجيل', movie: 'فيلم',
+  studio: 'استوديو', manga: 'مانغا', general: 'عام',
+  analysis: 'تحليل', review: 'مراجعة', report: 'تقرير'
+};
+function parsePublishAt(v) {
+  if (v === undefined || v === null || v === '') return null;
+  const n = typeof v === 'number' ? v : Date.parse(String(v));
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
+}
+function normalizeNews(n) {
+  const category = clean(n.category, 40) || 'general';
+  const createdAt = Number(n.createdAt) || Date.now();
+  return {
+    id: String(n.id || crypto.randomUUID()),
+    title: clean(n.title, 300), summary: clean(n.summary, 600), body: clean(n.body, 20000),
+    image: cleanUrl(n.image), category,
+    type: n.type === 'article' ? 'article' : 'news',
+    author: clean(n.author, 80), tags: cleanTags(n.tags),
+    animeId: clean(n.animeId, 60),
+    breaking: !!n.breaking, featured: !!n.featured,
+    status: n.status === 'draft' ? 'draft' : 'published',
+    publishAt: parsePublishAt(n.publishAt),
+    // Legacy items (no status/publishAt ever stored) count as already announced,
+    // so the scheduled-publish sweep never spams users about old news.
+    notifiedAt: Number(n.notifiedAt) || (n.status === undefined && n.publishAt === undefined ? createdAt : null),
+    views: Math.max(0, Number(n.views) || 0),
+    tag: clean(n.tag, 40) || CATEGORY_LABELS[category] || category, // legacy field
+    createdAt,
+    updatedAt: Number(n.updatedAt) || createdAt
+  };
+}
+const isPublished = (n, now = Date.now()) => n.status !== 'draft' && (!n.publishAt || n.publishAt <= now);
+const publishedNews = list => list.filter(n => isPublished(n));
+function readNews() {
+  try { const j = JSON.parse(fs.readFileSync(NEWS_FILE, 'utf8')); return Array.isArray(j) ? j.map(normalizeNews) : []; }
+  catch { return []; }
+}
+function writeNews(list) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = NEWS_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(list, null, 2));
+  fs.renameSync(tmp, NEWS_FILE);
+}
+function validCategory(cat, type) {
+  const custom = store.categories.map(c => c.slug || c.name);
+  if (custom.includes(cat)) return true;
+  return type === 'article'
+    ? ARTICLE_CATEGORIES.includes(cat) || NEWS_CATEGORIES.includes(cat)
+    : NEWS_CATEGORIES.includes(cat) || ARTICLE_CATEGORIES.includes(cat);
+}
+function newsFromBody(b, existing = {}) {
+  const type = b.type === 'article' ? 'article' : (b.type === 'news' ? 'news' : (existing.type || 'news'));
+  let category = clean(b.category, 40) || existing.category || (type === 'article' ? 'analysis' : 'general');
+  if (!validCategory(category, type)) category = type === 'article' ? 'analysis' : 'general';
+  return normalizeNews({
+    ...existing,
+    title: b.title !== undefined ? b.title : existing.title,
+    summary: b.summary !== undefined ? b.summary : existing.summary,
+    body: b.body !== undefined ? b.body : existing.body,
+    image: b.image !== undefined ? b.image : existing.image,
+    category, type,
+    author: b.author !== undefined ? b.author : existing.author,
+    tags: b.tags !== undefined ? b.tags : existing.tags,
+    animeId: b.animeId !== undefined ? b.animeId : existing.animeId,
+    breaking: b.breaking !== undefined ? !!b.breaking : !!existing.breaking,
+    featured: b.featured !== undefined ? !!b.featured : !!existing.featured,
+    status: b.status !== undefined ? (b.status === 'draft' ? 'draft' : 'published') : (existing.status || 'published'),
+    publishAt: b.publishAt !== undefined ? parsePublishAt(b.publishAt) : (existing.publishAt ?? null),
+    notifiedAt: existing.notifiedAt ?? null,
+    tag: b.tag !== undefined ? b.tag : (CATEGORY_LABELS[category] || category),
+    updatedAt: Date.now()
+  });
+}
+const publicNews = n => ({ ...n }); // body included; list UIs may ignore it
+const lightNews = n => { const { body, ...rest } = n; return rest; };
+
+/* ---------------- AniList ---------------- */
+const MEDIA_FIELDS = `id title{romaji english native} coverImage{extraLarge large color} bannerImage
+  description(asHtml:false) averageScore meanScore popularity favourites trending episodes duration
+  season seasonYear format status genres updatedAt siteUrl
+  studios(isMain:true){nodes{name}}
+  nextAiringEpisode{episode airingAt timeUntilAiring}
+  trailer{id site thumbnail}`;
+async function anilist(query, variables) {
+  const j = await fetchJson(ANILIST_URL, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query, variables })
+  });
+  if (j?.errors?.length) throw new Error(j.errors[0].message || 'AniList error');
+  return j.data;
+}
+function normAniList(m) {
+  if (!m) return null;
+  const title = m.title || {};
+  return {
+    id: `al-${m.id}`, source: 'anilist', sourceId: m.id,
+    title, titles: title,
+    cover: m.coverImage?.extraLarge || m.coverImage?.large || '',
+    banner: m.bannerImage || '', color: m.coverImage?.color || '#7c5cff',
+    description: (m.description || '').replace(/<[^>]+>/g, ''),
+    score: m.averageScore ?? m.meanScore ?? null, popularity: m.popularity || 0,
+    favourites: m.favourites || 0,
+    trending: m.trending || 0, episodes: m.episodes ?? null, duration: m.duration ?? null,
+    season: m.season || null, seasonYear: m.seasonYear || null,
+    format: m.format || null, status: m.status || null, genres: m.genres || [],
+    studios: (m.studios?.nodes || []).map(s => s.name),
+    nextAiring: m.nextAiringEpisode ? { episode: m.nextAiringEpisode.episode, airingAt: m.nextAiringEpisode.airingAt } : null,
+    updatedAt: m.updatedAt || null, trailer: m.trailer || null, siteUrl: m.siteUrl || ''
+  };
+}
+const normCharacter = c => ({
+  id: `char-${c.id}`, sourceId: c.id,
+  name: c.name?.full || '', native: c.name?.native || '',
+  image: c.image?.large || c.image?.medium || '', favourites: c.favourites || 0
+});
+async function alPage(vars) {
+  const q = `query($page:Int,$perPage:Int,$search:String,$genre:String,$season:MediaSeason,$seasonYear:Int,$status:MediaStatus,$format:MediaFormat,$sort:[MediaSort]){
+    Page(page:$page,perPage:$perPage){ pageInfo{hasNextPage currentPage lastPage}
+      media(type:ANIME,isAdult:false,search:$search,genre:$genre,season:$season,seasonYear:$seasonYear,status:$status,format:$format,sort:$sort){ ${MEDIA_FIELDS} } } }`;
+  const d = await anilist(q, vars);
+  return { items: (d.Page.media || []).map(normAniList), pageInfo: d.Page.pageInfo };
+}
+function currentSeason(date = new Date()) {
+  const m = date.getUTCMonth() + 1;
+  return { season: m <= 3 ? 'WINTER' : m <= 6 ? 'SPRING' : m <= 9 ? 'SUMMER' : 'FALL', year: date.getUTCFullYear() };
+}
+function nextSeason() {
+  const order = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
+  const c = currentSeason(); const i = order.indexOf(c.season);
+  return i === 3 ? { season: 'WINTER', year: c.year + 1 } : { season: order[i + 1], year: c.year };
+}
+const FALLBACK_GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Ecchi', 'Fantasy', 'Horror', 'Mahou Shoujo', 'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'];
+
+/* ---------------- Jikan fallback ---------------- */
+function normJikan(a) {
+  const title = { romaji: a.title, english: a.title_english || a.title, native: a.title_japanese || '' };
+  return {
+    id: `jk-${a.mal_id}`, source: 'jikan', sourceId: a.mal_id,
+    title, titles: title,
+    cover: a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || '',
+    banner: a.trailer?.images?.maximum_image_url || '', color: '#7c5cff',
+    description: a.synopsis || '', score: a.score ? Math.round(a.score * 10) : null,
+    popularity: a.members || 0, favourites: a.favorites || 0, trending: 0,
+    episodes: a.episodes ?? null, duration: null,
+    season: a.season ? a.season.toUpperCase() : null, seasonYear: a.year || null,
+    format: a.type || null, status: a.airing ? 'RELEASING' : (a.status === 'Not yet aired' ? 'NOT_YET_RELEASED' : 'FINISHED'),
+    genres: (a.genres || []).map(g => g.name), studios: (a.studios || []).map(s => s.name),
+    nextAiring: null, updatedAt: null,
+    trailer: a.trailer?.youtube_id ? { id: a.trailer.youtube_id, site: 'youtube', thumbnail: a.trailer.images?.image_url || '' } : null,
+    siteUrl: a.url || ''
+  };
+}
+async function jikan(pathname) {
+  return fetchJson(`${JIKAN_URL}${pathname}`, { headers: { Accept: 'application/json' } });
+}
+const jikanList = async (pathname, map = normJikan) => {
+  try { const j = await jikan(pathname); return (j.data || []).map(map); } catch { return []; }
+};
+
+/* ---------------- Providers with fallback ---------------- */
+async function withFallback(label, primary, fallback) {
+  try { return { provider: 'anilist', ...(await primary()) }; }
+  catch (e1) {
+    try { return { provider: 'jikan', ...(await fallback()) }; }
+    catch (e2) { const err = new Error(`${label}: AniList (${e1.message}) / Jikan (${e2.message})`); err.status = 502; throw err; }
+  }
+}
+const SORTS = { trending: 'TRENDING_DESC', popular: 'POPULARITY_DESC', score: 'SCORE_DESC', updated: 'UPDATED_AT_DESC', newest: 'START_DATE_DESC' };
+
+function buildUpdates(airingItems, updatedItems) {
+  const fromAiring = (airingItems || []).map(s => ({
+    kind: 'airing', source: 'anilist-airing', id: s.id,
+    title: s.title?.english || s.title?.romaji || '', image: s.cover || '',
+    episode: s.nextAiring?.episode ?? null, airingAt: s.nextAiring?.airingAt ?? null,
+    updatedAt: s.updatedAt || null
+  }));
+  const seen = new Set(fromAiring.map(u => u.id));
+  const fromUpdated = (updatedItems || []).filter(m => !seen.has(m.id)).map(m => ({
+    kind: 'updated', source: 'anilist-updated', id: m.id,
+    title: m.title?.english || m.title?.romaji || '', image: m.cover || '',
+    episode: m.nextAiring?.episode ?? null, airingAt: m.nextAiring?.airingAt ?? null,
+    updatedAt: m.updatedAt || null
+  }));
+  return [...fromAiring, ...fromUpdated].slice(0, 20);
+}
+function applyFeatured(home) {
+  const pinned = (store.featured || []).filter(f => f.active !== false);
+  home.featured = pinned.length
+    ? pinned.map(f => ({ ...f, pinned: true }))
+    : (home.trending || []).slice(0, 5).map(m => ({ ...m, pinned: false }));
+  return home;
+}
+
+async function getHome() {
+  const home = await cached('home', () => withFallback('home',
+    async () => {
+      const cur = currentSeason();
+      const now = Math.floor(Date.now() / 1000);
+      const q = `query($season:MediaSeason,$seasonYear:Int,$from:Int,$to:Int){
+        trending: Page(page:1,perPage:12){ media(type:ANIME,isAdult:false,sort:TRENDING_DESC){ ${MEDIA_FIELDS} } }
+        latest: Page(page:1,perPage:12){ media(type:ANIME,isAdult:false,status:RELEASING,sort:UPDATED_AT_DESC){ ${MEDIA_FIELDS} } }
+        currentSeason: Page(page:1,perPage:18){ media(type:ANIME,isAdult:false,season:$season,seasonYear:$seasonYear,sort:POPULARITY_DESC){ ${MEDIA_FIELDS} } }
+        upcoming: Page(page:1,perPage:12){ media(type:ANIME,isAdult:false,status:NOT_YET_RELEASED,sort:POPULARITY_DESC){ ${MEDIA_FIELDS} } }
+        popular: Page(page:1,perPage:12){ media(type:ANIME,isAdult:false,sort:POPULARITY_DESC){ ${MEDIA_FIELDS} } }
+        topRated: Page(page:1,perPage:12){ media(type:ANIME,isAdult:false,sort:SCORE_DESC){ ${MEDIA_FIELDS} } }
+        newest: Page(page:1,perPage:12){ media(type:ANIME,isAdult:false,sort:START_DATE_DESC){ ${MEDIA_FIELDS} } }
+        manga: Page(page:1,perPage:12){ media(type:MANGA,isAdult:false,sort:TRENDING_DESC){ ${MEDIA_FIELDS} } }
+        characters: Page(page:1,perPage:12){ characters(sort:FAVOURITES_DESC){ id name{full native} image{large} favourites } }
+        airing: Page(page:1,perPage:20){ airingSchedules(airingAt_greater:$from,airingAt_lesser:$to,sort:TIME){ episode airingAt media{ ${MEDIA_FIELDS} } } }
+        genres: GenreCollection }`;
+      const d = await anilist(q, { season: cur.season, seasonYear: cur.year, from: now, to: now + 7 * 86400 });
+      const list = k => (d[k]?.media || []).map(normAniList);
+      const latest = list('latest');
+      const airingItems = (d.airing?.airingSchedules || []).filter(s => s.media)
+        .map(s => ({ ...normAniList(s.media), nextAiring: { episode: s.episode, airingAt: s.airingAt } }));
+      const seasonItems = list('currentSeason');
+      return {
+        trending: list('trending'), latest, updated: latest,
+        currentSeason: seasonItems, season: seasonItems, seasonMeta: cur,
+        upcoming: list('upcoming'), popular: list('popular'), topRated: list('topRated'),
+        newest: list('newest'), manga: list('manga'),
+        characters: (d.characters?.characters || []).map(normCharacter),
+        genres: Array.isArray(d.genres) && d.genres.length ? d.genres : FALLBACK_GENRES,
+        updates: buildUpdates(airingItems, latest)
+      };
+    },
+    async () => {
+      const cur = currentSeason();
+      const [trend, season, upcoming, popular, topRated, newest, manga, characters] = await Promise.all([
+        jikanList('/top/anime?filter=airing&limit=12'), jikanList('/seasons/now?limit=18'),
+        jikanList('/seasons/upcoming?limit=12'), jikanList('/top/anime?filter=bypopularity&limit=12'),
+        jikanList('/top/anime?limit=12'), jikanList('/anime?order_by=start_date&sort=desc&limit=12&sfw=true'),
+        jikanList('/top/manga?limit=12', a => ({ ...normJikan(a), id: `jk-manga-${a.mal_id}` })),
+        jikanList('/top/characters?limit=12', c => ({
+          id: `jk-char-${c.mal_id}`, sourceId: c.mal_id, name: c.name || '', native: c.name_kanji || '',
+          image: c.images?.jpg?.image_url || '', favourites: c.favorites || 0
+        }))
+      ]);
+      if (!trend.length && !season.length) throw new Error('empty jikan home');
+      return {
+        trending: trend, latest: trend, updated: trend,
+        currentSeason: season, season, seasonMeta: cur, upcoming, popular, topRated, newest,
+        manga, characters, genres: FALLBACK_GENRES,
+        updates: buildUpdates([], trend).map(u => ({ ...u, source: 'jikan-airing' }))
+      };
+    }));
+  // featured pins are local/admin state: apply fresh on every request, not cached
+  return applyFeatured({ ...home });
+}
+async function getSearch(p) {
+  const key = 'search:' + p.toString();
+  const oneOf = (v, list) => list.includes(v) ? v : undefined;
+  const year = Number(p.get('year'));
+  return cached(key, () => withFallback('search',
+    async () => alPage({
+      page: clampInt(p.get('page') || 1, 1, 1000) || 1, perPage: 24,
+      search: clean(p.get('q'), 100) || undefined, genre: clean(p.get('genre'), 60) || undefined,
+      season: oneOf(p.get('season'), ['WINTER', 'SPRING', 'SUMMER', 'FALL']),
+      seasonYear: year >= 1900 && year <= 2100 ? year : undefined,
+      status: oneOf(p.get('status'), ['FINISHED', 'RELEASING', 'NOT_YET_RELEASED', 'CANCELLED', 'HIATUS']),
+      format: oneOf(p.get('format'), ['TV', 'TV_SHORT', 'MOVIE', 'SPECIAL', 'OVA', 'ONA', 'MUSIC', 'MANGA', 'NOVEL', 'ONE_SHOT']),
+      sort: [SORTS[p.get('sort')] || 'POPULARITY_DESC']
+    }),
+    async () => {
+      const q = new URLSearchParams({ limit: '24', page: p.get('page') || '1', sfw: 'true' });
+      if (p.get('q')) q.set('q', p.get('q'));
+      if (p.get('year')) { q.set('start_date', `${p.get('year')}-01-01`); q.set('end_date', `${p.get('year')}-12-31`); }
+      q.set('order_by', p.get('sort') === 'score' ? 'score' : 'popularity'); q.set('sort', 'desc');
+      const j = await jikan(`/anime?${q}`);
+      return { items: j.data.map(normJikan), pageInfo: { hasNextPage: !!j.pagination?.has_next_page, currentPage: j.pagination?.current_page || 1 } };
+    }));
+}
+
+/* unified global search: anime/manga/characters/studios (AniList) + local news/articles */
+const uni = (type, id, title, image, subtitle) => ({ type, id, title: title || '', image: image || '', subtitle: subtitle || '' });
+async function getSearchAll(q) {
+  const local = publishedNews(readNews()).filter(n => {
+    const hay = `${n.title} ${n.summary} ${n.body} ${n.tags.join(' ')}`.toLowerCase();
+    return hay.includes(q.toLowerCase());
+  });
+  const news = local.filter(n => n.type === 'news').slice(0, 10)
+    .map(n => uni('news', n.id, n.title, n.image, n.summary || CATEGORY_LABELS[n.category] || n.category));
+  const articles = local.filter(n => n.type === 'article').slice(0, 10)
+    .map(n => uni('article', n.id, n.title, n.image, n.summary || CATEGORY_LABELS[n.category] || n.category));
+  const remote = await cached('searchAll:' + q.toLowerCase(), () => withFallback('searchAll',
+    async () => {
+      const query = `query($q:String){
+        anime: Page(page:1,perPage:8){ results: media(type:ANIME,isAdult:false,search:$q,sort:SEARCH_MATCH){ id title{romaji english} coverImage{large} format seasonYear status } }
+        manga: Page(page:1,perPage:8){ results: media(type:MANGA,isAdult:false,search:$q,sort:SEARCH_MATCH){ id title{romaji english} coverImage{large} format status } }
+        characters: Page(page:1,perPage:8){ results: characters(search:$q,sort:SEARCH_MATCH){ id name{full native} image{large} favourites } }
+        studios: Page(page:1,perPage:8){ results: studios(search:$q,sort:SEARCH_MATCH){ id name favourites } } }`;
+      const d = await anilist(query, { q });
+      return {
+        anime: (d.anime?.results || []).map(m => uni('anime', `al-${m.id}`, m.title?.english || m.title?.romaji, m.coverImage?.large, [m.format, m.seasonYear, m.status].filter(Boolean).join(' · '))),
+        manga: (d.manga?.results || []).map(m => uni('manga', `al-manga-${m.id}`, m.title?.english || m.title?.romaji, m.coverImage?.large, [m.format, m.status].filter(Boolean).join(' · '))),
+        characters: (d.characters?.results || []).map(c => uni('character', `char-${c.id}`, c.name?.full, c.image?.large, c.name?.native || '')),
+        studios: (d.studios?.results || []).map(s => uni('studio', `studio-${s.id}`, s.name, '', s.favourites ? `${s.favourites} favourites` : ''))
+      };
+    },
+    async () => {
+      const enc = encodeURIComponent(q);
+      const [anime, manga, characters] = await Promise.all([
+        jikanList(`/anime?q=${enc}&limit=8&sfw=true`, a => uni('anime', `jk-${a.mal_id}`, a.title_english || a.title, a.images?.jpg?.image_url, [a.type, a.year].filter(Boolean).join(' · '))),
+        jikanList(`/manga?q=${enc}&limit=8&sfw=true`, a => uni('manga', `jk-manga-${a.mal_id}`, a.title_english || a.title, a.images?.jpg?.image_url, a.type || '')),
+        jikanList(`/characters?q=${enc}&limit=8`, c => uni('character', `jk-char-${c.mal_id}`, c.name, c.images?.jpg?.image_url, c.name_kanji || ''))
+      ]);
+      if (!anime.length && !manga.length && !characters.length) throw new Error('empty jikan search');
+      return { anime, manga, characters, studios: [] };
+    }));
+  const groups = { ...remote, news, articles };
+  return { query: q, ...groups, results: [...groups.anime, ...groups.manga, ...groups.characters, ...groups.studios, ...news, ...articles] };
+}
+
+async function getTop(p) {
+  return cached('top:' + p.toString(), () => withFallback('top',
+    async () => {
+      const cur = currentSeason();
+      const r = await alPage({
+        page: 1, perPage: 10, sort: ['SCORE_DESC'],
+        genre: p.get('genre') || undefined,
+        season: p.get('season') || undefined,
+        seasonYear: p.get('season') ? Number(p.get('year') || cur.year) : undefined
+      });
+      return { items: r.items };
+    },
+    async () => { const j = await jikan('/top/anime?limit=10'); return { items: j.data.map(normJikan) }; }));
+}
+async function getSeason(which) {
+  const meta = which === 'upcoming' ? nextSeason() : currentSeason();
+  return cached('season:' + which, () => withFallback('season',
+    async () => { const r = await alPage({ page: 1, perPage: 30, sort: ['POPULARITY_DESC'], season: meta.season, seasonYear: meta.year }); return { items: r.items, seasonMeta: meta }; },
+    async () => { const j = await jikan(which === 'upcoming' ? '/seasons/upcoming?limit=25' : '/seasons/now?limit=25'); return { items: j.data.map(normJikan), seasonMeta: meta }; }));
+}
+function manualScheduleItems() {
+  const cutoff = Math.floor(Date.now() / 1000) - 3600;
+  return (store.manualEpisodes || []).map(m => {
+    const epoch = typeof m.airingAt === 'number' ? m.airingAt : Math.floor(Date.parse(m.airingAt) / 1000);
+    if (!epoch || epoch < cutoff) return null;
+    return {
+      id: m.animeId || `manual-${m.id}`, source: 'manual', sourceId: m.id,
+      title: { romaji: m.title, english: m.title, native: '' }, titles: { romaji: m.title, english: m.title, native: '' },
+      cover: m.image || '', banner: '', color: '#7c5cff', description: m.note || '',
+      score: null, popularity: 0, favourites: 0, trending: 0, episodes: null, duration: null,
+      season: null, seasonYear: null, format: null, status: 'SCHEDULED', genres: [], studios: [],
+      episode: m.episode ?? null, airingAt: epoch, time: new Date(epoch * 1000).toISOString(),
+      nextAiring: { episode: m.episode ?? null, airingAt: epoch },
+      updatedAt: null, trailer: null, siteUrl: ''
+    };
+  }).filter(Boolean);
+}
+async function getSchedule() {
+  const base = await cached('schedule', () => withFallback('schedule',
+    async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const q = `query($from:Int,$to:Int){ Page(page:1,perPage:50){ airingSchedules(airingAt_greater:$from,airingAt_lesser:$to,sort:TIME){
+        episode airingAt media{ ${MEDIA_FIELDS} } } } }`;
+      const d = await anilist(q, { from: now, to: now + 7 * 86400 });
+      const items = (d.Page.airingSchedules || []).filter(s => s.media)
+        .map(s => ({
+          ...normAniList(s.media), episode: s.episode, airingAt: s.airingAt,
+          time: new Date(s.airingAt * 1000).toISOString(),
+          nextAiring: { episode: s.episode, airingAt: s.airingAt }
+        }));
+      return { items };
+    },
+    async () => {
+      const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+      const all = [];
+      for (const day of days) {
+        try {
+          const j = await jikan(`/schedules?filter=${day}&limit=10`);
+          j.data.forEach(a => all.push({
+            ...normJikan(a), broadcastDay: day, episode: null, airingAt: null,
+            time: a.broadcast?.time || null, status: a.airing ? 'RELEASING' : 'SCHEDULED'
+          }));
+        } catch {}
+      }
+      return { items: all };
+    }), 10 * 60 * 1000);
+  const items = [...base.items, ...manualScheduleItems()]
+    .sort((a, b) => (a.airingAt ?? Infinity) - (b.airingAt ?? Infinity));
+  return { provider: base.provider, items };
+}
+function relatedNewsFor(item) {
+  const titles = [item.title?.romaji, item.title?.english].filter(Boolean).map(t => t.toLowerCase());
+  return publishedNews(readNews())
+    .filter(n => n.animeId === item.id || n.animeId === String(item.sourceId) ||
+      n.tags.some(t => titles.includes(t.toLowerCase())))
+    .sort((a, b) => b.createdAt - a.createdAt).slice(0, 6).map(lightNews);
+}
+async function getDetails(id) {
+  const [src, num] = String(id).split('-');
+  const result = await cached('details:' + id, () => withFallback('details',
+    async () => {
+      if (src !== 'al') throw new Error('not anilist id');
+      const q = `query($id:Int){ Media(id:$id,type:ANIME){ ${MEDIA_FIELDS}
+        characters(sort:ROLE,perPage:12){ edges{ role node{ id name{full native} image{large} favourites }
+          voiceActors(language:JAPANESE){ name{full} image{large} } } }
+        staff(perPage:10){ edges{ role node{ name{full} image{large} } } }
+        relations{ edges{ relationType node{ id title{romaji english} coverImage{large} format status } } }
+        recommendations(sort:RATING_DESC,perPage:10){ edges{ node{ mediaRecommendation{ id title{romaji english} coverImage{large} averageScore format status } } } }
+        externalLinks{ site url } } }`;
+      const d = await anilist(q, { id: Number(num) });
+      const m = d.Media; const base = normAniList(m);
+      base.characters = (m.characters?.edges || []).map(e => ({
+        id: e.node?.id ? `char-${e.node.id}` : null,
+        role: e.role, name: e.node?.name?.full || '', native: e.node?.name?.native || '',
+        image: e.node?.image?.large || '', favourites: e.node?.favourites || 0,
+        voice: e.voiceActors?.[0] ? { name: e.voiceActors[0].name?.full || '', image: e.voiceActors[0].image?.large || '' } : null
+      }));
+      base.staff = (m.staff?.edges || []).map(e => ({ role: e.role, name: e.node?.name?.full || '', image: e.node?.image?.large || '' }));
+      base.relations = (m.relations?.edges || []).map(e => ({
+        relation: e.relationType, id: `al-${e.node.id}`, title: e.node.title?.english || e.node.title?.romaji || '',
+        cover: e.node.coverImage?.large || '', format: e.node.format, status: e.node.status
+      }));
+      base.recommendations = (m.recommendations?.edges || []).map(e => e.node?.mediaRecommendation).filter(Boolean).map(r => ({
+        id: `al-${r.id}`, title: r.title?.english || r.title?.romaji || '',
+        cover: r.coverImage?.large || '', score: r.averageScore ?? null, format: r.format, status: r.status
+      }));
+      base.externalLinks = m.externalLinks || [];
+      return { item: base };
+    },
+    async () => {
+      if (src !== 'jk') throw new Error('not jikan id');
+      const [full, chars, recs] = await Promise.all([
+        jikan(`/anime/${num}/full`), jikan(`/anime/${num}/characters`).catch(() => ({ data: [] })),
+        jikan(`/anime/${num}/recommendations`).catch(() => ({ data: [] }))
+      ]);
+      const base = normJikan(full.data);
+      base.characters = (chars.data || []).slice(0, 12).map(c => ({
+        id: c.character?.mal_id ? `jk-char-${c.character.mal_id}` : null,
+        role: c.role, name: c.character?.name || '', image: c.character?.images?.jpg?.image_url || '',
+        voice: (c.voice_actors || []).find(v => v.language === 'Japanese')
+          ? { name: c.voice_actors.find(v => v.language === 'Japanese').person?.name || '', image: c.voice_actors.find(v => v.language === 'Japanese').person?.images?.jpg?.image_url || '' } : null
+      }));
+      base.staff = [];
+      base.relations = (full.data.relations || []).flatMap(r => (r.entry || []).map(e => ({ relation: r.relation, id: `jk-${e.mal_id}`, title: e.name, cover: '', format: e.type })));
+      base.recommendations = (recs.data || []).slice(0, 10).map(r => ({
+        id: `jk-${r.entry?.mal_id}`, title: r.entry?.title || '',
+        cover: r.entry?.images?.jpg?.image_url || '', score: null, format: null, status: null
+      }));
+      base.externalLinks = [];
+      return { item: base };
+    }), 30 * 60 * 1000);
+  // related local news is fresh (not cached with upstream payload)
+  return { provider: result.provider, item: { ...result.item, relatedNews: relatedNewsFor(result.item) } };
+}
+
+
+/* ---------------- accounts (real users, scrypt, server sessions) ---------------- */
+const SMTP = { host: process.env.SMTP_HOST || '', port: Number(process.env.SMTP_PORT || 587),
+  secure: process.env.SMTP_SECURE === '1' || process.env.SMTP_SECURE === 'true',
+  user: process.env.SMTP_USER || '', pass: process.env.SMTP_PASS || '',
+  from: process.env.MAIL_FROM || process.env.SMTP_USER || '' };
+const smtpConfigured = () => !!(SMTP.host && SMTP.user && SMTP.pass);
+const authHits = new Map();
+function authRate(ip, email) {
+  const key = ip + '|' + email, now = Date.now();
+  const a = (authHits.get(key) || []).filter(t => now - t < 10 * 60_000);
+  a.push(now); authHits.set(key, a);
+  return a.length > 12;
+}
+const sha256 = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+function hashPassword(pw) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return { salt, hash: crypto.scryptSync(String(pw), salt, 64).toString('hex') };
+}
+function verifyPassword(pw, u) {
+  if (!u?.passHash || !u?.salt) return false;
+  const h = crypto.scryptSync(String(pw || ''), u.salt, 64);
+  const b = Buffer.from(u.passHash, 'hex');
+  return h.length === b.length && crypto.timingSafeEqual(h, b);
+}
+const passwordOk = pw => typeof pw === 'string' && pw.length >= 8 && /[A-Za-z\u0600-\u06FF]/.test(pw) && /\d/.test(pw);
+const USERNAME_RE = /^[A-Za-z0-9_.-]{3,30}$/;
+const followersOf = userId => store.users.filter(u => (u.following || []).includes(userId));
+function publicUser(u, self = false) {
+  if (!u) return null;
+  const out = { id: u.id, name: u.name, username: u.username || '', bio: u.bio || '',
+    avatar: u.avatar || '', cover: u.cover || '', role: u.role || 'member',
+    banned: !!u.banned, createdAt: u.createdAt,
+    privacy: sanitizePrivacy(u.privacy),
+    followingCount: (u.following || []).length,
+    followersCount: followersOf(u.id).length };
+  if (self) { out.email = u.email; out.library = u.library || {}; out.savedNews = u.savedNews || {};
+    out.following = [...(u.following || [])]; }
+  return out;
+}
+
+/* ---------------- notifications ---------------- */
+function notify(userId, type, title, body, href, dedupeKey = '') {
+  if (!userId) return null;
+  const target = store.users.find(u => u.id === userId);
+  if (!target || target.banned) return null;
+  if (dedupeKey && store.notifications.some(n => n.userId === userId && n.dedupeKey === dedupeKey)) return null;
+  const item = normalizeNotification({ id: crypto.randomUUID(), userId, type, title, body, href,
+    read: false, createdAt: Date.now(), dedupeKey: dedupeKey || undefined });
+  store.notifications.push(item);
+  // bound growth: keep newest 200 per user
+  const mine = store.notifications.filter(n => n.userId === userId);
+  if (mine.length > 200) {
+    const drop = new Set(mine.slice(0, mine.length - 200).map(n => n.id));
+    store.notifications = store.notifications.filter(n => !drop.has(n.id));
+  }
+  return item;
+}
+function notifyAll(type, title, body, href) {
+  let sent = 0;
+  for (const u of store.users) if (!u.banned && notify(u.id, type, title, body, href)) sent++;
+  return sent;
+}
+const commentHref = c => c.targetType === 'anime'
+  ? `#/anime/${encodeURIComponent(c.targetId)}` : `#/news/${encodeURIComponent(c.targetId)}`;
+/* Announce a news/article exactly when it becomes actually published (once per publish). */
+function maybeNotifyNews(item) {
+  if (!isPublished(item) || item.notifiedAt) return false;
+  notifyAll('news', item.title, item.summary || (item.type === 'article' ? 'مقال جديد على MUSASHI ANIME' : 'خبر جديد على MUSASHI ANIME'),
+    `#/news/${encodeURIComponent(item.id)}`);
+  item.notifiedAt = Date.now();
+  return true;
+}
+/* Scheduled items go live by the clock: announce them on first read after publishAt. */
+function sweepScheduledNews() {
+  const list = readNews();
+  let changed = false;
+  for (const item of list) if (maybeNotifyNews(item)) changed = true;
+  if (changed) { writeNews(list); saveStore(); }
+  return changed;
+}
+function publicComment(c, viewer = null, admin = false) {
+  const { reports, likes, likeNotified, ...rest } = normalizeComment(c);
+  const out = { ...rest, likeCount: likes.length,
+    likedByMe: !!(viewer && likes.includes(viewer.id)), reportCount: reports.length };
+  if (admin) { out.likes = likes; out.reports = reports; out.likeNotified = likeNotified; }
+  return out;
+}
+function newSession(u) {
+  const token = crypto.randomBytes(32).toString('hex');
+  u.sessions = (u.sessions || []).filter(s => s.exp > Date.now()).slice(-9);
+  u.sessions.push({ tokenHash: sha256(token), exp: Date.now() + 30 * 86400e3, createdAt: Date.now() });
+  return token;
+}
+function sessionCookie(req, token, clear = false) {
+  const secure = req.headers['x-forwarded-proto'] === 'https';
+  return `man_session=${clear ? '' : token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${clear ? 0 : 30 * 86400}${secure ? '; Secure' : ''}`;
+}
+function sendJsonCookie(res, code, obj, cookie) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
+    ...SECURITY_HEADERS, ...(cookie ? { 'Set-Cookie': cookie } : {}) });
+  res.end(JSON.stringify(obj));
+}
+function authUser(req) {
+  let token = '';
+  const auth = req.headers.authorization || '';
+  if (auth.startsWith('Bearer ')) token = auth.slice(7);
+  if (!token) {
+    const m = /(?:^|;\s*)man_session=([^;]+)/.exec(req.headers.cookie || '');
+    if (m) token = safeDecode(m[1]);
+  }
+  if (!token) return null;
+  const th = sha256(token), now = Date.now();
+  return store.users.find(u => (u.sessions || []).some(s => s.tokenHash === th && s.exp > now)) || null;
+}
+function sanitizeLibrary(lib) {
+  const out = {};
+  if (!isPlainObject(lib)) return out;
+  for (const [rawId, v] of Object.entries(lib).slice(0, 2000)) {
+    const id = clean(rawId, 80);
+    if (!id || BAD_KEYS.has(id) || !isPlainObject(v)) continue;
+    out[id] = {
+      status: ['watching','planned','completed','dropped'].includes(v.status) ? v.status : 'planned',
+      rating: Math.max(0, Math.min(5, Number(v.rating) || 0)), fav: !!v.fav,
+      title: clean(v.title, 300), cover: cleanUrl(v.cover),
+      progress: clampInt(v.progress, 0, 10000),          // episodes watched
+      episodes: clampInt(v.episodes, 0, 10000),          // total episodes, 0 = unknown
+      genres: (Array.isArray(v.genres) ? v.genres : []).map(g => clean(g, 40)).filter(Boolean).slice(0, 8),
+      duration: clampInt(v.duration, 0, 10000),          // minutes per episode
+      nextAiring: v.nextAiring && Number(v.nextAiring.airingAt) ? { episode: v.nextAiring.episode ?? null, airingAt: Number(v.nextAiring.airingAt) } : null,
+      addedAt: Number(v.addedAt) || Date.now(), updatedAt: Number(v.updatedAt) || Number(v.addedAt) || Date.now()
+    };
+  }
+  return out;
+}
+function sanitizeSaved(saved) {
+  const out = {};
+  if (!isPlainObject(saved)) return out;
+  for (const [rawId, v] of Object.entries(saved).slice(0, 2000)) {
+    const id = clean(rawId, 80);
+    if (!id || BAD_KEYS.has(id) || !isPlainObject(v)) continue;
+    out[id] = { title: clean(v.title, 300), image: cleanUrl(v.image),
+      category: clean(v.category, 40), type: v.type === 'article' ? 'article' : 'news',
+      savedAt: Number(v.savedAt) || Date.now() };
+  }
+  return out;
+}
+function mergeLibrary(serverLib, clientLib) {
+  const out = sanitizeLibrary(serverLib);
+  for (const [id, v] of Object.entries(sanitizeLibrary(clientLib))) {
+    const cur = out[id];
+    if (!cur) { out[id] = v; continue; }
+    const newer = (v.updatedAt || 0) >= (cur.updatedAt || 0) ? v : cur;
+    const older = newer === v ? cur : v;
+    out[id] = { ...newer, fav: !!(cur.fav || v.fav),
+      rating: newer.rating || older.rating || 0,
+      progress: Math.max(cur.progress || 0, v.progress || 0), // never lose the higher progress
+      episodes: Math.max(cur.episodes || 0, v.episodes || 0),
+      genres: newer.genres?.length ? newer.genres : (older.genres || []),
+      duration: newer.duration || older.duration || 0,
+      title: newer.title || older.title, cover: newer.cover || older.cover,
+      nextAiring: newer.nextAiring || older.nextAiring || null,
+      addedAt: Math.min(cur.addedAt || v.addedAt, v.addedAt || cur.addedAt) };
+  }
+  return out;
+}
+function mergeSaved(a, b) {
+  const out = sanitizeSaved(a);
+  for (const [id, v] of Object.entries(sanitizeSaved(b))) if (!out[id]) out[id] = v;
+  return out;
+}
+async function sendMail(to, subject, text) {
+  if (!smtpConfigured()) return false;
+  const net = await import('node:net'); const tls = await import('node:tls');
+  const fromAddr = (/<([^>]+)>/.exec(SMTP.from) || [])[1] || SMTP.user;
+  let sock = SMTP.secure
+    ? tls.connect({ host: SMTP.host, port: SMTP.port, servername: SMTP.host })
+    : net.connect({ host: SMTP.host, port: SMTP.port });
+  let buf = ''; const waiters = [];
+  const attach = sk => { sk.on('data', d => { buf += d.toString();
+    let i; while ((i = buf.indexOf('\r\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 2);
+      if (/^\d{3} /.test(line) && waiters.length) waiters.shift()(line); } });
+    sk.on('error', () => { while (waiters.length) waiters.shift()('599 error'); }); };
+  attach(sock);
+  const reply = () => new Promise(r => { const t = setTimeout(() => r('599 timeout'), 12000);
+    waiters.push(l => { clearTimeout(t); r(l); }); });
+  const cmd = async c => { sock.write(c + '\r\n'); return reply(); };
+  const ok = l => /^[23]/.test(l);
+  try {
+    if (!ok(await reply())) return false;
+    let ehlo = await cmd('EHLO musashi-anime');
+    if (!SMTP.secure) {
+      const r = await cmd('STARTTLS');
+      if (ok(r)) {
+        const plain = sock; plain.removeAllListeners('data'); buf = '';
+        sock = tls.connect({ socket: plain, servername: SMTP.host });
+        await new Promise((res, rej) => { sock.once('secureConnect', res); sock.once('error', rej); });
+        attach(sock); ehlo = await cmd('EHLO musashi-anime');
+      }
+    }
+    if (!ok(await cmd('AUTH LOGIN'))) return false;
+    if (!ok(await cmd(Buffer.from(SMTP.user).toString('base64')))) return false;
+    if (!ok(await cmd(Buffer.from(SMTP.pass).toString('base64')))) return false;
+    if (!ok(await cmd(`MAIL FROM:<${fromAddr}>`))) return false;
+    if (!ok(await cmd(`RCPT TO:<${to}>`))) return false;
+    if (!/^3/.test(await cmd('DATA'))) return false;
+    const msg = `From: ${SMTP.from}\r\nTo: ${to}\r\nSubject: =?UTF-8?B?${Buffer.from(subject).toString('base64')}?=` +
+      `\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n${text}\r\n.`;
+    if (!ok(await cmd(msg))) return false;
+    await cmd('QUIT'); return true;
+  } catch { return false; } finally { try { sock.destroy(); } catch {} }
+}
+function deleteMediaFile(url) {
+  if (!url || !url.startsWith('/media/')) return;
+  const name = path.basename(url);
+  if (/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) { try { fs.unlinkSync(path.join(MEDIA_DIR, name)); } catch {} }
+}
+
+/* ---------------- admin auth ---------------- */
+function isAdmin(req) {
+  if (!ADMIN_TOKEN) return false;
+  const given = req.headers['x-admin-token'] || '';
+  const a = Buffer.from(String(given)), b = Buffer.from(ADMIN_TOKEN);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function requireAdmin(req, res) {
+  if (!ADMIN_TOKEN) { sendJson(res, 503, { error: 'admin_not_configured' }); return false; }
+  if (!isAdmin(req)) { sendJson(res, 401, { error: 'unauthorized' }); return false; }
+  return true;
+}
+
+/* ---------------- Anastasia optional adapter ---------------- */
+async function anastasiaNews() {
+  if (!ANASTASIA_BASE) return { enabled: false, items: [] };
+  // Only an official/authorized endpoint configured by the site owner.
+  const j = await fetchJson(`${ANASTASIA_BASE}/news`, {
+    headers: { Accept: 'application/json', ...(ANASTASIA_KEY ? { Authorization: `Bearer ${ANASTASIA_KEY}` } : {}) }
+  });
+  const items = Array.isArray(j) ? j : (j.items || j.data || []);
+  return { enabled: true, items };
+}
+
+/* ---------------- admin collections ---------------- */
+// field spec: [maxLen, kind] kind: str | url | bool | num | tags
+const COLLECTIONS = {
+  featured: { animeId: [60, 'str'], title: [300, 'str'], cover: [600, 'url'], banner: [600, 'url'], note: [300, 'str'], active: [0, 'bool'] },
+  announcements: { text: [300, 'str'], link: [600, 'url'], level: [20, 'str'], active: [0, 'bool'] },
+  ads: { title: [200, 'str'], image: [600, 'url'], link: [600, 'url'], active: [0, 'bool'] },
+  media: { name: [200, 'str'], url: [600, 'url'], mime: [60, 'str'], size: [0, 'num'] },
+  categories: { name: [80, 'str'], slug: [60, 'str'], kind: [20, 'str'] },
+  manualEpisodes: { animeId: [60, 'str'], title: [300, 'str'], episode: [0, 'num'], airingAt: [40, 'str'], image: [600, 'url'], note: [300, 'str'] }
+};
+const COLLECTION_REQUIRED = {
+  featured: ['title'], announcements: ['text'], ads: ['title'], media: ['url'],
+  categories: ['name'], manualEpisodes: ['title', 'airingAt']
+};
+function sanitizeRecord(name, b, existing = {}) {
+  const spec = COLLECTIONS[name];
+  const out = { ...existing };
+  for (const [field, [max, kind]] of Object.entries(spec)) {
+    if (b[field] === undefined) continue;
+    if (kind === 'bool') out[field] = !!b[field];
+    else if (kind === 'num') out[field] = Number(b[field]) || 0;
+    else if (kind === 'url') out[field] = cleanUrl(b[field], max);
+    else out[field] = clean(b[field], max);
+  }
+  if (name === 'ads' || name === 'announcements' || name === 'featured') {
+    if (out.active === undefined) out.active = true;
+  }
+  if (name === 'categories') {
+    if (!out.slug) out.slug = clean(out.name, 60).toLowerCase().replace(/\s+/g, '-');
+    if (!out.kind) out.kind = 'news';
+  }
+  out.updatedAt = Date.now();
+  return out;
+}
+function siteConfig() {
+  const builtin = [
+    ...NEWS_CATEGORIES.map(slug => ({ slug, name: CATEGORY_LABELS[slug], kind: 'news', builtin: true })),
+    ...ARTICLE_CATEGORIES.map(slug => ({ slug, name: CATEGORY_LABELS[slug], kind: 'article', builtin: true }))
+  ];
+  return {
+    ads: store.ads.filter(a => a.active !== false),
+    announcements: store.announcements.filter(a => a.active !== false),
+    featured: store.featured.filter(f => f.active !== false),
+    categories: [...builtin, ...store.categories.map(c => ({ ...c, builtin: false }))],
+    manualEpisodes: store.manualEpisodes
+  };
+}
+function visitsByDayLast30() {
+  const out = {};
+  for (const day of Object.keys(store.visitsByDay || {}).sort().slice(-30)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day)) out[day] = Math.max(0, Number(store.visitsByDay[day]) || 0);
+  }
+  return out;
+}
+function adminOverview() {
+  const news = readNews();
+  const reported = store.comments.filter(c => (c.reports || []).length);
+  return {
+    visits: store.visits, pathVisits: store.pathVisits, visitsByDay: visitsByDayLast30(),
+    news: {
+      count: news.length,
+      published: news.filter(n => isPublished(n)).length,
+      drafts: news.filter(n => n.status === 'draft').length,
+      scheduled: news.filter(n => n.status !== 'draft' && n.publishAt && n.publishAt > Date.now()).length,
+      articles: news.filter(n => n.type === 'article').length,
+      totalViews: news.reduce((s, n) => s + n.views, 0),
+      topViewed: [...news].sort((a, b) => b.views - a.views).slice(0, 5).map(lightNews)
+    },
+    comments: store.comments.length,
+    users: store.users.length,
+    counts: {
+      users: store.users.length, comments: store.comments.length,
+      notifications: store.notifications.length,
+      unreadNotifications: store.notifications.filter(n => !n.read).length,
+      customLists: store.customLists.length,
+      commentReports: reported.reduce((s, c) => s + c.reports.length, 0),
+      reportedComments: reported.length,
+      hiddenComments: store.comments.filter(c => c.hidden).length
+    },
+    collections: Object.fromEntries(Object.keys(COLLECTIONS).map(k => [k, store[k].length]))
+  };
+}
+
+/* ---------------- backup export / import ---------------- */
+function backupPayload() {
+  const users = store.users.map(u => {
+    const { passHash, salt, sessions, reset, ...rest } = u; // never export secrets
+    return { ...rest, privacy: sanitizePrivacy(u.privacy), following: [...(u.following || [])] };
+  });
+  return {
+    version: '2.2.0', exportedAt: new Date().toISOString(),
+    store: {
+      visits: store.visits, pathVisits: store.pathVisits, visitsByDay: visitsByDayLast30(),
+      comments: store.comments.map(c => publicComment(c, null, true)),
+      users, notifications: store.notifications, customLists: store.customLists,
+      featured: store.featured, announcements: store.announcements, ads: store.ads,
+      media: store.media, categories: store.categories, manualEpisodes: store.manualEpisodes
+    },
+    news: readNews()
+  };
+}
+function sanitizeImportedUser(raw) {
+  if (!isPlainObject(raw)) return null;
+  const email = clean(raw.email, 200).toLowerCase();
+  const id = clean(raw.id, 80) || crypto.randomUUID();
+  if (!email && !raw.id) return null;
+  // Credentials/sessions are NEVER taken from an import file.
+  return {
+    id, name: clean(raw.name, 80) || 'مستخدم', username: USERNAME_RE.test(clean(raw.username, 30)) ? clean(raw.username, 30) : '',
+    bio: clean(raw.bio, 300), email, avatar: cleanUrl(raw.avatar), cover: cleanUrl(raw.cover),
+    role: ['member', 'editor', 'admin'].includes(raw.role) ? raw.role : 'member',
+    banned: !!raw.banned, privacy: sanitizePrivacy(raw.privacy),
+    following: Array.isArray(raw.following) ? [...new Set(raw.following.map(x => clean(x, 80)).filter(Boolean))].slice(0, 5000) : [],
+    library: sanitizeLibrary(raw.library), savedNews: sanitizeSaved(raw.savedNews),
+    sessions: [], createdAt: Number(raw.createdAt) || Date.now(), updatedAt: Date.now()
+  };
+}
+function importBackup(b) {
+  const src = isPlainObject(b?.store) ? b : (isPlainObject(b) && (b.comments || b.users || b.news) ? { store: b, news: b.news } : null);
+  if (!src || !isPlainObject(src.store)) return null;
+  const s = src.store;
+  for (const k of STORE_ARRAY_KEYS) if (s[k] !== undefined && !Array.isArray(s[k])) return null;
+  if (src.news !== undefined && !Array.isArray(src.news)) return null;
+  const next = EMPTY_STORE();
+  next.visits = Math.max(0, Number(s.visits) || 0);
+  if (isPlainObject(s.pathVisits)) for (const [k, v] of Object.entries(s.pathVisits).slice(0, 500)) {
+    const key = clean(k, 200); if (key && !BAD_KEYS.has(key)) next.pathVisits[key] = Math.max(0, Number(v) || 0);
+  }
+  if (isPlainObject(s.visitsByDay)) for (const [k, v] of Object.entries(s.visitsByDay)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(k)) next.visitsByDay[k] = Math.max(0, Number(v) || 0);
+  }
+  next.comments = (s.comments || []).slice(0, 20000).map(normalizeComment).filter(Boolean);
+  next.notifications = (s.notifications || []).slice(0, 20000).map(normalizeNotification).filter(Boolean);
+  next.customLists = (s.customLists || []).slice(0, 5000).map(normalizeCustomList).filter(Boolean);
+  for (const name of Object.keys(COLLECTIONS)) {
+    next[name] = (s[name] || []).slice(0, 2000).filter(isPlainObject).map(r => {
+      const rec = sanitizeRecord(name, r, { id: clean(r.id, 80) || crypto.randomUUID(), createdAt: Number(r.createdAt) || Date.now() });
+      rec.updatedAt = Number(r.updatedAt) || rec.updatedAt;
+      return rec;
+    });
+  }
+  /* Accounts: imported profiles win, but credentials + live sessions always come
+     from the current store (matched by id, else email). Current accounts absent
+     from the backup are preserved so nobody is locked out by an import. */
+  const currentById = new Map(store.users.map(u => [u.id, u]));
+  const currentByEmail = new Map(store.users.map(u => [(u.email || '').toLowerCase(), u]));
+  const seen = new Set();
+  if (Array.isArray(s.users)) {
+    for (const raw of s.users.slice(0, 5000)) {
+      const u = sanitizeImportedUser(raw);
+      if (!u || seen.has(u.id)) continue;
+      seen.add(u.id);
+      const cur = currentById.get(u.id) || (u.email ? currentByEmail.get(u.email) : null);
+      if (cur) { u.id = cur.id; seen.add(cur.id);
+        u.passHash = cur.passHash; u.salt = cur.salt; u.sessions = cur.sessions || [];
+        if (cur.reset) u.reset = cur.reset; }
+      next.users.push(u);
+    }
+  }
+  for (const cur of store.users) if (!seen.has(cur.id)) next.users.push(cur);
+  const news = Array.isArray(src.news) ? src.news.slice(0, 5000).filter(isPlainObject).map(normalizeNews) : null;
+  store = next; ensureStoreShape(); saveStore();
+  if (news) writeNews(news);
+  return { news: news ? news.length : readNews().length, users: store.users.length,
+    comments: store.comments.length, notifications: store.notifications.length, customLists: store.customLists.length };
+}
+function purgeUserRefs(userId) {
+  store.notifications = store.notifications.filter(n => n.userId !== userId);
+  store.customLists = store.customLists.filter(l => l.userId !== userId);
+  for (const u of store.users) u.following = (u.following || []).filter(id => id !== userId);
+}
+
+/* ---------------- HTTP ---------------- */
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon' };
+/* CSP note: the current frontend uses inline onclick handlers and inline styles,
+   so script-src/style-src keep 'unsafe-inline' (a stricter policy would break it).
+   Everything else is locked down: no objects, no foreign frames except YouTube
+   trailer embeds, images/fonts only from https/data:/Google Fonts. */
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' https: data: blob:",
+    "media-src 'self' https: data: blob:",
+    "connect-src 'self'",
+    "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
+    "worker-src 'self'", "manifest-src 'self'",
+    "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'"
+  ].join('; '),
+  'X-Frame-Options': 'SAMEORIGIN',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin'
+};
+function sendJson(res, code, obj) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
+  res.end(JSON.stringify(obj));
+}
+function sendText(res, code, body, contentType, extra = {}) {
+  res.writeHead(code, { 'Content-Type': contentType, ...SECURITY_HEADERS, ...extra });
+  res.end(body);
+}
+function requestOrigin(req) {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  if (!/^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(host)) return `http://localhost:${PORT}`;
+  return `${proto === 'https' ? 'https' : 'http'}://${host}`;
+}
+/* ---------------- ICS calendar ---------------- */
+const icsEscape = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;')
+  .replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n');
+function icsFold(line) { // RFC 5545: fold at 75 octets without splitting UTF-8
+  const bytes = Buffer.from(line, 'utf8');
+  if (bytes.length <= 75) return line;
+  const parts = []; let start = 0, limit = 75;
+  while (start < bytes.length) {
+    let end = Math.min(start + limit, bytes.length);
+    while (end > start && end < bytes.length && (bytes[end] & 0xc0) === 0x80) end--;
+    parts.push(bytes.slice(start, end).toString('utf8'));
+    start = end; limit = 74; // continuation lines start with a space
+  }
+  return parts.join('\r\n ');
+}
+const icsDate = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+function buildIcs(user) {
+  const now = Date.now(), from = now - 86400e3;
+  const events = [];
+  for (const [id, v] of Object.entries(user.library || {})) {
+    const at = Number(v?.nextAiring?.airingAt) * 1000;
+    if (!at || at < from) continue;
+    const ep = v.nextAiring.episode;
+    events.push({ uid: `lib-${user.id}-${id}-${ep ?? ''}-${v.nextAiring.airingAt}@musashi-anime`,
+      start: at, summary: `${v.title || id}${ep ? ` — الحلقة ${ep}` : ''}`,
+      description: 'حلقة قادمة من مكتبتك في MUSASHI ANIME' });
+  }
+  for (const m of store.manualEpisodes || []) {
+    const at = typeof m.airingAt === 'number' ? m.airingAt * 1000 : Date.parse(m.airingAt);
+    if (!at || at < from) continue;
+    events.push({ uid: `manual-${m.id}@musashi-anime`, start: at,
+      summary: `${m.title || 'حلقة'}${m.episode ? ` — الحلقة ${m.episode}` : ''}`,
+      description: m.note || 'موعد حلقة من MUSASHI ANIME' });
+  }
+  events.sort((a, b) => a.start - b.start);
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MUSASHI ANIME//Calendar//AR',
+    'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:MUSASHI ANIME'];
+  for (const e of events) {
+    lines.push('BEGIN:VEVENT', `UID:${e.uid}`, `DTSTAMP:${icsDate(now)}`,
+      `DTSTART:${icsDate(e.start)}`, `DTEND:${icsDate(e.start + 30 * 60e3)}`,
+      `SUMMARY:${icsEscape(e.summary)}`, `DESCRIPTION:${icsEscape(e.description)}`, 'END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  return lines.map(icsFold).join('\r\n') + '\r\n';
+}
+function readBody(req, limit = 200_000) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = []; let settled = false;
+    const fail = e => { if (!settled) { settled = true; reject(e); } };
+    req.on('data', c => {
+      size += c.length;
+      if (size > limit) {
+        if (!settled) { const e = new Error('body too large'); e.status = 413; fail(e); }
+        chunks.length = 0; // drain without buffering so the 413 response can flush
+        if (size > limit * 8) req.destroy();
+      } else chunks.push(c);
+    });
+    req.on('end', () => {
+      if (settled) return; settled = true;
+      try {
+        const parsed = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {};
+        resolve(isPlainObject(parsed) ? parsed : {}); // handlers always get an object
+      } catch { const e = new Error('invalid json'); e.status = 400; reject(e); }
+    });
+    req.on('error', fail);
+  });
+}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const IMAGE_TYPES = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif' };
+const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
+
+const b64AssetCache = new Map();
+function b64AssetBuffer(b64File) {
+  if (b64AssetCache.has(b64File)) return b64AssetCache.get(b64File);
+  let buf = null;
+  try {
+    const b64 = fs.readFileSync(b64File, 'utf8').replace(/\s+/g, '');
+    if (b64) { const decoded = Buffer.from(b64, 'base64'); if (decoded.length) buf = decoded; }
+  } catch { buf = null; }
+  b64AssetCache.set(b64File, buf);
+  return buf;
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const p = url.pathname === BASE_PATH ? '/'
+    : url.pathname.startsWith(BASE_PATH + '/') ? url.pathname.slice(BASE_PATH.length)
+    : url.pathname;
+  const ip = req.socket.remoteAddress || 'x';
+  try {
+    /* uploaded media files (path-traversal safe) */
+    if (p.startsWith('/media/') && req.method === 'GET') {
+      const name = safeDecode(p.slice('/media/'.length));
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || name.includes('..')) return sendJson(res, 400, { error: 'bad_path' });
+      const full = path.resolve(MEDIA_DIR, name);
+      if (!full.startsWith(path.resolve(MEDIA_DIR) + path.sep) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+        return sendJson(res, 404, { error: 'not_found' });
+      }
+      res.writeHead(200, {
+        'Content-Type': MIME[path.extname(full).toLowerCase()] || 'application/octet-stream',
+        'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS
+      });
+      return res.end(fs.readFileSync(full));
+    }
+
+    /* SEO */
+    if (p === '/robots.txt' && req.method === 'GET') {
+      return sendText(res, 200,
+        `User-agent: *\nAllow: ${BASE_PATH}/\nDisallow: ${BASE_PATH}/api/\nSitemap: ${requestOrigin(req)}${BASE_PATH}/sitemap.xml\n`,
+        'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    }
+    if (p === '/sitemap.xml' && req.method === 'GET') {
+      const origin = requestOrigin(req);
+      const urls = [
+        { loc: `${origin}${BASE_PATH}/`, changefreq: 'daily', priority: '1.0' },
+        { loc: `${origin}${BASE_PATH}/#/news`, changefreq: 'daily', priority: '0.9' },
+        { loc: `${origin}${BASE_PATH}/#/articles`, changefreq: 'daily', priority: '0.8' },
+        { loc: `${origin}${BASE_PATH}/#/schedule`, changefreq: 'daily', priority: '0.8' },
+        { loc: `${origin}${BASE_PATH}/#/browse`, changefreq: 'weekly', priority: '0.7' },
+        ...publishedNews(readNews()).sort((a, b) => b.createdAt - a.createdAt).slice(0, 1000)
+          .map(n => ({ loc: `${origin}${BASE_PATH}/#/news/${encodeURIComponent(n.id)}`,
+            lastmod: new Date(n.updatedAt || n.createdAt).toISOString().slice(0, 10),
+            changefreq: 'weekly', priority: '0.8' }))
+      ];
+      const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+        urls.map(u => `  <url><loc>${xmlEscape(u.loc)}</loc>` +
+          (u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : '') +
+          `<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`).join('\n') +
+        '\n</urlset>\n';
+      return sendText(res, 200, xml, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    }
+
+    if (p.startsWith('/api/')) {
+      if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
+
+      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '2.2.0', anastasiaAdapter: !!ANASTASIA_BASE, adminConfigured: !!ADMIN_TOKEN, basePath: BASE_PATH, time: new Date().toISOString() });
+      if (p === '/api/home') return sendJson(res, 200, await getHome());
+      if (p === '/api/search/all') {
+        const q = clean(url.searchParams.get('q'), 100);
+        if (!q) return sendJson(res, 400, { error: 'q_required' });
+        return sendJson(res, 200, await getSearchAll(q));
+      }
+      if (p === '/api/search') return sendJson(res, 200, await getSearch(url.searchParams));
+      if (p === '/api/top') return sendJson(res, 200, await getTop(url.searchParams));
+      if (p === '/api/season') return sendJson(res, 200, await getSeason(url.searchParams.get('which') === 'upcoming' ? 'upcoming' : 'current'));
+      if (p === '/api/schedule') return sendJson(res, 200, await getSchedule());
+      if (p.startsWith('/api/anime/')) return sendJson(res, 200, await getDetails(safeDecode(p.slice(11))));
+      if (p === '/api/anastasia/news') return sendJson(res, 200, await anastasiaNews());
+      if (p === '/api/site-config' && req.method === 'GET') return sendJson(res, 200, siteConfig());
+
+      /* visit tracking */
+      if (p === '/api/track' && req.method === 'POST') {
+        const b = await readBody(req);
+        const pathName = clean(b.path, 200) || '/';
+        store.visits += 1;
+        if (!BAD_KEYS.has(pathName) && (store.pathVisits[pathName] !== undefined || Object.keys(store.pathVisits).length < 500)) {
+          store.pathVisits[pathName] = (Number(store.pathVisits[pathName]) || 0) + 1;
+        }
+        const day = new Date().toISOString().slice(0, 10); // UTC day
+        store.visitsByDay[day] = (Number(store.visitsByDay[day]) || 0) + 1;
+        for (const k of Object.keys(store.visitsByDay).sort().slice(0, -30)) delete store.visitsByDay[k];
+        saveStore();
+        return sendJson(res, 200, { ok: true, visits: store.visits });
+      }
+
+      /* accounts */
+      if (p === '/api/auth/register' && req.method === 'POST') {
+        const b = await readBody(req, 2_000_000);
+        const name = clean(b.name, 80), email = clean(b.email, 200).toLowerCase();
+        if (authRate(ip, email)) return sendJson(res, 429, { error: 'rate_limited', message: 'محاولات كثيرة، انتظر قليلًا ثم حاول مجددًا.' });
+        if (name.length < 2) return sendJson(res, 400, { error: 'name_required', message: 'اكتب اسمك (حرفان على الأقل).' });
+        if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'bad_email', message: 'اكتب بريدًا إلكترونيًا صحيحًا.' });
+        if (!passwordOk(b.password)) return sendJson(res, 400, { error: 'weak_password', message: 'كلمة المرور: 8 أحرف على الأقل وتضم حرفًا ورقمًا.' });
+        if (b.confirm !== undefined && b.confirm !== b.password) return sendJson(res, 400, { error: 'password_mismatch', message: 'كلمتا المرور غير متطابقتين.' });
+        if (store.users.some(u => (u.email || '').toLowerCase() === email))
+          return sendJson(res, 409, { error: 'email_taken', message: 'هذا البريد مسجل مسبقًا، سجّل الدخول بدلًا من إنشاء حساب.' });
+        const { salt, hash } = hashPassword(b.password);
+        const user = { id: crypto.randomUUID(), name, username: '', bio: '', email, salt, passHash: hash,
+          avatar: '', cover: '', role: 'member', banned: false, sessions: [],
+          privacy: sanitizePrivacy(), following: [],
+          library: sanitizeLibrary(b.library), savedNews: sanitizeSaved(b.savedNews),
+          createdAt: Date.now(), updatedAt: Date.now() };
+        store.users.push(user);
+        const token = newSession(user); saveStore();
+        return sendJsonCookie(res, 201, { user: publicUser(user, true) }, sessionCookie(req, token));
+      }
+      if (p === '/api/auth/login' && req.method === 'POST') {
+        const b = await readBody(req, 2_000_000);
+        const email = clean(b.email, 200).toLowerCase();
+        if (authRate(ip, email)) return sendJson(res, 429, { error: 'rate_limited', message: 'محاولات كثيرة، انتظر قليلًا ثم حاول مجددًا.' });
+        const user = store.users.find(u => (u.email || '').toLowerCase() === email);
+        if (!user || !verifyPassword(b.password, user))
+          return sendJson(res, 401, { error: 'bad_credentials', message: 'البريد أو كلمة المرور غير صحيحة.' });
+        if (user.banned) return sendJson(res, 403, { error: 'banned', message: 'هذا الحساب محظور، تواصل مع إدارة الموقع.' });
+        user.library = mergeLibrary(user.library, b.library);
+        user.savedNews = mergeSaved(user.savedNews, b.savedNews);
+        const token = newSession(user); saveStore();
+        return sendJsonCookie(res, 200, { user: publicUser(user, true) }, sessionCookie(req, token));
+      }
+      if (p === '/api/auth/logout' && req.method === 'POST') {
+        const user = authUser(req);
+        if (user) {
+          const m = /(?:^|;\s*)man_session=([^;]+)/.exec(req.headers.cookie || '');
+          const th = m ? sha256(safeDecode(m[1])) : '';
+          user.sessions = (user.sessions || []).filter(s => s.tokenHash !== th); saveStore();
+        }
+        return sendJsonCookie(res, 200, { ok: true }, sessionCookie(req, '', true));
+      }
+      if (p === '/api/auth/me' && req.method === 'GET') {
+        const user = authUser(req);
+        if (!user || user.banned) return sendJson(res, 401, { error: 'not_logged_in', message: 'غير مسجل الدخول.' });
+        return sendJson(res, 200, { user: publicUser(user, true) });
+      }
+      if (p === '/api/auth/forgot' && req.method === 'POST') {
+        const b = await readBody(req);
+        const email = clean(b.email, 200).toLowerCase();
+        if (authRate(ip, email)) return sendJson(res, 429, { error: 'rate_limited', message: 'محاولات كثيرة، انتظر قليلًا.' });
+        const user = store.users.find(u => (u.email || '').toLowerCase() === email);
+        const generic = 'إن كان هذا البريد مسجلًا فسيصلك رمز استعادة خلال دقائق.';
+        if (!user) return sendJson(res, 200, { ok: true, message: generic });
+        const code = String(crypto.randomInt(100000, 1000000));
+        user.reset = { codeHash: sha256(code), exp: Date.now() + 30 * 60_000, attempts: 0 };
+        saveStore();
+        if (smtpConfigured()) {
+          const sent = await sendMail(email, 'رمز استعادة كلمة المرور — MUSASHI ANIME',
+            `مرحبًا ${user.name}،\nرمز استعادة كلمة المرور: ${code}\nينتهي خلال 30 دقيقة. إن لم تطلب ذلك تجاهل الرسالة.`);
+          if (!sent) return sendJson(res, 502, { error: 'mail_failed', message: 'تعذّر إرسال البريد الآن، حاول لاحقًا أو تواصل مع الإدارة.' });
+          return sendJson(res, 200, { ok: true, message: generic });
+        }
+        if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test')
+          return sendJson(res, 200, { ok: true, message: generic, devCode: code });
+        return sendJson(res, 503, { error: 'smtp_not_configured', message: 'إرسال البريد غير مهيأ على هذا الموقع بعد، تواصل مع الإدارة لاستعادة حسابك.' });
+      }
+      if (p === '/api/auth/reset' && req.method === 'POST') {
+        const b = await readBody(req);
+        const email = clean(b.email, 200).toLowerCase();
+        if (authRate(ip, email)) return sendJson(res, 429, { error: 'rate_limited', message: 'محاولات كثيرة، انتظر قليلًا.' });
+        const user = store.users.find(u => (u.email || '').toLowerCase() === email);
+        if (!user?.reset || user.reset.exp < Date.now() || user.reset.attempts >= 5)
+          return sendJson(res, 400, { error: 'bad_code', message: 'الرمز غير صحيح أو منتهٍ، اطلب رمزًا جديدًا.' });
+        if (sha256(clean(b.code, 10)) !== user.reset.codeHash) {
+          user.reset.attempts++; saveStore();
+          return sendJson(res, 400, { error: 'bad_code', message: 'الرمز غير صحيح.' });
+        }
+        if (!passwordOk(b.password)) return sendJson(res, 400, { error: 'weak_password', message: 'كلمة المرور: 8 أحرف على الأقل وتضم حرفًا ورقمًا.' });
+        const { salt, hash } = hashPassword(b.password);
+        user.salt = salt; user.passHash = hash; delete user.reset; user.sessions = [];
+        const token = newSession(user); saveStore();
+        return sendJsonCookie(res, 200, { user: publicUser(user, true) }, sessionCookie(req, token));
+      }
+      if (p.startsWith('/api/me')) {
+        const user = authUser(req);
+        if (!user || user.banned) return sendJson(res, 401, { error: 'not_logged_in', message: 'سجّل الدخول أولًا.' });
+        if (p === '/api/me/sync' && req.method === 'POST') {
+          const b = await readBody(req, 2_000_000);
+          if (b.mode === 'replace') { user.library = sanitizeLibrary(b.library); user.savedNews = sanitizeSaved(b.savedNews); }
+          else { user.library = mergeLibrary(user.library, b.library); user.savedNews = mergeSaved(user.savedNews, b.savedNews); }
+          user.updatedAt = Date.now(); saveStore();
+          return sendJson(res, 200, { user: publicUser(user, true) });
+        }
+        if (p === '/api/me/comments' && req.method === 'GET') {
+          const items = store.comments.filter(c => c.userId === user.id)
+            .sort((a, b) => b.createdAt - a.createdAt).slice(0, 500)
+            .map(c => publicComment(c, user));
+          return sendJson(res, 200, { items });
+        }
+        if (p === '/api/me/notifications' && req.method === 'GET') {
+          sweepScheduledNews();
+          // upcoming-episode alerts from the user's library (next 48h, deduped)
+          const nowSec = Math.floor(Date.now() / 1000);
+          let created = false;
+          for (const [animeId, v] of Object.entries(user.library || {})) {
+            const at = Number(v?.nextAiring?.airingAt);
+            if (!at || at < nowSec || at > nowSec + 48 * 3600) continue;
+            const ep = v.nextAiring.episode;
+            const item = notify(user.id, 'episode',
+              `حلقة قادمة: ${v.title || animeId}`,
+              ep ? `الحلقة ${ep} تُعرض خلال أقل من 48 ساعة.` : 'حلقة جديدة تُعرض خلال أقل من 48 ساعة.',
+              `#/anime/${encodeURIComponent(animeId)}`,
+              `ep:${animeId}:${ep ?? ''}:${at}`);
+            if (item) created = true;
+          }
+          if (created) saveStore();
+          const mine = store.notifications.filter(n => n.userId === user.id)
+            .sort((a, b) => b.createdAt - a.createdAt);
+          return sendJson(res, 200, { items: mine.slice(0, 50), unread: mine.filter(n => !n.read).length });
+        }
+        if (p === '/api/me/notifications/read' && req.method === 'POST') {
+          const b = await readBody(req);
+          if (b.all === true) {
+            for (const n of store.notifications) if (n.userId === user.id) n.read = true;
+          } else if (b.id) {
+            const item = store.notifications.find(n => n.id === clean(b.id, 80) && n.userId === user.id);
+            if (!item) return sendJson(res, 404, { error: 'not_found' });
+            item.read = true;
+          } else return sendJson(res, 400, { error: 'id_or_all_required' });
+          saveStore();
+          const unread = store.notifications.filter(n => n.userId === user.id && !n.read).length;
+          return sendJson(res, 200, { ok: true, unread });
+        }
+        if (p === '/api/me/calendar.ics' && req.method === 'GET') {
+          return sendText(res, 200, buildIcs(user), 'text/calendar; charset=utf-8',
+            { 'Content-Disposition': 'attachment; filename="musashi-anime.ics"', 'Cache-Control': 'no-store' });
+        }
+        /* custom lists (owner only) */
+        if (p === '/api/me/lists' && req.method === 'GET') {
+          const items = store.customLists.filter(l => l.userId === user.id)
+            .sort((a, b) => b.updatedAt - a.updatedAt);
+          return sendJson(res, 200, { items });
+        }
+        if (p === '/api/me/lists' && req.method === 'POST') {
+          const b = await readBody(req);
+          const name = clean(b.name, 80);
+          if (!name) return sendJson(res, 400, { error: 'name_required', message: 'اكتب اسم القائمة.' });
+          if (store.customLists.filter(l => l.userId === user.id).length >= 50)
+            return sendJson(res, 400, { error: 'list_limit', message: 'وصلت إلى حد القوائم (50).' });
+          const list = normalizeCustomList({ id: crypto.randomUUID(), userId: user.id, name,
+            desc: b.desc, privacy: b.privacy, items: [], createdAt: Date.now(), updatedAt: Date.now() });
+          store.customLists.push(list); saveStore();
+          return sendJson(res, 201, { item: list });
+        }
+        if (p.startsWith('/api/me/lists/')) {
+          const rest = p.slice('/api/me/lists/'.length).split('/').map(safeDecode);
+          const list = store.customLists.find(l => l.id === rest[0] && l.userId === user.id);
+          if (!list) return sendJson(res, 404, { error: 'not_found' });
+          if (rest.length === 1 && req.method === 'GET') return sendJson(res, 200, { item: list });
+          if (rest.length === 1 && req.method === 'PUT') {
+            const b = await readBody(req);
+            if (b.name !== undefined) {
+              const name = clean(b.name, 80);
+              if (!name) return sendJson(res, 400, { error: 'name_required', message: 'اكتب اسم القائمة.' });
+              list.name = name;
+            }
+            if (b.desc !== undefined) list.desc = clean(b.desc, 300);
+            if (b.privacy !== undefined) list.privacy = b.privacy === 'private' ? 'private' : 'public';
+            list.updatedAt = Date.now(); saveStore();
+            return sendJson(res, 200, { item: list });
+          }
+          if (rest.length === 1 && req.method === 'DELETE') {
+            store.customLists = store.customLists.filter(l => l.id !== list.id); saveStore();
+            return sendJson(res, 200, { ok: true });
+          }
+          if (rest[1] === 'items' && rest.length === 2 && req.method === 'POST') {
+            const b = await readBody(req);
+            const item = sanitizeListItem({ ...b, addedAt: Date.now() });
+            if (!item) return sendJson(res, 400, { error: 'item_id_required' });
+            const existing = list.items.find(i => i.id === item.id);
+            if (existing) {
+              if (item.title) existing.title = item.title;
+              if (item.cover) existing.cover = item.cover;
+              list.updatedAt = Date.now(); saveStore();
+              return sendJson(res, 200, { item: list, added: false });
+            }
+            if (list.items.length >= 500) return sendJson(res, 400, { error: 'item_limit', message: 'القائمة ممتلئة (500).' });
+            list.items.push(item); list.updatedAt = Date.now(); saveStore();
+            return sendJson(res, 201, { item: list, added: true });
+          }
+          if (rest[1] === 'items' && (rest.length === 2 || rest.length === 3) && req.method === 'DELETE') {
+            let itemId = rest[2] || clean(url.searchParams.get('itemId'), 80);
+            if (!itemId) { const b = await readBody(req); itemId = clean(b.id ?? b.itemId, 80); }
+            if (!itemId) return sendJson(res, 400, { error: 'item_id_required' });
+            const before = list.items.length;
+            list.items = list.items.filter(i => i.id !== itemId);
+            if (list.items.length === before) return sendJson(res, 404, { error: 'not_found' });
+            list.updatedAt = Date.now(); saveStore();
+            return sendJson(res, 200, { ok: true, item: list });
+          }
+          return sendJson(res, 404, { error: 'not_found' });
+        }
+        if (p === '/api/me/profile' && req.method === 'PUT') {
+          const b = await readBody(req);
+          const name = b.name !== undefined ? clean(b.name, 80) : user.name;
+          const username = b.username !== undefined ? clean(b.username, 30) : (user.username || '');
+          const bio = b.bio !== undefined ? clean(b.bio, 300) : (user.bio || '');
+          const email = b.email !== undefined ? clean(b.email, 200).toLowerCase() : user.email;
+          if (name.length < 2) return sendJson(res, 400, { error: 'name_required', message: 'اكتب اسمك.' });
+          if (username && !USERNAME_RE.test(username)) return sendJson(res, 400, { error: 'bad_username', message: 'اسم المستخدم: 3-30 حرفًا إنجليزيًا أو رقمًا أو _ . -' });
+          if (username && store.users.some(u => u.id !== user.id && (u.username || '').toLowerCase() === username.toLowerCase()))
+            return sendJson(res, 409, { error: 'username_taken', message: 'اسم المستخدم هذا مستخدم من قبل.' });
+          if (email && email !== user.email) {
+            if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'bad_email', message: 'اكتب بريدًا صحيحًا.' });
+            if (!verifyPassword(b.currentPassword, user)) return sendJson(res, 401, { error: 'bad_password', message: 'كلمة المرور الحالية غير صحيحة، لم يتغير البريد.' });
+            if (store.users.some(u => u.id !== user.id && (u.email || '').toLowerCase() === email))
+              return sendJson(res, 409, { error: 'email_taken', message: 'هذا البريد مستخدم في حساب آخر.' });
+            user.email = email;
+          }
+          user.name = name; user.username = username; user.bio = bio;
+          if (b.privacy !== undefined) user.privacy = sanitizePrivacy(b.privacy, user.privacy);
+          user.updatedAt = Date.now();
+          saveStore();
+          return sendJson(res, 200, { user: publicUser(user, true) });
+        }
+        if ((p === '/api/me/avatar' || p === '/api/me/cover')) {
+          const field = p.endsWith('avatar') ? 'avatar' : 'cover';
+          if (req.method === 'DELETE') { deleteMediaFile(user[field]); user[field] = ''; saveStore();
+            return sendJson(res, 200, { user: publicUser(user, true) }); }
+          if (req.method === 'POST') {
+            const b = await readBody(req, 4_000_000);
+            const m = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(b.dataUrl || ''));
+            if (!m) return sendJson(res, 400, { error: 'image_required', message: 'اختر صورة صحيحة.' });
+            const buf = Buffer.from(m[2], 'base64');
+            if (!buf.length || buf.length > 2 * 1024 * 1024) return sendJson(res, 413, { error: 'image_too_large', message: 'الصورة كبيرة جدًا.' });
+            fs.mkdirSync(MEDIA_DIR, { recursive: true });
+            const file = `${field}-${user.id.slice(0, 8)}-${crypto.randomUUID().slice(0, 8)}${IMAGE_TYPES[m[1]]}`;
+            fs.writeFileSync(path.join(MEDIA_DIR, file), buf);
+            deleteMediaFile(user[field]); user[field] = `/media/${file}`; user.updatedAt = Date.now(); saveStore();
+            return sendJson(res, 200, { user: publicUser(user, true) });
+          }
+        }
+        if (p === '/api/me/password' && req.method === 'POST') {
+          const b = await readBody(req);
+          if (!verifyPassword(b.currentPassword, user)) return sendJson(res, 401, { error: 'bad_password', message: 'كلمة المرور الحالية غير صحيحة.' });
+          if (!passwordOk(b.password)) return sendJson(res, 400, { error: 'weak_password', message: 'كلمة المرور: 8 أحرف على الأقل وتضم حرفًا ورقمًا.' });
+          const { salt, hash } = hashPassword(b.password);
+          user.salt = salt; user.passHash = hash;
+          const cur = (user.sessions || []).slice(-1); user.sessions = cur; saveStore();
+          return sendJson(res, 200, { ok: true, message: 'تم تغيير كلمة المرور.' });
+        }
+        if (p === '/api/me' && req.method === 'DELETE') {
+          const b = await readBody(req);
+          if (!verifyPassword(b.password, user)) return sendJson(res, 401, { error: 'bad_password', message: 'كلمة المرور غير صحيحة، لم يُحذف الحساب.' });
+          deleteMediaFile(user.avatar); deleteMediaFile(user.cover);
+          purgeUserRefs(user.id);
+          store.users = store.users.filter(u => u.id !== user.id); saveStore();
+          return sendJsonCookie(res, 200, { ok: true }, sessionCookie(req, '', true));
+        }
+        return sendJson(res, 404, { error: 'not_found' });
+      }
+
+      /* public profiles + follow */
+      if (p.startsWith('/api/users/')) {
+        const rest = p.slice('/api/users/'.length).split('/').map(safeDecode);
+        const username = clean(rest[0], 30).toLowerCase();
+        const target = store.users.find(u => (u.username || '').toLowerCase() === username && username);
+        if (!target || target.banned) return sendJson(res, 404, { error: 'not_found' });
+        const viewer = authUser(req);
+        const me = viewer && !viewer.banned ? viewer : null;
+        const isOwner = !!me && me.id === target.id;
+        const isFollowing = !!me && (me.following || []).includes(target.id);
+        if (rest.length === 1 && req.method === 'GET') {
+          const privacy = sanitizePrivacy(target.privacy);
+          if (!privacy.publicProfile && !isOwner) {
+            return sendJson(res, 200, {
+              user: { id: target.id, name: target.name, username: target.username || '',
+                avatar: target.avatar || '', createdAt: target.createdAt, privacy,
+                followingCount: (target.following || []).length,
+                followersCount: followersOf(target.id).length },
+              isOwner, isFollowing, stats: null, lists: null, customLists: []
+            });
+          }
+          const lib = sanitizeLibrary(target.library);
+          const entries = Object.entries(lib).map(([id, v]) => ({ id, ...v }));
+          const byStatus = s => entries.filter(e => e.status === s);
+          const rated = entries.filter(e => e.rating > 0);
+          const stats = (privacy.showStats || isOwner) ? {
+            libraryCount: entries.length,
+            watching: byStatus('watching').length, planned: byStatus('planned').length,
+            completed: byStatus('completed').length, dropped: byStatus('dropped').length,
+            favorites: entries.filter(e => e.fav).length,
+            episodesWatched: entries.reduce((s, e) => s + (e.progress || 0), 0),
+            avgRating: rated.length ? Math.round(rated.reduce((s, e) => s + e.rating, 0) / rated.length * 10) / 10 : 0,
+            savedNewsCount: Object.keys(target.savedNews || {}).length,
+            commentsCount: store.comments.filter(c => c.userId === target.id && !c.hidden).length,
+            customListsCount: store.customLists.filter(l => l.userId === target.id && (isOwner || l.privacy === 'public')).length
+          } : null;
+          const lists = (privacy.showLists || isOwner) ? {
+            watching: byStatus('watching'), planned: byStatus('planned'),
+            completed: byStatus('completed'), dropped: byStatus('dropped'),
+            favorites: entries.filter(e => e.fav)
+          } : null;
+          const customLists = (privacy.showLists || isOwner)
+            ? store.customLists.filter(l => l.userId === target.id && (isOwner || l.privacy === 'public'))
+              .sort((a, b) => b.updatedAt - a.updatedAt)
+            : [];
+          return sendJson(res, 200, { user: publicUser(target, isOwner), isOwner, isFollowing, stats, lists, customLists });
+        }
+        if (rest.length === 2 && rest[1] === 'follow' && req.method === 'POST') {
+          if (!me) return sendJson(res, 401, { error: 'not_logged_in', message: 'سجّل الدخول أولًا.' });
+          if (me.id === target.id) return sendJson(res, 400, { error: 'cannot_follow_self', message: 'لا يمكنك متابعة نفسك.' });
+          me.following = me.following || [];
+          let following;
+          if (me.following.includes(target.id)) {
+            me.following = me.following.filter(id => id !== target.id); following = false;
+          } else {
+            if (me.following.length >= 5000) return sendJson(res, 400, { error: 'follow_limit' });
+            me.following.push(target.id); following = true;
+            notify(target.id, 'follow', 'متابِع جديد', `${me.name} بدأ بمتابعتك.`,
+              me.username ? `#/user/${encodeURIComponent(me.username)}` : '#/profile');
+          }
+          saveStore();
+          return sendJson(res, 200, { ok: true, following, isFollowing: following,
+            followersCount: followersOf(target.id).length, myFollowingCount: me.following.length });
+        }
+        return sendJson(res, 404, { error: 'not_found' });
+      }
+
+      /* comments */
+      if (p === '/api/comments' && req.method === 'GET') {
+        const targetType = url.searchParams.get('targetType');
+        const targetId = clean(url.searchParams.get('targetId'), 80);
+        if (!['news', 'article', 'anime'].includes(targetType) || !targetId) return sendJson(res, 400, { error: 'targetType_and_targetId_required' });
+        const viewer = authUser(req);
+        const admin = isAdmin(req);
+        const items = store.comments
+          .filter(c => c.targetType === targetType && c.targetId === targetId && (admin || !c.hidden))
+          .sort((a, b) => b.createdAt - a.createdAt).slice(0, 500)
+          .map(c => publicComment(c, viewer && !viewer.banned ? viewer : null, admin));
+        return sendJson(res, 200, { items });
+      }
+      if (p === '/api/comments' && req.method === 'POST') {
+        const b = await readBody(req);
+        const targetType = b.targetType, targetId = clean(b.targetId, 80);
+        const cu = authUser(req);
+        if (cu?.banned) return sendJson(res, 403, { error: 'banned', message: 'هذا الحساب محظور.' });
+        const name = cu ? cu.name : clean(b.name, 60), text = clean(b.text, 1000);
+        if (!['news', 'article', 'anime'].includes(targetType) || !targetId) return sendJson(res, 400, { error: 'targetType_and_targetId_required' });
+        if (!name || text.length < 1) return sendJson(res, 400, { error: 'name_and_text_required' });
+        let parent = null;
+        const parentId = clean(b.parentId, 80);
+        if (parentId) {
+          if (!cu) return sendJson(res, 401, { error: 'not_logged_in', message: 'سجّل الدخول للرد على التعليقات.' });
+          parent = store.comments.find(c => c.id === parentId);
+          if (!parent || parent.targetType !== targetType || parent.targetId !== targetId || parent.hidden)
+            return sendJson(res, 400, { error: 'bad_parent', message: 'التعليق الأصلي غير موجود على هذا الهدف.' });
+        }
+        // rate-limit valid posts per account when logged in, per IP for guests
+        if (rateLimited(commentHits, cu ? `u:${cu.id}` : ip, 5)) return sendJson(res, 429, { error: 'rate_limited' });
+        const comment = normalizeComment({ id: crypto.randomUUID(), targetType, targetId, parentId,
+          name, text, userId: cu?.id || '', avatar: cu?.avatar || '', createdAt: Date.now() });
+        store.comments.push(comment);
+        if (parent?.userId && parent.userId !== cu.id) {
+          notify(parent.userId, 'reply', 'رد جديد على تعليقك', `${cu.name}: ${text.slice(0, 120)}`, commentHref(comment));
+        }
+        saveStore();
+        return sendJson(res, 201, { item: publicComment(comment, cu) });
+      }
+      if (p.startsWith('/api/comments/')) {
+        const rest = p.slice('/api/comments/'.length).split('/').map(safeDecode);
+        const comment = store.comments.find(c => c.id === rest[0]);
+        if (rest.length === 2 && (rest[1] === 'like' || rest[1] === 'report') && req.method === 'POST') {
+          const cu = authUser(req);
+          if (!cu || cu.banned) return sendJson(res, 401, { error: 'not_logged_in', message: 'سجّل الدخول أولًا.' });
+          if (!comment || comment.hidden) return sendJson(res, 404, { error: 'not_found' });
+          if (rest[1] === 'like') {
+            comment.likes = comment.likes || []; comment.likeNotified = comment.likeNotified || [];
+            let liked;
+            if (comment.likes.includes(cu.id)) {
+              comment.likes = comment.likes.filter(id => id !== cu.id); liked = false;
+            } else {
+              comment.likes.push(cu.id); liked = true;
+              if (comment.userId && comment.userId !== cu.id && !comment.likeNotified.includes(cu.id)) {
+                comment.likeNotified.push(cu.id); // notify once per liker, even after unlike/re-like
+                notify(comment.userId, 'like', 'إعجاب بتعليقك', `${cu.name} أعجب بتعليقك.`, commentHref(comment));
+              }
+            }
+            saveStore();
+            return sendJson(res, 200, { ok: true, liked, likeCount: comment.likes.length,
+              item: publicComment(comment, cu) });
+          }
+          const b = await readBody(req);
+          const reason = clean(b.reason, 300);
+          if (!reason) return sendJson(res, 400, { error: 'reason_required', message: 'اكتب سبب الإبلاغ.' });
+          comment.reports = comment.reports || [];
+          const existingReport = comment.reports.find(r => r.userId === cu.id);
+          if (existingReport) { existingReport.reason = reason; existingReport.createdAt = Date.now(); }
+          else comment.reports.push({ userId: cu.id, reason, createdAt: Date.now() });
+          saveStore();
+          return sendJson(res, 200, { ok: true, reportCount: comment.reports.length });
+        }
+        return sendJson(res, 404, { error: 'not_found' });
+      }
+
+      /* news / articles */
+      if (p === '/api/news' && req.method === 'GET') {
+        const category = url.searchParams.get('category');
+        const type = url.searchParams.get('type');
+        const q = (url.searchParams.get('q') || '').toLowerCase();
+        const breaking = url.searchParams.get('breaking');
+        const featured = url.searchParams.get('featured');
+        const adminAll = url.searchParams.get('admin') === '1';
+        if (adminAll && !requireAdmin(req, res)) return;
+        if (!adminAll) sweepScheduledNews();
+        let items = readNews().sort((a, b) => b.createdAt - a.createdAt);
+        if (!adminAll) items = publishedNews(items); // drafts/scheduled are admin-only
+        if (category) items = items.filter(n => n.category === category);
+        if (type === 'news' || type === 'article') items = items.filter(n => n.type === type);
+        if (breaking === '1' || breaking === 'true') items = items.filter(n => n.breaking);
+        if (featured === '1' || featured === 'true') items = items.filter(n => n.featured);
+        if (q) items = items.filter(n => `${n.title} ${n.summary} ${n.body} ${n.tags.join(' ')}`.toLowerCase().includes(q));
+        let external = { enabled: false, items: [] };
+        try { external = await anastasiaNews(); } catch { external = { enabled: !!ANASTASIA_BASE, items: [], error: true }; }
+        return sendJson(res, 200, { items: items.map(publicNews), anastasia: external });
+      }
+      if (p === '/api/news' && req.method === 'POST') {
+        if (!requireAdmin(req, res)) return;
+        const b = await readBody(req, 500_000);
+        if (!clean(b.title, 300) || !clean(b.body, 20000)) return sendJson(res, 400, { error: 'title_and_body_required' });
+        const item = newsFromBody(b, { id: crypto.randomUUID(), views: 0, createdAt: Date.now() });
+        maybeNotifyNews(item); // only when actually published now
+        const list = readNews(); list.push(item); writeNews(list); saveStore();
+        return sendJson(res, 201, { item });
+      }
+      if (p.startsWith('/api/news/')) {
+        const id = safeDecode(p.slice('/api/news/'.length));
+        if (req.method === 'GET') {
+          const list = readNews();
+          const item = list.find(n => n.id === id);
+          const admin = isAdmin(req);
+          if (!item || (!isPublished(item) && !admin)) return sendJson(res, 404, { error: 'not_found' });
+          if (isPublished(item)) {
+            if (maybeNotifyNews(item)) saveStore(); // scheduled item just went live
+            item.views += 1; writeNews(list); // real server-side view count
+          }
+          const related = publishedNews(list).filter(n => n.id !== id && (
+            n.category === item.category ||
+            (item.animeId && n.animeId === item.animeId) ||
+            n.tags.some(t => item.tags.includes(t))))
+            .sort((a, b) => b.createdAt - a.createdAt).slice(0, 6).map(lightNews);
+          return sendJson(res, 200, { item, related });
+        }
+        if (req.method === 'PUT') {
+          if (!requireAdmin(req, res)) return;
+          const list = readNews();
+          const idx = list.findIndex(n => n.id === id);
+          if (idx < 0) return sendJson(res, 404, { error: 'not_found' });
+          const b = await readBody(req, 500_000);
+          const updated = newsFromBody(b, list[idx]);
+          if (!updated.title || !updated.body) return sendJson(res, 400, { error: 'title_and_body_required' });
+          if (!isPublished(updated)) updated.notifiedAt = null; // re-publish later = notify again
+          maybeNotifyNews(updated); // draft/scheduled -> published transition
+          list[idx] = updated;
+          writeNews(list); saveStore();
+          return sendJson(res, 200, { item: list[idx] });
+        }
+        if (req.method === 'DELETE') {
+          if (!requireAdmin(req, res)) return;
+          writeNews(readNews().filter(n => n.id !== id));
+          return sendJson(res, 200, { ok: true });
+        }
+      }
+
+      /* admin */
+      if (p.startsWith('/api/admin/')) {
+        if (!requireAdmin(req, res)) return;
+        if (p === '/api/admin/overview' && req.method === 'GET') return sendJson(res, 200, adminOverview());
+        if (p === '/api/admin/backup' && req.method === 'GET') return sendJson(res, 200, backupPayload());
+        if (p === '/api/admin/backup/import' && req.method === 'POST') {
+          const b = await readBody(req, 10_000_000);
+          const counts = importBackup(b);
+          if (!counts) return sendJson(res, 400, { error: 'invalid_backup', message: 'ملف النسخة الاحتياطية غير صالح.' });
+          return sendJson(res, 200, { ok: true, counts });
+        }
+        if (p === '/api/admin/comments' && req.method === 'GET') {
+          const items = [...store.comments].sort((a, b) => b.createdAt - a.createdAt)
+            .slice(0, 1000).map(c => publicComment(c, null, true)); // incl. reports + hidden
+          return sendJson(res, 200, { items });
+        }
+        if (p.startsWith('/api/admin/comments/') && req.method === 'PUT') {
+          const id = safeDecode(p.slice('/api/admin/comments/'.length));
+          const comment = store.comments.find(c => c.id === id);
+          if (!comment) return sendJson(res, 404, { error: 'not_found' });
+          const b = await readBody(req);
+          if (b.hidden !== undefined) comment.hidden = !!b.hidden;
+          saveStore();
+          return sendJson(res, 200, { item: publicComment(comment, null, true) });
+        }
+        if (p.startsWith('/api/admin/comments/') && req.method === 'DELETE') {
+          const id = safeDecode(p.slice('/api/admin/comments/'.length));
+          store.comments = store.comments.filter(c => c.id !== id); saveStore();
+          return sendJson(res, 200, { ok: true });
+        }
+        if (p === '/api/admin/media/upload' && req.method === 'POST') {
+          const b = await readBody(req, 5_000_000);
+          const m = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(b.dataUrl || ''));
+          if (!m) return sendJson(res, 400, { error: 'image_dataUrl_required' });
+          const buf = Buffer.from(m[2], 'base64');
+          if (!buf.length || buf.length > MAX_UPLOAD_BYTES) return sendJson(res, 413, { error: 'image_too_large', maxBytes: MAX_UPLOAD_BYTES });
+          fs.mkdirSync(MEDIA_DIR, { recursive: true });
+          const file = crypto.randomUUID() + IMAGE_TYPES[m[1]];
+          fs.writeFileSync(path.join(MEDIA_DIR, file), buf);
+          const record = {
+            id: crypto.randomUUID(), name: clean(b.name, 200) || file,
+            url: `/media/${file}`, mime: m[1], size: buf.length,
+            createdAt: Date.now(), updatedAt: Date.now()
+          };
+          store.media.push(record); saveStore();
+          return sendJson(res, 201, { item: record });
+        }
+        if (p === '/api/admin/users' && req.method === 'GET') {
+          const q = (url.searchParams.get('q') || '').toLowerCase();
+          let items = store.users.map(u => ({ ...publicUser(u), email: u.email,
+            libraryCount: Object.keys(u.library || {}).length, savedCount: Object.keys(u.savedNews || {}).length }));
+          if (q) items = items.filter(u => `${u.name} ${u.email} ${u.username}`.toLowerCase().includes(q));
+          return sendJson(res, 200, { items: items.sort((a, b) => b.createdAt - a.createdAt) });
+        }
+        if (p.startsWith('/api/admin/users/')) {
+          const id = safeDecode(p.slice('/api/admin/users/'.length));
+          const u = store.users.find(x => x.id === id);
+          if (!u) return sendJson(res, 404, { error: 'not_found' });
+          if (req.method === 'PUT') {
+            const b = await readBody(req);
+            if (['member','editor','admin'].includes(b.role)) u.role = b.role;
+            if (b.banned !== undefined) { u.banned = !!b.banned; if (u.banned) u.sessions = []; }
+            u.updatedAt = Date.now(); saveStore();
+            return sendJson(res, 200, { item: { ...publicUser(u), email: u.email } });
+          }
+          if (req.method === 'DELETE') {
+            deleteMediaFile(u.avatar); deleteMediaFile(u.cover);
+            purgeUserRefs(id);
+            store.users = store.users.filter(x => x.id !== id); saveStore();
+            return sendJson(res, 200, { ok: true });
+          }
+        }
+        const collMatch = /^\/api\/admin\/(featured|announcements|ads|media|categories|manualEpisodes)(?:\/(.+))?$/.exec(p);
+        if (collMatch) {
+          const [, name, rawId] = collMatch;
+          const id = rawId ? safeDecode(rawId) : null;
+          if (!id && req.method === 'GET') return sendJson(res, 200, { items: store[name] });
+          if (!id && req.method === 'POST') {
+            const b = await readBody(req);
+            const record = sanitizeRecord(name, b, { id: crypto.randomUUID(), createdAt: Date.now() });
+            const missing = COLLECTION_REQUIRED[name].filter(f => !record[f]);
+            if (missing.length) return sendJson(res, 400, { error: 'missing_fields', fields: missing });
+            store[name].push(record); saveStore();
+            return sendJson(res, 201, { item: record });
+          }
+          if (id && req.method === 'PUT') {
+            const idx = store[name].findIndex(r => r.id === id);
+            if (idx < 0) return sendJson(res, 404, { error: 'not_found' });
+            const b = await readBody(req);
+            store[name][idx] = sanitizeRecord(name, b, store[name][idx]);
+            saveStore();
+            return sendJson(res, 200, { item: store[name][idx] });
+          }
+          if (id && req.method === 'DELETE') {
+            store[name] = store[name].filter(r => r.id !== id); saveStore();
+            return sendJson(res, 200, { ok: true });
+          }
+        }
+        return sendJson(res, 404, { error: 'not_found' });
+      }
+
+      return sendJson(res, 404, { error: 'not_found' });
+    }
+    // static
+    const decoded = safeDecode(p);
+    if (decoded.endsWith('.b64')) return sendJson(res, 404, { error: 'not_found' });
+    let file = decoded === '/' ? '/index.html' : decoded;
+    const full = path.normalize(path.join(PUB, file));
+    /* الصور الثنائية محفوظة في المستودع نصًا (.webp.b64 — رفع GitHub النصي
+       لا يمرّر الثنائيات، نمط lib/mangaApp للـAPK): تُفكّ مرة وتُخزَّن بالذاكرة. */
+    if ((full === PUB || full.startsWith(PUB + path.sep)) && !fs.existsSync(full)
+        && path.extname(full).toLowerCase() === '.webp') {
+      const buf = b64AssetBuffer(full + '.b64');
+      if (buf) {
+        res.writeHead(200, { 'Content-Type': MIME['.webp'],
+          'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS });
+        return res.end(req.method === 'HEAD' ? undefined : buf);
+      }
+    }
+    if (!(full === PUB || full.startsWith(PUB + path.sep)) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+      const idx = path.join(PUB, 'index.html');
+      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache', ...SECURITY_HEADERS });
+      return res.end(fs.readFileSync(idx));
+    }
+    res.writeHead(200, {
+      'Content-Type': MIME[path.extname(full).toLowerCase()] || 'application/octet-stream',
+      'Cache-Control': file === '/index.html' || file === '/sw.js' ? 'no-cache' : 'public, max-age=86400',
+      ...SECURITY_HEADERS
+    });
+    res.end(fs.readFileSync(full));
+  } catch (e) {
+    if (!e.status || e.status >= 500) console.error(e);
+    sendJson(res, e.status || 500, { error: e.status && e.status < 500 ? 'bad_request' : 'upstream_or_server_error',
+      message: e.status && e.status < 500 ? e.message : 'حدث خطأ في الخادم، حاول لاحقًا.' });
+  }
+});
+if (process.env.NODE_ENV !== 'test') server.listen(PORT, HOST, () => console.log(`Musashi Anime on http://${HOST}:${PORT}${BASE_PATH}/`));
+export { server, currentSeason, nextSeason, normAniList, normJikan };
