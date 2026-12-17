@@ -1637,10 +1637,112 @@ function authShell(title, sub, inner) {
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
 }
+
+/* ===== حركة تسجيل موساشي الأصلية (استرداد كلمة المرور) =====
+   النقاط تتمدد لخانات رمز من 6 أرقام ثم علامة صح عند نجاح
+   التحقق فقط. كود أصلي: لصق كامل وحذف وأسهم وتنقل تلقائي،
+   وخطأ يهزّ ويحمّر دون فقدان الأرقام. */
+function otpDigits(str) {
+  return String(str || '').replace(/[٠-٩]/g, ch => String(ch.charCodeAt(0) - 0x660)).replace(/\D/g, '');
+}
+function otpBoxesHTML(ar) {
+  let h = `<div class="otp-wrap" id="otpWrap" dir="ltr" role="group" aria-labelledby="resetCodeLabel">`;
+  for (let i = 0; i < 6; i++)
+    h += `<input class="otp-box" data-otp-i="${i}" style="--i:${i}" inputmode="numeric" autocomplete="${i === 0 ? 'one-time-code' : 'off'}" maxlength="1" aria-label="${ar ? `الرقم ${i + 1} من 6` : `Digit ${i + 1} of 6`}">`;
+  h += `<span class="otp-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle class="otp-check-ring" cx="26" cy="26" r="24" fill="none"/><path class="otp-check-mark" d="M15 27l7.5 7.5L37 19" fill="none"/></svg></span></div>`;
+  return h;
+}
+function wireOtp(form, ar) {
+  const wrap = form.querySelector('#otpWrap');
+  if (!wrap) return null;
+  const boxes = [...wrap.querySelectorAll('.otp-box')];
+  const hidden = form.querySelector('input[name="code"]');
+  const status = form.querySelector('#otpStatus');
+  const value = () => boxes.map(b => b.value).join('');
+  const sync = () => {
+    boxes.forEach(b => b.classList.toggle('filled', !!b.value));
+    if (hidden) hidden.value = value();
+  };
+  const focus = i => {
+    const b = boxes[Math.max(0, Math.min(5, i))];
+    if (b) { b.focus(); try { b.select(); } catch { /* ignore */ } }
+  };
+  const clearError = () => {
+    wrap.classList.remove('otp-error', 'otp-shake');
+    boxes.forEach(b => b.removeAttribute('aria-invalid'));
+    if (status) status.textContent = '';
+  };
+  const focusPassword = () => {
+    const pw = form.querySelector('input[name="password"]');
+    if (pw) pw.focus();
+  };
+  const setFrom = (start, str) => {
+    const d = otpDigits(str);
+    for (let i = 0; i < d.length && start + i < 6; i++) boxes[start + i].value = d[i];
+    sync();
+    if (/^\d{6}$/.test(value())) focusPassword();
+    else focus(Math.min(5, start + d.length));
+  };
+  boxes.forEach((box, i) => {
+    box.addEventListener('input', () => {
+      clearError();
+      const d = otpDigits(box.value);
+      if (!d) { box.value = ''; sync(); return; }
+      if (d.length > 1) { setFrom(i, d); return; }
+      box.value = d; sync();
+      if (/^\d{6}$/.test(value())) focusPassword();
+      else if (i < 5) focus(i + 1);
+    });
+    box.addEventListener('keydown', e => {
+      if (e.key === 'Backspace') {
+        e.preventDefault(); clearError();
+        if (box.value) { box.value = ''; sync(); }
+        else if (i > 0) { boxes[i - 1].value = ''; sync(); focus(i - 1); }
+      } else if (e.key === 'Delete') {
+        e.preventDefault(); clearError(); box.value = ''; sync();
+      } else if (e.key === 'ArrowRight') { e.preventDefault(); focus(i + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); focus(i - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); focus(0); }
+      else if (e.key === 'End') { e.preventDefault(); focus(5); }
+    });
+    box.addEventListener('paste', e => {
+      const clip = e.clipboardData || window.clipboardData;
+      const d = otpDigits(clip && clip.getData ? clip.getData('text') : '');
+      if (!d) return;
+      e.preventDefault(); clearError();
+      setFrom(d.length >= 6 ? 0 : i, d);
+    });
+    box.addEventListener('focus', () => { try { box.select(); } catch { /* ignore */ } });
+  });
+  const reduced = () => !!(window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  return {
+    value, focus,
+    morph() {
+      wrap.classList.add('otp-morph');
+      setTimeout(() => focus(0), reduced() ? 30 : 640);
+    },
+    shake(msg) {
+      wrap.classList.remove('otp-done');
+      wrap.classList.add('otp-error');
+      wrap.classList.remove('otp-shake');
+      void wrap.offsetWidth;
+      wrap.classList.add('otp-shake');
+      boxes.forEach(b => b.setAttribute('aria-invalid', 'true'));
+      if (status) status.textContent = msg || '';
+    },
+    success() {
+      wrap.classList.remove('otp-error', 'otp-shake');
+      wrap.classList.add('otp-done');
+      if (status) status.textContent = ar ? 'تم التحقق بنجاح' : 'Verified successfully';
+      return new Promise(r => setTimeout(r, reduced() ? 80 : 980));
+    }
+  };
+}
 function viewAuth(app, mode) {
   const ar = lang === 'ar';
   if (me && mode !== 'forgot') { location.hash = '#/profile'; return; }
-  const err = `<p class="form-err" id="authErr" hidden></p>`;
+  const err = `<p class="form-err" id="authErr" role="status" aria-live="polite" hidden></p>`;
   let inner = '';
   if (mode === 'register') inner = `<form class="form" id="authForm">
     <label>${ar ? 'الاسم' : 'Name'}<input name="name" required maxlength="80" autocomplete="name" placeholder="${ar ? 'اسمك الظاهر' : 'Display name'}"></label>
@@ -1653,7 +1755,7 @@ function viewAuth(app, mode) {
   else if (mode === 'forgot') inner = `<form class="form" id="authForm">
     <label>${t().email}<input name="email" type="email" required maxlength="200" autocomplete="email" dir="ltr" style="text-align:start"></label>
     <div id="resetFields" hidden>
-      <label>${ar ? 'رمز الاستعادة (6 أرقام)' : 'Reset code (6 digits)'}<input name="code" inputmode="numeric" maxlength="6" dir="ltr" style="text-align:start"></label>
+      <div class="otp-field"><span class="otp-label" id="resetCodeLabel">${ar ? 'رمز الاستعادة (6 أرقام)' : 'Reset code (6 digits)'}</span>${otpBoxesHTML(ar)}<input type="hidden" name="code" value=""><p class="otp-status" id="otpStatus" role="status" aria-live="polite"></p></div>
       <label>${ar ? 'كلمة المرور الجديدة' : 'New password'}<input name="password" type="password" minlength="8" autocomplete="new-password"></label>
     </div>
     ${err}<p class="form-ok" id="authOk" hidden></p>
@@ -1672,6 +1774,7 @@ function viewAuth(app, mode) {
   app.innerHTML = authShell(titles[mode], subs[mode], inner);
   window.scrollTo({ top: 0 });
   const form = $('#authForm'), errBox = $('#authErr');
+  const otp = mode === 'forgot' ? wireOtp(form, ar) : null;
   let resetStage = false;
   form.onsubmit = async e => {
     e.preventDefault(); errBox.hidden = true;
@@ -1691,11 +1794,19 @@ function viewAuth(app, mode) {
       } else if (!resetStage) {
         const j = await api('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ email: data.email }) });
         resetStage = true; $('#resetFields').hidden = false;
+        if (otp) otp.morph();
         $('#authSubmit').innerHTML = `${icon('check')} ${ar ? 'تعيين كلمة المرور الجديدة' : 'Set new password'}`;
         const ok = $('#authOk'); ok.hidden = false;
         ok.textContent = (j.message || '') + (j.devCode ? ` (${ar ? 'رمز التطوير' : 'dev code'}: ${j.devCode})` : '');
       } else {
+        if (!/^\d{6}$/.test(data.code || '')) {
+          const msg = ar ? 'أدخل رمز الاستعادة المكوّن من 6 أرقام' : 'Enter the 6-digit reset code';
+          if (otp) { otp.shake(msg); otp.focus((data.code || '').length); }
+          throw new Error(msg);
+        }
         const j = await api('/api/auth/reset', { method: 'POST', body: JSON.stringify(data) });
+        /* علامة الصح بعد نجاح التحقق من السيرفر فقط */
+        if (otp) await otp.success();
         await afterAuth(j.user, j.sessionToken); toast(ar ? 'تم تغيير كلمة المرور وتسجيل دخولك' : 'Password changed, logged in');
         location.hash = '#/profile';
       }
@@ -1704,6 +1815,7 @@ function viewAuth(app, mode) {
         ? (ar ? 'تعذّر الاتصال بالموقع — تحقق من الإنترنت وحاول مجددًا.' : 'Could not reach the site — check your connection and retry.')
         : ex.message;
       errBox.hidden = false;
+      if (otp && resetStage) otp.shake(errBox.textContent);
     }
     btn.disabled = false;
   };
