@@ -491,6 +491,48 @@
         ]
       }
     },
+    "/api/auth/delete-account": {
+      "post": {
+        "summary": "حذف الحساب نهائيًا بمصادقة وتأكيد كلمة المرور (يحذف المستخدم وبياناته المرتبطة ويُلغي جلساته)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "طلب غير صالح"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول أو كلمة المرور غير صحيحة"
+          },
+          "429": {
+            "description": "حد معدل"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/auth/forgot": {
       "post": {
         "summary": "طلب رمز استعادة (مهشّم، صالح ساعة؛ devToken في التطوير بلا SMTP فقط)",

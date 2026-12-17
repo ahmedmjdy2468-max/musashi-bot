@@ -7,7 +7,7 @@ function renderNav(){
  if(view==='reader'){nav.style.display='none';return;}
  nav.style.display='flex';
  var active=view;
- if(['detail','comments','suggestions','recommendations','sources','leaderboard','profile','editProfile','stats','updates','lists','storage','notifications','auth','adminCatalog','whatsNew','developers','backup','important','install'].indexOf(view)>=0)active='';
+ if(['detail','comments','suggestions','recommendations','sources','leaderboard','profile','editProfile','stats','updates','lists','storage','notifications','auth','adminCatalog','whatsNew','developers','backup','important','install','privacy','terms','copyright'].indexOf(view)>=0)active='';
  nav.innerHTML=NAV.map(function(n){return '<button class="'+(active===n[0]?'on':'')+'" data-action="nav" data-id="'+esc(n[0])+'"'+(active===n[0]?' aria-current="page"':'')+'><span class="pill">'+ic(n[2])+'</span>'+t(n[1])+'</button>';}).join('');
 }
 function renderDrawer(){
@@ -37,7 +37,11 @@ function renderDrawer(){
    ['backup',tt('النسخ الاحتياطي','Backup'),'folder',''],
    ['install',tt('تثبيت التطبيق','Install app'),'download',''],
    ['settings',t('settings'),'gear',''],
-   ['developers',t('developers'),'user','']]]
+   ['developers',t('developers'),'user','']]],
+  [tt('القانوني','Legal'),[
+   ['privacy',tt('سياسة الخصوصية','Privacy policy'),'shield',''],
+   ['terms',tt('شروط الاستخدام','Terms of use'),'book',''],
+   ['copyright',tt('إبلاغ حقوق النشر','Copyright reports'),'alert','']]]
  ];
  if(isAdminUser())sections[3][1].push(['adminCatalog',t('catalogAdmin'),'book','']);
  var p=S.profile;
@@ -59,6 +63,7 @@ function renderDrawer(){
    روابط قابلة للمشاركة والفتح المباشر:
    #/home · #/search · #/library/history|favorites|lists · #/downloads
    #/settings · #/suggestions · #/recommendations · #/sources
+   #/privacy · #/terms · #/copyright
    #/leaderboard · #/profile · #/editProfile · #/stats · #/updates
    #/lists · #/storage · #/notifications · #/whats-new
    #/work/<id> · #/work/<id>/comments
@@ -67,7 +72,8 @@ function renderDrawer(){
 var ROUTE_VIEWS=['home','search','library','downloads','settings','suggestions',
  'recommendations','sources','leaderboard','profile','editProfile','stats',
  'updates','lists','storage','notifications','auth','adminCatalog',
- 'whatsNew','developers','backup','important','install'];
+ 'whatsNew','developers','backup','important','install',
+ 'privacy','terms','copyright'];
 var historyIdx=0,historyReady=false,currentOverlay=null;
 var lastPopHash='',lastPopAt=0,_scrollCaptureTimer=null;
 function currentRoute(){
@@ -352,6 +358,9 @@ function render(keepScroll){
   case 'backup':html=(typeof vBackup==='function')?vBackup():vSettings();break;
   case 'important':html=(typeof vImportant==='function')?vImportant():vHome();break;
   case 'install':html=(typeof vInstall==='function')?vInstall():vSettings();break;
+  case 'privacy':html=vPrivacy();break;
+  case 'terms':html=vTerms();break;
+  case 'copyright':html=vCopyright();break;
   default:html=vHome();
  }
  app.innerHTML=html;

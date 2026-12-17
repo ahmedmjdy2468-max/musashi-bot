@@ -802,3 +802,27 @@ svg.ic[data-icon] :is(path,circle,rect,ellipse){transform-box:fill-box;transform
 .otp-done .otp-box{opacity:0}
 .otp-done .otp-check-ring,.otp-done .otp-check-mark{stroke-dashoffset:0}
 }
+
+/* ===== الصفحات القانونية + حذف الحساب ===== */
+.legal-doc{max-width:760px;margin:0 auto;line-height:1.95;font-size:16px;overflow-wrap:break-word}
+.legal-doc p{margin:0 0 12px;color:var(--muted)}
+.legal-doc a{color:var(--blue);text-decoration:underline;overflow-wrap:anywhere}
+.legal-meta{border-bottom:1px solid var(--line);padding-bottom:12px}
+.legal-sec h2{font-size:19px;font-weight:900;margin:22px 0 8px}
+.legal-sec ul{margin:0 0 12px;padding-inline-start:22px;color:var(--muted)}
+.legal-sec li{margin-bottom:8px}
+.legal-links{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}
+.legal-links .legal-link{flex:1 1 140px;min-width:0;white-space:normal;text-align:center}
+.legal-links .legal-link.on{border-color:var(--blue2);color:var(--blue)}
+.legal-settings-title{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:900;margin:0 0 4px}
+.legal-settings .legal-links{margin-top:12px}
+.legal-settings-note{margin-top:12px;line-height:1.85;overflow-wrap:anywhere}
+.legal-settings-note a{color:var(--blue);text-decoration:underline;overflow-wrap:anywhere}
+.danger-zone{margin-top:16px;border:1px solid color-mix(in srgb,var(--red,#e5484d) 55%,transparent);border-radius:14px;padding:14px}
+.danger-zone h3{margin:0 0 6px;color:var(--red,#e5484d);font-size:17px}
+.danger-zone p{line-height:1.85;margin:0 0 12px}
+.consent-field{margin:14px 0}
+.consent-row{display:flex;align-items:flex-start;gap:10px;line-height:1.8;font-weight:700;cursor:pointer}
+.consent-row input[type=checkbox]{flex:none;width:22px;height:22px;margin-top:3px;accent-color:var(--blue2)}
+.consent-row a{color:var(--blue);text-decoration:underline}
+.modal .err{color:var(--red,#e5484d);font-size:13.5px;font-weight:700;margin-top:8px;display:none}
