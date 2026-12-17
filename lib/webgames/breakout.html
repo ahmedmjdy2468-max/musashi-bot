@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>كسر الطوب — MUSASHI BOT</title><style>
+:root{--g:#34D399;--g2:#10B981}*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{min-height:100vh;color:#fff;font-family:'Almarai','Tajawal','Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:radial-gradient(900px 480px at 90% -10%,rgba(16,185,129,.2),transparent 55%),linear-gradient(168deg,#07040F,#0a1510);overflow-x:hidden}
+h1{font-size:22px;font-weight:900;background:linear-gradient(90deg,var(--g),#fff,#F5C542);-webkit-background-clip:text;background-clip:text;color:transparent}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:14px;max-width:94vw}
+#hud>div{background:rgba(255,255,255,.06);border:1px solid rgba(52,211,153,.3);border-radius:999px;padding:6px 14px}
+#stage{position:relative;width:min(94vw,360px);border-radius:18px;overflow:hidden;border:1px solid rgba(52,211,153,.4);box-shadow:0 12px 36px rgba(0,0,0,.45)}
+#cv{display:block;width:100%;height:auto;background:#0c1610;touch-action:none}
+.bar{display:flex;gap:8px}.bar button{background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.45);color:var(--g);border-radius:999px;padding:9px 20px;font-size:15px;font-weight:900;font-family:inherit;cursor:pointer}
+.bar button:active{transform:scale(.95)}
+.go{background:linear-gradient(90deg,#047857,var(--g2));border:none;color:#fff;font-size:17px;font-weight:900;padding:13px 36px;border-radius:999px;cursor:pointer;font-family:inherit;box-shadow:0 0 18px rgba(16,185,129,.35)}
+#overlay{position:fixed;inset:0;z-index:20;background:rgba(4,10,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+#overlay h1{font-size:27px}#overlay p{line-height:1.9;color:rgba(255,255,255,.85)}
+.credit{font-size:10px;color:rgba(255,255,255,.32)}
+</style></head><body>
+<h1>🧱 كسر الطوب</h1>
+<div id="hud"><div>⭐ النقاط: <span id="sc">0</span></div><div>❤️ <span id="lives">3</span></div><div>🎚 مستوى: <span id="lvl">1</span></div><div>🏆 <span id="best">0</span></div></div>
+<div id="stage"><canvas id="cv" width="360" height="480"></canvas></div>
+<div class="bar"><button id="pause" type="button">⏸ إيقاف</button><button id="restart" type="button">🔄 إعادة</button></div>
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<div id="overlay"></div>
+<script>
+(() => {
+const GAME="breakout",qs=new URLSearchParams(location.search),TOKEN=qs.get("t")||"",CHAT=qs.get("c")||"",PLAYER=qs.get("u")||"",NAME=qs.get("n")||"لاعب";
+if(TOKEN)setInterval(()=>{try{fetch("/api/games/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,token:TOKEN})}).catch(()=>{})}catch{}},60000);
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),ov=document.getElementById("overlay"),W=360,H=480;
+const COLS=7,ROWS=6,BW=46,BH=20,GAP=4,OX=(W-COLS*(BW+GAP)+GAP)/2,OY=56,COLORS=["#ef4444","#f97316","#F5C542","#34D399","#38bdf8","#a78bfa"];
+let state="menu",score=0,best=+(localStorage.getItem(GAME+"_best")||0),sent=false,last=performance.now();
+let paddle,ball,bricks,lives,level,keys={},parts=[];
+document.getElementById("best").textContent=best;
+const sfx=n=>{try{if(typeof MusashiUI!=="undefined"&&MusashiUI.sfx&&MusashiUI.sfx[n])MusashiUI.sfx[n]()}catch{}};
+function show(title,desc,btn,fn){ov.innerHTML="<h1>"+title+"</h1><p>"+desc+"</p><button class='go' id='ovb' type='button'>"+btn+"</button>";ov.style.display="flex";document.getElementById("ovb").onclick=fn}
+function hud(){sc.textContent=score;document.getElementById("lives").textContent=lives;document.getElementById("lvl").textContent=level}
+const sc=document.getElementById("sc");
+function makeBricks(){bricks=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(level>1&&(r+c+level)%7===0)continue;bricks.push({x:OX+c*(BW+GAP),y:OY+r*(BH+GAP),r,alive:true,hp:r<2&&level>2?2:1})}}
+function resetBall(){ball={x:paddle.x+paddle.w/2,y:paddle.y-10,vx:0,vy:0,r:8,stuck:true}}
+function reset(){paddle={x:W/2-42,y:H-34,w:84,h:13};score=0;lives=3;level=1;sent=false;parts=[];makeBricks();resetBall();hud()}
+function start(){reset();state="play";ov.style.display="none";try{if(typeof MusashiUI!=="undefined")MusashiUI.startMusic()}catch{}}
+function launch(){if(state==="play"&&ball.stuck){ball.stuck=false;const sp=300+level*22,a=-Math.PI/2+(Math.random()*.7-.35);ball.vx=Math.cos(a)*sp;ball.vy=Math.sin(a)*sp;sfx("coin")}}
+function gameOver(win){state="over";sfx(win?"coin":"lose");if(score>best){best=score;localStorage.setItem(GAME+"_best",best);document.getElementById("best").textContent=best}
+ if(!sent){sent=true;fetch("/api/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,chat:CHAT,player:PLAYER,name:NAME,score,token:TOKEN})}).catch(()=>{})}
+ show(win?"🏆 أحسنت!":"💥 انتهت اللعبة","نتيجتك: <b style='color:#34D399;font-size:22px'>"+score+"</b> — وصلت للمستوى "+level+"<br>أُرسلت نتيجتك للوحة النقاط إن وُجدت جلسة","🔄 العب مرة أخرى",start)}
+function togglePause(){if(state==="play"){state="pause";show("⏸ إيقاف مؤقت","الكرة تنتظرك","▶ استئناف",togglePause)}else if(state==="pause"){state="play";ov.style.display="none"}}
+function burst(x,y,col){for(let i=0;i<10;i++)parts.push({x,y,vx:(Math.random()-.5)*220,vy:(Math.random()-.5)*220,l:.45,col})}
+function update(dt){if(keys.left)paddle.x-=430*dt;if(keys.right)paddle.x+=430*dt;paddle.x=Math.max(4,Math.min(W-paddle.w-4,paddle.x));
+ parts=parts.filter(p=>(p.l-=dt)>0);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt});
+ if(ball.stuck){ball.x=paddle.x+paddle.w/2;ball.y=paddle.y-ball.r-2;return}
+ ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+ if(ball.x<ball.r){ball.x=ball.r;ball.vx=Math.abs(ball.vx)}if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx=-Math.abs(ball.vx)}
+ if(ball.y<ball.r){ball.y=ball.r;ball.vy=Math.abs(ball.vy)}
+ if(ball.vy>0&&ball.y+ball.r>=paddle.y&&ball.y-ball.r<=paddle.y+paddle.h&&ball.x>paddle.x-ball.r&&ball.x<paddle.x+paddle.w+ball.r){
+  const rel=(ball.x-(paddle.x+paddle.w/2))/(paddle.w/2),sp=Math.min(560,Math.hypot(ball.vx,ball.vy)*1.015),a=-Math.PI/2+rel*1.05;
+  ball.vx=Math.cos(a)*sp;ball.vy=Math.sin(a)*sp;ball.y=paddle.y-ball.r-1;sfx("coin")}
+ for(const b of bricks){if(!b.alive)continue;
+  if(ball.x+ball.r>b.x&&ball.x-ball.r<b.x+BW&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+BH){
+   const dxl=Math.abs(ball.x+ball.r-b.x),dxr=Math.abs(b.x+BW-(ball.x-ball.r)),dyt=Math.abs(ball.y+ball.r-b.y),dyb=Math.abs(b.y+BH-(ball.y-ball.r)),m=Math.min(dxl,dxr,dyt,dyb);
+   if(m===dyt||m===dyb)ball.vy*=-1;else ball.vx*=-1;
+   b.hp--;burst(ball.x,ball.y,COLORS[b.r]);
+   if(b.hp<=0){b.alive=false;score+=(ROWS-b.r)*10;sfx("coin")}else score+=5;
+   hud();break}}
+ if(bricks.every(b=>!b.alive)){level++;score+=200;hud();makeBricks();resetBall();sfx("coin");return}
+ if(ball.y-ball.r>H){lives--;hud();if(lives<=0)return gameOver(false);resetBall()}}
+function draw(){ctx.fillStyle="#0c1610";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="rgba(52,211,153,.06)";for(let i=0;i<6;i++)ctx.fillRect(0,60+i*72,W,1);
+ for(const b of bricks){if(!b.alive)continue;ctx.fillStyle=COLORS[b.r];ctx.globalAlpha=b.hp>1?1:.75;ctx.beginPath();ctx.roundRect(b.x,b.y,BW,BH,5);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle="rgba(255,255,255,.35)";ctx.beginPath();ctx.roundRect(b.x+3,b.y+3,BW-6,5,3);ctx.fill();
+  if(b.hp>1){ctx.strokeStyle="rgba(0,0,0,.5)";ctx.beginPath();ctx.moveTo(b.x+8,b.y+4);ctx.lineTo(b.x+BW/2,b.y+BH-4);ctx.lineTo(b.x+BW-10,b.y+5);ctx.stroke()}}
+ for(const p of parts){ctx.globalAlpha=Math.max(0,p.l*2);ctx.fillStyle=p.col;ctx.fillRect(p.x-3,p.y-3,6,6)}ctx.globalAlpha=1;
+ const gr=ctx.createLinearGradient(paddle.x,0,paddle.x+paddle.w,0);gr.addColorStop(0,"#047857");gr.addColorStop(.5,"#34D399");gr.addColorStop(1,"#047857");
+ ctx.fillStyle=gr;ctx.beginPath();ctx.roundRect(paddle.x,paddle.y,paddle.w,paddle.h,7);ctx.fill();
+ ctx.fillStyle="#F5C542";ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,7);ctx.fill();ctx.fillStyle="#fff7d6";ctx.beginPath();ctx.arc(ball.x-2.5,ball.y-2.5,3,0,7);ctx.fill();
+ if(state==="play"&&ball.stuck){ctx.fillStyle="rgba(255,255,255,.92)";ctx.font="900 16px Tahoma";ctx.textAlign="center";ctx.fillText("انقر لإطلاق الكرة 🚀",W/2,H-70)}}
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state==="play")update(dt);draw();requestAnimationFrame(loop)}
+function moveTo(clientX){const r=cv.getBoundingClientRect();paddle.x=Math.max(4,Math.min(W-paddle.w-4,(clientX-r.left)/r.width*W-paddle.w/2))}
+cv.addEventListener("pointermove",e=>{if(state==="play")moveTo(e.clientX)});
+cv.addEventListener("pointerdown",e=>{e.preventDefault();if(state==="play"){moveTo(e.clientX);launch()}});
+addEventListener("keydown",e=>{if(e.key==="ArrowLeft")keys.left=true;if(e.key==="ArrowRight")keys.right=true;
+ if(e.code==="Space"){e.preventDefault();if(state==="menu"||state==="over")start();else launch()}
+ if(e.key==="p"||e.key==="P"||e.key==="Escape")togglePause()});
+addEventListener("keyup",e=>{if(e.key==="ArrowLeft")keys.left=false;if(e.key==="ArrowRight")keys.right=false});
+reset();show("🧱 كسر الطوب","حرّك المضرب باللمس أو الأسهم وكسّر كل الطوب!<br>انقر لإطلاق الكرة — عندك 3 قلوب","▶ ابدأ",start);requestAnimationFrame(loop);
+document.getElementById("pause").onclick=togglePause;document.getElementById("restart").onclick=start;
+})();
+</script><script src="/ui/musashi-ui.js" defer></script></body></html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>سباق الطريق — MUSASHI BOT</title><style>
+:root{--g:#34D399;--g2:#10B981}*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{min-height:100vh;color:#fff;font-family:'Almarai','Tajawal','Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:radial-gradient(900px 480px at 90% -10%,rgba(16,185,129,.2),transparent 55%),linear-gradient(168deg,#07040F,#0a1510);overflow-x:hidden}
+h1{font-size:22px;font-weight:900;background:linear-gradient(90deg,var(--g),#fff,#F5C542);-webkit-background-clip:text;background-clip:text;color:transparent}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:14px;max-width:94vw}
+#hud>div{background:rgba(255,255,255,.06);border:1px solid rgba(52,211,153,.3);border-radius:999px;padding:6px 14px}
+#stage{position:relative;width:min(94vw,360px);border-radius:18px;overflow:hidden;border:1px solid rgba(52,211,153,.4);box-shadow:0 12px 36px rgba(0,0,0,.45)}
+#cv{display:block;width:100%;height:auto;background:#111827;touch-action:none}
+.pad{display:flex;gap:8px;width:min(94vw,360px)}
+.pad button{flex:1;background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.45);color:var(--g);border-radius:14px;padding:13px 0;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer}
+.pad button:active{background:rgba(16,185,129,.35);transform:scale(.96)}
+#nitroBtn{color:#F5C542;border-color:rgba(245,197,66,.55);background:rgba(245,197,66,.12)}
+.bar{display:flex;gap:8px}.bar button{background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.45);color:var(--g);border-radius:999px;padding:9px 20px;font-size:15px;font-weight:900;font-family:inherit;cursor:pointer}
+.go{background:linear-gradient(90deg,#047857,var(--g2));border:none;color:#fff;font-size:17px;font-weight:900;padding:13px 36px;border-radius:999px;cursor:pointer;font-family:inherit;box-shadow:0 0 18px rgba(16,185,129,.35)}
+#overlay{position:fixed;inset:0;z-index:20;background:rgba(4,10,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+#overlay h1{font-size:27px}#overlay p{line-height:1.9;color:rgba(255,255,255,.85)}
+.credit{font-size:10px;color:rgba(255,255,255,.32)}
+</style></head><body>
+<h1>🏎️ سباق الطريق</h1>
+<div id="hud"><div>⭐ <span id="sc">0</span></div><div>🪙 <span id="coins">0</span></div><div>🚀 <span id="kmh">0</span> كم/س</div><div>🏆 <span id="best">0</span></div></div>
+<div id="stage"><canvas id="cv" width="360" height="480"></canvas></div>
+<div class="pad"><button id="rightBtn" type="button">▶</button><button id="nitroBtn" type="button">🔥 نيترو</button><button id="leftBtn" type="button">◀</button></div>
+<div class="bar"><button id="pause" type="button">⏸ إيقاف</button><button id="restart" type="button">🔄 إعادة</button></div>
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<div id="overlay"></div>
+<script>
+(() => {
+const GAME="racer",qs=new URLSearchParams(location.search),TOKEN=qs.get("t")||"",CHAT=qs.get("c")||"",PLAYER=qs.get("u")||"",NAME=qs.get("n")||"لاعب";
+if(TOKEN)setInterval(()=>{try{fetch("/api/games/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,token:TOKEN})}).catch(()=>{})}catch{}},60000);
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),ov=document.getElementById("overlay"),W=360,H=480;
+const LANES=[86,180,274],CARW=54,CARH=92,PY=H-118,ROAD_L=34,ROAD_R=W-34;
+const COLORS=["#ef4444","#38bdf8","#a78bfa","#f97316","#e5e7eb"];
+let state="menu",score=0,best=+(localStorage.getItem(GAME+"_best")||0),sent=false,last=performance.now();
+let lane,px,traffic,coinsArr,coinCount,speed,dist,spawnT,coinT,nitro,nitroHeld,roadOff,parts,nearMsg,nearT;
+document.getElementById("best").textContent=best;
+const sfx=n=>{try{if(typeof MusashiUI!=="undefined"&&MusashiUI.sfx&&MusashiUI.sfx[n])MusashiUI.sfx[n]()}catch{}};
+function show(title,desc,btn,fn){ov.innerHTML="<h1>"+title+"</h1><p>"+desc+"</p><button class='go' id='ovb' type='button'>"+btn+"</button>";ov.style.display="flex";document.getElementById("ovb").onclick=fn}
+function hud(){document.getElementById("sc").textContent=Math.floor(score);document.getElementById("coins").textContent=coinCount;document.getElementById("kmh").textContent=Math.round(speed*.42)}
+function reset(){lane=1;px=LANES[1];traffic=[];coinsArr=[];coinCount=0;speed=240;dist=0;score=0;spawnT=1;coinT=1.6;nitro=100;nitroHeld=false;roadOff=0;parts=[];nearT=0;sent=false;hud()}
+function start(){reset();state="play";ov.style.display="none";try{if(typeof MusashiUI!=="undefined")MusashiUI.startMusic()}catch{}}
+function gameOver(){if(state==="over")return;state="over";score=Math.floor(score);sfx("lose");burst(px,PY+40,"#f97316",30);
+ if(score>best){best=score;localStorage.setItem(GAME+"_best",best);document.getElementById("best").textContent=best}
+ if(!sent){sent=true;fetch("/api/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,chat:CHAT,player:PLAYER,name:NAME,score,token:TOKEN})}).catch(()=>{})}
+ show("💥 حادث!","نتيجتك: <b style='color:#34D399;font-size:22px'>"+score+"</b> — عملات 🪙 "+coinCount+"<br>أُرسلت نتيجتك للوحة النقاط إن وُجدت جلسة","🔄 العب مرة أخرى",start)}
+function togglePause(){if(state==="play"){state="pause";show("⏸ إيقاف مؤقت","المحرك يهدأ قليلًا","▶ استئناف",togglePause)}else if(state==="pause"){state="play";ov.style.display="none"}}
+function move(d){if(state==="play")lane=Math.max(0,Math.min(2,lane+d))}
+function burst(x,y,col,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*300,vy:(Math.random()-.5)*300,l:.6,col})}
+function update(dt){const boosting=nitroHeld&&nitro>0;if(boosting)nitro=Math.max(0,nitro-38*dt);else nitro=Math.min(100,nitro+7*dt);
+ speed=Math.min(520,speed+5.5*dt);const eff=speed*(boosting?1.65:1);
+ dist+=eff*dt;score+=eff*dt*.045*(boosting?2:1);roadOff=(roadOff+eff*dt)%72;
+ px+=(LANES[lane]-px)*Math.min(1,dt*11);
+ spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.62,1.25-speed/650);const l=Math.floor(Math.random()*3);
+  if(!traffic.some(c=>c.lane===l&&c.y<130))traffic.push({lane:l,x:LANES[l],y:-CARH-10,col:COLORS[Math.floor(Math.random()*COLORS.length)],sp:90+Math.random()*70,passed:false})}
+ coinT-=dt;if(coinT<=0){coinT=1.4+Math.random()*1.6;const l=Math.floor(Math.random()*3);for(let i=0;i<3;i++)coinsArr.push({x:LANES[l],y:-30-i*52,r:13,spin:Math.random()*6})}
+ for(const c of traffic){c.y+=(eff-c.sp)*dt;
+  if(!c.passed&&c.y>PY+CARH){c.passed=true;if(Math.abs(c.x-px)<CARW+26){score+=50;nearMsg="تجاوز قريب +50 🔥";nearT=1.1;sfx("coin")}}
+  if(Math.abs(c.x-px)<CARW-8&&c.y+CARH-10>PY&&c.y+10<PY+CARH)return gameOver()}
+ traffic=traffic.filter(c=>c.y<H+CARH);
+ for(const c of coinsArr){c.y+=eff*dt;c.spin+=dt*6;if(Math.abs(c.x-px)<44&&Math.abs(c.y-(PY+CARH/2))<58){c.got=true;coinCount++;score+=25;nitro=Math.min(100,nitro+9);sfx("coin");burst(c.x,c.y,"#F5C542",8)}}
+ coinsArr=coinsArr.filter(c=>!c.got&&c.y<H+40);
+ if(boosting&&Math.random()<.8)parts.push({x:px+(Math.random()-.5)*26,y:PY+CARH+4,vx:(Math.random()-.5)*40,vy:260,l:.32,col:Math.random()<.5?"#38bdf8":"#f97316"});
+ parts=parts.filter(p=>(p.l-=dt)>0);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
+ nearT=Math.max(0,nearT-dt);hud()}
+function car(x,y,col,player){ctx.save();ctx.translate(x,y);
+ ctx.fillStyle="rgba(0,0,0,.4)";ctx.beginPath();ctx.roundRect(-CARW/2+3,5,CARW,CARH,14);ctx.fill();
+ ctx.fillStyle="#111";[[-CARW/2-3,10],[CARW/2-7,10],[-CARW/2-3,CARH-26],[CARW/2-7,CARH-26]].forEach(w=>{ctx.beginPath();ctx.roundRect(w[0],w[1],10,18,4);ctx.fill()});
+ const g=ctx.createLinearGradient(-CARW/2,0,CARW/2,0);g.addColorStop(0,col);g.addColorStop(.5,"#ffffff55");g.addColorStop(.52,col);g.addColorStop(1,col);
+ ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(-CARW/2,0,CARW,CARH,15);ctx.fill();ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(-CARW/2,0,CARW,CARH,15);ctx.fill();
+ ctx.fillStyle="#0f172a";ctx.beginPath();ctx.roundRect(-CARW/2+8,20,CARW-16,24,8);ctx.fill();
+ ctx.beginPath();ctx.roundRect(-CARW/2+9,58,CARW-18,16,7);ctx.fill();
+ ctx.fillStyle=player?"#F5C542":"#fff";ctx.fillRect(-4,2,8,CARH-4);
+ ctx.fillStyle="#fef9c3";ctx.beginPath();ctx.arc(-CARW/2+11,7,5,0,7);ctx.arc(CARW/2-11,7,5,0,7);ctx.fill();
+ ctx.fillStyle="#ef4444";ctx.fillRect(-CARW/2+6,CARH-7,12,5);ctx.fillRect(CARW/2-18,CARH-7,12,5);
+ if(player){ctx.fillStyle="#065f46";ctx.beginPath();ctx.roundRect(-CARW/2-4,CARH-14,CARW+8,9,4);ctx.fill()}
+ ctx.restore()}
+function draw(){ctx.fillStyle="#14532d";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#166534";for(let i=0;i<8;i++){ctx.fillRect(0,((i*72+roadOff)%(H+72))-36,ROAD_L,36);ctx.fillRect(ROAD_R,((i*72+roadOff)%(H+72))-36,ROAD_L,36)}
+ ctx.fillStyle="#1f2937";ctx.fillRect(ROAD_L,0,ROAD_R-ROAD_L,H);
+ ctx.fillStyle="#F5C542";ctx.fillRect(ROAD_L+3,0,4,H);ctx.fillRect(ROAD_R-7,0,4,H);
+ ctx.fillStyle="rgba(255,255,255,.85)";for(const lx of[133,227])for(let y=-72+roadOff;y<H;y+=72)ctx.fillRect(lx-3,y,6,38);
+ for(const c of coinsArr){const s=Math.abs(Math.cos(c.spin));ctx.fillStyle="#F5C542";ctx.beginPath();ctx.ellipse(c.x,c.y,c.r*Math.max(.25,s),c.r,0,0,7);ctx.fill();
+  ctx.fillStyle="#b45309";ctx.font="900 13px Tahoma";ctx.textAlign="center";ctx.fillText("★",c.x,c.y+5)}
+ for(const c of traffic)car(c.x,c.y,c.col,false);
+ car(px,PY,"#10B981",true);
+ for(const p of parts){ctx.globalAlpha=Math.max(0,p.l*1.7);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill()}ctx.globalAlpha=1;
+ ctx.fillStyle="rgba(0,0,0,.45)";ctx.beginPath();ctx.roundRect(14,12,120,16,8);ctx.fill();
+ ctx.fillStyle=nitro>25?"#38bdf8":"#ef4444";ctx.beginPath();ctx.roundRect(17,15,114*nitro/100,10,5);ctx.fill();
+ ctx.fillStyle="#fff";ctx.font="800 11px Tahoma";ctx.textAlign="left";ctx.fillText("🔥 نيترو",20,42);
+ if(nearT>0){ctx.fillStyle="#F5C542";ctx.font="900 19px Tahoma";ctx.textAlign="center";ctx.fillText(nearMsg,W/2,84)}}
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state==="play")update(dt);draw();requestAnimationFrame(loop)}
+let tsx=null;
+cv.addEventListener("pointerdown",e=>{tsx=e.clientX});
+cv.addEventListener("pointerup",e=>{if(tsx===null)return;const dx=e.clientX-tsx;if(Math.abs(dx)>24)move(dx>0?1:-1);else{const r=cv.getBoundingClientRect();move(e.clientX-r.left<r.width/2?-1:1)}tsx=null});
+const hold=(id,on,off)=>{const el=document.getElementById(id);el.addEventListener("pointerdown",e=>{e.preventDefault();on()});el.addEventListener("pointerup",off);el.addEventListener("pointerleave",off)};
+hold("leftBtn",()=>move(-1),()=>{});hold("rightBtn",()=>move(1),()=>{});
+hold("nitroBtn",()=>nitroHeld=true,()=>nitroHeld=false);
+addEventListener("keydown",e=>{if(e.key==="ArrowLeft")move(-1);if(e.key==="ArrowRight")move(1);
+ if(e.key==="Shift"||e.code==="Space"){e.preventDefault();nitroHeld=true;if(state==="menu"||state==="over")start()}
+ if(e.key==="p"||e.key==="P"||e.key==="Escape")togglePause()});
+addEventListener("keyup",e=>{if(e.key==="Shift"||e.code==="Space")nitroHeld=false});
+reset();show("🏎️ سباق الطريق","بدّل المسار بالأسهم أو السحب أو الأزرار، واجمع العملات 🪙<br>اضغط مطولًا 🔥 نيترو للسرعة ونقاط مضاعفة — التجاوز القريب +50","▶ ابدأ",start);requestAnimationFrame(loop);
+document.getElementById("pause").onclick=togglePause;document.getElementById("restart").onclick=start;
+})();
+</script><script src="/ui/musashi-ui.js" defer></script></body></html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>برج المكعبات — MUSASHI BOT</title><style>
+:root{--g:#34D399;--g2:#10B981}*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{min-height:100vh;color:#fff;font-family:'Almarai','Tajawal','Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:radial-gradient(900px 480px at 90% -10%,rgba(16,185,129,.2),transparent 55%),linear-gradient(168deg,#07040F,#0a1510);overflow-x:hidden}
+h1{font-size:22px;font-weight:900;background:linear-gradient(90deg,var(--g),#fff,#F5C542);-webkit-background-clip:text;background-clip:text;color:transparent}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:14px;max-width:94vw}
+#hud>div{background:rgba(255,255,255,.06);border:1px solid rgba(52,211,153,.3);border-radius:999px;padding:6px 14px}
+#stage{position:relative;width:min(94vw,360px);border-radius:18px;overflow:hidden;border:1px solid rgba(52,211,153,.4);box-shadow:0 12px 36px rgba(0,0,0,.45)}
+#cv{display:block;width:100%;height:auto;background:#0b1220;touch-action:none}
+.bar{display:flex;gap:8px}.bar button{background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.45);color:var(--g);border-radius:999px;padding:9px 20px;font-size:15px;font-weight:900;font-family:inherit;cursor:pointer}
+.bar button:active{transform:scale(.95)}
+.go{background:linear-gradient(90deg,#047857,var(--g2));border:none;color:#fff;font-size:17px;font-weight:900;padding:13px 36px;border-radius:999px;cursor:pointer;font-family:inherit;box-shadow:0 0 18px rgba(16,185,129,.35)}
+#overlay{position:fixed;inset:0;z-index:20;background:rgba(4,10,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+#overlay h1{font-size:27px}#overlay p{line-height:1.9;color:rgba(255,255,255,.85)}
+.credit{font-size:10px;color:rgba(255,255,255,.32)}
+</style></head><body>
+<h1>🗼 برج المكعبات</h1>
+<div id="hud"><div>🏢 الطوابق: <span id="sc">0</span></div><div>✨ كامل: <span id="perfects">0</span></div><div>🏆 أفضل: <span id="best">0</span></div></div>
+<div id="stage"><canvas id="cv" width="360" height="480"></canvas></div>
+<div class="bar"><button id="pause" type="button">⏸ إيقاف</button><button id="restart" type="button">🔄 إعادة</button></div>
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<div id="overlay"></div>
+<script>
+(() => {
+const GAME="stack",qs=new URLSearchParams(location.search),TOKEN=qs.get("t")||"",CHAT=qs.get("c")||"",PLAYER=qs.get("u")||"",NAME=qs.get("n")||"لاعب";
+if(TOKEN)setInterval(()=>{try{fetch("/api/games/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,token:TOKEN})}).catch(()=>{})}catch{}},60000);
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),ov=document.getElementById("overlay"),W=360,H=480,BH=26,BASE_Y=H-56;
+const HUES=[152,174,196,222,258,288,322,16,42,84];
+let state="menu",score=0,best=+(localStorage.getItem(GAME+"_best")||0),sent=false,last=performance.now(),t=0;
+let blocks,moving,falling,camY,camTarget,perfects,streak,msg,msgT,stars;
+document.getElementById("best").textContent=best;
+const sfx=n=>{try{if(typeof MusashiUI!=="undefined"&&MusashiUI.sfx&&MusashiUI.sfx[n])MusashiUI.sfx[n]()}catch{}};
+function show(title,desc,btn,fn){ov.innerHTML="<h1>"+title+"</h1><p>"+desc+"</p><button class='go' id='ovb' type='button'>"+btn+"</button>";ov.style.display="flex";document.getElementById("ovb").onclick=fn}
+function col(i,l){return "hsl("+HUES[i%HUES.length]+",72%,"+(l||52)+"%)"}
+function hud(){document.getElementById("sc").textContent=score;document.getElementById("perfects").textContent=perfects}
+function newMoving(){const top=blocks[blocks.length-1],i=blocks.length;
+ moving={x:0,w:top.w,dir:1,speed:Math.min(330,150+i*7),i};moving.x=moving.dir>0?-moving.w+8:W-8}
+function reset(){blocks=[{x:W/2-95,w:190,i:0}];falling=[];camY=0;camTarget=0;score=0;perfects=0;streak=0;msg="";msgT=0;sent=false;
+ stars=Array.from({length:55},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.7+.5,tw:Math.random()*6}));
+ newMoving();hud()}
+function start(){reset();state="play";ov.style.display="none";try{if(typeof MusashiUI!=="undefined")MusashiUI.startMusic()}catch{}}
+function gameOver(){if(state==="over")return;state="over";sfx("lose");if(score>best){best=score;localStorage.setItem(GAME+"_best",best);document.getElementById("best").textContent=best}
+ if(!sent){sent=true;fetch("/api/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,chat:CHAT,player:PLAYER,name:NAME,score,token:TOKEN})}).catch(()=>{})}
+ show("🗼 سقط البرج!","بنيت <b style='color:#34D399;font-size:22px'>"+score+"</b> طابقًا — منها ✨ "+perfects+" كاملة<br>أُرسلت نتيجتك للوحة النقاط إن وُجدت جلسة","🔄 العب مرة أخرى",start)}
+function togglePause(){if(state==="play"){state="pause";show("⏸ إيقاف مؤقت","البرج ثابت… لا تتنفس بقوة 😄","▶ استئناف",togglePause)}else if(state==="pause"){state="play";ov.style.display="none"}}
+function drop(){if(state!=="play"||!moving)return;const top=blocks[blocks.length-1];
+ const left=Math.max(moving.x,top.x),right=Math.min(moving.x+moving.w,top.x+top.w),overlap=right-left;
+ if(overlap<=2){falling.push({x:moving.x,w:moving.w,y:BASE_Y-blocks.length*BH+camY,vy:40,vx:moving.dir*60,i:moving.i,rot:0});moving=null;setTimeout(gameOver,650);return}
+ const off=moving.x-top.x;
+ if(Math.abs(off)<=6){blocks.push({x:top.x,w:Math.min(W-40,top.w+(streak>=2?8:0)),i:moving.i,perfect:true});
+  perfects++;streak++;msg=streak>=3?"✨ كامل ×"+streak+"! اتسع البرج":"✨ إسقاط كامل!";msgT=1.15;sfx("coin")}
+ else{streak=0;blocks.push({x:left,w:overlap,i:moving.i});
+  const cutW=moving.w-overlap,cutX=moving.x<top.x?moving.x:right;
+  falling.push({x:cutX,w:cutW,y:BASE_Y-(blocks.length-1)*BH+camY,vy:30,vx:(moving.x<top.x?-70:70),i:moving.i,rot:0});sfx("coin")}
+ score=blocks.length-1;hud();
+ camTarget=Math.max(0,(blocks.length-9)*BH);newMoving()}
+function update(dt){t+=dt;msgT=Math.max(0,msgT-dt);camY+=(camTarget-camY)*Math.min(1,dt*6);
+ if(moving){moving.x+=moving.dir*moving.speed*dt;
+  if(moving.x+moving.w>W+30){moving.x=W+30-moving.w;moving.dir=-1}
+  if(moving.x<-30){moving.x=-30;moving.dir=1}}
+ for(const f of falling){f.vy+=900*dt;f.y+=f.vy*dt;f.x+=f.vx*dt;f.rot+=dt*2.4}
+ falling=falling.filter(f=>f.y<H+80)}
+function block(x,y,w,i,perfect){ctx.fillStyle=col(i,34);ctx.beginPath();ctx.roundRect(x+4,y+5,w,BH,5);ctx.fill();
+ const g=ctx.createLinearGradient(x,y,x+w,y);g.addColorStop(0,col(i,44));g.addColorStop(.5,col(i,60));g.addColorStop(1,col(i,44));
+ ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x,y,w,BH,5);ctx.fill();
+ ctx.fillStyle="rgba(255,255,255,.4)";ctx.beginPath();ctx.roundRect(x+3,y+3,Math.max(0,w-6),6,3);ctx.fill();
+ ctx.fillStyle="rgba(255,255,240,.85)";const n=Math.max(1,Math.floor(w/34));
+ for(let k=0;k<n;k++)ctx.fillRect(x+10+k*((w-18)/Math.max(1,n-1||1))-(n>1?0:0),y+13,7,7);
+ if(perfect){ctx.strokeStyle="#F5C542";ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(x-1,y-1,w+2,BH+2,6);ctx.stroke()}}
+function draw(){const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#070b1d");sky.addColorStop(.65,"#0b1a2e");sky.addColorStop(1,"#0d2b23");
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ for(const s of stars){ctx.globalAlpha=.35+.55*Math.abs(Math.sin(t*1.4+s.tw));ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(s.x,(s.y+camY*.25)%H,s.r,0,7);ctx.fill()}ctx.globalAlpha=1;
+ ctx.fillStyle="#f8fafc";ctx.beginPath();ctx.arc(306,62,22,0,7);ctx.fill();ctx.fillStyle="#0b1220";ctx.beginPath();ctx.arc(297,56,19,0,7);ctx.fill();
+ ctx.fillStyle="#14532d";ctx.fillRect(0,BASE_Y+BH+camY,W,H);ctx.fillStyle="#22c55e";ctx.fillRect(0,BASE_Y+BH+camY,W,5);
+ blocks.forEach((b,i)=>{const y=BASE_Y-i*BH+camY;if(y>-BH-8&&y<H+10)block(b.x,y,b.w,b.i,b.perfect&&i===blocks.length-1)});
+ if(moving&&state!=="over"){const y=BASE_Y-blocks.length*BH+camY;
+  ctx.strokeStyle="rgba(255,255,255,.28)";ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(moving.x,y+BH);ctx.lineTo(moving.x,y+BH+44);ctx.moveTo(moving.x+moving.w,y+BH);ctx.lineTo(moving.x+moving.w,y+BH+44);ctx.stroke();ctx.setLineDash([]);
+  block(moving.x,y,moving.w,moving.i,false)}
+ for(const f of falling){ctx.save();ctx.translate(f.x+f.w/2,f.y+BH/2);ctx.rotate(f.rot);block(-f.w/2,-BH/2,f.w,f.i,false);ctx.restore()}
+ if(msgT>0){ctx.fillStyle="#F5C542";ctx.font="900 22px Tahoma";ctx.textAlign="center";ctx.fillText(msg,W/2,52)}
+ if(state==="play"){ctx.fillStyle="rgba(255,255,255,.75)";ctx.font="800 14px Tahoma";ctx.textAlign="center";ctx.fillText("انقر أو مسافة لإسقاط المكعب",W/2,H-14)}}
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state==="play")update(dt);else t+=dt*.5;draw();requestAnimationFrame(loop)}
+cv.addEventListener("pointerdown",e=>{e.preventDefault();drop()});
+addEventListener("keydown",e=>{if(e.code==="Space"||e.key==="ArrowDown"){e.preventDefault();if(state==="menu"||state==="over")start();else drop()}
+ if(e.key==="p"||e.key==="P"||e.key==="Escape")togglePause()});
+reset();show("🗼 برج المكعبات","المكعب يتحرك يمينًا ويسارًا — انقر في اللحظة المناسبة لإسقاطه فوق البرج!<br>الجزء الزائد يسقط، والإسقاط الكامل ✨ يكافئك","▶ ابدأ",start);requestAnimationFrame(loop);
+document.getElementById("pause").onclick=togglePause;document.getElementById("restart").onclick=start;
+})();
+</script><script src="/ui/musashi-ui.js" defer></script></body></html>

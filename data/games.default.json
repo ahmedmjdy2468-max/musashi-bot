@@ -134,5 +134,61 @@
     "type": "link",
     "url": "/games/chesslegend",
     "description": "ساعة وألغاز وتحليل وافتتاحيات وتصنيف"
+  },
+  {
+    "id": "flappy",
+    "name": "الطائر",
+    "category": "أركيد",
+    "type": "link",
+    "url": "/games/flappy",
+    "description": "رفرف واعبر بين الأنابيب دون لمسها"
+  },
+  {
+    "id": "breakout",
+    "name": "كسر الطوب",
+    "category": "أركيد",
+    "type": "link",
+    "url": "/games/breakout",
+    "description": "حرّك المضرب واكسر جدار الطوب بالكرة"
+  },
+  {
+    "id": "fruit",
+    "name": "قاطع الفواكه",
+    "category": "مهارة",
+    "type": "link",
+    "url": "/games/fruit",
+    "description": "قطّع الفواكه المتطايرة وتجنّب القنابل"
+  },
+  {
+    "id": "racer",
+    "name": "سباق الطريق",
+    "category": "سباق",
+    "type": "link",
+    "url": "/games/racer",
+    "description": "بدّل المسارات وتفادَ السيارات على الطريق"
+  },
+  {
+    "id": "stack",
+    "name": "برج المكعبات",
+    "category": "مهارة",
+    "type": "link",
+    "url": "/games/stack",
+    "description": "ابنِ أعلى برج بمحاذاة المكعبات بدقة"
+  },
+  {
+    "id": "invaders",
+    "name": "دفاع النجوم",
+    "category": "أركيد",
+    "type": "link",
+    "url": "/games/invaders",
+    "description": "صدّ موجات الغزاة القادمة من الفضاء"
+  },
+  {
+    "id": "slide",
+    "name": "لغز الانزلاقي",
+    "category": "ألغاز",
+    "type": "link",
+    "url": "/games/slide",
+    "description": "رتّب البلاطات المنزلقة بالترتيب الصحيح"
   }
 ]

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>لغز الانزلاقي — MUSASHI BOT</title><style>
+:root{--g:#34D399;--g2:#10B981}*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{min-height:100vh;color:#fff;font-family:'Almarai','Tajawal','Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:radial-gradient(900px 480px at 90% -10%,rgba(16,185,129,.2),transparent 55%),linear-gradient(168deg,#07040F,#0a1510);overflow-x:hidden}
+h1{font-size:22px;font-weight:900;background:linear-gradient(90deg,var(--g),#fff,#F5C542);-webkit-background-clip:text;background-clip:text;color:transparent}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:14px;max-width:94vw}
+#hud>div{background:rgba(255,255,255,.06);border:1px solid rgba(52,211,153,.3);border-radius:999px;padding:6px 14px}
+#stage{position:relative;width:min(94vw,360px);border-radius:18px;border:1px solid rgba(52,211,153,.4);box-shadow:0 12px 36px rgba(0,0,0,.45);background:#0c1610;padding:10px}
+#board{position:relative;width:100%;aspect-ratio:1;touch-action:none}
+.tile{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;border:none;border-radius:14px;cursor:pointer;font-family:inherit;transition:left .16s ease,top .16s ease,transform .1s;box-shadow:inset 0 -5px 0 rgba(0,0,0,.28),0 5px 12px rgba(0,0,0,.35)}
+.tile:active{transform:scale(.94)}
+.tile.ok{outline:2px solid rgba(245,197,66,.85);outline-offset:-2px}
+.sizes{display:flex;gap:8px}.sizes button{background:rgba(255,255,255,.06);border:1px solid rgba(52,211,153,.35);color:#fff;border-radius:999px;padding:9px 22px;font-size:15px;font-weight:900;font-family:inherit;cursor:pointer}
+.sizes button.on{background:linear-gradient(90deg,#047857,var(--g2));border-color:transparent}
+.bar{display:flex;gap:8px}.bar button{background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.45);color:var(--g);border-radius:999px;padding:9px 20px;font-size:15px;font-weight:900;font-family:inherit;cursor:pointer}
+.bar button:active{transform:scale(.95)}
+.go{background:linear-gradient(90deg,#047857,var(--g2));border:none;color:#fff;font-size:17px;font-weight:900;padding:13px 36px;border-radius:999px;cursor:pointer;font-family:inherit;box-shadow:0 0 18px rgba(16,185,129,.35)}
+#overlay{position:fixed;inset:0;z-index:20;background:rgba(4,10,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+#overlay h1{font-size:27px}#overlay p{line-height:1.9;color:rgba(255,255,255,.85)}
+.credit{font-size:10px;color:rgba(255,255,255,.32)}
+</style></head><body>
+<h1>🧩 لغز الانزلاقي</h1>
+<div id="hud"><div>👣 الحركات: <span id="moves">0</span></div><div>⏱ <span id="time">0:00</span></div><div>🏆 أفضل نقاط: <span id="best">0</span></div></div>
+<div class="sizes"><button id="s3" type="button" class="on">3×3 سهل</button><button id="s4" type="button">4×4 صعب</button></div>
+<div id="stage"><div id="board"></div></div>
+<div class="bar"><button id="pause" type="button">⏸ إيقاف</button><button id="restart" type="button">🔄 خلط جديد</button></div>
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<div id="overlay"></div>
+<script>
+(() => {
+const GAME="slide",qs=new URLSearchParams(location.search),TOKEN=qs.get("t")||"",CHAT=qs.get("c")||"",PLAYER=qs.get("u")||"",NAME=qs.get("n")||"لاعب";
+if(TOKEN)setInterval(()=>{try{fetch("/api/games/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,token:TOKEN})}).catch(()=>{})}catch{}},60000);
+const board=document.getElementById("board"),ov=document.getElementById("overlay");
+const HUES=[152,174,196,222,258,288,322,16,42,84,120,200,240,280,330,30];
+let state="menu",score=0,best=+(localStorage.getItem(GAME+"_best")||0),sent=false;
+let N=3,tiles=[],els={},moves=0,seconds=0,timer=null;
+document.getElementById("best").textContent=best;
+const sfx=n=>{try{if(typeof MusashiUI!=="undefined"&&MusashiUI.sfx&&MusashiUI.sfx[n])MusashiUI.sfx[n]()}catch{}};
+function show(title,desc,btn,fn){ov.innerHTML="<h1>"+title+"</h1><p>"+desc+"</p><button class='go' id='ovb' type='button'>"+btn+"</button>";ov.style.display="flex";document.getElementById("ovb").onclick=fn}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function hud(){document.getElementById("moves").textContent=moves;document.getElementById("time").textContent=fmt(seconds)}
+function solved(){return tiles.every((v,i)=>v===(i+1)%(N*N))}
+function shuffle(){tiles=Array.from({length:N*N},(_,i)=>(i+1)%(N*N));
+ let blank=N*N-1,prev=-1;const steps=N===3?90:200;
+ for(let s=0;s<steps;s++){const r=Math.floor(blank/N),c=blank%N,opts=[];
+  if(r>0)opts.push(blank-N);if(r<N-1)opts.push(blank+N);if(c>0)opts.push(blank-1);if(c<N-1)opts.push(blank+1);
+  const cand=opts.filter(o=>o!==prev),pick=cand[Math.floor(Math.random()*cand.length)];
+  prev=blank;tiles[blank]=tiles[pick];tiles[pick]=0;blank=pick}
+ if(solved())return shuffle()}
+function build(){board.innerHTML="";els={};const cell=100/N;
+ for(let v=1;v<N*N;v++){const b=document.createElement("button");b.type="button";b.className="tile";b.textContent=v;
+  b.style.width="calc("+cell+"% - 6px)";b.style.height="calc("+cell+"% - 6px)";
+  b.style.fontSize=(N===3?38:30)+"px";
+  b.style.background="linear-gradient(145deg,hsl("+HUES[v-1]+",72%,46%),hsl("+HUES[v-1]+",72%,30%))";
+  b.onclick=()=>tryMove(tiles.indexOf(v));board.appendChild(b);els[v]=b}
+ render()}
+function render(){const cell=100/N;
+ tiles.forEach((v,i)=>{if(!v)return;const el=els[v],r=Math.floor(i/N),c=i%N;
+  el.style.left="calc("+(c*cell)+"% + 3px)";el.style.top="calc("+(r*cell)+"% + 3px)";
+  el.classList.toggle("ok",v===i+1)})}
+function tryMove(i){if(state!=="play")return;const blank=tiles.indexOf(0);
+ const r1=Math.floor(i/N),c1=i%N,r2=Math.floor(blank/N),c2=blank%N;
+ if(Math.abs(r1-r2)+Math.abs(c1-c2)!==1)return;
+ tiles[blank]=tiles[i];tiles[i]=0;moves++;hud();render();sfx("coin");
+ if(solved())win()}
+function startClock(){clearInterval(timer);timer=setInterval(()=>{if(state==="play"){seconds++;hud()}},1000)}
+function reset(){shuffle();moves=0;seconds=0;score=0;sent=false;build();hud()}
+function start(){reset();state="play";ov.style.display="none";startClock();try{if(typeof MusashiUI!=="undefined")MusashiUI.startMusic()}catch{}}
+function win(){state="over";clearInterval(timer);sfx("coin");
+ score=Math.max(100,(N===3?5000:10000)-moves*12-seconds*6);
+ if(score>best){best=score;localStorage.setItem(GAME+"_best",best);document.getElementById("best").textContent=best}
+ if(!sent){sent=true;fetch("/api/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,chat:CHAT,player:PLAYER,name:NAME,score,token:TOKEN})}).catch(()=>{})}
+ show("🏆 حللت اللغز!","نقاطك: <b style='color:#34D399;font-size:22px'>"+score+"</b><br>👣 "+moves+" حركة — ⏱ "+fmt(seconds)+" — شبكة "+N+"×"+N+"<br>أُرسلت نتيجتك للوحة النقاط إن وُجدت جلسة","🔄 العب مرة أخرى",start)}
+function togglePause(){if(state==="play"){state="pause";show("⏸ إيقاف مؤقت","الوقت متوقف واللغز مخفي خلف الستار 🙈","▶ استئناف",togglePause)}
+ else if(state==="pause"){state="play";ov.style.display="none"}}
+function setSize(n){N=n;document.getElementById("s3").classList.toggle("on",n===3);document.getElementById("s4").classList.toggle("on",n===4);
+ if(state==="play"||state==="pause")start();else{reset()}}
+document.getElementById("s3").onclick=()=>setSize(3);
+document.getElementById("s4").onclick=()=>setSize(4);
+let ts=null;
+board.addEventListener("touchstart",e=>{ts=e.changedTouches[0]},{passive:true});
+board.addEventListener("touchend",e=>{if(!ts||state!=="play")return;const t=e.changedTouches[0],dx=t.clientX-ts.clientX,dy=t.clientY-ts.clientY;ts=null;
+ if(Math.abs(dx)+Math.abs(dy)<26)return;const blank=tiles.indexOf(0),r=Math.floor(blank/N),c=blank%N;
+ let target=-1;
+ if(Math.abs(dx)>Math.abs(dy))target=dx>0?(c>0?blank-1:-1):(c<N-1?blank+1:-1);
+ else target=dy>0?(r>0?blank-N:-1):(r<N-1?blank+N:-1);
+ if(target>=0)tryMove(target)},{passive:true});
+addEventListener("keydown",e=>{const blank=tiles.indexOf(0),r=Math.floor(blank/N),c=blank%N;let target=-1;
+ if(e.key==="ArrowUp"&&r<N-1)target=blank+N;
+ if(e.key==="ArrowDown"&&r>0)target=blank-N;
+ if(e.key==="ArrowLeft"&&c<N-1)target=blank+1;
+ if(e.key==="ArrowRight"&&c>0)target=blank-1;
+ if(target>=0){e.preventDefault();tryMove(target)}
+ if(e.code==="Space"&&(state==="menu"||state==="over")){e.preventDefault();start()}
+ if(e.key==="p"||e.key==="P"||e.key==="Escape")togglePause()});
+reset();show("🧩 لغز الانزلاقي","رتّب الأرقام من 1 إلى "+(N*N-1)+" بتحريك المربعات نحو الفراغ!<br>انقر مربعًا مجاورًا أو اسحب أو استخدم الأسهم — الأصفر في مكانه الصحيح ✨","▶ ابدأ",start);
+document.getElementById("pause").onclick=togglePause;document.getElementById("restart").onclick=start;
+})();
+</script><script src="/ui/musashi-ui.js" defer></script></body></html>

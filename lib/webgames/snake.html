@@ -5,282 +5,531 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>الثعبان — MUSASHI BOT</title>
 <style>
-  :root { --green:#34D399; --green2:#10B981; --bg1:#07040F; --bg2:#0a1510; }
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; touch-action:none; }
-  body {
-    min-height:100vh; color:#fff;
-    font-family:'Almarai','Tajawal','Segoe UI',Tahoma,sans-serif;
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
-    padding:12px 12px 24px;
-    background:
-      radial-gradient(900px 480px at 90% -10%, rgba(16,185,129,.2), transparent 55%),
-      linear-gradient(168deg, var(--bg1), var(--bg2));
-  }
-  h1 {
-    font-size:22px; font-weight:900;
-    background:linear-gradient(90deg, var(--green), #fff, #F5C542);
-    -webkit-background-clip:text; background-clip:text; color:transparent;
-  }
-  #hud {
-    display:flex; gap:10px; flex-wrap:wrap; justify-content:center; font-weight:800; font-size:14px;
-  }
-  #hud > div {
-    background:rgba(255,255,255,.06); border:1px solid rgba(52,211,153,.3);
-    border-radius:999px; padding:6px 14px;
-  }
-  #stage {
-    position:relative; border-radius:18px; overflow:hidden;
-    border:1px solid rgba(52,211,153,.4);
-    box-shadow:0 12px 36px rgba(0,0,0,.45), 0 0 24px rgba(16,185,129,.12);
-  }
-  #cv { display:block; background:#0c1610; width:100%; height:auto; touch-action:none; }
-  #dpad {
-    display:grid;
-    grid-template-columns:repeat(3, 62px);
-    grid-template-rows:repeat(3, 62px);
-    gap:8px;
-    margin-top:4px;
-  }
-  #dpad .btn {
-    background:rgba(16,185,129,.14); border:1px solid rgba(52,211,153,.45);
-    color:var(--green); border-radius:14px; font-size:22px; font-weight:900;
-    font-family:inherit; cursor:pointer;
-  }
-  #dpad .btn:active { background:rgba(16,185,129,.35); transform:scale(.94); }
-  #dpad .gap { visibility:hidden; }
-  .go {
-    background:linear-gradient(90deg, #047857, var(--green2));
-    border:none; color:#fff; font-size:17px; font-weight:900;
-    padding:13px 36px; border-radius:999px; cursor:pointer; font-family:inherit;
-    box-shadow:0 0 18px rgba(16,185,129,.35);
-  }
-  #overlay {
-    position:fixed; inset:0; z-index:20;
-    background:rgba(4,10,8,.94);
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:12px; text-align:center; padding:24px;
-  }
-  #overlay h1 { color:var(--green); font-size:26px; }
-  .credit { font-size:10px; color:rgba(255,255,255,.32); }
+  :root{--green:#34D399;--green2:#10B981;--gold:#F5C542}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{width:100%;overflow-x:hidden}
+  body{min-height:100dvh;color:#fff;font-family:'Almarai','Tajawal','Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 14px);background:radial-gradient(900px 480px at 90% -10%,rgba(16,185,129,.22),transparent 55%),radial-gradient(700px 400px at 0% 110%,rgba(245,197,66,.12),transparent 55%),linear-gradient(168deg,#07040F,#0a1510);touch-action:manipulation}
+  h1{font-size:23px;font-weight:900;background:linear-gradient(90deg,var(--green),#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+  #hud{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:13px;max-width:100%}
+  #hud>div{background:rgba(255,255,255,.06);border:1px solid rgba(52,211,153,.32);border-radius:999px;padding:5px 12px;white-space:nowrap}
+  #hud b{color:#6EE7B7;font-variant-numeric:tabular-nums}
+  #hud .gold b{color:#FDE68A}
+  #stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(52,211,153,.45);box-shadow:0 12px 36px rgba(0,0,0,.45),0 0 24px rgba(16,185,129,.14);line-height:0}
+  #cv{display:block;background:#0c1610;touch-action:none}
+  #banner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;font-weight:900;text-shadow:0 3px 16px rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:opacity .25s;line-height:1.3;text-align:center}
+  #banner small{font-size:14px;color:#FDE68A}
+  #row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .pill{background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.5);color:#A7F3D0;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:900;font-family:inherit;cursor:pointer}
+  .pill:active{transform:scale(.95)}
+  .pill.on{background:linear-gradient(90deg,#047857,var(--green2));color:#fff}
+  #dpad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:7px;direction:ltr}
+  #dpad .btn{background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.45);color:var(--green);border-radius:16px;font-size:22px;font-weight:900;font-family:inherit;cursor:pointer;touch-action:none}
+  #dpad .btn:active{background:rgba(16,185,129,.4);transform:scale(.93)}
+  #dpad .gap{visibility:hidden}
+  #dpad .mid{display:flex;align-items:center;justify-content:center;font-size:22px}
+  .go{background:linear-gradient(90deg,#047857,#22C55E);border:none;color:#fff;font-size:18px;font-weight:900;padding:14px 42px;border-radius:999px;cursor:pointer;font-family:inherit;box-shadow:0 0 24px rgba(34,197,94,.45)}
+  .go:active{transform:scale(.97)}
+  #overlay{position:fixed;inset:0;z-index:20;background:radial-gradient(800px 420px at 50% 0%,rgba(16,185,129,.18),transparent 55%),rgba(4,10,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;text-align:center;padding:22px}
+  #overlay h1{font-size:29px}
+  #overlay .tips{line-height:1.95;color:rgba(255,255,255,.88);font-size:13.5px;max-width:350px}
+  #overlay .tips b{color:#FDE68A}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+  .chip{background:rgba(255,255,255,.06);border:1px solid rgba(52,211,153,.35);border-radius:14px;padding:6px 12px;display:flex;gap:6px;align-items:center}
+  .chip small{font-size:9px;color:rgba(255,255,255,.55);font-weight:700}
+  .chip b{color:#6EE7B7}
+  .credit{font-size:10px;color:rgba(255,255,255,.32)}
+  .hidden{display:none!important}
 </style>
 </head>
 <body>
+<h1>🐍 الثعبان</h1>
 <div id="hud">
-  <div>🍎 النقاط: <span id="sc">0</span></div>
-  <div>🏆 أفضل: <span id="best">0</span></div>
+  <div>🍎 النقاط: <b id="sc">0</b></div>
+  <div>📏 الطول: <b id="len">3</b></div>
+  <div>⭐ المستوى: <b id="lvl">1</b></div>
+  <div id="fxChip" class="hidden">⚡ <b id="fx"></b></div>
+  <div class="gold">🏆 أفضل: <b id="best">0</b></div>
 </div>
-<div id="stage"><canvas id="cv" width="360" height="360"></canvas></div>
+<div id="stage">
+  <canvas id="cv" width="360" height="360"></canvas>
+  <div id="banner"></div>
+</div>
+<div id="row">
+  <button class="pill" id="pauseBtn" type="button">⏸ إيقاف</button>
+  <button class="pill" id="wallBtn" type="button">🧱 الجدران: قاتلة</button>
+  <button class="pill" id="restartBtn" type="button">🔄 من جديد</button>
+</div>
 <div id="dpad">
   <span class="gap"></span>
-  <button class="btn" type="button" data-d="up">▲</button>
+  <button class="btn" type="button" data-d="up" aria-label="أعلى">▲</button>
   <span class="gap"></span>
-  <button class="btn" type="button" data-d="left">◀</button>
-  <button class="btn" type="button" data-d="down">▼</button>
-  <button class="btn" type="button" data-d="right">▶</button>
+  <button class="btn" type="button" data-d="left" aria-label="يسار">◀</button>
+  <span class="mid">🐍</span>
+  <button class="btn" type="button" data-d="right" aria-label="يمين">▶</button>
   <span class="gap"></span>
-  <span class="gap"></span>
+  <button class="btn" type="button" data-d="down" aria-label="أسفل">▼</button>
   <span class="gap"></span>
 </div>
 <div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
 <div id="overlay">
-  <h1>🐍 الثعبان</h1>
-  <p style="line-height:1.9;color:rgba(255,255,255,.8)">كل تفاحة تزيد طولك ونقاطك — لا تصطدم!<br>الأسهم أو اسحب على منطقة اللعب</p>
-  <button class="go" id="start" type="button">▶ ابدأ</button>
+  <h1 id="ovTitle">🐍 الثعبان</h1>
+  <div class="chips" id="ovChips"></div>
+  <p class="tips" id="ovTips">
+    🍎 التفاحة <b>+10</b> وتطوّلك • ⭐ الذهبية <b>+50</b> لكنها تختفي بسرعة!<br>
+    🌶️ الفلفل = سرعة خارقة ونقاط مضاعفة • 🛡️ الدرع ينقذك من صدمة واحدة<br>
+    ⭐ كل 5 تفاحات مستوى جديد: أسرع + <b>عوائق حجرية</b> تظهر<br>
+    👆 اسحب على اللوحة أو استخدم الأسهم / لوحة المفاتيح
+  </p>
+  <button class="go" id="startBtn" type="button">▶ ابدأ اللعب</button>
 </div>
 <script>
 (() => {
+  "use strict";
   const qs = new URLSearchParams(location.search);
   const TOKEN = qs.get("t") || "";
-  if (TOKEN) setInterval(() => { try { fetch("/api/games/heartbeat", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ game:"snake", token:TOKEN }) }).catch(() => {}); } catch {} }, 60000);
+  if (TOKEN) setInterval(() => { try { fetch("/api/games/heartbeat", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ game:"snake", token:TOKEN }) }).catch(() => {}); } catch (e) {} }, 60000);
   const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
-  const cv = document.getElementById("cv");
-  const ctx = cv.getContext("2d");
-  const overlay = document.getElementById("overlay");
-  const N = 18;
-  let CELL = cv.width / N;
-  let snake, dir, nextDir, food, score, playing, over, stepMs, acc, lastT;
-  let best = Number(localStorage.getItem("snake_best") || 0);
-  document.getElementById("best").textContent = best;
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const sfx = n => { try { if (typeof MusashiUI !== "undefined" && MusashiUI.sfx && MusashiUI.sfx[n]) MusashiUI.sfx[n](); } catch (e) {} };
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 
+  const N = 19;
+  let SIZE = 360, CELL = SIZE / N;
   function fitCanvas() {
-    const size = Math.min(360, Math.floor(Math.min(window.innerWidth * 0.9, window.innerHeight * 0.48)));
-    cv.width = size;
-    cv.height = size;
-    cv.style.width = size + "px";
-    cv.style.height = size + "px";
-    CELL = size / N;
+    SIZE = Math.floor(clamp(Math.min(window.innerWidth * .94, window.innerHeight * .44, 430), 240, 430));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.style.width = SIZE + "px"; cv.style.height = SIZE + "px";
+    cv.width = Math.floor(SIZE * dpr); cv.height = Math.floor(SIZE * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    CELL = SIZE / N;
   }
-  fitCanvas();
-  addEventListener("resize", () => { fitCanvas(); draw(); });
+  window.addEventListener("resize", fitCanvas); fitCanvas();
 
-  function spawnFood() {
-    let x, y, ok;
-    do {
-      x = Math.floor(Math.random() * N);
-      y = Math.floor(Math.random() * N);
-      ok = !snake.some((s) => s.x === x && s.y === y);
-    } while (!ok);
-    food = { x, y };
+  let best = 0, wallDeadly = true;
+  try {
+    best = Number(localStorage.getItem("snake_best") || 0) || 0;
+    wallDeadly = localStorage.getItem("snake_walls") !== "wrap";
+  } catch (e) {}
+  $("best").textContent = best;
+  function syncWallBtn() {
+    $("wallBtn").textContent = wallDeadly ? "🧱 الجدران: قاتلة" : "🌀 الجدران: عبور";
+    $("wallBtn").classList.toggle("on", !wallDeadly);
   }
+  syncWallBtn();
+  $("wallBtn").addEventListener("click", () => {
+    wallDeadly = !wallDeadly;
+    try { localStorage.setItem("snake_walls", wallDeadly ? "deadly" : "wrap"); } catch (e) {}
+    syncWallBtn(); sfx("click");
+    banner(wallDeadly ? "🧱 جدران قاتلة" : "🌀 عبور الجدران", wallDeadly ? "لا تصطدم بالحواف!" : "اخرج من جهة وادخل من الأخرى");
+  });
 
+  // ---- الحالة ----
+  let state = "menu"; // menu | play | pause | over
+  let snake = [], prevSnake = [], dir = {x:1,y:0}, queue = [];
+  let apple = null, golden = null, chili = null, shieldOrb = null, obstacles = [];
+  let score = 0, level = 1, applesEaten = 0, grow = 0, shield = 0, invulnSteps = 0;
+  let chiliT = 0, goldenT = 0, acc = 0, time = 0, bannerT = 0, submitted = false;
+  let particles = [], floaters = [];
+
+  const stepMs = () => Math.max(62, 152 - (level - 1) * 11) * (chiliT > 0 ? .62 : 1);
+  const key = p => p.x + "," + p.y;
+  function occupied() {
+    const s = new Set(snake.map(key));
+    obstacles.forEach(o => s.add(key(o)));
+    [apple, golden, chili, shieldOrb].forEach(f => { if (f) s.add(key(f)); });
+    return s;
+  }
+  function freeCell() {
+    const occ = occupied();
+    for (let i = 0; i < 300; i++) {
+      const p = { x: (Math.random() * N) | 0, y: (Math.random() * N) | 0 };
+      if (!occ.has(key(p))) return p;
+    }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!occ.has(x + "," + y)) return { x, y };
+    return null;
+  }
+  function obstaclePattern(lvl) {
+    const c = (N - 1) / 2, pts = [];
+    if (lvl >= 2) pts.push({x:4,y:4},{x:4,y:5},{x:N-5,y:4},{x:N-5,y:5},{x:4,y:N-5},{x:4,y:N-6},{x:N-5,y:N-5},{x:N-5,y:N-6});
+    if (lvl >= 3) for (let i = -2; i <= 2; i++) { if (i) pts.push({x:c+i,y:3},{x:c+i,y:N-4}); }
+    if (lvl >= 4) for (let i = -2; i <= 2; i++) { if (Math.abs(i) > 0) pts.push({x:3,y:c+i},{x:N-4,y:c+i}); }
+    if (lvl >= 5) pts.push({x:c-4,y:c-4},{x:c+4,y:c-4},{x:c-4,y:c+4},{x:c+4,y:c+4},{x:c,y:c-6},{x:c,y:c+6});
+    if (lvl >= 6) for (let i = 0; i < 4; i++) pts.push({x:6+i,y:8},{x:N-7-i,y:N-9});
+    const headZone = new Set();
+    snake.forEach(s => { for (let dx=-2;dx<=2;dx++) for (let dy=-2;dy<=2;dy++) headZone.add((s.x+dx)+","+(s.y+dy)); });
+    return pts.filter(p => !headZone.has(key(p)) && !(apple && p.x===apple.x && p.y===apple.y));
+  }
+  function reset() {
+    const c = (N - 1) / 2;
+    snake = [{x:c,y:c},{x:c-1,y:c},{x:c-2,y:c}];
+    prevSnake = snake.map(s => ({...s}));
+    dir = {x:1,y:0}; queue = [];
+    score = 0; level = 1; applesEaten = 0; grow = 0; shield = 0; invulnSteps = 0;
+    chiliT = 0; golden = null; chili = null; shieldOrb = null; obstacles = [];
+    acc = 0; submitted = false; particles = []; floaters = [];
+    apple = freeCell();
+    syncHud();
+  }
+  function syncHud() {
+    $("sc").textContent = score;
+    $("len").textContent = snake.length;
+    $("lvl").textContent = level;
+    if (score > best) { best = score; $("best").textContent = best; }
+    const fx = [];
+    if (shield > 0) fx.push("🛡️×" + shield);
+    if (chiliT > 0) fx.push("🌶️ " + Math.ceil(chiliT) + "ث");
+    if (golden) fx.push("⭐ " + Math.ceil(goldenT) + "ث");
+    $("fxChip").classList.toggle("hidden", !fx.length);
+    $("fx").textContent = fx.join("  ");
+  }
+  function banner(main, sub) {
+    const b = $("banner");
+    b.innerHTML = main + (sub ? "<small>" + sub + "</small>" : "");
+    b.style.opacity = "1"; bannerT = 1.7;
+  }
+  function burst(cx, cy, color, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 130;
+      particles.push({ x:cx, y:cy, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 40, t:0, life:.4 + Math.random()*.4, color, r:2 + Math.random()*3 });
+    }
+  }
+  function floater(cx, cy, txt, color) { floaters.push({ x:cx, y:cy, txt, color: color || "#FDE68A", t:0 }); }
+
+  function setDir(x, y) {
+    const last = queue.length ? queue[queue.length - 1] : dir;
+    if ((last.x === -x && last.y === -y) || (last.x === x && last.y === y)) return;
+    if (queue.length < 3) queue.push({ x, y });
+  }
+  const DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+  document.querySelectorAll("#dpad .btn").forEach(b => {
+    b.addEventListener("pointerdown", e => { e.preventDefault(); const d = DIRS[b.dataset.d]; if (state === "play") setDir(d[0], d[1]); });
+  });
+  let touchStart = null;
+  cv.addEventListener("pointerdown", e => { touchStart = { x:e.clientX, y:e.clientY }; });
+  cv.addEventListener("pointermove", e => {
+    if (!touchStart || state !== "play") return;
+    const dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y;
+    if (Math.hypot(dx, dy) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) setDir(Math.sign(dx), 0); else setDir(0, Math.sign(dy));
+    touchStart = { x:e.clientX, y:e.clientY };
+  });
+  cv.addEventListener("pointerup", () => { touchStart = null; });
+  cv.addEventListener("pointercancel", () => { touchStart = null; });
+  window.addEventListener("keydown", e => {
+    const map = { ArrowUp:"up", KeyW:"up", ArrowDown:"down", KeyS:"down", ArrowLeft:"left", KeyA:"left", ArrowRight:"right", KeyD:"right" };
+    if (map[e.code]) { e.preventDefault(); if (state === "play") { const d = DIRS[map[e.code]]; setDir(d[0], d[1]); } }
+    if (e.code === "Space" || e.code === "KeyP" || e.code === "Escape") { e.preventDefault(); togglePause(); }
+    if (e.code === "Enter" && state !== "play" && state !== "pause") start();
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") togglePause(true); });
+  $("pauseBtn").addEventListener("click", () => togglePause());
+  $("restartBtn").addEventListener("click", () => start());
+  $("startBtn").addEventListener("click", () => { if (state === "pause") togglePause(); else start(); });
+
+  function showOverlay(title, chipsHtml, btn) {
+    $("ovTitle").textContent = title;
+    $("ovChips").innerHTML = chipsHtml || "";
+    $("startBtn").textContent = btn;
+    $("overlay").classList.remove("hidden");
+  }
   function start() {
-    snake = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }];
-    dir = { x: 1, y: 0 };
-    nextDir = { x: 1, y: 0 };
-    score = 0;
-    playing = true;
-    over = false;
-    stepMs = 140;
-    acc = 0;
-    document.getElementById("sc").textContent = "0";
-    spawnFood();
-    overlay.style.display = "none";
-    lastT = performance.now();
-    if (typeof MusashiUI !== "undefined") MusashiUI.startMusic();
-    requestAnimationFrame(loop);
+    reset(); state = "play";
+    $("overlay").classList.add("hidden");
+    $("pauseBtn").textContent = "⏸ إيقاف";
+    banner("🐍 انطلق!", wallDeadly ? "الجدران قاتلة — احذر" : "يمكنك عبور الجدران");
+    try { if (typeof MusashiUI !== "undefined") MusashiUI.startMusic(); } catch (e) {}
+    sfx("click");
   }
-
-  function setDir(name) {
-    const map = {
-      up: { x: 0, y: -1 },
-      down: { x: 0, y: 1 },
-      left: { x: -1, y: 0 },
-      right: { x: 1, y: 0 },
-    };
-    const d = map[name];
-    if (!d) return;
-    if (d.x === -dir.x && d.y === -dir.y) return;
-    nextDir = d;
-  }
-
-  document.querySelectorAll("#dpad .btn").forEach((b) => {
-    const go = (e) => { e.preventDefault(); setDir(b.dataset.d); };
-    b.addEventListener("touchstart", go, { passive: false });
-    b.addEventListener("mousedown", go);
-  });
-  addEventListener("keydown", (e) => {
-    const k = e.key;
-    if (k === "ArrowUp") setDir("up");
-    if (k === "ArrowDown") setDir("down");
-    if (k === "ArrowLeft") setDir("left");
-    if (k === "ArrowRight") setDir("right");
-  });
-
-  let ts = null;
-  cv.addEventListener("touchstart", (e) => { ts = e.changedTouches[0]; }, { passive: true });
-  cv.addEventListener("touchend", (e) => {
-    if (!ts) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - ts.clientX;
-    const dy = t.clientY - ts.clientY;
-    if (Math.abs(dx) + Math.abs(dy) < 18) return;
-    if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? "right" : "left");
-    else setDir(dy > 0 ? "down" : "up");
-    ts = null;
-  });
-  document.getElementById("start").addEventListener("click", start);
-
-  function die() {
-    playing = false;
-    over = true;
-    if (score > best) {
-      best = score;
-      localStorage.setItem("snake_best", String(best));
+  function togglePause(force) {
+    if (state === "play") {
+      state = "pause"; $("pauseBtn").textContent = "▶ أكمل";
+      showOverlay("⏸ إيقاف مؤقت",
+        '<div class="chip"><small>النقاط</small><b>' + score + '</b></div><div class="chip"><small>الطول</small><b>' + snake.length + '</b></div><div class="chip"><small>المستوى</small><b>' + level + '</b></div>',
+        "▶ أكمل اللعب");
+    } else if (state === "pause" && force !== true) {
+      state = "play"; $("pauseBtn").textContent = "⏸ إيقاف";
+      $("overlay").classList.add("hidden");
     }
-    document.getElementById("best").textContent = best;
-    if (typeof MusashiUI !== "undefined") MusashiUI.sfx.lose();
-    draw();
-    overlay.style.display = "flex";
-    overlay.innerHTML =
-      '<h1>💀 انتهت اللعبة</h1><div style="font-size:24px;color:#34D399">نتيجتك: ' + score + "</div>" +
-      "<p>أُرسلت نتيجتك للوحة النقاط إن وُجدت جلسة</p>" +
-      '<button class="go" type="button" id="again">🔄 العب مرة أخرى</button>';
-    document.getElementById("again").onclick = start;
-    fetch("/api/score", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ game: "snake", chat: CHAT, player: PLAYER, name: NAME, score, token: TOKEN }),
-    }).catch(() => {});
   }
-
-  function tick() {
-    dir = nextDir;
-    const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
-    if (head.x < 0 || head.y < 0 || head.x >= N || head.y >= N || snake.some((s) => s.x === head.x && s.y === head.y)) {
-      return die();
+  function gameOver() {
+    state = "over";
+    try { if (best > 0) localStorage.setItem("snake_best", String(best)); } catch (e) {}
+    sfx("lose");
+    try { if (typeof MusashiUI !== "undefined") MusashiUI.stopMusic(); } catch (e) {}
+    const head = snake[0];
+    burst((head.x + .5) * CELL, (head.y + .5) * CELL, "#F87171", 30);
+    if (TOKEN && !submitted && score > 0) {
+      submitted = true;
+      fetch("/api/score", { method:"POST", headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ game:"snake", chat:CHAT, player:PLAYER, name:NAME, score, token:TOKEN }) }).catch(() => {});
     }
-    snake.unshift(head);
-    if (head.x === food.x && head.y === food.y) {
-      if (typeof MusashiUI !== "undefined") MusashiUI.sfx.coin();
-      score += 10;
-      document.getElementById("sc").textContent = score;
-      if (stepMs > 70) stepMs -= 3;
-      spawnFood();
-    } else snake.pop();
+    setTimeout(() => {
+      if (state !== "over") return;
+      showOverlay("💥 اصطدمت!",
+        '<div class="chip"><small>النقاط</small><b>' + score + '</b></div>' +
+        '<div class="chip"><small>الطول</small><b>' + snake.length + '</b></div>' +
+        '<div class="chip"><small>المستوى</small><b>' + level + '</b></div>' +
+        '<div class="chip"><small>أفضل</small><b>' + best + '</b></div>',
+        "🔄 العب من جديد");
+    }, 600);
   }
-
-  function roundRect(x, y, w, h, r) {
-    const rr = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + rr, y);
-    ctx.arcTo(x + w, y, x + w, y + h, rr);
-    ctx.arcTo(x + w, y + h, x, y + h, rr);
-    ctx.arcTo(x, y + h, x, y, rr);
-    ctx.arcTo(x, y, x + w, y, rr);
-    ctx.closePath();
+  function addScore(pts, cell, label, color) {
+    const total = pts * (chiliT > 0 ? 2 : 1);
+    score += total;
+    floater((cell.x + .5) * CELL, cell.y * CELL, "+" + total + (label || ""), color);
+    syncHud();
   }
-
-  function draw() {
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.fillStyle = "#0c1610";
-    ctx.fillRect(0, 0, cv.width, cv.height);
-    for (let i = 0; i < N; i++) {
-      for (let j = 0; j < N; j++) {
-        if ((i + j) % 2) {
-          ctx.fillStyle = "rgba(52,211,153,.07)";
-          ctx.fillRect(i * CELL, j * CELL, CELL, CELL);
-        }
+  function levelUp() {
+    level++;
+    obstacles = obstaclePattern(level);
+    // لا تترك طعاماً داخل حجر
+    [ ["apple"], ["golden"], ["chili"], ["shieldOrb"] ].forEach(([k]) => {
+      const f = { apple, golden, chili, shieldOrb }[k];
+      if (f && obstacles.some(o => o.x === f.x && o.y === f.y)) {
+        const nc = freeCell();
+        if (k === "apple") apple = nc; else if (k === "golden") golden = nc;
+        else if (k === "chili") chili = nc; else shieldOrb = nc;
       }
-    }
-    // food
-    ctx.fillStyle = "#ef4444";
-    ctx.beginPath();
-    ctx.arc((food.x + 0.5) * CELL, (food.y + 0.5) * CELL, CELL * 0.32, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#86efac";
-    ctx.beginPath();
-    ctx.arc((food.x + 0.5) * CELL, (food.y + 0.28) * CELL, CELL * 0.08, 0, Math.PI * 2);
-    ctx.fill();
-    // snake
-    snake.forEach((s, i) => {
-      ctx.fillStyle = i === 0 ? "#bef264" : "rgba(132,204,22," + Math.max(0.35, 1 - i / (snake.length + 6)) + ")";
-      roundRect(s.x * CELL + 2, s.y * CELL + 2, CELL - 4, CELL - 4, 6);
-      ctx.fill();
     });
-    if (over) {
-      ctx.fillStyle = "rgba(0,0,0,.45)";
-      ctx.fillRect(0, 0, cv.width, cv.height);
+    banner("⭐ المستوى " + level, obstacles.length ? "أسرع… وظهرت عوائق حجرية!" : "السرعة زادت!");
+    sfx("levelup");
+    syncHud();
+  }
+  function eatApple(cell) {
+    applesEaten++; grow += 1;
+    addScore(10, cell, " 🍎", "#FCA5A5");
+    burst((cell.x+.5)*CELL, (cell.y+.5)*CELL, "#EF4444", 14);
+    sfx("coin");
+    apple = freeCell();
+    if (applesEaten % 5 === 0) levelUp();
+    if (!golden && applesEaten % 5 === 3) { golden = freeCell(); goldenT = 6; banner("⭐ تفاحة ذهبية!", "الحقها قبل أن تختفي — +50"); }
+    if (!chili && Math.random() < .16) chili = freeCell();
+    if (!shieldOrb && shield === 0 && Math.random() < .12) shieldOrb = freeCell();
+    syncHud();
+  }
+  function step() {
+    if (queue.length) dir = queue.shift();
+    prevSnake = snake.map(s => ({...s}));
+    let head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    let wrapped = false;
+    if (head.x < 0 || head.y < 0 || head.x >= N || head.y >= N) {
+      if (!wallDeadly) {
+        head.x = (head.x + N) % N; head.y = (head.y + N) % N; wrapped = true;
+      } else if (shield > 0) {
+        shield--; invulnSteps = 6;
+        head.x = (head.x + N) % N; head.y = (head.y + N) % N; wrapped = true;
+        banner("🛡️ الدرع أنقذك!", "عبرت الجدار — احذر المرة القادمة");
+        sfx("capture"); syncHud();
+      } else { gameOver(); return; }
+    }
+    const hitObstacle = obstacles.some(o => o.x === head.x && o.y === head.y);
+    const bodyToCheck = grow > 0 ? snake : snake.slice(0, -1);
+    const hitSelf = invulnSteps <= 0 && bodyToCheck.some(s => s.x === head.x && s.y === head.y);
+    if (hitObstacle || hitSelf) {
+      if (shield > 0) {
+        shield--; invulnSteps = 8;
+        banner("🛡️ الدرع أنقذك!", hitObstacle ? "تحطّم الحجر بدلاً منك" : "نجوت من نفسك هذه المرة");
+        if (hitObstacle) obstacles = obstacles.filter(o => !(o.x === head.x && o.y === head.y));
+        burst((head.x+.5)*CELL, (head.y+.5)*CELL, "#38BDF8", 24);
+        sfx("capture"); syncHud();
+      } else { gameOver(); return; }
+    }
+    if (invulnSteps > 0) invulnSteps--;
+    snake.unshift(head);
+    if (wrapped) prevSnake = snake.map(s => ({...s})); // لا انزلاق عبر الشاشة عند العبور
+    if (grow > 0) grow--; else snake.pop();
+
+    if (apple && head.x === apple.x && head.y === apple.y) eatApple(head);
+    else if (golden && head.x === golden.x && head.y === golden.y) {
+      golden = null; grow += 2;
+      addScore(50, head, " ⭐", "#FDE68A");
+      burst((head.x+.5)*CELL, (head.y+.5)*CELL, "#F5C542", 26);
+      sfx("rare"); syncHud();
+    } else if (chili && head.x === chili.x && head.y === chili.y) {
+      chili = null; chiliT = 7; grow += 1;
+      addScore(15, head, " 🌶️", "#FB923C");
+      banner("🌶️ سرعة خارقة!", "نقاط مضاعفة لمدة 7 ثوانٍ");
+      burst((head.x+.5)*CELL, (head.y+.5)*CELL, "#F97316", 22);
+      sfx("levelup"); syncHud();
+    } else if (shieldOrb && head.x === shieldOrb.x && head.y === shieldOrb.y) {
+      shieldOrb = null; shield = Math.min(2, shield + 1);
+      addScore(5, head, " 🛡️", "#7DD3FC");
+      banner("🛡️ حصلت على درع!", "يحميك من صدمة واحدة");
+      burst((head.x+.5)*CELL, (head.y+.5)*CELL, "#38BDF8", 22);
+      sfx("capture"); syncHud();
     }
   }
+  function update(dt) {
+    time += dt;
+    if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $("banner").style.opacity = "0"; }
+    if (chiliT > 0) { chiliT -= dt; if (chiliT <= 0) { chiliT = 0; syncHud(); } }
+    if (golden) {
+      goldenT -= dt;
+      if (goldenT <= 0) { golden = null; floater(SIZE/2, SIZE*.3, "⭐ اختفت الذهبية…", "#FDE68A"); syncHud(); }
+    }
+    acc += dt * 1000;
+    let guard = 0;
+    while (acc >= stepMs() && state === "play" && guard++ < 5) { acc -= stepMs(); step(); }
+    if (acc > stepMs()) acc = stepMs();
+    for (const p of particles) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; }
+    particles = particles.filter(p => p.t < p.life);
+    for (const f of floaters) { f.t += dt; f.y -= 34 * dt; }
+    floaters = floaters.filter(f => f.t < 1.1);
+    if ((time * 4 | 0) !== ((time - dt) * 4 | 0)) syncHud();
+  }
 
-  function loop(t) {
-    if (!playing) return;
-    acc += t - lastT;
-    lastT = t;
-    while (acc >= stepMs) {
-      acc -= stepMs;
-      tick();
-      if (over) return;
+  // ---- الرسم ----
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+  function drawApple(cell, gold) {
+    const cx = (cell.x + .5) * CELL, cy = (cell.y + .5) * CELL + Math.sin(time * 4 + cell.x) * CELL * .05;
+    const r = CELL * (gold ? .42 + Math.sin(time * 8) * .04 : .38);
+    if (gold) {
+      const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, CELL * .85);
+      g.addColorStop(0, "rgba(245,197,66,.55)"); g.addColorStop(1, "transparent");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, CELL * .85, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, CELL * .52, -Math.PI/2, -Math.PI/2 + Math.PI * 2 * clamp(goldenT / 6, 0, 1));
+      ctx.strokeStyle = "#F5C542"; ctx.lineWidth = 3; ctx.stroke();
+    }
+    ctx.strokeStyle = "#92400E"; ctx.lineWidth = Math.max(2, CELL * .09); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx, cy - r * .75); ctx.quadraticCurveTo(cx + r * .15, cy - r * 1.15, cx + r * .4, cy - r * 1.2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx + r * .42, cy - r * .95, r * .42, r * .2, -.6, 0, 7); ctx.fillStyle = "#22C55E"; ctx.fill();
+    const g2 = ctx.createRadialGradient(cx - r * .35, cy - r * .4, r * .15, cx, cy, r * 1.25);
+    if (gold) { g2.addColorStop(0, "#FEF08A"); g2.addColorStop(.55, "#F5C542"); g2.addColorStop(1, "#B45309"); }
+    else { g2.addColorStop(0, "#FCA5A5"); g2.addColorStop(.5, "#EF4444"); g2.addColorStop(1, "#991B1B"); }
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r * .55);
+    ctx.bezierCurveTo(cx - r * 1.05, cy - r * 1.05, cx - r * 1.1, cy + r * .55, cx, cy + r * .95);
+    ctx.bezierCurveTo(cx + r * 1.1, cy + r * .55, cx + r * 1.05, cy - r * 1.05, cx, cy - r * .55);
+    ctx.fillStyle = g2; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx - r * .38, cy - r * .25, r * .2, r * .32, -.5, 0, 7);
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fill();
+  }
+  function drawChili(cell) {
+    const cx = (cell.x + .5) * CELL, cy = (cell.y + .5) * CELL;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.sin(time * 5) * .18 - .5);
+    const r = CELL * .42;
+    ctx.beginPath();
+    ctx.moveTo(-r * .2, -r * .8);
+    ctx.bezierCurveTo(r * 1.1, -r * .5, r * .9, r * .9, -r * .75, r * 1.05);
+    ctx.bezierCurveTo(r * .25, r * .55, r * .15, -r * .25, -r * .55, -r * .55);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(-r, -r, r, r);
+    g.addColorStop(0, "#FB923C"); g.addColorStop(.5, "#EF4444"); g.addColorStop(1, "#991B1B");
+    ctx.fillStyle = g; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-r * .28, -r * .82, r * .5, r * .26, -.4, 0, 7); ctx.fillStyle = "#16A34A"; ctx.fill();
+    ctx.restore();
+  }
+  function drawShieldOrb(cell) {
+    const cx = (cell.x + .5) * CELL, cy = (cell.y + .5) * CELL + Math.sin(time * 3.5) * CELL * .07;
+    const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, CELL * .8);
+    g.addColorStop(0, "rgba(56,189,248,.5)"); g.addColorStop(1, "transparent");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, CELL * .8, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, CELL * .36, 0, 7);
+    const g2 = ctx.createRadialGradient(cx - 4, cy - 5, 2, cx, cy, CELL * .4);
+    g2.addColorStop(0, "#E0F2FE"); g2.addColorStop(.55, "#38BDF8"); g2.addColorStop(1, "#0369A1");
+    ctx.fillStyle = g2; ctx.fill();
+    ctx.font = Math.round(CELL * .44) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("🛡️", cx, cy + 1);
+  }
+  function draw() {
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      ctx.fillStyle = (x + y) % 2 ? "#0E1D13" : "#122619";
+      ctx.fillRect(x * CELL, y * CELL, CELL + 1, CELL + 1);
+    }
+    if (wallDeadly) { ctx.strokeStyle = "rgba(248,113,113,.55)"; ctx.lineWidth = 4; ctx.strokeRect(2, 2, SIZE - 4, SIZE - 4); }
+    else { ctx.strokeStyle = "rgba(56,189,248,.5)"; ctx.lineWidth = 4; ctx.setLineDash([10, 8]); ctx.strokeRect(2, 2, SIZE - 4, SIZE - 4); ctx.setLineDash([]); }
+    for (const o of obstacles) {
+      const x = o.x * CELL, y = o.y * CELL, p = CELL * .07;
+      const g = ctx.createLinearGradient(x, y, x, y + CELL);
+      g.addColorStop(0, "#9CA3AF"); g.addColorStop(.5, "#6B7280"); g.addColorStop(1, "#374151");
+      rr(x + p, y + p, CELL - p * 2, CELL - p * 2, CELL * .22); ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x + CELL * .3, y + CELL * .25); ctx.lineTo(x + CELL * .5, y + CELL * .5); ctx.lineTo(x + CELL * .38, y + CELL * .75); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(x + p + 2, y + p + 2, CELL - p * 2 - 4, 3);
+    }
+    if (apple) drawApple(apple, false);
+    if (golden) drawApple(golden, true);
+    if (chili) drawChili(chili);
+    if (shieldOrb) drawShieldOrb(shieldOrb);
+
+    // الثعبان بحركة ناعمة بين الخطوات
+    const t = state === "play" ? clamp(acc / stepMs(), 0, 1) : 1;
+    const pts = snake.map((s, i) => {
+      const prev = prevSnake[Math.min(i, prevSnake.length - 1)] || s;
+      let px = prev.x, py = prev.y;
+      if (Math.abs(s.x - px) > 1 || Math.abs(s.y - py) > 1) { px = s.x; py = s.y; }
+      return { x: (px + (s.x - px) * t + .5) * CELL, y: (py + (s.y - py) * t + .5) * CELL };
+    });
+    if (pts.length) {
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (let i = pts.length - 1; i > 0; i--) {
+        const f = i / Math.max(1, pts.length - 1);
+        ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[i - 1].x, pts[i - 1].y);
+        ctx.strokeStyle = chiliT > 0 ? (i % 2 ? "#F97316" : "#DC2626") : (i % 2 ? "#10B981" : "#059669");
+        ctx.lineWidth = CELL * (.78 - f * .34);
+        ctx.stroke();
+      }
+      // لمعة الظهر
+      ctx.beginPath();
+      pts.forEach((p, i) => i ? ctx.lineTo(p.x - CELL * .1, p.y - CELL * .14) : ctx.moveTo(p.x - CELL * .1, p.y - CELL * .14));
+      ctx.strokeStyle = "rgba(167,243,208,.35)"; ctx.lineWidth = CELL * .16; ctx.stroke();
+      // الرأس
+      const h = pts[0], ang = Math.atan2(dir.y, dir.x);
+      ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(ang);
+      if (shield > 0 || invulnSteps > 0) {
+        ctx.beginPath(); ctx.arc(0, 0, CELL * (.58 + Math.sin(time * 6) * .05), 0, 7);
+        ctx.strokeStyle = "rgba(56,189,248,.85)"; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = "rgba(56,189,248,.14)"; ctx.fill();
+      }
+      const hg = ctx.createRadialGradient(-CELL*.15, -CELL*.18, 2, 0, 0, CELL * .55);
+      hg.addColorStop(0, chiliT > 0 ? "#FDBA74" : "#6EE7B7");
+      hg.addColorStop(1, chiliT > 0 ? "#C2410C" : "#047857");
+      ctx.beginPath(); ctx.ellipse(CELL * .06, 0, CELL * .46, CELL * .4, 0, 0, 7); ctx.fillStyle = hg; ctx.fill();
+      if ((time * 1.4 % 1) < .16) { // لسان
+        ctx.strokeStyle = "#F472B6"; ctx.lineWidth = Math.max(2, CELL * .08);
+        ctx.beginPath(); ctx.moveTo(CELL * .5, 0); ctx.lineTo(CELL * .78, 0);
+        ctx.moveTo(CELL * .78, 0); ctx.lineTo(CELL * .92, -CELL * .12);
+        ctx.moveTo(CELL * .78, 0); ctx.lineTo(CELL * .92, CELL * .12); ctx.stroke();
+      }
+      for (const sgn of [-1, 1]) {
+        ctx.beginPath(); ctx.arc(CELL * .2, sgn * CELL * .19, CELL * .13, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
+        ctx.beginPath(); ctx.arc(CELL * .26, sgn * CELL * .19, CELL * .065, 0, 7); ctx.fillStyle = "#111827"; ctx.fill();
+      }
+      ctx.restore();
+    }
+    for (const p of particles) {
+      ctx.globalAlpha = clamp(1 - p.t / p.life, 0, 1);
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fillStyle = p.color; ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 15px Almarai,Tahoma,sans-serif";
+    for (const f of floaters) {
+      ctx.globalAlpha = clamp(1.2 - f.t, 0, 1);
+      ctx.fillStyle = f.color; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 3;
+      ctx.strokeText(f.txt, f.x, f.y); ctx.fillText(f.txt, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  reset();
+  let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (state === "play") update(dt);
+    else {
+      time += dt;
+      if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $("banner").style.opacity = "0"; }
+      for (const p of particles) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; }
+      particles = particles.filter(p => p.t < p.life);
+      for (const f of floaters) { f.t += dt; f.y -= 34 * dt; }
+      floaters = floaters.filter(f => f.t < 1.1);
     }
     draw();
-    requestAnimationFrame(loop);
   }
-
-  // idle board preview
-  snake = [{ x: 5, y: 5 }];
-  food = { x: 10, y: 10 };
-  over = false;
-  draw();
+  requestAnimationFrame(frame);
 })();
 </script>
 <script src="/ui/musashi-ui.js" defer></script>

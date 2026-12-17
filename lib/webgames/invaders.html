@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>دفاع النجوم — MUSASHI BOT</title><style>
+:root{--g:#34D399;--g2:#10B981}*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{min-height:100vh;color:#fff;font-family:'Almarai','Tajawal','Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:radial-gradient(900px 480px at 90% -10%,rgba(16,185,129,.2),transparent 55%),linear-gradient(168deg,#07040F,#0a1510);overflow-x:hidden}
+h1{font-size:22px;font-weight:900;background:linear-gradient(90deg,var(--g),#fff,#F5C542);-webkit-background-clip:text;background-clip:text;color:transparent}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:14px;max-width:94vw}
+#hud>div{background:rgba(255,255,255,.06);border:1px solid rgba(52,211,153,.3);border-radius:999px;padding:6px 14px}
+#stage{position:relative;width:min(94vw,360px);border-radius:18px;overflow:hidden;border:1px solid rgba(52,211,153,.4);box-shadow:0 12px 36px rgba(0,0,0,.45)}
+#cv{display:block;width:100%;height:auto;background:#050816;touch-action:none}
+.pad{display:flex;gap:8px;width:min(94vw,360px)}
+.pad button{flex:1;background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.45);color:var(--g);border-radius:14px;padding:13px 0;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer}
+.pad button:active{background:rgba(16,185,129,.35);transform:scale(.96)}
+#fireBtn{color:#F5C542;border-color:rgba(245,197,66,.55);background:rgba(245,197,66,.12)}
+.bar{display:flex;gap:8px}.bar button{background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.45);color:var(--g);border-radius:999px;padding:9px 20px;font-size:15px;font-weight:900;font-family:inherit;cursor:pointer}
+.go{background:linear-gradient(90deg,#047857,var(--g2));border:none;color:#fff;font-size:17px;font-weight:900;padding:13px 36px;border-radius:999px;cursor:pointer;font-family:inherit;box-shadow:0 0 18px rgba(16,185,129,.35)}
+#overlay{position:fixed;inset:0;z-index:20;background:rgba(4,10,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+#overlay h1{font-size:27px}#overlay p{line-height:1.9;color:rgba(255,255,255,.85)}
+.credit{font-size:10px;color:rgba(255,255,255,.32)}
+</style></head><body>
+<h1>🚀 دفاع النجوم</h1>
+<div id="hud"><div>⭐ <span id="sc">0</span></div><div><span id="lives">❤️❤️❤️</span></div><div>🌊 موجة: <span id="wave">1</span></div><div>🏆 <span id="best">0</span></div></div>
+<div id="stage"><canvas id="cv" width="360" height="480"></canvas></div>
+<div class="pad"><button id="rightBtn" type="button">▶</button><button id="fireBtn" type="button">🔥 إطلاق</button><button id="leftBtn" type="button">◀</button></div>
+<div class="bar"><button id="pause" type="button">⏸ إيقاف</button><button id="restart" type="button">🔄 إعادة</button></div>
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<div id="overlay"></div>
+<script>
+(() => {
+const GAME="invaders",qs=new URLSearchParams(location.search),TOKEN=qs.get("t")||"",CHAT=qs.get("c")||"",PLAYER=qs.get("u")||"",NAME=qs.get("n")||"لاعب";
+if(TOKEN)setInterval(()=>{try{fetch("/api/games/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,token:TOKEN})}).catch(()=>{})}catch{}},60000);
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),ov=document.getElementById("overlay"),W=360,H=480,PY=H-52;
+const ROWCOL=["#f43f5e","#a78bfa","#38bdf8","#34D399"];
+let state="menu",score=0,best=+(localStorage.getItem(GAME+"_best")||0),sent=false,last=performance.now(),t=0;
+let px,aliens,bullets,ebullets,parts,stars,lives,wave,dir,stepT,fireT,enemyT,keys,invuln,msg,msgT;
+document.getElementById("best").textContent=best;
+const sfx=n=>{try{if(typeof MusashiUI!=="undefined"&&MusashiUI.sfx&&MusashiUI.sfx[n])MusashiUI.sfx[n]()}catch{}};
+function show(title,desc,btn,fn){ov.innerHTML="<h1>"+title+"</h1><p>"+desc+"</p><button class='go' id='ovb' type='button'>"+btn+"</button>";ov.style.display="flex";document.getElementById("ovb").onclick=fn}
+function hud(){document.getElementById("sc").textContent=score;document.getElementById("lives").textContent="❤️".repeat(Math.max(0,lives))||"0";document.getElementById("wave").textContent=wave}
+function makeWave(){aliens=[];const rows=Math.min(5,3+Math.ceil(wave/2)),cols=6;
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)aliens.push({x:52+c*52,y:64+r*42,r,hp:r===0&&wave>2?2:1,alive:true,ph:Math.random()*6});
+ dir=1;stepT=0}
+function reset(){px=W/2;bullets=[];ebullets=[];parts=[];lives=3;wave=1;score=0;fireT=0;enemyT=1.2;keys={};invuln=0;msg="";msgT=0;sent=false;
+ stars=Array.from({length:80},()=>({x:Math.random()*W,y:Math.random()*H,s:.4+Math.random()*1.8,v:14+Math.random()*46}));
+ makeWave();hud()}
+function start(){reset();state="play";ov.style.display="none";try{if(typeof MusashiUI!=="undefined")MusashiUI.startMusic()}catch{}}
+function gameOver(why){if(state==="over")return;state="over";sfx("lose");burst(px,PY,"#f97316",30);
+ if(score>best){best=score;localStorage.setItem(GAME+"_best",best);document.getElementById("best").textContent=best}
+ if(!sent){sent=true;fetch("/api/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,chat:CHAT,player:PLAYER,name:NAME,score,token:TOKEN})}).catch(()=>{})}
+ show("🚀 "+why,"نتيجتك: <b style='color:#34D399;font-size:22px'>"+score+"</b> — وصلت للموجة "+wave+"<br>أُرسلت نتيجتك للوحة النقاط إن وُجدت جلسة","🔄 العب مرة أخرى",start)}
+function togglePause(){if(state==="play"){state="pause";show("⏸ إيقاف مؤقت","الأسطول ينتظر أوامرك","▶ استئناف",togglePause)}else if(state==="pause"){state="play";ov.style.display="none"}}
+function burst(x,y,col,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*300,vy:(Math.random()-.5)*300,l:.55,col})}
+function shoot(){if(state==="play"&&fireT<=0){bullets.push({x:px,y:PY-24});fireT=.24;sfx("coin")}}
+function hitPlayer(){if(invuln>0)return;lives--;hud();burst(px,PY,"#ef4444",22);sfx("lose");
+ if(lives<=0)return gameOver("سقطت سفينتك!");invuln=2;ebullets=[]}
+function update(dt){t+=dt;msgT=Math.max(0,msgT-dt);invuln=Math.max(0,invuln-dt);fireT-=dt;
+ for(const s of stars){s.y+=s.v*dt;if(s.y>H){s.y=-2;s.x=Math.random()*W}}
+ if(keys.left)px-=320*dt;if(keys.right)px+=320*dt;px=Math.max(26,Math.min(W-26,px));
+ if(keys.fire)shoot();
+ const alive=aliens.filter(a=>a.alive);
+ const speed=16+wave*4+(aliens.length-alive.length)*1.1;
+ let edge=false;for(const a of alive){a.x+=dir*speed*dt;if(a.x<28||a.x>W-28)edge=true}
+ if(edge){dir*=-1;for(const a of alive){a.x+=dir*4;a.y+=15+wave*1.5}}
+ if(alive.some(a=>a.y>PY-34))return gameOver("وصل الغزاة إلى الأرض!");
+ enemyT-=dt;if(enemyT<=0&&alive.length){enemyT=Math.max(.45,1.25-wave*.11);const a=alive[Math.floor(Math.random()*alive.length)];ebullets.push({x:a.x,y:a.y+16,vy:190+wave*16})}
+ for(const b of bullets){b.y-=520*dt;
+  for(const a of aliens){if(a.alive&&Math.abs(b.x-a.x)<22&&Math.abs(b.y-a.y)<17){b.dead=true;a.hp--;
+   if(a.hp<=0){a.alive=false;score+=(4-a.r)*10+wave*2;burst(a.x,a.y,ROWCOL[a.r%4],14);sfx("coin")}else burst(a.x,a.y,"#fff",6);
+   hud();break}}}
+ bullets=bullets.filter(b=>!b.dead&&b.y>-16);
+ for(const b of ebullets){b.y+=b.vy*dt;if(Math.abs(b.x-px)<20&&b.y>PY-22&&b.y<PY+22){b.dead=true;hitPlayer();if(state!=="play")return}}
+ ebullets=ebullets.filter(b=>!b.dead&&b.y<H+16);
+ parts=parts.filter(p=>(p.l-=dt)>0);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
+ if(aliens.every(a=>!a.alive)){wave++;score+=150;bullets=[];ebullets=[];msg="🌊 الموجة "+wave;msgT=1.4;makeWave();hud()}}
+function alien(a){ctx.save();ctx.translate(a.x,a.y+Math.sin(t*4+a.ph)*2);const c=ROWCOL[a.r%4];
+ ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(0,2,19,12,0,0,7);ctx.fill();
+ ctx.beginPath();ctx.ellipse(0,-7,11,9,0,Math.PI,0);ctx.fill();
+ ctx.fillStyle="rgba(255,255,255,.75)";for(let i=-2;i<=2;i++){ctx.beginPath();ctx.arc(i*7,6,2.4,0,7);ctx.fill()}
+ ctx.fillStyle="#0f172a";ctx.beginPath();ctx.arc(-4.5,-8,2.6,0,7);ctx.arc(4.5,-8,2.6,0,7);ctx.fill();
+ ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-8,-14);ctx.lineTo(-13,-21);ctx.moveTo(8,-14);ctx.lineTo(13,-21);ctx.stroke();
+ ctx.fillStyle="#F5C542";ctx.beginPath();ctx.arc(-13,-22,3,0,7);ctx.arc(13,-22,3,0,7);ctx.fill();
+ if(a.hp>1){ctx.strokeStyle="#fff";ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(0,0,23,17,0,0,7);ctx.stroke()}
+ ctx.restore()}
+function draw(){const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#050816");bg.addColorStop(1,"#0a1f1a");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ for(const s of stars){ctx.fillStyle="rgba(255,255,255,.8)";ctx.fillRect(s.x,s.y,s.s,s.s)}
+ ctx.fillStyle="rgba(52,211,153,.14)";ctx.beginPath();ctx.ellipse(W/2,H+120,260,150,0,Math.PI,0);ctx.fill();
+ ctx.strokeStyle="rgba(52,211,153,.5)";ctx.beginPath();ctx.ellipse(W/2,H+120,260,150,0,Math.PI,0);ctx.stroke();
+ for(const a of aliens)if(a.alive)alien(a);
+ for(const b of bullets){ctx.fillStyle="#F5C542";ctx.beginPath();ctx.roundRect(b.x-2.5,b.y-11,5,15,3);ctx.fill();ctx.fillStyle="rgba(245,197,66,.35)";ctx.beginPath();ctx.roundRect(b.x-5,b.y-6,10,20,5);ctx.fill()}
+ for(const b of ebullets){ctx.fillStyle="#f43f5e";ctx.beginPath();ctx.arc(b.x,b.y,5,0,7);ctx.fill();ctx.fillStyle="rgba(244,63,94,.35)";ctx.beginPath();ctx.arc(b.x,b.y-7,3.5,0,7);ctx.fill()}
+ for(const p of parts){ctx.globalAlpha=Math.max(0,p.l*1.8);ctx.fillStyle=p.col;ctx.fillRect(p.x-3,p.y-3,6,6)}ctx.globalAlpha=1;
+ if(!(invuln>0&&Math.floor(t*10)%2)){ctx.save();ctx.translate(px,PY);
+  ctx.fillStyle="rgba(56,189,248,.75)";const fl=12+Math.sin(t*26)*5;ctx.beginPath();ctx.moveTo(-7,20);ctx.lineTo(0,20+fl);ctx.lineTo(7,20);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#047857";ctx.beginPath();ctx.moveTo(-26,20);ctx.lineTo(-10,2);ctx.lineTo(-10,20);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(26,20);ctx.lineTo(10,2);ctx.lineTo(10,20);ctx.closePath();ctx.fill();
+  const g=ctx.createLinearGradient(-13,0,13,0);g.addColorStop(0,"#10B981");g.addColorStop(.5,"#a7f3d0");g.addColorStop(1,"#10B981");
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,-27);ctx.quadraticCurveTo(13,-8,12,20);ctx.lineTo(-12,20);ctx.quadraticCurveTo(-13,-8,0,-27);ctx.fill();
+  ctx.fillStyle="#0f172a";ctx.beginPath();ctx.ellipse(0,-8,6,10,0,0,7);ctx.fill();
+  ctx.fillStyle="#F5C542";ctx.beginPath();ctx.arc(0,-27,3.5,0,7);ctx.fill();ctx.restore()}
+ if(msgT>0){ctx.fillStyle="#F5C542";ctx.font="900 25px Tahoma";ctx.textAlign="center";ctx.fillText(msg,W/2,44)}}
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state==="play")update(dt);else{t+=dt;for(const s of stars){s.y+=s.v*dt*.4;if(s.y>H)s.y=-2}}draw();requestAnimationFrame(loop)}
+function moveTo(clientX){const r=cv.getBoundingClientRect();px=Math.max(26,Math.min(W-26,(clientX-r.left)/r.width*W))}
+cv.addEventListener("pointermove",e=>{if(state==="play"&&e.buttons)moveTo(e.clientX)});
+cv.addEventListener("pointerdown",e=>{e.preventDefault();if(state==="play"){moveTo(e.clientX);keys.fire=true;shoot()}});
+addEventListener("pointerup",()=>keys.fire=false);
+const hold=(id,key)=>{const el=document.getElementById(id);
+ el.addEventListener("pointerdown",e=>{e.preventDefault();keys[key]=true;if(key==="fire")shoot()});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))};
+hold("leftBtn","left");hold("rightBtn","right");hold("fireBtn","fire");
+addEventListener("keydown",e=>{if(e.key==="ArrowLeft")keys.left=true;if(e.key==="ArrowRight")keys.right=true;
+ if(e.code==="Space"){e.preventDefault();if(state==="menu"||state==="over")start();else{keys.fire=true;shoot()}}
+ if(e.key==="p"||e.key==="P"||e.key==="Escape")togglePause()});
+addEventListener("keyup",e=>{if(e.key==="ArrowLeft")keys.left=false;if(e.key==="ArrowRight")keys.right=false;if(e.code==="Space")keys.fire=false});
+reset();show("🚀 دفاع النجوم","حرّك السفينة بالسحب أو الأسهم أو الأزرار، وأطلق النار 🔥<br>دمّر كل موجة قبل أن تصل للأرض — عندك 3 قلوب","▶ ابدأ",start);requestAnimationFrame(loop);
+document.getElementById("pause").onclick=togglePause;document.getElementById("restart").onclick=start;
+})();
+</script><script src="/ui/musashi-ui.js" defer></script></body></html>

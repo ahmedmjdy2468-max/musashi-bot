@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>الطائر — MUSASHI BOT</title><style>
+:root{--g:#34D399;--g2:#10B981}*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{min-height:100vh;color:#fff;font-family:'Almarai','Tajawal','Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:radial-gradient(900px 480px at 90% -10%,rgba(16,185,129,.2),transparent 55%),linear-gradient(168deg,#07040F,#0a1510);overflow-x:hidden}
+h1{font-size:22px;font-weight:900;background:linear-gradient(90deg,var(--g),#fff,#F5C542);-webkit-background-clip:text;background-clip:text;color:transparent}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:14px;max-width:94vw}
+#hud>div{background:rgba(255,255,255,.06);border:1px solid rgba(52,211,153,.3);border-radius:999px;padding:6px 14px}
+#stage{position:relative;width:min(94vw,360px);border-radius:18px;overflow:hidden;border:1px solid rgba(52,211,153,.4);box-shadow:0 12px 36px rgba(0,0,0,.45)}
+#cv{display:block;width:100%;height:auto;background:#0b1a2e;touch-action:none}
+.bar{display:flex;gap:8px}.bar button{background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.45);color:var(--g);border-radius:999px;padding:9px 20px;font-size:15px;font-weight:900;font-family:inherit;cursor:pointer}
+.bar button:active{transform:scale(.95)}
+.go{background:linear-gradient(90deg,#047857,var(--g2));border:none;color:#fff;font-size:17px;font-weight:900;padding:13px 36px;border-radius:999px;cursor:pointer;font-family:inherit;box-shadow:0 0 18px rgba(16,185,129,.35)}
+#overlay{position:fixed;inset:0;z-index:20;background:rgba(4,10,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+#overlay h1{font-size:27px}#overlay p{line-height:1.9;color:rgba(255,255,255,.85)}
+.credit{font-size:10px;color:rgba(255,255,255,.32)}
+</style></head><body>
+<h1>🐦 الطائر</h1>
+<div id="hud"><div>⭐ النقاط: <span id="sc">0</span></div><div>🏆 أفضل: <span id="best">0</span></div></div>
+<div id="stage"><canvas id="cv" width="360" height="480"></canvas></div>
+<div class="bar"><button id="pause" type="button">⏸ إيقاف</button><button id="restart" type="button">🔄 إعادة</button></div>
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<div id="overlay"></div>
+<script>
+(() => {
+const GAME="flappy",qs=new URLSearchParams(location.search),TOKEN=qs.get("t")||"",CHAT=qs.get("c")||"",PLAYER=qs.get("u")||"",NAME=qs.get("n")||"لاعب";
+if(TOKEN)setInterval(()=>{try{fetch("/api/games/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,token:TOKEN})}).catch(()=>{})}catch{}},60000);
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),ov=document.getElementById("overlay"),W=360,H=480,GND=44;
+let state="menu",score=0,best=+(localStorage.getItem(GAME+"_best")||0),sent=false,last=performance.now(),t=0;
+let bird,pipes,clouds,spawnT,speed;
+document.getElementById("best").textContent=best;
+const sfx=n=>{try{if(typeof MusashiUI!=="undefined"&&MusashiUI.sfx&&MusashiUI.sfx[n])MusashiUI.sfx[n]()}catch{}};
+function show(title,desc,btn,fn){ov.innerHTML="<h1>"+title+"</h1><p>"+desc+"</p><button class='go' id='ovb' type='button'>"+btn+"</button>";ov.style.display="flex";document.getElementById("ovb").onclick=fn}
+function reset(){bird={x:92,y:220,vy:0,r:15,wing:0};pipes=[];spawnT=0.9;speed=132;score=0;sent=false;clouds=Array.from({length:6},(_,i)=>({x:Math.random()*W,y:30+i*55+Math.random()*20,s:14+Math.random()*22}));document.getElementById("sc").textContent=0}
+function start(){reset();state="play";ov.style.display="none";try{if(typeof MusashiUI!=="undefined")MusashiUI.startMusic()}catch{}flap()}
+function gameOver(){if(state==="over")return;state="over";sfx("lose");if(score>best){best=score;localStorage.setItem(GAME+"_best",best);document.getElementById("best").textContent=best}
+ if(!sent){sent=true;fetch("/api/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,chat:CHAT,player:PLAYER,name:NAME,score,token:TOKEN})}).catch(()=>{})}
+ show("💥 اصطدم الطائر!","نتيجتك: <b style='color:#34D399;font-size:22px'>"+score+"</b><br>أُرسلت نتيجتك للوحة النقاط إن وُجدت جلسة","🔄 العب مرة أخرى",start)}
+function togglePause(){if(state==="play"){state="pause";show("⏸ إيقاف مؤقت","خذ نفسًا… الطائر ينتظرك","▶ استئناف",togglePause)}else if(state==="pause"){state="play";ov.style.display="none"}}
+function flap(){if(state==="play"){bird.vy=-360;bird.wing=1;sfx("coin")}}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function update(dt){t+=dt;bird.vy+=980*dt;bird.y+=bird.vy*dt;bird.wing=Math.max(0,bird.wing-dt*5);
+ clouds.forEach(c=>{c.x-=14*dt;if(c.x<-70){c.x=W+20;c.y=25+Math.random()*260}});
+ spawnT-=dt;if(spawnT<=0){spawnT=Math.max(1.15,1.55-score*0.012);const gap=Math.max(118,140-score*0.7),top=60+Math.random()*(H-GND-gap-120);pipes.push({x:W+10,top,gap,passed:false})}
+ for(const p of pipes){p.x-=speed*dt;if(!p.passed&&p.x+64<bird.x-bird.r){p.passed=true;score++;speed=Math.min(215,speed+2.5);document.getElementById("sc").textContent=score;sfx("coin")}
+  if(bird.x+bird.r-3>p.x&&bird.x-bird.r+3<p.x+64&&(bird.y-bird.r+3<p.top||bird.y+bird.r-3>p.top+p.gap))return gameOver()}
+ pipes=pipes.filter(p=>p.x>-80);
+ if(bird.y+bird.r>=H-GND||bird.y-bird.r<=0){bird.y=Math.min(bird.y,H-GND-bird.r);gameOver()}}
+function pipe(x,y,h,flip){const gr=ctx.createLinearGradient(x,0,x+64,0);gr.addColorStop(0,"#065f46");gr.addColorStop(.5,"#34D399");gr.addColorStop(1,"#047857");ctx.fillStyle=gr;rr(x+5,y,54,h,6);ctx.fill();ctx.fillStyle="#10B981";rr(x,flip?y:y+h-26,64,26,7);ctx.fill();ctx.strokeStyle="rgba(0,0,0,.35)";ctx.stroke()}
+function draw(){const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#0b1a2e");sky.addColorStop(.7,"#0d2b23");sky.addColorStop(1,"#123524");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#F5C542";ctx.beginPath();ctx.arc(312,58,24,0,7);ctx.fill();ctx.fillStyle="rgba(245,197,66,.18)";ctx.beginPath();ctx.arc(312,58,38,0,7);ctx.fill();
+ ctx.fillStyle="rgba(255,255,255,.75)";for(const c of clouds){ctx.beginPath();ctx.ellipse(c.x,c.y,c.s,c.s*.42,0,0,7);ctx.ellipse(c.x+c.s*.5,c.y+3,c.s*.65,c.s*.34,0,0,7);ctx.fill()}
+ for(const p of pipes){pipe(p.x,0,p.top,false);pipe(p.x,p.top+p.gap,H-GND-p.top-p.gap,true)}
+ ctx.fillStyle="#14532d";ctx.fillRect(0,H-GND,W,GND);ctx.fillStyle="#22c55e";ctx.fillRect(0,H-GND,W,8);
+ ctx.fillStyle="rgba(255,255,255,.25)";for(let i=0;i<9;i++)ctx.fillRect(((i*48-(t*speed)%48)+W)%W,H-GND+22,24,5);
+ const ang=Math.max(-.45,Math.min(1.1,bird.vy/520));ctx.save();ctx.translate(bird.x,bird.y);ctx.rotate(ang);
+ ctx.fillStyle="#F5C542";ctx.beginPath();ctx.ellipse(0,0,17,13,0,0,7);ctx.fill();
+ ctx.fillStyle="#fff3c4";ctx.beginPath();ctx.ellipse(3,5,10,7,0,0,7);ctx.fill();
+ ctx.fillStyle="#f59e0b";const wy=-3-bird.wing*8+Math.sin(t*14)*2;ctx.beginPath();ctx.ellipse(-5,wy,10,6,-.5,0,7);ctx.fill();
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(8,-5,5.5,0,7);ctx.fill();ctx.fillStyle="#111";ctx.beginPath();ctx.arc(10,-5,2.8,0,7);ctx.fill();
+ ctx.fillStyle="#ef4444";ctx.beginPath();ctx.moveTo(15,-2);ctx.lineTo(25,1);ctx.lineTo(15,5);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#b45309";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,-3);ctx.lineTo(-23,-8);ctx.moveTo(-14,2);ctx.lineTo(-23,3);ctx.stroke();ctx.restore();
+ if(state==="menu"){ctx.fillStyle="rgba(255,255,255,.9)";ctx.font="900 17px Tahoma";ctx.textAlign="center";ctx.fillText("انقر أو اضغط مسافة للرفرفة",W/2,400)}}
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state==="play")update(dt);else t+=dt*.4;draw();requestAnimationFrame(loop)}
+reset();show("🐦 الطائر","رفرف بين الأنابيب ولا تصطدم!<br>انقر / المس / مسافة للرفرفة — كل أنبوب نقطة","▶ ابدأ",start);requestAnimationFrame(loop);
+cv.addEventListener("pointerdown",e=>{e.preventDefault();flap()});
+addEventListener("keydown",e=>{if(e.code==="Space"||e.key==="ArrowUp"){e.preventDefault();if(state==="menu"||state==="over")start();else flap()}if(e.key==="p"||e.key==="P"||e.key==="Escape")togglePause()});
+document.getElementById("pause").onclick=togglePause;document.getElementById("restart").onclick=start;
+})();
+</script><script src="/ui/musashi-ui.js" defer></script></body></html>
