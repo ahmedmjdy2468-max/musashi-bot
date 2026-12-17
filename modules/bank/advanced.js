@@ -37,6 +37,7 @@ import {
   checkBankAdvRate,
 } from "../../core/bankAdvanced.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
+import { strictAmount, resolveOwnedId, transferDailyState } from "../../lib/bank/bankCore.js";
 
 const fmt = (n) => Number(n || 0).toLocaleString("ar-EG");
 const norm = (s) =>
@@ -48,6 +49,13 @@ const norm = (s) =>
 
 function rateBlocked() {
   return "⏳ عمليات بنكية كثيرة في دقيقة واحدة — خذ نفساً وعُد بعد لحظات.";
+}
+
+/** معرّف عنصر مملوك: حقيقي أو ترتيبي صحيح؛ الوهمي يُرفض ولا يصيب الأول.
+ * بلا معرّف: عنصر وحيد فقط يُقبل (راحة قديمة)، وأكثر من واحد يطلب الرقم. */
+function ownedSelector(list, raw) {
+  if (!raw) return list.length === 1 ? list[0].id : null;
+  return resolveOwnedId(list, raw);
 }
 
 function dueIn(ms) {
@@ -64,8 +72,9 @@ const handler = async (m, { conn, command, text = "" }) => {
   if (command === "شهادة" || command === "شهاده") {
     const rate = checkBankAdvRate(m.sender);
     if (!rate.allowed) return m.reply(rateBlocked());
-    const amount = args[0];
-    const termDays = args[1];
+    const amount = strictAmount(args[0]);
+    const termDays = strictAmount(args[1]);
+    if (!amount || !termDays) return m.reply(`❌ اكتب مبلغاً وآجلاً صحيحين. مثال: *.شهادة 5000 7*`);
     const res = await certificateBuyShared(m.sender, amount, termDays);
     if (!res.ok) return m.reply(`❌ ${res.error}`);
     const c = res.certificate;
@@ -90,7 +99,9 @@ const handler = async (m, { conn, command, text = "" }) => {
     if (sub === "استرداد" || sub === "استرد") {
       const rate = checkBankAdvRate(m.sender);
       if (!rate.allowed) return m.reply(rateBlocked());
-      const res = await certificateRedeemShared(m.sender, args[1] || "");
+      const certId = ownedSelector(certificatesListShared(m.sender), args[1] || "");
+      if (!certId) return m.reply("❌ شهادة غير موجودة بهذا الرقم — اعرض شهاداتك بـ *.شهاداتي* ثم استردد برقمها. لم يُسترد شيء.");
+      const res = await certificateRedeemShared(m.sender, certId);
       if (!res.ok) return m.reply(`❌ ${res.error}`);
       return m.reply([
         `╭─┈─┈─⍟🏦⍟─┈─┈─╮`,
@@ -181,10 +192,13 @@ const handler = async (m, { conn, command, text = "" }) => {
     }
     const rate = checkBankAdvRate(m.sender);
     if (!rate.allowed) return m.reply(rateBlocked());
-    const target = m.mentionedJid?.[0] || (args[0] && /^\d+$/.test(args[0]) ? `${args[0]}@s.whatsapp.net` : null);
-    const amount = args[1];
-    const delay = args[2];
+    const target = m.mentionedJid?.[0] || (args[0] && /^\d+$/.test(args[0]) ? `${args[0]}@s.whatsapp.net` : args[0] || null);
+    const amount = strictAmount(args[1]);
+    const delay = strictAmount(args[2]);
     const repeat = args[3] || "";
+    if (!amount || !delay) return m.reply("❌ اكتب مبلغاً وساعات تأخير صحيحة. مثال: *.حوالة @أحمد 1000 24 يومي*");
+    const limit = transferDailyState(global.db, m.sender)?.limit ?? 0;
+    if (amount > limit) return m.reply(`❌ مبلغ الحوالة يتجاوز حد التحويل اليومي الموحّد لمستواك (${fmt(limit)} مون) — لن تُنفَّذ أبداً بهذا المبلغ، قسّمها أو ارفع مستواك.`);
     const res = await transferScheduleShared(m.sender, target, amount, delay, repeat);
     if (!res.ok) return m.reply(`❌ ${res.error}`);
     const t = res.transfer;
@@ -208,7 +222,9 @@ const handler = async (m, { conn, command, text = "" }) => {
     if (sub === "الغاء" || sub === "الغاء" || sub === "ازالة") {
       const rate = checkBankAdvRate(m.sender);
       if (!rate.allowed) return m.reply(rateBlocked());
-      const res = await cancelScheduledTransferShared(m.sender, args[1] || "");
+      const transferId = ownedSelector(listScheduledTransfers(m.sender), args[1] || "");
+      if (!transferId) return m.reply("❌ حوالة مجدولة غير موجودة بهذا الرقم — اعرض حوالاتك بـ *.حوالاتي* ثم ألغِ برقمها. لم يُلغَ شيء.");
+      const res = await cancelScheduledTransferShared(m.sender, transferId);
       if (!res.ok) return m.reply(`❌ ${res.error}`);
       return m.reply(`✅ أُلغيت الحوالة (${fmt(res.cancelled.amount)} مون إلى @${res.cancelled.to.split("@")[0]}).`);
     }

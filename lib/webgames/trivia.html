@@ -187,7 +187,7 @@
     await loadLobby();
   };
   async function loadLobby() {
-    const r = await fetch("/api/rooms?game=trivia").catch(() => null);
+    const r = await fetch("/api/rooms?game=trivia&t=" + encodeURIComponent(TOKEN)).catch(() => null);
     if (!r) return;
     const data = await r.json().catch(() => null);
     const rooms = (data?.rooms || []).filter((x) => x.status === "waiting" || x.players < x.maxPlayers);

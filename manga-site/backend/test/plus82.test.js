@@ -299,7 +299,7 @@ test('رسائل مهمة: قائمة فارغة صادقة وإنشاء للم�
     { title: 'x', body: 'y' });
   assert.equal(anon.status, 401);
 
-  /* المشرف أولًا: أول حساب في الباكند مشرف أيضًا بجانب ADMIN_EMAIL */
+  /* المشرف ببريد ADMIN_EMAIL المضبوط في هذا الاختبار (لا أول مسجّل) */
   tokens.admin = await register('plus82-admin@example.com', 'plus82admin');
   tokens.user = await register('plus82-user@example.com', 'plus82user');
   const forbidden = await req('POST', '/api/admin/announcements',

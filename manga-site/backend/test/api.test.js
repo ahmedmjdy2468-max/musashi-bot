@@ -129,12 +129,20 @@ test('تسجيل + تفرّد اسم مستخدم وبريد + مشرف ADMIN_EM
 
   const taken = await req('GET', '/api/usernames/reader1/check');
   assert.equal(taken.json.available, false);
-  const claimTaken = await req('POST', '/api/usernames/claim',
-    { username: 'reader1', ownerId: 'someone-else' });
-  assert.equal(claimTaken.status, 409);
-  const claimFree = await req('POST', '/api/usernames/claim',
+  /* حجز الأسماء بمصادقة موثّقة ولاسم صاحب الحساب فقط:
+     بلا جلسة 401، ولاسم غيرك 403، ولاسمك تأكيد ملكية */
+  const claimAnon = await req('POST', '/api/usernames/claim',
     { username: 'free_name1', ownerId: 'owner-1234' });
-  assert.equal(claimFree.status, 201);
+  assert.equal(claimAnon.status, 401);
+  const claimOther = await req('POST', '/api/usernames/claim',
+    { username: 'free_name1' }, tokens.u1);
+  assert.equal(claimOther.status, 403);
+  const claimOwn = await req('POST', '/api/usernames/claim',
+    { username: 'reader1' }, tokens.u1);
+  assert.equal(claimOwn.status, 200);
+  assert.equal(claimOwn.json.alreadyYours, true);
+  const stillFree = await req('GET', '/api/usernames/free_name1/check');
+  assert.equal(stillFree.json.available, true, 'لم يُحجز اسم الغير');
 });
 
 test('دخول خاطئ/صحيح + me + خروج حقيقي يلغي الجلسة', async () => {

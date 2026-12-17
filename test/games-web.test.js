@@ -18,6 +18,7 @@ import {
   gameLink,
   webPlayLine,
   WEB_GAMES,
+  startPlaySession,
 } from "../lib/gamesWeb.js";
 import { signWebToken, clearBankWebState } from "../lib/bankWeb.js";
 import doom from "../modules/games/doom.js";
@@ -146,16 +147,17 @@ test("W2) تسجيل النقاط عبر /api/score وقراءتها من لوح
   });
   assert.equal(noToken.status, 401, "تسجيل النقاط بدون توكن يجب أن يُرفض");
 
+  const session = startPlaySession(PLAYER, "doom", { now: Date.now() - 120_000 });
   const posted = await request(port, "/api/score", {
     method: "POST",
-    body: JSON.stringify({ game: "doom", name: "أحمد", score: 850, token: signWebToken({ u: PLAYER, c: CHAT }) }),
+    body: JSON.stringify({ game: "doom", name: "أحمد", score: 850, token: signWebToken({ u: PLAYER, c: CHAT }), sessionId: session.sessionId }),
   });
   assert.equal(posted.status, 200);
   const result = JSON.parse(posted.body);
   assert.equal(result.ok, true);
   assert.equal(result.rank, 1);
   assert.ok(result.reward >= 5, "النقاط القياسية الجديدة تمنح كوكيز");
-  assert.equal(global.db.users[PLAYER].cookies, result.reward);
+  assert.equal(global.db.users[PLAYER].mon, result.reward);
 
   const listed = await request(port, `/api/scores?game=doom&chat=${encodeURIComponent(CHAT)}`);
   assert.equal(listed.status, 200);

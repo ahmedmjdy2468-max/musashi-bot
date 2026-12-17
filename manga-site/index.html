@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<!-- CSP: 'unsafe-inline' ضروري حاليًا لأن الملف الواحد يحتوي script/style داخليين؛
-     مع ذلك تُحظر السكربتات الخارجية وobject/embed. connect-src يسمح بفحص المصادر
-     والباكند المحلي/الخارجي، وimg-src يسمح بصور data/blob (صور الملف من IndexedDB)
-     وأغلفة https مستقبلًا. frame-ancestors لا يعمل عبر meta فيحتاج ترويسة خادم. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- CSP: السكربت والستايل الداخليان الوحيدان مسموحان ببصمة sha256
+     لمحتواهما بالضبط (يحقنها tools/build.mjs)،
+     فلا 'unsafe-inline' للسكربتات وأي حقن لاحق يُحظر. المتبقي:
+     style-src-attr 'unsafe-inline' لسمات style= المولّدة في القوالب
+     (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
+     خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
+     frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-whoFNi/AM6ymErxIAHxq5Nv9BRm+iDQ8jB71jDuHf3Y='; style-src 'self' 'sha256-hVYR74cBdHPsU14CtfNzQb5PkZGqRFVwnen4CdPz8/I='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -512,10 +515,10 @@ html[dir=ltr] .rec-text{line-height:1.7}
 .domain-chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-weight:800;font-size:13px;color:var(--muted);direction:ltr}
 .domain-chip:active{border-color:var(--blue);color:var(--text)}
 .pass-wrap{position:relative}
-.pass-wrap input{padding-inline-end:48px}
-.pass-toggle{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--muted)}
+.field .pass-wrap input{direction:ltr;text-align:left;padding-left:58px;padding-right:16px}
+.pass-toggle{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:11px;display:grid;place-items:center;color:var(--muted)}
 .pass-criteria{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px}
-.pass-count{font-weight:900;color:var(--blue);margin-bottom:7px}
+.pass-count{font-weight:900;color:var(--blue);margin-bottom:7px;unicode-bidi:isolate}
 .pass-criteria ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .pass-criteria li{display:flex;align-items:center;gap:8px;color:var(--faint);font-size:13.5px;font-weight:700}
 .pass-criteria li .ic{opacity:.25;flex:none}
@@ -791,7 +794,7 @@ var STRINGS_AR={
 "addedAfterTheURLsInSelection_beca0":"<div class=\"hint\">تُضاف بعد الروابط وبترتيب اختيارها؛ تُحفظ في مجلد uploads في الباكند</div></div>",
 "addedTo":"أُضيف إلى «",
 "addedToFavorites":"أُضيف إلى المفضلة",
-"addingTitlesAndChaptersIsAdmin_787fa":"إدخال الأعمال والفصول للمشرف فقط. أول حساب يُنشأ في الباكند مشرف، أو حساب ADMIN_EMAIL.",
+"addingTitlesAndChaptersIsAdmin_787fa":"إدخال الأعمال والفصول للمشرف فقط. المشرف يُضبط صراحةً من بيئة السيرفر: حساب ADMIN_EMAIL أو رمز إعداد ADMIN_SETUP_TOKEN عند التسجيل.",
 "adminNeedsTheBackend":"الإدارة تحتاج الباكند",
 "admin_7ad8c":" <span class=\"admin-tag\">مشرف</span>",
 "admin_bdb55":"<span class=\"admin-tag\">مشرف</span>",
@@ -1789,7 +1792,7 @@ var STRINGS_AR={
 "chooseGender":"اختر الجنس (ذكر أو أنثى)",
 "enterBirthDate":"أدخل تاريخ ميلادك",
 "underageError":"يجب أن يكون عمرك 13 سنة على الأقل لإنشاء حساب",
-"passwordCriteriaCount":"{score} من 4",
+"passwordCriteriaCount":"قوة كلمة المرور: {score} من 4",
 "critLength":"8 أحرف على الأقل",
 "critLetter":"حرف واحد على الأقل",
 "critDigit":"رقم واحد على الأقل",
@@ -1955,7 +1958,7 @@ var STRINGS_EN={
 "addedAfterTheURLsInSelection_beca0":"<div class=\"hint\">Added after the URLs in selection order; stored in the backend uploads folder</div></div>",
 "addedTo":"Added to «",
 "addedToFavorites":"Added to favorites",
-"addingTitlesAndChaptersIsAdmin_787fa":"Adding titles and chapters is admin-only. The first backend account is admin, or the ADMIN_EMAIL account.",
+"addingTitlesAndChaptersIsAdmin_787fa":"Adding titles and chapters is admin-only. Admin is set explicitly from the server environment: the ADMIN_EMAIL account, or an ADMIN_SETUP_TOKEN code at registration.",
 "adminNeedsTheBackend":"Admin needs the backend",
 "admin_7ad8c":" <span class=\"admin-tag\">Admin</span>",
 "admin_bdb55":"<span class=\"admin-tag\">Admin</span>",
@@ -2953,7 +2956,7 @@ var STRINGS_EN={
 "chooseGender":"Choose your gender (male or female)",
 "enterBirthDate":"Enter your date of birth",
 "underageError":"You must be at least 13 years old to create an account",
-"passwordCriteriaCount":"{score} of 4",
+"passwordCriteriaCount":"Password strength: {score} of 4",
 "critLength":"At least 8 characters",
 "critLetter":"At least one letter",
 "critDigit":"At least one number",
@@ -4501,6 +4504,14 @@ function refreshUserStatus(inputId,statusId){
    - التعليقات/التوصيات/الترتيب من الباكند فقط؛ بلا باكند حالات
      فارغة صادقة، لا بيانات وهمية. */
 var BACKEND_URL_KEY='regressor_backend_url';
+/* توكن الجلسة في localStorage — مقايضة موثقة بصدق: البديل الآمن
+ * كليًا كوكي HttpOnly يتطلب تغيير مصادقة الباكند وبروكسي البوت
+ * (خارج نطاق هذا الملف) وكسر رابط باكند خارجي مضبوط من المستخدم
+ * (Bearer عبر CORS بلا كوكيز). التخفيف الحالي: CSP ببصمة سكربت
+ * تمنع حقن سكربت/معالج حدث يسرق التوكن، وجلسة خادمية قابلة
+ * للإلغاء (خروج/تغيير كلمة مرور يلغيها) بمهلة SESSION_TTL_DAYS.
+ * أي XSS داخل كود الواجهة نفسه يبقى قادرًا على قراءته — لهذا
+ * esc() على كل مدخل مستخدم شرط لا يُكسر. */
 var AUTH_KEY='regressor_auth_v1';
 var AUTH=null;
 try{AUTH=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');}catch(e){AUTH=null;}
@@ -9572,6 +9583,13 @@ function vAuth(){
    '<div class="field"><label for="regBirth">'+esc(t('birthDate'))+'</label>'+
    '<input id="regBirth" type="date" max="'+maxBirthDate()+'" value="'+esc(S.profile.birth||'')+'">'+
    '<div class="hint">'+esc(t('minAge13Hint'))+'</div></div>'+
+   /* رمز إعداد المشرف الأول: اختياري مطوي — لا مشرف لأول مسجّل،
+      والرمز من بيئة السيرفر (ADMIN_SETUP_TOKEN) يعرفه المالك فقط */
+   '<details class="field"><summary>'+
+   esc(tt('رمز إعداد المشرف (للمالك فقط، اختياري)','Admin setup code (owner only, optional)'))+
+   '</summary><input id="regAdminSetup" type="password" dir="ltr" '+
+   'style="text-align:left" autocomplete="off" '+
+   'placeholder="ADMIN_SETUP_TOKEN"></details>'+
    '<button class="btn block" type="submit" id="regSubmit" disabled style="padding:15px;font-size:16px">'+
    esc(t('createAccountSubmit'))+'</button></form>'+
    t('whenYouCreateAnAccountYour_beb35');
@@ -9687,9 +9705,12 @@ document.addEventListener('submit',function(e){
   if(!birthAgeOk(birth)){toast(t('underageError'));return;}
   /* احفظ بيانات الضيف محليًا حتى تندمج بعد التفعيل بلا فقد */
   S.profile.name=name;S.profile.gender=gender;S.profile.birth=birth;save();
-  api('/api/auth/register',{method:'POST',
-   body:{email:email,username:user,password:rpass,displayName:name,
-    gender:gender,birth:birth}})
+  var setupEl=$('#regAdminSetup');
+  var regBody={email:email,username:user,password:rpass,displayName:name,
+    gender:gender,birth:birth};
+  if(setupEl&&setupEl.value.trim())
+   regBody.adminSetupToken=setupEl.value.trim();
+  api('/api/auth/register',{method:'POST',body:regBody})
    .then(function(res){
     ui.pendingVerify={email:res.email||email,devCode:res.devCode||'',
      resendAfterSec:res.resendAfterSec||0};

@@ -120,7 +120,7 @@ test("C1) روليت: لفّة تخصم فعلياً + ربح رقم ×36 + أل
   assert.equal(lose.ok, true, lose.error);
   assert.equal(lose.number, 18);
   assert.equal(lose.won, false);
-  assert.equal(global.db.users[PLAYER].cookies, 49_500, "الخسارة لم تُخصم ذرياً");
+  assert.equal((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies), 49_500, "الخسارة لم تُخصم ذرياً");
 
   // ربح رقم ×36
   const win = await rouletteSpinShared(PLAYER, { ok: true, type: "number", value: 5 }, 500, { rng: () => 5 / 36 });
@@ -128,7 +128,7 @@ test("C1) روليت: لفّة تخصم فعلياً + ربح رقم ×36 + أل
   assert.equal(win.number, 5);
   assert.equal(win.won, true);
   assert.equal(win.payout, 500 * 36, "دفع الرقم يجب أن يكون ×36");
-  assert.equal(global.db.users[PLAYER].cookies, 49_500 - 500 + 500 * 36, "دفع الرقم ×36 (بعد خصم رهان الجولة) غير صحيح");
+  assert.equal((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies), 49_500 - 500 + 500 * 36, "دفع الرقم ×36 (بعد خصم رهان الجولة) غير صحيح");
 });
 
 test("C2) روليت: رصيد ناقص → رفض ذري بلا تغيير + حدود الرهان + parseRouletteBet عربي", async () => {
@@ -139,7 +139,7 @@ test("C2) روليت: رصيد ناقص → رفض ذري بلا تغيير + ح
   const poor = await rouletteSpinShared(PLAYER, { ok: true, type: "red", value: null }, 500, { rng: () => 0.1 });
   assert.equal(poor.ok, false);
   assert.match(poor.error || "", /لا يكفي|رصيد|محفظة|البنك/u);
-  assert.equal(global.db.users[PLAYER].cookies, 100, "رصيد تغيّر رغم فشل الرهان");
+  assert.equal((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies), 100, "رصيد تغيّر رغم فشل الرهان");
 
   assert.equal(normalizeBetAmount(CASINO_MIN_BET - 1).ok, false);
   assert.equal(normalizeBetAmount(CASINO_MAX_BET + 1).ok, false);
@@ -167,14 +167,14 @@ test("C3) ألغام: بدء يخصم + كشف آمن يرفع المضاعف + 
   const start = await minesStartShared(PLAYER, 500, { rng: () => 0.42 });
   assert.equal(start.ok, true, start.error);
   assert.equal(start.bet, 500);
-  assert.equal(global.db.users[PLAYER].cookies, 49_500, "بدء الجولة لم يخصم الرهان");
+  assert.equal((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies), 49_500, "بدء الجولة لم يخصم الرهان");
   assert.equal(getMinesState(PLAYER).active, true);
 
   // جولة نشطة تمنع بدء ثانية
   const again = await minesStartShared(PLAYER, 500);
   assert.equal(again.ok, false);
   assert.match(again.error || "", /نشطة/u);
-  assert.equal(global.db.users[PLAYER].cookies, 49_500, "بدء ثانية خصم رغم الرفض!");
+  assert.equal((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies), 49_500, "بدء ثانية خصم رغم الرفض!");
 
   // كشف آمن حتمي: نعرف مواضع الألغام من الحالة الداخلية ثم نكشف خانات غيرها
   const minesPos = global.db.games.mines[PLAYER].mines; // 0-based
@@ -193,7 +193,7 @@ test("C3) ألغام: بدء يخصم + كشف آمن يرفع المضاعف + 
   const cash = await minesCashoutShared(PLAYER);
   assert.equal(cash.ok, true, cash.error);
   assert.equal(cash.payout, Math.floor(500 * r2.multiplier), "السحب لم يدفع رهان×مضاعف");
-  assert.equal(global.db.users[PLAYER].cookies, 49_500 + cash.payout);
+  assert.equal((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies), 49_500 + cash.payout);
   assert.equal(getMinesState(PLAYER).active, false);
 
   // انفجار: جولة جديدة ونكشف خانة لغم
@@ -233,10 +233,10 @@ test("C4) ألغام: خانة 0 أو فوق الشبكة تُرفض + شبكة 
   assert.ok(last.autoCashout, "إكمال كل الخانات الآمنة يجب أن يسحب تلقائياً");
   assert.equal(last.autoCashout.payout, Math.floor(100 * last.multiplier));
   assert.equal(getMinesState(PLAYER).active, false);
-  const cookiesAfter = global.db.users[PLAYER].cookies;
+  const cookiesAfter = (global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies);
   const cashAgain = await minesCashoutShared(PLAYER);
   assert.equal(cashAgain.ok, false, "سحب مزدوج بعد السحب التلقائي!");
-  assert.equal(global.db.users[PLAYER].cookies, cookiesAfter);
+  assert.equal((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies), cookiesAfter);
 });
 
 /* ═══════════ أوامر المحادثة (.روليت / .الغام) ═══════════ */
@@ -267,11 +267,11 @@ test("C5) .روليت 500 رقم 5 من المحادثة: نفس الدوال ا
   assert.match(mR2.replies[0] || "", /آمنة|مضاعف/u);
 
   // سحب
-  const cookiesBefore = global.db.users[PLAYER].cookies;
+  const cookiesBefore = (global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies);
   const mC = makeM({ command: "الغام", text: "سحب" });
   await casinoHandler(mC, { conn, command: "الغام", text: "سحب" });
   assert.match(mC.replies[0] || "", /سحبت|🏆/u);
-  assert.ok(global.db.users[PLAYER].cookies > cookiesBefore, "السحب من المحادثة لم يدفع");
+  assert.ok((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies) > cookiesBefore, "السحب من المحادثة لم يدفع");
 });
 
 /* ═══════════ بوابة الهاب والكازينو في المجموعة — بلا روابط ═══════════ */
@@ -353,17 +353,17 @@ test("C8) لفّة روليت من الويب (betType) + من الويب بنص
     const spin = JSON.parse((await casinoPost(port, "roulette", { token, betType: "number", betValue: 5, amount: 500 })).body);
     assert.equal(spin.ok, true, spin.error);
     assert.ok(spin.number >= 0 && spin.number <= 36);
-    assert.equal(global.db.users[PLAYER].cookies, 50_000 - 500 + (spin.won ? 500 * 36 : 0), "الخصم/الدفع من الويب غير متسق");
+    assert.equal((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies), 50_000 - 500 + (spin.won ? 500 * 36 : 0), "الخصم/الدفع من الويب غير متسق");
 
     // betText عربي (توافق المحادثة)
     const spin2 = JSON.parse((await casinoPost(port, "roulette", { token, betText: "احمر", amount: 100 })).body);
     assert.equal(spin2.ok, true, spin2.error);
 
     // مبلغ فوق الحد → 400 بلا خصم
-    const before = global.db.users[PLAYER].cookies;
+    const before = (global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies);
     const over = JSON.parse((await casinoPost(port, "roulette", { token, betType: "red", amount: CASINO_MAX_BET + 1 })).body);
     assert.equal(over.ok, false);
-    assert.equal(global.db.users[PLAYER].cookies, before);
+    assert.equal((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies), before);
   } finally { server.close(); }
 });
 

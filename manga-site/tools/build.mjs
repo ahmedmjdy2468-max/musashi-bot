@@ -30,6 +30,7 @@
  *   node tools/build.mjs --no-root بناء دون لمس ../manga-site.html
  */
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -139,9 +140,28 @@ export function buildHtml(baseDir = root) {
       !template.includes('/*__BUILD_JS__*/')) {
     throw new Error('قالب src/index.html ينقصه عنصر نائب للبناء');
   }
-  return template
+  let html = template
     .replace('/*__BUILD_CSS__*/\n', () => css)
     .replace('/*__BUILD_JS__*/\n', () => js);
+  /* CSP ببصمات: script/style الداخليان الوحيدان يُسمحان ببصمة
+   * sha256 لمحتواهما بالضبط بدل 'unsafe-inline' — أي سكربت أو
+   * معالج حدث محقون لاحقًا لا يطابق البصمة فيحظره المتصفح.
+   * البصمة على النص بين الوسمين حرفيًا كما سيقرؤه المتصفح. */
+  if (!html.includes('__CSP_SCRIPT_HASH__') ||
+      !html.includes('__CSP_STYLE_HASH__')) {
+    throw new Error('قالب src/index.html ينقصه عنصر نائب لبصمة CSP');
+  }
+  const hashOf = (tag) => {
+    const m = new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>')
+      .exec(html);
+    if (!m) throw new Error('لا وسم <' + tag + '> داخلي لحساب بصمة CSP');
+    return "'sha256-" + crypto.createHash('sha256')
+      .update(m[1], 'utf8').digest('base64') + "'";
+  };
+  html = html
+    .replace('__CSP_SCRIPT_HASH__', () => hashOf('script'))
+    .replace('__CSP_STYLE_HASH__', () => hashOf('style'));
+  return html;
 }
 
 function main() {

@@ -158,7 +158,10 @@ test('news/articles CRUD, filters, views, related', async () => {
   assert.equal(one.item.views, 1);
   assert.ok(one.related.some(n => n.id === articleId)); // shared tag
   const two = await (await fetch(APP + '/api/news/' + newsId)).json();
-  assert.equal(two.item.views, 2); // views really increment + persist
+  assert.equal(two.item.views, 1); // same viewer within the window: no repeat count
+  const otherViewer = await (await fetch(APP + '/api/news/' + newsId,
+    { headers: { 'User-Agent': 'another-viewer/1.0' } })).json();
+  assert.equal(otherViewer.item.views, 2); // a different viewer really increments + persists
   assert.equal((await fetch(APP + '/api/news/nope')).status, 404);
 
   const put = await fetch(APP + '/api/news/' + newsId, { method: 'PUT', headers: ADMIN, body: JSON.stringify({ title: 'عنوان محدّث' }) });
@@ -660,7 +663,8 @@ test('SEO robots/sitemap + security headers', async () => {
     const csp = r.headers.get('content-security-policy') || '';
     assert.ok(csp.includes('https://fonts.googleapis.com'), p + ' csp fonts');
     assert.ok(csp.includes("img-src 'self' https: data:"), p + ' csp img');
-    assert.ok(csp.includes("'unsafe-inline'"), p + ' csp keeps inline handlers working');
+    assert.ok(csp.includes("script-src 'self';"), p + ' csp has no inline script');
+    assert.ok(!/script-src[^;]*unsafe-inline/.test(csp), p + ' csp script-src strict');
     assert.equal(r.headers.get('x-frame-options'), 'SAMEORIGIN');
     assert.equal(r.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
     assert.ok((r.headers.get('permissions-policy') || '').includes('camera=()'));
@@ -768,7 +772,8 @@ test('v2.3 no key: honest unavailable state, original kept, translate button end
   assert.ok(det.item.descriptionOriginal.includes('Story'));
   assert.equal(det.item.characters[0].descriptionAr, null);
   assert.equal(det.item.characters[0].translationStatus, 'unavailable');
-  const r = await post('/api/anime/al-1/translate', {});
+  assert.equal((await post('/api/anime/al-1/translate', {})).status, 401); // guests cannot spend quota
+  const r = await post('/api/anime/al-1/translate', {}, ADMIN);
   assert.equal(r.status, 200);
   const j = await r.json();
   assert.equal(j.item.translationStatus, 'unavailable');
@@ -916,4 +921,12 @@ test('v2.4 team page payload + staff dedupe + warm public copy', async () => {
   }
   assert.ok(js.includes("credentials: 'same-origin'"), 'fetch sends cookies explicitly');
   assert.ok(js.includes('Authorization'), 'bearer fallback wired');
+});
+
+test('حقول كلمة المرور في الأنمي لها عين بعيدة عن النقاط', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'public/styles.css'), 'utf8');
+  assert.ok(app.includes('enhancePasswords'));
+  assert.ok(css.includes('.pass-wrap input{direction:ltr;text-align:left;padding-left:58px!important'));
+  assert.ok(css.includes('.pass-toggle{position:absolute;left:4px;'));
 });
