@@ -703,6 +703,24 @@ ACTIONS['reader-dir']=function(){
 };
 ACTIONS['set-accent']=function(id){S.settings.accent=id;save();render(true);toast(t('accentColorApplied'));};
 ACTIONS['set-theme']=function(id){S.settings.theme=id;if(id!=='light')S.settings.night=true;save();render(true);toast(t('themeApplied'));};
+/* معاينة حية للوحات الفاخرة: تمرير/تركيز يطبق مؤقتًا، والمغادرة تعيد
+   التفضيل المحفوظ؛ الضغط وحده يحفظ عبر set-theme. */
+document.addEventListener('mouseover',function(e){
+ var card=e.target.closest&&e.target.closest('[data-lux-preview]');
+ if(card)applySettings(card.getAttribute('data-lux-preview'));
+});
+document.addEventListener('mouseout',function(e){
+ var card=e.target.closest&&e.target.closest('[data-lux-preview]');
+ if(card&&!(e.relatedTarget&&card.contains(e.relatedTarget)))applySettings();
+});
+document.addEventListener('focusin',function(e){
+ var card=e.target.closest&&e.target.closest('[data-lux-preview]');
+ if(card)applySettings(card.getAttribute('data-lux-preview'));
+});
+document.addEventListener('focusout',function(e){
+ var card=e.target.closest&&e.target.closest('[data-lux-preview]');
+ if(card)applySettings();
+});
 document.addEventListener('input',function(e){
  if(e.target.id==='accentCustom'){
   S.settings.accent='custom';S.settings.accentCustom=e.target.value;save();applySettings();
