@@ -384,25 +384,39 @@ function accentColors(){var st=S.settings;
  if(st.accent==='custom'&&/^#[0-9a-fA-F]{6}$/.test(st.accentCustom||''))
   return[st.accentCustom,hexMix(st.accentCustom,'#000000',.35),hexMix(st.accentCustom,'#000000',.72)];
  return ACCENTS[st.accent]||ACCENTS.sky;}
+/* لوحات فاخرة اختيارية: لونان متناغمان + لون صارخ واحد للأزرار
+   الرئيسية فقط (--cta). الروابط والمفاتيح والتقدم بلون متناغم هادئ.
+   القيم محسوبة لتباين WCAG ‏>=4.5:1 للنص ونص الزر. */
+var LUX_THEMES={
+ 'lux-cream':{bg:'#f5eddc',scheme:'light',link:'#3d2c17',link2:'#241a0e',soft:'#eadfc6',cta:'#c2410c',onCta:'#ffffff'},
+ 'lux-navy':{bg:'#071633',scheme:'dark',link:'#dbe7ff',link2:'#a9bde6',soft:'#14356e',cta:'#ff2e7e',onCta:'#1c0010'},
+ 'lux-charcoal':{bg:'#1b1d21',scheme:'dark',link:'#e8dcc2',link2:'#c9bda3',soft:'#30353e',cta:'#1e6bff',onCta:'#ffffff'}};
+function isLuxTheme(id){return Object.prototype.hasOwnProperty.call(LUX_THEMES,id||'');}
 function effectiveLang(){var l=S.settings.lang;
  if(l==='ar'||l==='en')return l;
  return /^ar/i.test(navigator.language||'')?'ar':'en';}
-function applySettings(){
+function applySettings(previewTheme){
  var st=S.settings;
- var theme=!st.night?'light':(st.theme||'amoled');
+ /* المعاينة الحية: ثيم مؤقت عند التمرير/التركيز دون حفظ التفضيل */
+ var chosen=previewTheme||st.theme||'amoled';
+ var theme=isLuxTheme(chosen)?chosen:(!st.night?'light':chosen);
  document.body.className=(theme!=='amoled'?'theme-'+theme:'')+
   (st.font==='system'?' font-system':st.font==='cairo'?' font-cairo':'');
  var ac=accentColors(),root=document.documentElement;
  /* في الثيم الفاتح يُغمَّق لون التمييز حتى يصلح نصًا/رابطًا بتباين
     كافٍ (الألوان الفاتحة الأصلية ~2:1 على الأبيض) */
- var blueMain=theme==='light'?hexMix(ac[0],'#000000',.42):ac[0];
+ var lux=LUX_THEMES[theme];
+ var blueMain=lux?lux.link:(theme==='light'?hexMix(ac[0],'#000000',.42):ac[0]);
  root.style.setProperty('--blue',blueMain);
- root.style.setProperty('--blue2',theme==='light'?hexMix(ac[1],'#000000',.25):ac[1]);
- root.style.setProperty('--blue-soft',theme==='light'?hexMix(ac[0],'#ffffff',.82):ac[2]);
- /* نص مقروء فوق لون التمييز: داكن على الفاتح، أبيض على الغامق */
- var rgb=[1,3,5].map(function(i){return parseInt(blueMain.slice(i,i+2),16);});
+ root.style.setProperty('--blue2',lux?lux.link2:(theme==='light'?hexMix(ac[1],'#000000',.25):ac[1]));
+ root.style.setProperty('--blue-soft',lux?lux.soft:(theme==='light'?hexMix(ac[0],'#ffffff',.82):ac[2]));
+ /* اللون الصارخ للأزرار الرئيسية فقط؛ بلا لوحة فاخرة يتبع لون التمييز */
+ root.style.setProperty('--cta',lux?lux.cta:blueMain);
+ /* نص مقروء فوق لون الزر: داكن على الفاتح، أبيض على الغامق */
+ var ctaHex=lux?lux.cta:blueMain;
+ var rgb=[1,3,5].map(function(i){return parseInt(ctaHex.slice(i,i+2),16);});
  var lum=(0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2])/255;
- root.style.setProperty('--on-accent',lum>0.55?'#10151c':'#ffffff');
+ root.style.setProperty('--on-accent',lux?lux.onCta:(lum>0.55?'#10151c':'#ffffff'));
  root.style.setProperty('--cols',st.cols);
  var lang=effectiveLang();
  root.lang=lang;root.dir=lang==='ar'?'rtl':'ltr';
@@ -410,7 +424,9 @@ function applySettings(){
  var desc=document.querySelector('meta[name=description]');
  if(desc)desc.setAttribute('content',t('app.description'));
  var meta=document.querySelector('meta[name=color-scheme]');
- if(meta)meta.setAttribute('content',theme==='light'?'light':'dark');
+ if(meta)meta.setAttribute('content',lux?lux.scheme:(theme==='light'?'light':'dark'));
+ var themeMeta=document.querySelector('meta[name=theme-color]');
+ if(themeMeta&&lux)themeMeta.setAttribute('content',lux.bg);
  var navEl=document.querySelector('#bottomnav');
  if(navEl)navEl.setAttribute('aria-label',t('mainNavigation'));
  var drawerEl=document.querySelector('#drawer');

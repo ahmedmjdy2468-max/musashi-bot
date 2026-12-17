@@ -989,4 +989,35 @@ test('register consent: required checkbox with legal links, submit blocked witho
   assert.ok(guard > 0 && req > guard, 'consent guard precedes register request');
   assert.ok(js.includes('delete data.consent;'), 'consent flag not posted');
   assert.match(css, /\.consent-row\{[^}]*flex-wrap:wrap/);
+test('luxury palettes: optional, CTA-only loud color, WCAG, default unchanged', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+  assert.ok(html.includes('id="paletteBtn"') && html.includes('id="palettePanel"'), 'palette picker in shell');
+  assert.ok(js.includes("store.get('theme', 'dark')"), 'default stays Musashi dark');
+  assert.ok(css.includes('--violet:#7c3aed;--pink:#ec4899'), 'default identity untouched');
+  const lum = hex => {
+    const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(x => x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const contrast = (a, b) => {
+    const x = lum(a), y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  for (const id of ['lux-cream', 'lux-navy', 'lux-charcoal']) {
+    const block = css.match(new RegExp('html\\[data-theme="' + id + '"\\]\\{([^}]*)\\}'))[1];
+    const v = {};
+    for (const m of block.matchAll(/(--[\w-]+):(#[0-9a-fA-F]{6})/g)) v[m[1]] = m[2];
+    assert.ok(js.includes("id:'" + id + "'"), id + ' in picker');
+    assert.ok(contrast(v['--ink'], v['--bg']) >= 4.5, id + ' ink/bg');
+    assert.ok(contrast(v['--muted'], v['--surface']) >= 4.5, id + ' muted/surface');
+    assert.ok(contrast(v['--cta'], v['--on-cta']) >= 4.5, id + ' cta text');
+    assert.equal(v['--pink'], v['--accent'], id + ' accents harmonious, not loud');
+  }
+  assert.ok(css.includes('.btn{display:inline-flex;align-items:center;gap:8px;background:var(--cta,var(--grad))'),
+    'loud color on primary buttons only');
+  assert.ok(js.includes('data-palette') && js.includes("addEventListener('mouseenter', preview)"),
+    'live preview before choosing');
+  assert.ok(js.includes("store.set('theme', theme)"), 'preference saved');
 });

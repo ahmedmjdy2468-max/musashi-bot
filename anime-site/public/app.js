@@ -23,6 +23,17 @@ const store = {
 store.del('session'); // legacy: session tokens are never persisted anymore
 let lang = store.get('lang', 'ar');
 let theme = store.get('theme', 'dark');
+/* لوحات فاخرة اختيارية بجانب الافتراضي البنفسجي/الوردي (لا يتغير):
+   لونان متناغمان + لون صارخ واحد للأزرار الرئيسية فقط. */
+const THEME_BG = { dark:'#08070d', light:'#faf8fd', 'lux-cream':'#f5eddc', 'lux-navy':'#071633', 'lux-charcoal':'#1b1d21' };
+if (!THEME_BG[theme]) theme = 'dark';
+const PALETTES = [
+  { id:'dark', ar:'موساشي داكن', en:'Musashi dark', bg:'#08070d', surface:'#12101d', ink:'#f4f1fa', cta:'#a855f7', onCta:'#ffffff' },
+  { id:'light', ar:'موساشي فاتح', en:'Musashi light', bg:'#faf8fd', surface:'#ffffff', ink:'#1b1530', cta:'#a855f7', onCta:'#ffffff' },
+  { id:'lux-cream', ar:'كريمي وأسود', en:'Cream & black', bg:'#f5eddc', surface:'#fffaf0', ink:'#1a140d', cta:'#c2410c', onCta:'#ffffff' },
+  { id:'lux-navy', ar:'كحلي وأبيض', en:'Navy & white', bg:'#071633', surface:'#0e2a5c', ink:'#ffffff', cta:'#ff2e7e', onCta:'#1c0010' },
+  { id:'lux-charcoal', ar:'فحمي ورملي', en:'Charcoal & sand', bg:'#1b1d21', surface:'#262a31', ink:'#f0e7d3', cta:'#1e6bff', onCta:'#ffffff' },
+];
 let library = store.get('library', {});          // id -> {status, rating, fav, title, cover, nextAiring, addedAt}
 let savedNews = store.get('savedNews', {});      // id -> {title, image, category, savedAt}
 let profile = store.get('profile', null);        // legacy guest profile
@@ -69,6 +80,7 @@ const P = {
   trash:'M4.5 6.5h15M9.5 6V4h5v2M6.5 6.5l1 13.5h9l1-13.5|M10 10.5v6M14 10.5v6',
   upload:'M12 16V5M7.5 9.5 12 5l4.5 4.5|M4.5 20h15',
   link:'M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5|M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5',
+  palette:'M12 21a9 9 0 1 1 9-9c0 2.4-1.8 3.6-3.8 3.6h-2.4a2.3 2.3 0 0 0-1.8 3.7c.5.8-.1 1.7-1 1.7Z|M7.5 10.5h.01M12 7.5h.01M16.5 10.5h.01',
   settings:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z|M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1',
   alert:'M12 4 21.5 20h-19Z|M12 10v4.5M12 17.3v.2',
   copy:'M9 9h11v11H9Z|M5 15H4V4h11v1',
@@ -2956,9 +2968,13 @@ function applyShell() {
   $('#globalSearch').setAttribute('aria-label', t().searchPh);
   $('#langBtn').setAttribute('aria-label', lang === 'ar' ? 'Switch to English' : 'التبديل للعربية');
   $('#themeBtn').setAttribute('aria-label', lang === 'ar' ? 'تبديل المظهر الداكن/الفاتح' : 'Toggle dark/light theme');
+  $('#paletteBtn').setAttribute('aria-label', lang === 'ar' ? 'لوحات الألوان' : 'Color palettes');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.setAttribute('content', THEME_BG[theme] || THEME_BG.dark);
   $('#searchToggle').setAttribute('aria-label', lang === 'ar' ? 'بحث' : 'Search');
   $('#langBtn').textContent = lang === 'ar' ? 'EN' : 'عربي';
-  $('#themeBtn').innerHTML = icon(theme === 'dark' ? 'sun' : 'moon');
+  $('#themeBtn').innerHTML = icon((theme === 'light' || theme === 'lux-cream') ? 'moon' : 'sun');
+  $('#paletteBtn').innerHTML = icon('palette');
   $('#bellBtn').innerHTML = icon('bell') + '<span id="bellBadge" class="badge" hidden>0</span>';
   $('#searchIco').innerHTML = icon('search');
   $('#searchToggle').innerHTML = icon('search');
@@ -3161,6 +3177,51 @@ document.addEventListener('click', e => { if (!e.target.closest('.searchbox')) $
 $('#searchToggle').onclick = () => { const r = $('#searchRow'); r.classList.toggle('open'); if (r.classList.contains('open')) $('#globalSearch').focus(); };
 $('#langBtn').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; store.set('lang', lang); applyShell(); renderTicker(); render(); };
 $('#themeBtn').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; store.set('theme', theme); applyShell(); };
+/* لوحة الألوان: بطاقات معاينة مصغرة، والتمرير/التركيز يعاين حيًا على
+   الصفحة دون حفظ؛ الضغط وحده يحفظ التفضيل. */
+function renderPalettePanel() {
+  const panel = $('#palettePanel'); if (!panel) return;
+  const ar = lang === 'ar';
+  panel.innerHTML = `<h3>${ar ? 'لوحات الألوان' : 'Color palettes'}</h3>
+    <p class="pp-hint">${ar ? 'لونان متناغمان ولون صارخ واحد للأزرار الرئيسية فقط. مرّر أو ركّز للمعاينة الحية، واضغط للاختيار.' : 'Two harmonious colors and one loud color for primary buttons only. Hover or focus for a live preview, tap to choose.'}</p>
+    <div class="palette-grid">${PALETTES.map(p => `
+      <button class="palette-card ${theme === p.id ? 'on' : ''}" data-palette="${p.id}" aria-pressed="${theme === p.id}"
+        aria-label="${esc(ar ? p.ar : p.en)}" style="background:${p.bg};color:${p.ink}">
+        <span class="palette-swatches"><i style="background:${p.bg}"></i><i style="background:${p.surface}"></i><i style="background:${p.cta}"></i></span>
+        <span class="palette-name">${esc(ar ? p.ar : p.en)}</span>
+        <span class="palette-demo" style="background:${p.cta};color:${p.onCta}">${ar ? 'زر رئيسي' : 'Primary'}</span>
+      </button>`).join('')}</div>`;
+  panel.querySelectorAll('[data-palette]').forEach(card => {
+    const id = card.dataset.palette;
+    const preview = () => { document.documentElement.dataset.theme = id; };
+    const restore = () => { document.documentElement.dataset.theme = theme; };
+    card.addEventListener('mouseenter', preview);
+    card.addEventListener('mouseleave', restore);
+    card.addEventListener('focus', preview);
+    card.addEventListener('blur', restore);
+    card.onclick = () => { theme = id; store.set('theme', theme); applyShell(); renderPalettePanel(); };
+  });
+}
+$('#paletteBtn').onclick = e => {
+  e.stopPropagation();
+  const panel = $('#palettePanel');
+  const open = panel.hidden;
+  if (open) renderPalettePanel();
+  panel.hidden = !open;
+  $('#paletteBtn').setAttribute('aria-expanded', String(open));
+};
+document.addEventListener('click', e => {
+  const panel = $('#palettePanel');
+  if (panel && !panel.hidden && !e.target.closest('#palettePanel') && !e.target.closest('#paletteBtn')) {
+    panel.hidden = true; $('#paletteBtn').setAttribute('aria-expanded', 'false');
+    document.documentElement.dataset.theme = theme;
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const panel = $('#palettePanel');
+  if (panel && !panel.hidden) { panel.hidden = true; document.documentElement.dataset.theme = theme; }
+});
 $('#bellBtn').onclick = openNotifications;
 window.addEventListener('hashchange', render);
 

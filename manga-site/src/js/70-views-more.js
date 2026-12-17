@@ -372,6 +372,25 @@ function accountSectionHTML(){
 }
 function vSettings(){
  fetchLeaderboard();
+
+/* بطاقات اللوحات الفاخرة: معاينة مصغرة (خلفية/بطاقة/زر صارخ) قبل الاختيار،
+   والتمرير أو التركيز يعاين الثيم حيًا على الصفحة كلها دون حفظ. */
+function luxPalettesHTML(st){
+ var cards=[
+  ['lux-cream',t('luxCream'),'#f5eddc','#fffaf0','#1a140d','#c2410c','#ffffff'],
+  ['lux-navy',t('luxNavy'),'#071633','#0e2a5c','#ffffff','#ff2e7e','#1c0010'],
+  ['lux-charcoal',t('luxCharcoal'),'#1b1d21','#262a31','#f0e7d3','#1e6bff','#ffffff']];
+ return '<div class="set-row" style="border-bottom:0;padding-bottom:4px"><span class="set-icon">'+ic('palette')+
+  '</span><div class="info"><div class="t">'+t('luxPalettes')+'</div><div class="m">'+t('luxPalettesHint')+'</div></div></div>'+
+  '<div class="lux-grid">'+cards.map(function(c){
+   return '<button class="lux-card '+(st.theme===c[0]?'on':'')+'" data-action="set-theme" data-id="'+c[0]+
+    '" data-lux-preview="'+c[0]+'" aria-pressed="'+(st.theme===c[0])+'" aria-label="'+esc(c[1])+
+    '" style="background:'+c[2]+';color:'+c[4]+'">'+
+    '<span class="lux-swatches"><i style="background:'+c[2]+'"></i><i style="background:'+c[3]+'"></i><i style="background:'+c[5]+'"></i></span>'+
+    '<span class="lux-name">'+esc(c[1])+'</span>'+
+    '<span class="lux-demo-btn" style="background:'+c[5]+';color:'+c[6]+'">'+t('luxPreviewBtn')+'</span></button>';
+  }).join('')+'</div>';
+}
  var st=S.settings,p=S.profile;
  var h=pageHead(t('settings'));
  h+='<div class="card"><button class="account-card" data-action="nav" data-id="'+(isLoggedIn()?'profile':'auth')+'">'+
@@ -382,8 +401,9 @@ function vSettings(){
  h+=accountSectionHTML();
  h+=t('appearanceAndDesign_688a5')+
   setRow('palette',t('appColors'),t('trueBlackSavesBatteryOnAMOLED'),
-   '<select class="sel" data-setting="theme">'+[['amoled',t('trueBlackAMOLED')],['gray',t('darkGray')],['navy',t('midnightBlue')],['violet',t('midnightViolet')],['forest',t('midnightGreen')],['warm',t('warmBrown')],['light',t('cleanLight')]].map(function(tabItem){return '<option value="'+tabItem[0]+'" '+(st.theme===tabItem[0]?'selected':'')+'>'+tabItem[1]+'</option>';}).join('')+'</select>')+
+   '<select class="sel" data-setting="theme">'+[['amoled',t('trueBlackAMOLED')],['gray',t('darkGray')],['navy',t('midnightBlue')],['violet',t('midnightViolet')],['forest',t('midnightGreen')],['warm',t('warmBrown')],['light',t('cleanLight')],['lux-cream',t('luxCream')],['lux-navy',t('luxNavy')],['lux-charcoal',t('luxCharcoal')]].map(function(tabItem){return '<option value="'+tabItem[0]+'" '+(st.theme===tabItem[0]?'selected':'')+'>'+tabItem[1]+'</option>';}).join('')+'</select>')+
   '<div class="theme-preview">'+[['amoled','#000'],['gray','#111418'],['navy','#050b16'],['violet','#0d0716'],['forest','#04120c'],['warm','#140d08'],['light','#f4f6f9']].map(function(tabItem){return '<button class="theme-dot '+(st.theme===tabItem[0]?'on':'')+'" data-action="set-theme" data-id="'+esc(tabItem[0])+'" style="background:'+tabItem[1]+t('ariaLabelTheme_15e9f')+tabItem[0]+'"></button>';}).join('')+'</div>'+
+  luxPalettesHTML(st)+
   '<div class="set-row" style="border-bottom:0;padding-bottom:4px"><span class="set-icon">'+ic('palette')+t('accentColorColorOfButtonsSwitches_33e1a')+
   '<div class="accent-row">'+Object.keys(ACCENTS).map(function(k){return '<button class="accent-dot '+(st.accent===k?'on':'')+'" data-action="set-accent" data-id="'+esc(k)+'" style="background:'+ACCENTS[k][0]+t('ariaLabelColor_1875f')+k+'"></button>';}).join('')+
   '<label class="accent-custom"><input type="color" id="accentCustom" value="'+esc(st.accentCustom||'#63b3f7')+t('customColor_90516')+

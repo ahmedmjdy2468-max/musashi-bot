@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QY0lqlbkrcV7iDqlOw9/zsUo2KSPULY0LutP+v7gld4='; style-src 'self' 'sha256-N1cKa5CZmdzyt+5kBPJ0TtedLgN+jSqDY90lyTsxhVs='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BmaD0Dy2kaQftUyyuK2TwY/3wrn+4U+aXpOaIf5fk44='; style-src 'self' 'sha256-/gwvxvu0/TQD4IYLdDzw6Q4pCdYWX/aQzB0GBDfydeA='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -66,7 +66,7 @@ svg.ic.sm{width:19px;height:19px}
 .section-head h2{font-size:21px;margin:0;display:flex;align-items:center;gap:8px}
 .count-blue{color:var(--blue);font-weight:700;font-size:15px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
-.btn{background:var(--blue);color:var(--on-accent,#06263f);font-weight:800;border-radius:14px;padding:12px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px}
+.btn{background:var(--cta,var(--blue));color:var(--on-accent,#06263f);font-weight:800;border-radius:14px;padding:12px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px}
 .btn:active{filter:brightness(.92)}
 .btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
 .btn.danger{background:#3a1717;color:var(--red)}
@@ -115,7 +115,7 @@ svg.ic.sm{width:19px;height:19px}
 .continue .t{font-weight:800;font-size:18px;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .progress{height:6px;background:#2c2c2c;border-radius:99px;overflow:hidden;margin-top:9px}
 .progress>i{display:block;height:100%;background:var(--blue);border-radius:99px}
-.play-btn{width:58px;height:58px;border-radius:50%;background:var(--blue);color:var(--on-accent,#06263f);display:grid;place-items:center;flex:none}
+.play-btn{width:58px;height:58px;border-radius:50%;background:var(--cta,var(--blue));color:var(--on-accent,#06263f);display:grid;place-items:center;flex:none}
 .close-x{position:absolute;top:8px;inset-inline-end:8px;width:34px;height:34px;border-radius:50%;background:var(--card2);display:grid;place-items:center;color:var(--muted)}
 /* bottom nav */
 #bottomnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:760px;background:color-mix(in srgb,var(--bg2) 96%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding:8px 8px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:50}
@@ -255,7 +255,7 @@ select.sel{background:var(--card2);border:1px solid var(--line);border-radius:11
 .vote-btn{width:40px;height:40px;display:grid;place-items:center;color:#bdbdbd;border-radius:50%}
 .vote-btn:active{background:var(--card2)}
 .vote-btn.on{color:var(--blue)}
-.fab{position:fixed;bottom:calc(98px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:max(18px,calc(50% - 362px));width:64px;height:64px;border-radius:50%;background:var(--blue);color:var(--on-accent,#0b1c2c);display:grid;place-items:center;z-index:60;box-shadow:0 10px 26px rgba(0,0,0,.55)}
+.fab{position:fixed;bottom:calc(98px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:max(18px,calc(50% - 362px));width:64px;height:64px;border-radius:50%;background:var(--cta,var(--blue));color:var(--on-accent,#0b1c2c);display:grid;place-items:center;z-index:60;box-shadow:0 10px 26px rgba(0,0,0,.55)}
 .spin{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 /* leaderboard */
@@ -363,7 +363,7 @@ body.theme-light .pod.first{background:linear-gradient(180deg,#fdf3d7,var(--card
 body.theme-light .lb-row.me{background:linear-gradient(90deg,var(--blue-soft),var(--card) 70%)}
 body{transition:background .3s,color .3s}
 .card{box-shadow:0 6px 22px rgba(0,0,0,.18)}
-.btn{transition:transform .15s,filter .15s,box-shadow .15s;box-shadow:0 6px 18px color-mix(in srgb,var(--blue) 32%,transparent)}
+.btn{transition:transform .15s,filter .15s,box-shadow .15s;box-shadow:0 6px 18px color-mix(in srgb,var(--cta,var(--blue)) 32%,transparent)}
 .btn.ghost,.btn.danger{box-shadow:none}
 .btn:hover{filter:brightness(1.07)}
 .btn:active{transform:scale(.97)}
@@ -684,7 +684,7 @@ body.theme-light .dev-key{color:var(--blue)}
 
 /* one-tap local chapter save */
 .save-local-note{margin:2px 0 8px;color:var(--muted)}
-.save-chapter-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 12px;border-radius:13px;background:var(--blue);color:var(--on-accent,#06263f);font-weight:900;font-size:13.5px;white-space:nowrap}
+.save-chapter-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 12px;border-radius:13px;background:var(--cta,var(--blue));color:var(--on-accent,#06263f);font-weight:900;font-size:13.5px;white-space:nowrap}
 .save-chapter-btn.saved{background:#123324;color:#5eeaa0;border:1px solid #1e5c3d}
 .save-chapter-btn.partial{background:#2a2410;color:#f5c542;border:1px solid #5c4d1e}
 .save-chapter-btn.saving{background:var(--card2);color:var(--blue);border:1px solid var(--line)}
@@ -693,7 +693,7 @@ body.theme-light .dev-key{color:var(--blue)}
 .saved-menu button{width:100%;display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;font-weight:800;text-align:start}
 .saved-menu button:active{background:var(--card2)}
 .saved-menu button.danger{color:var(--red)}
-.reader-save-float{position:absolute;z-index:5;inset-inline-end:14px;bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:min(320px,calc(100% - 28px));display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 7px;padding:11px 14px;border-radius:16px;background:var(--blue);color:var(--on-accent,#06263f);font-weight:900;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.reader-save-float{position:absolute;z-index:5;inset-inline-end:14px;bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:min(320px,calc(100% - 28px));display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 7px;padding:11px 14px;border-radius:16px;background:var(--cta,var(--blue));color:var(--on-accent,#06263f);font-weight:900;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 .reader-save-float small{flex-basis:100%;font-size:11.5px;font-weight:700;opacity:.85}
 .reader-save-float.saving{background:var(--card2);color:var(--blue);border:1px solid var(--line)}
 #reader.chrome-hidden .reader-save-float{display:none}
@@ -859,6 +859,40 @@ svg.ic[data-icon] :is(path,circle,rect,ellipse){transform-box:fill-box;transform
 .consent-row input[type=checkbox]{flex:none;width:22px;height:22px;margin-top:3px;accent-color:var(--blue2)}
 .consent-row a{color:var(--blue);text-decoration:underline}
 .modal .err{color:var(--red,#e5484d);font-size:13.5px;font-weight:700;margin-top:8px;display:none}
+/* ===== لوحات فاخرة اختيارية (لونان متناغمان + صارخ للأزرار الرئيسية) ===== */
+body.theme-lux-cream{--bg:#f5eddc;--bg2:#efe3cb;--card:#fffaf0;--card2:#f1e6d0;--line:#d8c8a8;--text:#1a140d;--muted:#574a38;--faint:#66573f;--red:#b3261e;--green:#146c2e;--gold:#7a5b00;color-scheme:light}
+body.theme-lux-navy{--bg:#071633;--bg2:#0a1f44;--card:#0e2a5c;--card2:#14356e;--line:#2a4a86;--text:#ffffff;--muted:#c9d7f5;--faint:#a9bde6;color-scheme:dark}
+body.theme-lux-charcoal{--bg:#1b1d21;--bg2:#22252b;--card:#262a31;--card2:#30353e;--line:#454b56;--text:#f0e7d3;--muted:#c9bda3;--faint:#b3a58c;color-scheme:dark}
+/* الكريمي فاتح: نفس تكييفات الثيم الفاتح للمكونات */
+body.theme-lux-cream .rec-chip{border-color:#d8c8a8;color:#3d2c17}
+body.theme-lux-cream .rec-text{color:#241a0e}
+body.theme-lux-cream .rec-author{color:#66573f}
+body.theme-lux-cream .rank-badge{background:#eadfc6;color:#3d2c17}
+body.theme-lux-cream .ar-badge{background:#eadfc6;color:#3d2c17}
+body.theme-lux-cream #toast{background:#241a0e;border-color:#574a38;color:#fffaf0}
+body.theme-lux-cream .progress,body.theme-lux-cream .goal-bar,body.theme-lux-cream .xp-bar{background:#e2d3b4}
+body.theme-lux-cream .dots button{background:#d8c8a8}
+body.theme-lux-cream .switch{background:#d8c8a8}
+body.theme-lux-cream .switch.on{background:var(--blue)}
+body.theme-lux-cream .switch::after{background:#fffaf0}
+body.theme-lux-cream .api-badge.none{background:#fdf3d7}
+body.theme-lux-cream .api-badge.api{background:#e2f6ea}
+body.theme-lux-cream .api-badge.blocked,body.theme-lux-cream .api-badge.down{background:#fde8e8}
+body.theme-lux-cream .pod.first{background:linear-gradient(180deg,#fdf3d7,var(--card))}
+body.theme-lux-cream .lb-row.me{background:linear-gradient(90deg,var(--blue-soft),var(--card) 70%)}
+body.theme-lux-cream .user-badge.dev{color:#5e35b1;background:#ede7f6}
+body.theme-lux-cream .user-badge.premium{color:#7a5b00;background:#fff3cd}
+body.theme-lux-cream .card{box-shadow:0 6px 22px rgba(61,44,23,.14)}
+/* بطاقات معاينة اللوحات في الإعدادات */
+.lux-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 0 14px}
+@media(max-width:480px){.lux-grid{grid-template-columns:1fr 1fr 1fr;gap:8px}}
+.lux-card{border:2px solid var(--line);border-radius:16px;padding:10px;text-align:start;display:flex;flex-direction:column;gap:7px;min-height:104px;transition:transform .15s,border-color .15s}
+.lux-card:hover,.lux-card:focus-visible{transform:translateY(-2px)}
+.lux-card.on{border-color:var(--cta,var(--blue));box-shadow:0 0 0 2px var(--cta,var(--blue))}
+.lux-swatches{display:flex;gap:5px}
+.lux-swatches i{width:22px;height:22px;border-radius:8px;border:1px solid rgba(127,127,127,.35)}
+.lux-name{font-weight:900;font-size:13.5px;line-height:1.4}
+.lux-demo-btn{align-self:flex-start;border-radius:9px;padding:5px 12px;font-weight:900;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -1767,6 +1801,12 @@ var STRINGS_AR={
 "theTotalAboveIsCalculatedFrom_a2f8d":"المجموع أعلاه محسوب من بيانات التطبيق الفعلية فقط",
 "theirCommentsAppearOnThePages_9d797":"<div class=\"sub\" style=\"line-height:1.9\">تعليقاته تظهر في صفحات الأعمال التي علّق عليها.</div>",
 "themeApplied":"تم تطبيق الثيم",
+"luxPalettes":"لوحات فاخرة",
+"luxPalettesHint":"لونان متناغمان ولون صارخ واحد للأزرار الرئيسية فقط — مرّر أو ركّز للمعاينة الحية، واضغط للاختيار",
+"luxCream":"كريمي وأسود",
+"luxNavy":"كحلي وأبيض",
+"luxCharcoal":"فحمي ورملي",
+"luxPreviewBtn":"زر رئيسي",
 "thisChapterAndItsUploadedPages_2eef9":"سيُحذف هذا الفصل وصفحاته المرفوعة نهائيًا.",
 "thisChapterComesFromTheSite_17e74":"<p class=\"sub\" style=\"line-height:1.8;margin:10px 0 0\">صفحات هذا الفصل من كتالوج صاحب الموقع المرخّص عبر باكنده، لا من أي مصدر خارجي.</p>",
 "thisChapterIsAlreadyDownloadedFind_8474e":"هذا الفصل محمّل بالفعل — تجده في التحميلات",
@@ -2931,6 +2971,12 @@ var STRINGS_EN={
 "theTotalAboveIsCalculatedFrom_a2f8d":"The total above is calculated from actual app data only",
 "theirCommentsAppearOnThePages_9d797":"<div class=\"sub\" style=\"line-height:1.9\">Their comments appear on the pages of titles they commented on.</div>",
 "themeApplied":"Theme applied",
+"luxPalettes":"Luxury palettes",
+"luxPalettesHint":"Two harmonious colors and one loud color for primary buttons only — hover or focus for a live preview, tap to choose",
+"luxCream":"Cream & black",
+"luxNavy":"Navy & white",
+"luxCharcoal":"Charcoal & sand",
+"luxPreviewBtn":"Primary",
 "thisChapterAndItsUploadedPages_2eef9":"This chapter and its uploaded pages will be deleted permanently.",
 "thisChapterComesFromTheSite_17e74":"<p class=\"sub\" style=\"line-height:1.8;margin:10px 0 0\">This chapter comes from the site owner licensed catalog via the backend, not from any external source.</p>",
 "thisChapterIsAlreadyDownloadedFind_8474e":"This chapter is already downloaded — find it in Downloads",
@@ -6450,25 +6496,39 @@ function accentColors(){var st=S.settings;
  if(st.accent==='custom'&&/^#[0-9a-fA-F]{6}$/.test(st.accentCustom||''))
   return[st.accentCustom,hexMix(st.accentCustom,'#000000',.35),hexMix(st.accentCustom,'#000000',.72)];
  return ACCENTS[st.accent]||ACCENTS.sky;}
+/* لوحات فاخرة اختيارية: لونان متناغمان + لون صارخ واحد للأزرار
+   الرئيسية فقط (--cta). الروابط والمفاتيح والتقدم بلون متناغم هادئ.
+   القيم محسوبة لتباين WCAG ‏>=4.5:1 للنص ونص الزر. */
+var LUX_THEMES={
+ 'lux-cream':{bg:'#f5eddc',scheme:'light',link:'#3d2c17',link2:'#241a0e',soft:'#eadfc6',cta:'#c2410c',onCta:'#ffffff'},
+ 'lux-navy':{bg:'#071633',scheme:'dark',link:'#dbe7ff',link2:'#a9bde6',soft:'#14356e',cta:'#ff2e7e',onCta:'#1c0010'},
+ 'lux-charcoal':{bg:'#1b1d21',scheme:'dark',link:'#e8dcc2',link2:'#c9bda3',soft:'#30353e',cta:'#1e6bff',onCta:'#ffffff'}};
+function isLuxTheme(id){return Object.prototype.hasOwnProperty.call(LUX_THEMES,id||'');}
 function effectiveLang(){var l=S.settings.lang;
  if(l==='ar'||l==='en')return l;
  return /^ar/i.test(navigator.language||'')?'ar':'en';}
-function applySettings(){
+function applySettings(previewTheme){
  var st=S.settings;
- var theme=!st.night?'light':(st.theme||'amoled');
+ /* المعاينة الحية: ثيم مؤقت عند التمرير/التركيز دون حفظ التفضيل */
+ var chosen=previewTheme||st.theme||'amoled';
+ var theme=isLuxTheme(chosen)?chosen:(!st.night?'light':chosen);
  document.body.className=(theme!=='amoled'?'theme-'+theme:'')+
   (st.font==='system'?' font-system':st.font==='cairo'?' font-cairo':'');
  var ac=accentColors(),root=document.documentElement;
  /* في الثيم الفاتح يُغمَّق لون التمييز حتى يصلح نصًا/رابطًا بتباين
     كافٍ (الألوان الفاتحة الأصلية ~2:1 على الأبيض) */
- var blueMain=theme==='light'?hexMix(ac[0],'#000000',.42):ac[0];
+ var lux=LUX_THEMES[theme];
+ var blueMain=lux?lux.link:(theme==='light'?hexMix(ac[0],'#000000',.42):ac[0]);
  root.style.setProperty('--blue',blueMain);
- root.style.setProperty('--blue2',theme==='light'?hexMix(ac[1],'#000000',.25):ac[1]);
- root.style.setProperty('--blue-soft',theme==='light'?hexMix(ac[0],'#ffffff',.82):ac[2]);
- /* نص مقروء فوق لون التمييز: داكن على الفاتح، أبيض على الغامق */
- var rgb=[1,3,5].map(function(i){return parseInt(blueMain.slice(i,i+2),16);});
+ root.style.setProperty('--blue2',lux?lux.link2:(theme==='light'?hexMix(ac[1],'#000000',.25):ac[1]));
+ root.style.setProperty('--blue-soft',lux?lux.soft:(theme==='light'?hexMix(ac[0],'#ffffff',.82):ac[2]));
+ /* اللون الصارخ للأزرار الرئيسية فقط؛ بلا لوحة فاخرة يتبع لون التمييز */
+ root.style.setProperty('--cta',lux?lux.cta:blueMain);
+ /* نص مقروء فوق لون الزر: داكن على الفاتح، أبيض على الغامق */
+ var ctaHex=lux?lux.cta:blueMain;
+ var rgb=[1,3,5].map(function(i){return parseInt(ctaHex.slice(i,i+2),16);});
  var lum=(0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2])/255;
- root.style.setProperty('--on-accent',lum>0.55?'#10151c':'#ffffff');
+ root.style.setProperty('--on-accent',lux?lux.onCta:(lum>0.55?'#10151c':'#ffffff'));
  root.style.setProperty('--cols',st.cols);
  var lang=effectiveLang();
  root.lang=lang;root.dir=lang==='ar'?'rtl':'ltr';
@@ -6476,7 +6536,9 @@ function applySettings(){
  var desc=document.querySelector('meta[name=description]');
  if(desc)desc.setAttribute('content',t('app.description'));
  var meta=document.querySelector('meta[name=color-scheme]');
- if(meta)meta.setAttribute('content',theme==='light'?'light':'dark');
+ if(meta)meta.setAttribute('content',lux?lux.scheme:(theme==='light'?'light':'dark'));
+ var themeMeta=document.querySelector('meta[name=theme-color]');
+ if(themeMeta&&lux)themeMeta.setAttribute('content',lux.bg);
  var navEl=document.querySelector('#bottomnav');
  if(navEl)navEl.setAttribute('aria-label',t('mainNavigation'));
  var drawerEl=document.querySelector('#drawer');
@@ -7592,6 +7654,25 @@ function accountSectionHTML(){
 }
 function vSettings(){
  fetchLeaderboard();
+
+/* بطاقات اللوحات الفاخرة: معاينة مصغرة (خلفية/بطاقة/زر صارخ) قبل الاختيار،
+   والتمرير أو التركيز يعاين الثيم حيًا على الصفحة كلها دون حفظ. */
+function luxPalettesHTML(st){
+ var cards=[
+  ['lux-cream',t('luxCream'),'#f5eddc','#fffaf0','#1a140d','#c2410c','#ffffff'],
+  ['lux-navy',t('luxNavy'),'#071633','#0e2a5c','#ffffff','#ff2e7e','#1c0010'],
+  ['lux-charcoal',t('luxCharcoal'),'#1b1d21','#262a31','#f0e7d3','#1e6bff','#ffffff']];
+ return '<div class="set-row" style="border-bottom:0;padding-bottom:4px"><span class="set-icon">'+ic('palette')+
+  '</span><div class="info"><div class="t">'+t('luxPalettes')+'</div><div class="m">'+t('luxPalettesHint')+'</div></div></div>'+
+  '<div class="lux-grid">'+cards.map(function(c){
+   return '<button class="lux-card '+(st.theme===c[0]?'on':'')+'" data-action="set-theme" data-id="'+c[0]+
+    '" data-lux-preview="'+c[0]+'" aria-pressed="'+(st.theme===c[0])+'" aria-label="'+esc(c[1])+
+    '" style="background:'+c[2]+';color:'+c[4]+'">'+
+    '<span class="lux-swatches"><i style="background:'+c[2]+'"></i><i style="background:'+c[3]+'"></i><i style="background:'+c[5]+'"></i></span>'+
+    '<span class="lux-name">'+esc(c[1])+'</span>'+
+    '<span class="lux-demo-btn" style="background:'+c[5]+';color:'+c[6]+'">'+t('luxPreviewBtn')+'</span></button>';
+  }).join('')+'</div>';
+}
  var st=S.settings,p=S.profile;
  var h=pageHead(t('settings'));
  h+='<div class="card"><button class="account-card" data-action="nav" data-id="'+(isLoggedIn()?'profile':'auth')+'">'+
@@ -7602,8 +7683,9 @@ function vSettings(){
  h+=accountSectionHTML();
  h+=t('appearanceAndDesign_688a5')+
   setRow('palette',t('appColors'),t('trueBlackSavesBatteryOnAMOLED'),
-   '<select class="sel" data-setting="theme">'+[['amoled',t('trueBlackAMOLED')],['gray',t('darkGray')],['navy',t('midnightBlue')],['violet',t('midnightViolet')],['forest',t('midnightGreen')],['warm',t('warmBrown')],['light',t('cleanLight')]].map(function(tabItem){return '<option value="'+tabItem[0]+'" '+(st.theme===tabItem[0]?'selected':'')+'>'+tabItem[1]+'</option>';}).join('')+'</select>')+
+   '<select class="sel" data-setting="theme">'+[['amoled',t('trueBlackAMOLED')],['gray',t('darkGray')],['navy',t('midnightBlue')],['violet',t('midnightViolet')],['forest',t('midnightGreen')],['warm',t('warmBrown')],['light',t('cleanLight')],['lux-cream',t('luxCream')],['lux-navy',t('luxNavy')],['lux-charcoal',t('luxCharcoal')]].map(function(tabItem){return '<option value="'+tabItem[0]+'" '+(st.theme===tabItem[0]?'selected':'')+'>'+tabItem[1]+'</option>';}).join('')+'</select>')+
   '<div class="theme-preview">'+[['amoled','#000'],['gray','#111418'],['navy','#050b16'],['violet','#0d0716'],['forest','#04120c'],['warm','#140d08'],['light','#f4f6f9']].map(function(tabItem){return '<button class="theme-dot '+(st.theme===tabItem[0]?'on':'')+'" data-action="set-theme" data-id="'+esc(tabItem[0])+'" style="background:'+tabItem[1]+t('ariaLabelTheme_15e9f')+tabItem[0]+'"></button>';}).join('')+'</div>'+
+  luxPalettesHTML(st)+
   '<div class="set-row" style="border-bottom:0;padding-bottom:4px"><span class="set-icon">'+ic('palette')+t('accentColorColorOfButtonsSwitches_33e1a')+
   '<div class="accent-row">'+Object.keys(ACCENTS).map(function(k){return '<button class="accent-dot '+(st.accent===k?'on':'')+'" data-action="set-accent" data-id="'+esc(k)+'" style="background:'+ACCENTS[k][0]+t('ariaLabelColor_1875f')+k+'"></button>';}).join('')+
   '<label class="accent-custom"><input type="color" id="accentCustom" value="'+esc(st.accentCustom||'#63b3f7')+t('customColor_90516')+
@@ -8466,6 +8548,24 @@ ACTIONS['reader-dir']=function(){
 };
 ACTIONS['set-accent']=function(id){S.settings.accent=id;save();render(true);toast(t('accentColorApplied'));};
 ACTIONS['set-theme']=function(id){S.settings.theme=id;if(id!=='light')S.settings.night=true;save();render(true);toast(t('themeApplied'));};
+/* معاينة حية للوحات الفاخرة: تمرير/تركيز يطبق مؤقتًا، والمغادرة تعيد
+   التفضيل المحفوظ؛ الضغط وحده يحفظ عبر set-theme. */
+document.addEventListener('mouseover',function(e){
+ var card=e.target.closest&&e.target.closest('[data-lux-preview]');
+ if(card)applySettings(card.getAttribute('data-lux-preview'));
+});
+document.addEventListener('mouseout',function(e){
+ var card=e.target.closest&&e.target.closest('[data-lux-preview]');
+ if(card&&!(e.relatedTarget&&card.contains(e.relatedTarget)))applySettings();
+});
+document.addEventListener('focusin',function(e){
+ var card=e.target.closest&&e.target.closest('[data-lux-preview]');
+ if(card)applySettings(card.getAttribute('data-lux-preview'));
+});
+document.addEventListener('focusout',function(e){
+ var card=e.target.closest&&e.target.closest('[data-lux-preview]');
+ if(card)applySettings();
+});
 document.addEventListener('input',function(e){
  if(e.target.id==='accentCustom'){
   S.settings.accent='custom';S.settings.accentCustom=e.target.value;save();applySettings();
