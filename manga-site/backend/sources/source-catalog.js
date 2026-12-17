@@ -10,6 +10,8 @@
  * الموقع المرخّص (sExt: "Licensed") عبر API الباكند نفسه.
  */
 const dns = require('node:dns').promises;
+const fs = require('node:fs');
+const path = require('node:path');
 const net = require('node:net');
 
 const SOURCE_FIELDS = ['id', 'name', 'baseUrl', 'sExt', 'headers', 'sorts',
@@ -324,12 +326,30 @@ function parserFor(def, catalogAdapter) {
   return unlicensedParser(def || { id: 'unknown', name: 'غير معروف', sExt: '?' });
 }
 
+/* تعريفات افتراضية مدمجة (sources.arabic.json بجانب manga-site):
+   تظهر وتُفحص صحتها بلا رابط بعيد. رابط صريح أو SOURCE_CATALOG_URL
+   يتجاوزها. نفس حد المحتوى: Licensed فقط. */
+function loadDefaultSources(file) {
+  const target = file || path.join(__dirname, '..', '..',
+    'sources.arabic.json');
+  try {
+    const raw = JSON.parse(fs.readFileSync(target, 'utf8'));
+    return validateSources(raw);
+  } catch (_) {
+    return { sources: [], diagnostics: [] };
+  }
+}
+
 /* ---------- كتالوج بعيد مع كاش TTL + إعادة محاولة + احتياط ---------- */
 function createRemoteCatalog(opts = {}) {
   const fetchImpl = opts.fetchImpl || fetch;
   const now = opts.now || Date.now;
   const sleep = opts.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
   const ttlMs = opts.ttlMs != null ? opts.ttlMs : DEFAULT_TTL_MS;
+  const defaults = opts.defaultSources
+    ? validateSources(opts.defaultSources)
+    : (opts.noDefaults ? { sources: [], diagnostics: [] }
+      : loadDefaultSources(opts.defaultSourcesFile));
   let cache = null; // {url, sources, diagnostics, fetchedAt}
   async function fetchOnce(url) {
     const res = await fetchImpl(url, {
@@ -354,6 +374,11 @@ function createRemoteCatalog(opts = {}) {
     return res.json();
   }
   async function refresh(url, force) {
+    if (!url) {
+      return { url: null, sources: defaults.sources,
+        diagnostics: defaults.diagnostics, fetchedAt: null,
+        cached: false, stale: false, isDefault: true };
+    }
     const check = validateCatalogUrl(url);
     if (!check.ok) throw Object.assign(new Error(check.error),
       { httpStatus: 400, code: 'invalid_catalog_url' });
@@ -383,14 +408,18 @@ function createRemoteCatalog(opts = {}) {
   }
   return {
     refresh,
-    listSources: () => (cache ? cache.sources.slice() : []),
+    listSources: () => (cache ? cache.sources.slice()
+      : defaults.sources.slice()),
     getSource: (id) => (cache
-      ? cache.sources.find((s) => s.id === id) || null : null),
+      ? cache.sources.find((s) => s.id === id) || null
+      : defaults.sources.find((s) => s.id === id) || null),
     state: () => cache
       ? { url: cache.url, fetchedAt: cache.fetchedAt,
           count: cache.sources.length, diagnostics: cache.diagnostics,
-          ttlMs, fresh: now() - cache.fetchedAt < ttlMs }
-      : { url: null, fetchedAt: null, count: 0, diagnostics: [], ttlMs, fresh: false },
+          ttlMs, fresh: now() - cache.fetchedAt < ttlMs, isDefault: false }
+      : { url: null, fetchedAt: null, count: defaults.sources.length,
+          diagnostics: defaults.diagnostics, ttlMs, fresh: false,
+          isDefault: true },
     _setCacheForTest(c) { cache = c; },
   };
 }
@@ -400,4 +429,5 @@ module.exports = {
   validateSources, validateCatalogUrl, matchSourceUrl,
   stripSensitiveHeaders, isPrivateIp, assertPublicHost, probeHealth,
   unlicensedParser, licensedCatalogParser, parserFor, createRemoteCatalog,
+  loadDefaultSources,
 };

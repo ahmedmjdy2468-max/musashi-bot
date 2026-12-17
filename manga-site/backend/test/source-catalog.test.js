@@ -253,6 +253,59 @@ test('واجهة أمامية: كاش/إعادة/احتياط/مطابقة/رف�
   assert.equal(cat.statusLabel('protected'), 'محمي');
 });
 
+test('افتراضي مدمج: 22 مصدرًا بلا رابط، مرخّص واحد، وغير المرخّص يرفض المحتوى', async () => {
+  const raw = JSON.parse(fs.readFileSync(
+    path.join(ROOT, 'sources.arabic.json'), 'utf8'));
+  assert.equal(raw.length, 22);
+  const cat = sc.createRemoteCatalog({
+    fetchImpl: async () => { throw new Error('no network expected'); },
+  });
+  const out = await cat.refresh('');
+  assert.equal(out.isDefault, true);
+  assert.equal(out.sources.length, 22);
+  assert.equal(out.diagnostics.length, 0);
+  assert.equal(out.sources.filter((x) => x.licensed).length, 1);
+  assert.equal(cat.state().count, 22);
+  assert.equal(cat.state().isDefault, true);
+  const mad = out.sources.find((x) => x.sExt === 'MAD');
+  await assert.rejects(sc.parserFor(mad, null).search('x'), /غير مرخّص/);
+  await assert.rejects(cat.refresh('https://evil.example/s.json'),
+    /raw\.githubusercontent/);
+});
+
+test('واجهة: المصادر الافتراضية تظهر بلا رابط محفوظ', async () => {
+  let src = fs.readFileSync(
+    path.join(ROOT, 'src/js/25-source-catalog.js'), 'utf8');
+  const defs = fs.readFileSync(
+    path.join(ROOT, 'sources.arabic.json'), 'utf8');
+  src = src.replace('/*__DEFAULT_SOURCES__*/[]', defs);
+  const store = new Map();
+  const sandbox = {
+    console, Promise, JSON, Math, Date, Object, Array, String, Number,
+    Boolean, RegExp, Error, URL, setTimeout, clearTimeout,
+    localStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+    },
+    tt: (ar) => ar, esc: (s) => String(s), ic: () => '',
+    num: (n) => String(n), ui: {},
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(src, sandbox);
+  const cat = sandbox.SourceCatalog;
+  assert.equal(cat.getUrl(), '');
+  assert.equal(cat.listSources().length, 22);
+  assert.equal(cat.defaultCount(), 22);
+  const st = await cat.refresh(false);
+  assert.equal(st.isDefault, true);
+  assert.equal(st.sources.length, 22);
+  const card = sandbox.sourceCatalogCardHTML();
+  assert.ok(card.includes('افتراضي مدمج'));
+  assert.ok(card.includes('مانجا ليك'));
+  assert.ok(card.includes('فحص الصحة'));
+});
+
 /* ----- تكامل الباكند ----- */
 process.env.NODE_ENV = 'test';
 const { createApp } = require('../app');
@@ -292,6 +345,13 @@ async function req(method, url, body) {
 }
 
 test('API: كتالوج بعيد + صحة تعريف + مرخّص يعمل + غير مرخّص 501', async () => {
+  const dflt = await req('GET', '/api/sources/catalog');
+  assert.equal(dflt.status, 200);
+  assert.equal(dflt.json.sources.length, 22);
+  assert.equal(dflt.json.isDefault, true);
+  const dfltState = await req('GET', '/api/sources/catalog/state');
+  assert.equal(dfltState.json.count, 22);
+  assert.equal(dfltState.json.isDefault, true);
   const bad = await req('GET',
     '/api/sources/catalog?url=' + encodeURIComponent('https://evil.example/s.json'));
   assert.equal(bad.status, 400);

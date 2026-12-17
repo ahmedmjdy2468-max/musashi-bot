@@ -115,10 +115,20 @@ export function buildHtml(baseDir = root) {
       !js.includes('/*__RELEASE_NOTES__*/')) {
     throw new Error('src/js ينقصه عنصر نائب للإصدار/الملاحظات');
   }
+  const defaultSources = JSON.parse(fs.readFileSync(
+    path.join(baseDir, 'sources.arabic.json'), 'utf8'));
+  if (!Array.isArray(defaultSources) || !defaultSources.length) {
+    throw new Error('sources.arabic.json: مصفوفة تعريفات فارغة/غير صالحة');
+  }
+  if (!js.includes('/*__DEFAULT_SOURCES__*/[]')) {
+    throw new Error('src/js ينقصه عنصر نائب للمصادر الافتراضية');
+  }
   js = js
     .replace("'__APP_VERSION__'", () => JSON.stringify(version))
     .replace('/*__RELEASE_NOTES__*/[]',
-      () => JSON.stringify(releases));
+      () => JSON.stringify(releases))
+    .replace('/*__DEFAULT_SOURCES__*/[]',
+      () => JSON.stringify(defaultSources));
   if (/<\/script/i.test(js)) {
     throw new Error('src/js يحتوي </script> — لا يمكن تضمينه بأمان');
   }
