@@ -6,7 +6,7 @@
   "description": "MUSASHI ANIME — Arabic anime news platform (AniList API)",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/server.test.js"
+    "test": "node --test test/server.test.js test/glass-motion.test.js"
   },
   "engines": {
     "node": ">=18"

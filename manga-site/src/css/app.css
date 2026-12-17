@@ -665,3 +665,48 @@ body.theme-light .dev-key{color:var(--blue)}
 .reader-save-float.saving{background:var(--card2);color:var(--blue);border:1px solid var(--line)}
 #reader.chrome-hidden .reader-save-float{display:none}
 @media(max-width:480px){.chapter-row{gap:8px}.save-chapter-btn{padding:8px 9px;font-size:12.5px}.saved-menu{min-width:150px}}
+
+/* ===== حركات زجاجية سائلة أصلية: تبويبات/حفظ (transform فقط) =====
+   بلا مكتبات وبلا backdrop-filter إضافي؛ الزجاج تدرّج وظلّ داخلي
+   على عناصر صغيرة فقط. الحبة يحرّكها 96-glass-motion.js، وبدون
+   JS يبقى تمييز .on الأصلي ظاهرًا كاحتياط. */
+.tabs,.profile-tabs{position:relative;isolation:isolate}
+.tabs{gap:6px;border:1px solid var(--line);border-radius:18px;margin:10px 0 6px;padding:6px;background:linear-gradient(180deg,color-mix(in srgb,var(--card2) 82%,transparent),color-mix(in srgb,var(--card) 88%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.tabs button,.profile-tabs button{position:relative;z-index:1;border-bottom:0;border-radius:13px;min-width:0;padding-inline:4px;transition:color .3s ease,transform .35s cubic-bezier(.22,1.35,.36,1)}
+.tabs button{padding-block:11px}
+.tabs button.on{color:var(--blue);background:var(--blue-soft)}
+.profile-tabs button.on{background:var(--blue)}
+.glass-tab-pill{position:absolute;top:6px;bottom:6px;left:0;width:80px;border-radius:13px;z-index:0;pointer-events:none;transform-origin:50% 50%;transition:transform .5s cubic-bezier(.22,1.25,.36,1);background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.04) 46%,rgba(0,0,0,.10)),linear-gradient(180deg,var(--blue),var(--blue2));border:1px solid color-mix(in srgb,var(--blue) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -8px 14px rgba(0,0,0,.16),0 6px 16px rgba(0,0,0,.28)}
+.tabs .glass-tab-pill{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 48%,rgba(0,0,0,.08)),linear-gradient(180deg,color-mix(in srgb,var(--blue-soft) 88%,#fff),var(--blue-soft));border-color:var(--blue2)}
+.glass-tabs-ready .tabs button.on,.glass-tabs-ready .profile-tabs button.on{background:transparent}
+.tabs button:active,.profile-tabs button:active{transform:scale(.96)}
+.tabs button:focus-visible,.profile-tabs button:focus-visible,.save-chapter-btn:focus-visible,.reader-save-float:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* زر الحفظ: مغناطيسي خفيف (--mag-x/y من JS عند مؤشر دقيق فقط)
+   وضغطة مرنة؛ التحويل مركّب حتى لا يتعارض المغناطيس مع الضغط. */
+.save-chapter-btn,.reader-save-float{position:relative;overflow:hidden;isolation:isolate;--mag-x:0px;--mag-y:0px;--press:1;transform:translate(var(--mag-x),var(--mag-y)) scale(var(--press));transition:transform .38s cubic-bezier(.22,1.45,.36,1),background .25s ease,color .25s ease}
+.save-chapter-btn:active,.reader-save-float:active{--press:.93;transition-duration:.12s}
+.save-chapter-btn::after,.reader-save-float::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 48%);pointer-events:none}
+/* تقدّم حي داخل زر .saving نفسه: تعبئة scaleX بنسبة --save-pct
+   يزامنها JS من شريط التقدم القائم، بلا تغيير منطق الحفظ. */
+.save-chapter-btn.saving::before,.reader-save-float.saving::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--blue2),var(--blue));opacity:.38;transform:scaleX(var(--save-pct,0));transform-origin:100% 50%;transition:transform .45s cubic-bezier(.22,1,.36,1)}
+html[dir=ltr] .save-chapter-btn.saving::before,html[dir=ltr] .reader-save-float.saving::before{transform-origin:0 50%}
+.save-chapter-btn.saving,.reader-save-float.saving{animation:glass-save-pulse 1.6s ease-in-out infinite}
+.save-chapter-btn.saving svg,.reader-save-float.saving svg{animation:glass-save-spin 1.1s linear infinite}
+.glass-save-pct{font-variant-numeric:tabular-nums;font-weight:900;direction:ltr;unicode-bidi:isolate}
+@keyframes glass-save-pulse{0%,100%{box-shadow:0 0 0 0 rgba(99,179,247,0)}50%{box-shadow:0 0 0 4px rgba(99,179,247,.20)}}
+@keyframes glass-save-spin{to{transform:rotate(-360deg)}}
+/* نجاح الحفظ: نبضة واحدة يضيفها JS فقط عند انتقال saving→saved */
+.save-chapter-btn.glass-saved-pop{animation:glass-saved-pop .55s cubic-bezier(.22,1.5,.36,1)}
+@keyframes glass-saved-pop{0%{transform:scale(.92)}55%{transform:scale(1.06)}100%{transform:scale(1)}}
+/* شريط التقدم القائم أوضح: أسمك ولمعة منزلقة بـtransform */
+.dl-line .progress{height:9px;position:relative}
+.dl-line .progress>i{position:relative;overflow:hidden}
+.dl-line .progress>i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(100%);animation:glass-dl-shimmer 1.5s ease-in-out infinite}
+@keyframes glass-dl-shimmer{to{transform:translateX(-100%)}}
+@media(max-width:400px){.tabs button,.profile-tabs button{font-size:13.5px;gap:4px}.tabs{gap:4px;padding:5px}.glass-tab-pill{top:5px;bottom:5px}}
+@media(prefers-reduced-motion:reduce){
+ .glass-tab-pill,.tabs button,.profile-tabs button,.save-chapter-btn,.reader-save-float,.save-chapter-btn.saving::before,.reader-save-float.saving::before{transition:none!important}
+ .save-chapter-btn.saving,.reader-save-float.saving,.save-chapter-btn.saving svg,.reader-save-float.saving svg,.save-chapter-btn.glass-saved-pop,.dl-line .progress>i::after{animation:none!important}
+ .save-chapter-btn,.reader-save-float{--mag-x:0px;--mag-y:0px}
+}
