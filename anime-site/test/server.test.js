@@ -937,7 +937,7 @@ test('legal pages: routes, footer links, operator/date/email, full Arabic conten
   // footer links to all three
   for (const r of ['#/privacy', '#/terms', '#/copyright']) assert.ok(html.includes(`href="${r}"`), 'footer link ' + r);
   // filled facts, no placeholders left in the legal copy
-  for (const fact of ['أحمد (موساشي)', 'musashiwebsite.com@gmail.com', '18 ديسمبر 2026', 'سلطنة عُمان'])
+  for (const fact of ['أحمد (موساشي)', 'musashiwebsite.com@gmail.com', '18 ديسمبر 2026', 'اليمن'])
     assert.ok(js.includes(fact), 'legal fact: ' + fact);
   const legalBlock = js.slice(js.indexOf('/* ---------- Legal pages'), js.indexOf('async function viewCharacters'));
   assert.ok(legalBlock.length > 4000, 'legal content present');
@@ -948,7 +948,7 @@ test('legal pages: routes, footer links, operator/date/email, full Arabic conten
     assert.ok(legalBlock.includes(t), 'privacy: ' + t);
   // terms essentials: community, moon/gacha, machine translation
   for (const t of ['شروط الاستخدام', 'قواعد المجتمع', 'المون والغاتشا', 'ليس لها أي قيمة مالية',
-    'لا تُشترى ولا تُباع ولا تُستبدل بمال', 'الترجمة الآلية', 'مترجمة آليًا', 'قوانين سلطنة عُمان'])
+    'لا تُشترى ولا تُباع ولا تُستبدل بمال', 'الترجمة الآلية', 'مترجمة آليًا', 'قوانين اليمن'])
     assert.ok(legalBlock.includes(t), 'terms: ' + t);
   // copyright essentials
   for (const t of ['إبلاغ حقوق النشر', 'وش ترسل في البلاغ', 'رابط المحتوى المخالف', 'البلاغات الكاذبة'])
