@@ -106,5 +106,5 @@ test('بطاقة المطوّر: فارغة بصدق ثم مضبوطة من ال
   assert.notEqual(bad.status, 200);
   await bad.text();
   const health = await (await fetch(base + '/')).json();
-  assert.equal(health.version, '8.1.0');
+  assert.equal(health.version, '8.2.0');
 });

@@ -328,6 +328,10 @@ function ensureWorks(ids){
  });
 }
 function ensureWorkDetail(id,force){
+ if(typeof localWorkById==='function'&&localWorkById(id)){
+  if(typeof registerLocalWorks==='function')registerLocalWorks();
+  return Promise.resolve(CATALOG_DETAIL[id]);
+ }
  var d=CATALOG_DETAIL[id];
  if(!backendUrl()){
   CATALOG_DETAIL[id]={state:'nobackend',chapters:[],error:null};

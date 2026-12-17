@@ -59,7 +59,7 @@ test("لا صدارة أخرى تعرض الرقم: richlist/ألعاب/ويب/�
     "modules/games/webLeaderboard.js", "modules/duels/boss_raid.js"]) {
     const src = read(f);
     assert.ok(!/@\$\{[^}]*split\("@"\)\[0\]/.test(src), `${f}: منشن برقم`);
-    assert.match(src, /safeUserName|displayJid/, `${f}: اسم آمن`);
+    assert.match(src, /safeUserName|displayJid|bankSafeName/, `${f}: اسم آمن`);
   }
   assert.match(read("core/gacha.js"), /displayJid\(jid, u\.name/);
   const g = read("lib/gamesWeb.js");

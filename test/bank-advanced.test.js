@@ -78,7 +78,7 @@ test("B1) شراء شهادة ناجح — البنك أولاً ثم المحف
   assert.equal(buy.profit, 800, "ربح 8% لآجل 7 أيام");
   assert.equal(buy.bankUsed, 10_000, "الخصم من البنك أولاً");
   assert.equal(Number(ensureBankAccount(PLAYER).balance), 20_000);
-  assert.equal(global.db.users[PLAYER].cookies, 20_000);
+  assert.equal(global.db.users[PLAYER].mon, 20_000);
 
   const list = certificatesListShared(PLAYER);
   assert.equal(list.length, 1);
@@ -120,15 +120,15 @@ test("B2) استرداد بعد الأجل = أصل + ربح كامل، ورفض
 test("B3) سقف 3 شهادات نشطة + رصيد غير كافٍ يرفض ذرياً", async () => {
   setupDb();
   // الرصيد الناقص أولاً (لاعب بلا شهادات) — لا شيء يُخصم ولا تُنشأ شهادة
-  const before = Number(ensureBankAccount(PLAYER).balance) + Number(global.db.users[PLAYER].cookies);
-  global.db.users[PLAYER].cookies = 0;
+  const before = Number(ensureBankAccount(PLAYER).balance) + Number(global.db.users[PLAYER].mon);
+  global.db.users[PLAYER].mon = 0;
   ensureBankAccount(PLAYER).balance = 0;
   const noFunds = await certificateBuyShared(PLAYER, CERT_MIN, 3);
   assert.equal(noFunds.ok, false);
   assert.match(noFunds.error, /لا يكفي/);
-  assert.equal(Number(ensureBankAccount(PLAYER).balance) + Number(global.db.users[PLAYER].cookies), 0, "لم يُخصم شيء عند الفشل");
+  assert.equal(Number(ensureBankAccount(PLAYER).balance) + Number(global.db.users[PLAYER].mon), 0, "لم يُخصم شيء عند الفشل");
   assert.equal(certificatesListShared(PLAYER).length, 0);
-  global.db.users[PLAYER].cookies = before;
+  global.db.users[PLAYER].mon = before;
   ensureBankAccount(PLAYER).balance = before;
 
   // ثم السقف: 3 شهادات نشطة ترفض الرابعة
@@ -148,7 +148,7 @@ test("B4) اشتراك تأمين يخصم الرسوم + تعويض 80% عند 
   const sub = await insuranceSubscribeShared(PLAYER);
   assert.equal(sub.ok, true, sub.error);
   assert.equal(sub.fee, INSURANCE_FEE);
-  const before = Number(global.db.users[PLAYER].cookies) + Number(ensureBankAccount(PLAYER).balance);
+  const before = Number(global.db.users[PLAYER].mon) + Number(ensureBankAccount(PLAYER).balance);
   assert.equal(before, 50_000 - INSURANCE_FEE);
   assert.equal(insuranceStatusShared(PLAYER).active, true);
 
@@ -207,7 +207,7 @@ test("B5) حوالة مجدولة: تنفيذ عند الموعد فقط + تك�
 test("B6) حوالة بدون رصيد كافٍ لحظة التنفيذ تفشل بأمان ولا تُلغى (تكرار)", async () => {
   setupDb();
   ensureBankAccount(PLAYER).balance = 0;
-  global.db.users[PLAYER].cookies = 0;
+  global.db.users[PLAYER].mon = 0;
   const sch = await transferScheduleShared(PLAYER, FRIEND, 1000, 1, "");
   assert.equal(sch.ok, true);
   const done = await processDueScheduledTransfers({ now: Date.now() + 2 * 3600_000 });

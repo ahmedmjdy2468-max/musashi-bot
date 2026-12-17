@@ -61,6 +61,7 @@ function activeSources(){return S.sources.filter(function(s){return s.enabled;})
 function vSources(){
  var list=S.sources.filter(function(s){return arabicSearchMatch(sourceDisplayName(s)+' '+s.name+' '+s.url,ui.srcQ);});
  var h=pageHead(t('sourcesAndExtensions'));
+ if(typeof sourcesPlusHTML==='function')h+=sourcesPlusHTML();
  h+='<button class="btn block" id="checkAllBtn" data-action="check-all-sources" style="padding:16px;font-size:17px">'+ic('refresh')+t('checkForExtensionUpdates_5a6dc');
  h+=t('lastUpdated_1f908')+fmtTime(S.sourcesUpdatedAt)+'</span><span class="count-blue">'+activeSources()+t('activeSource_d3a05');
  h+='<div class="chips"><button class="chip '+(ui.srcTab==='sources'?'on':'')+'" data-action="src-tab" data-id="sources" aria-pressed="'+(ui.srcTab==='sources')+'">'+ic('globe','sm')+t('sources_7b7e5')+S.sources.length+')</button>'+
@@ -96,7 +97,8 @@ function sourcesListHTML(list){
    '<button class="icon-btn" data-action="source-shield" data-id="'+esc(s.id)+t('ariaLabelSecurityStatusStyleColor_e0b6c')+ic('shield')+'</button>'+
    '<button class="icon-btn" data-action="edit-source" data-id="'+esc(s.id)+t('ariaLabelSourceSettingsStyleColor_06f94')+ic('gear')+'</button>'+
    '<button class="icon-btn" data-action="del-source" data-id="'+esc(s.id)+t('ariaLabelDeleteSourceStyleColor_c85f5')+ic('trash')+'</button>'+
-   '<button class="ping-btn" data-action="ping-source" data-id="'+esc(s.id)+'">'+ic('refresh','sm')+t('checkResponse_fcc7a');
+   '<button class="ping-btn" data-action="ping-source" data-id="'+esc(s.id)+'">'+ic('refresh','sm')+tt('فحص الاستجابة','Check response')+'</button></div>'+
+   ((typeof sourceDomainHTML==='function')?sourceDomainHTML(s):'')+'</div>';
  }).join('');
  return h;
 }
@@ -416,6 +418,7 @@ function vSettings(){
   '<button class="set-row" data-action="nav" data-id="stats" style="width:100%;text-align:right"><span class="set-icon">'+ic('chart')+t('readingStatsDailyGoalStreakAnd_b786d')+ic('chevL')+'</button>'+
   '<button class="set-row" data-action="nav" data-id="storage" style="width:100%;text-align:right"><span class="set-icon">'+ic('database')+t('storage_93ae5')+S.downloads.length+t('downloadedChapter_42b31')+ic('chevL')+'</button>'+
   '</div>';
+ if(typeof plusSettingsHTML==='function')h+=plusSettingsHTML();
  return h;
 }
 
@@ -458,48 +461,12 @@ function downloadsSizeText(){
  return parts.join(' · ');
 }
 function vDownloads(){
- ensureWorks(S.downloads.map(function(d){return d.workId;}));
- var h=pageHead(t('downloads'));
- h+='<div class="card" style="display:flex;align-items:center;gap:13px"><span class="set-icon">'+ic('download')+'</span><div style="flex:1"><b>'+S.downloads.length+t('downloadedChapter_29bf4')+esc(downloadsSizeText())+t('completedChaptersReadOfflineFromYour_23c8b')+
-  t('storage_05d09');
- if(!S.downloads.length)
-  h+=emptyHTML('download',t('noDownloads'),t('downloadAChapterFromAnyTitle_42566'));
- else h+='<div style="margin-top:8px">'+S.downloads.map(function(d){
-  var w=work(d.workId);
-  var title=w?w.title:(d.title||t('titleNotFound'));
-  var active=ui.downloadsActive[dlKey(d.workId,d.chapter)];
-  var meta;
-  if(active)meta=t('downloading');
-  else if(d.status==='legacy')
-   meta=t('oldDownloadWithNoStoredPages_964a8');
-  else if(d.status==='partial')
-   meta=t('incompleteDownload_ee275')+num(d.pageCount)+t('from_5b41f')+num(d.totalPages)+
-    t('page_f72ec')+fmtBytes(num(d.sizeBytes));
-  else
-   meta=num(d.pageCount)+t('page_f72ec')+fmtBytes(num(d.sizeBytes))+
-    ' · '+dayLabel(d.at);
-  var canRead=d.status!=='legacy'&&num(d.pageCount)>0;
-  var row='<div class="row">'+
-   (w?'<button data-action="open-work" data-id="'+esc(w.id)+'" style="padding:0">'+coverHTML(w,false)+'</button>'
-     :'<span class="set-icon">'+ic('book')+'</span>')+
-   '<button class="info" '+(canRead
-     ?'data-action="read" data-id="'+esc(d.workId)+'" data-ch="'+num(d.chapter)+'"'
-     :'data-action="download" data-id="'+esc(d.workId)+'" data-ch="'+num(d.chapter)+'"')+
-   ' style="text-align:right;padding:0"><div class="t ltr">'+esc(title)+'</div>'+
-   t('chapter_3ebca')+num(d.chapter)+' · '+esc(meta)+'</div></button>';
-  if(active)
-   row+='<button class="icon-btn" data-action="cancel-download" data-id="'+
-    esc(d.workId)+'" data-ch="'+num(d.chapter)+t('ariaLabelCancelDownloadStyleColor_f425c')+ic('x')+'</button>';
-  else if(d.status==='complete')
-   row+='<span style="color:var(--green)">'+ic('checkCircle')+'</span>';
-  else
-   row+='<button class="icon-btn" data-action="download" data-id="'+
-    esc(d.workId)+'" data-ch="'+num(d.chapter)+t('ariaLabelResumeDownloadStyleColor_c95c0')+ic('download')+'</button>';
-  row+='<button class="icon-btn" data-action="del-download" data-id="'+
-   esc(d.workId)+'" data-ch="'+num(d.chapter)+t('ariaLabelDeleteDownloadStyleColor_a6aee')+ic('trash')+'</button></div>';
-  return row+downloadProgressHTML(d.workId,d.chapter);
- }).join('')+'</div>';
- return h;
+ ensureWorks((S.downloads||[]).map(function(d){return d.workId;})
+  .concat((S.deviceExports||[]).map(function(d){return d.workId;})));
+ /* الأقسام الثلاثة (على الجهاز/مستوردة/داخل الموقع اختياري) في
+    downloadsPageHTML بوحدة 95-plus */
+ if(typeof downloadsPageHTML==='function')return downloadsPageHTML();
+ return pageHead(t('downloads'));
 }
 function storageSnapshot(){
  var dl=downloadsSizeInfo();
@@ -550,6 +517,7 @@ function vStorage(){
   t('appDataAndHistory_f0ce2')+esc(fmtBytes(snap.appBytes))+'</span></div></div>';
  h+='<button class="btn ghost block" data-action="clear-cache" style="margin-top:16px" '+(cacheBytes===0?'disabled':'')+'>'+ic('trash','sm')+(cacheBytes===0?t('sourceCheckCacheIsEmpty'):t('clearSourceCheckCache'))+'</button>';
  if(S.downloads.length)h+=t('deleteAllDownloads_3e2eb');
+ if(typeof plusStorageHTML==='function')h+=plusStorageHTML();
  setTimeout(updateStorageAsync,0);
  return h;
 }

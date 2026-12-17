@@ -285,7 +285,7 @@ test("P6) الوصيف يستلم جائزته 90 XP و45 كوكيز بعد حس
   const champ = `${champNumber}@s.whatsapp.net`;
   const runnerUp = champ === SENDER ? OTHER : SENDER;
   assert.equal(global.db.users[runnerUp].xp, 90, "الوصيف أخذ 90 XP");
-  assert.equal(global.db.users[runnerUp].cookies, 45, "الوصيف أخذ 45 كوكيز");
+  assert.equal(global.db.users[runnerUp].mon, 45, "الوصيف أخذ 45 كوكيز");
   assert.equal(global.db.users[champ].xp, 250, "البطل أخذ 250 XP");
-  assert.equal(global.db.users[champ].cookies, 150, "البطل أخذ 150 كوكيز");
+  assert.equal(global.db.users[champ].mon, 150, "البطل أخذ 150 كوكيز");
 });

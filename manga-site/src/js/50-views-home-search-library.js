@@ -37,6 +37,8 @@ function vHome(){
   t('text_1601a')+ic('search')+'</button>'+
   t('text_ccb58')+ic('refresh')+'</button></div>';
  h+=installBannerHTML();
+ var pinnedBlock=(typeof homePinnedBlockHTML==='function')?homePinnedBlockHTML():'';
+ if(pinnedBlock){h+=pinnedBlock;return h;}
  if(list.items.length){
   h+='<div class="carousel" id="carouselBox">'+slideHTML()+'</div>';
   h+='<div class="dots" id="carouselDots">'+dotsHTML()+'</div>';

@@ -6,7 +6,7 @@ function now(){return Date.now();}
 function seedState(){
  var nowMs=now();
  return {
-  favorites:[],hiddenSugg:[],searchHistory:[],downloads:[],
+  favorites:[],hiddenSugg:[],searchHistory:[],downloads:[],deviceExports:[],
   lists:[],history:[],progress:{},
   completedKeys:{},activityLog:[],offlineQueue:[],
   continueDismissed:false,

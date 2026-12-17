@@ -1,6 +1,30 @@
 {
   "releases": [
     {
+      "date": "2026-12-17",
+      "notes": {
+        "ar": [
+          "النسخ الاحتياطي والاستعادة: نسخة JSON للمكتبة والقوائم والتقدم والإعدادات تُنزَّل لجهازك، واستعادة بدمج أو استبدال بعد تحقق الصيغة، ونسخ تلقائي كل يومين يحفظ أحدث 3 نسخ في المتصفح.",
+          "رسائل مهمة: إعلانات رسمية ينشرها المشرف فقط (عنوان ونص وصورة اختيارية) مع شارة غير مقروء في القائمة الجانبية — بلا أي رسائل وهمية.",
+          "المصادر: عرض رئيسية بكل المصادر أو مصدر مثبّت، تحديث فحص الصحة تلقائيًا عند الفتح، ونطاق مفضّل لكل مصدر (نطاقات مانجا ليك الخمسة) لفحص الصحة والإعداد فقط دون جلب أي محتوى.",
+          "التخزين والتحميلات: بحث وفرز بالحجم/الاسم/التاريخ، تنظيف ذكي، واستيراد فصولك ZIP/CBZ للقراءة دون إنترنت وتصدير أي فصل محمّل ZIP إلى جهازك.",
+          "تثبيت التطبيق: صفحة تثبيت بزر رسمي عند توفره وخطوات أندرويد/آيفون وإرشاد فتح الرابط من واتساب في المتصفح أولًا، وقائمة جانبية بأقسام واضحة."
+        ],
+        "en": [
+          "Backup & restore: a JSON backup of your library, lists, progress and settings to download, restore with merge or replace after format validation, and automatic backup every 2 days keeping the latest 3 in the browser.",
+          "Important messages: official announcements published by the admin only (title, body, optional image) with an unread badge in the side menu — no fake messages.",
+          "Sources: Home display with all sources or one pinned source, automatic health-check updates on open, and a preferred domain per source (MangaLek's five domains) for health-check/config only with no content fetching.",
+          "Storage & downloads: search and sort by size/name/date, smart cleanup, import your own ZIP/CBZ chapters for offline reading, and export any downloaded chapter as ZIP to your device.",
+          "Install app: an install page with the official prompt when available, Android/iPhone steps, guidance to open the link from WhatsApp in the browser first, and a clearly sectioned side menu."
+        ]
+      },
+      "title": {
+        "ar": "نسخ احتياطي ورسائل مهمة واستيراد ZIP وتثبيت التطبيق",
+        "en": "Backup, important messages, ZIP import & app install"
+      },
+      "version": "8.2.0"
+    },
+    {
       "date": "2026-12-16",
       "notes": {
         "ar": [

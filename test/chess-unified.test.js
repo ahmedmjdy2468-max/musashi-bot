@@ -162,3 +162,29 @@ test("CU10) واجهة v4: قطع SVG أصلية ومؤشرات ناعمة وخ�
   assert.match(html, /IBM\+Plex\+Sans\+Arabic/, "خط IBM Plex Sans Arabic");
   assert.match(css, /prefers-reduced-motion/, "احترام تقليل الحركة");
 });
+
+test("CU11) صندوق حل اللغز متمركز داخل الشاشة — لا خروج يمينًا على الجوال", () => {
+  const outcome = css.match(/\.outcome\{([^}]*)\}/)?.[1] || "";
+  assert.match(outcome, /position:fixed/, "مثبّت بالنسبة للشاشة");
+  assert.match(outcome, /left:50%/, "يبدأ من منتصف الشاشة");
+  assert.match(outcome, /transform:translateX\(-50%\)/, "يُزاح نصف عرضه فيتمركز");
+  assert.match(outcome, /width:min\(440px,calc\(100vw - 32px\)\)/, "هامش أمان 16px لكل جانب");
+  assert.match(outcome, /max-width:calc\(100vw - 32px\)/, "لا يتجاوز عرض الشاشة أبدًا");
+  assert.match(outcome, /flex-wrap:wrap/, "النص والزر يلتفّان بدل الخروج أفقيًا");
+  assert.ok(!/(^|;)\s*right:\s*-?\d/.test(outcome), "لا إزاحة right تدفعه خارج الشاشة");
+  assert.ok(!/inset-inline-(start|end):\s*-/.test(outcome), "لا إزاحة منطقية سالبة (RTL)");
+  // السبب الجذري: rise ينتهي بـ transform:none ومع both يلغي التمركز نهائيًا
+  assert.match(outcome, /animation:outcome-rise/, "حركة خاصة تحفظ التمركز");
+  assert.ok(!/animation:rise\b/.test(outcome), "لا rise العام (يلغي translateX)");
+  assert.match(css, /@keyframes outcome-rise\{from\{[^}]*transform:translate\(-50%,10px\)\}/);
+  assert.match(css, /to\{opacity:1;transform:translate\(-50%,0\)\}/,
+    "الإطار الأخير يبقي translate(-50%) لا transform:none");
+  // جوال: «اللغز التالي» صف كامل مرئي، والإغلاق بجانب النص
+  assert.match(css, /@media\(max-width:420px\)\{[\s\S]*#outcomeNextBtn\{order:4;flex:1 1 100%;width:100%\}/);
+  assert.match(css, /#outcomeClose\{[^}]*min-width:36px;min-height:36px\}/, "هدف لمس للإغلاق");
+  assert.match(css, /\.outcome-copy\{[^}]*min-width:0\}/, "النص ينضغط/يلتف داخل الصندوق");
+  assert.match(html, /id="outcome"[^>]*role="status"/);
+  assert.match(html, /id="outcomeNextBtn"[^>]*>اللغز التالي</);
+  assert.match(app, /\$\("outcomeClose"\)\.addEventListener\("click", hideOutcome\)/, "الإغلاق يعمل");
+  assert.match(app, /\$\("outcomeNextBtn"\)\.addEventListener\("click", goNextPuzzle\)/, "التالي يعمل");
+});

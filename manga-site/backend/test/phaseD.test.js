@@ -183,7 +183,7 @@ test('إصدار واحد متسق: package/releases/version.json/SW/الواج�
     'APP_VERSION محقون في الواجهة المبنية');
   /* ترتيب تنازلي وتواريخ وملاحظات ثنائية اللغة */
   const versions = releases.map((r) => r.version);
-  assert.deepEqual(versions, ['8.1.0', '8.0.0', '7.0.0', '6.0.0', '5.0.0']);
+  assert.deepEqual(versions, ['8.2.0', '8.1.0', '8.0.0', '7.0.0', '6.0.0', '5.0.0']);
   for (const rel of releases) {
     assert.match(rel.date, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(rel.title.ar && rel.title.en);
@@ -268,7 +268,7 @@ test('فحص version.json عند الفتح: شريط بإصدار أحدث وم
   ctx.view = 'whatsNew'; ctx.render();
   const out = ctx.document.querySelector('#app').innerHTML;
   assert.ok(out.indexOf('الإصدار 9.0.0') <
-    out.indexOf('الإصدار 8.1.0'), 'بطاقة الأحدث أولًا');
+    out.indexOf('الإصدار 8.2.0'), 'بطاقة الأحدث أولًا');
   assert.ok(out.includes('ميزة جديدة حقيقية'));
   assert.ok(out.includes('المرحلة ج'), 'سجل الإصدارات السابق حاضر');
   assert.equal(ctx.whatsNewUnread(), false, 'قُرئت الملاحظات');
@@ -396,10 +396,10 @@ test('ما الجديد عربي/إنجليزي ومسار ودرج وإعداد
   assert.equal(ctx.routeToHash({ view: 'whatsNew' }), '#/whats-new');
   assert.equal(ctx.parseHash('#/whats-new').view, 'whatsNew');
   let out = ctx.document.querySelector('#app').innerHTML;
-  for (const v of ['8.1.0', '8.0.0', '7.0.0', '6.0.0', '5.0.0']) {
+  for (const v of ['8.2.0', '8.1.0', '8.0.0', '7.0.0', '6.0.0', '5.0.0']) {
     assert.ok(out.includes(v), 'إصدار حاضر: ' + v);
   }
-  assert.ok(out.indexOf('8.1.0') < out.indexOf('8.0.0') &&
+  assert.ok(out.indexOf('8.2.0') < out.indexOf('8.1.0') &&
     out.indexOf('7.0.0') < out.indexOf('6.0.0'),
     'أحدث أولًا');
   assert.ok(out.includes('data-action="check-updates"'));
@@ -414,7 +414,7 @@ test('ما الجديد عربي/إنجليزي ومسار ودرج وإعداد
   ctx.view = 'settings'; ctx.render();
   out = ctx.document.querySelector('#app').innerHTML;
   assert.ok(out.includes('data-id="whatsNew"'), 'مدخل إعدادات');
-  assert.ok(out.includes('8.1.0'), 'رقم الإصدار في الإعدادات');
+  assert.ok(out.includes('8.2.0'), 'رقم الإصدار في الإعدادات');
   ctx.renderDrawer();
   const drawer = ctx.document.querySelector('#drawer').innerHTML;
   assert.ok(drawer.includes('data-id="whatsNew"'), 'مدخل درج');

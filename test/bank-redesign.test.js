@@ -118,8 +118,8 @@ test("BR1) إجراء transfer عبر واجهة الويب: ضريبة 5% صح�
     assert.equal(goodBody.ok, true, goodBody.error || "");
     assert.match(goodBody.message, /200/);
     assert.match(goodBody.message, /190/);
-    assert.equal(global.db.users[RECEIVER].cookies, 100 + 200 - Math.max(1, Math.round(200 * TRANSFER_TAX_RATE)));
-    assert.equal(global.db.users[PLAYER].cookies, 20_000 - 200);
+    assert.equal(global.db.users[RECEIVER].mon, 100 + 200 - Math.max(1, Math.round(200 * TRANSFER_TAX_RATE)));
+    assert.equal(global.db.users[PLAYER].mon, 20_000 - 200);
     // سجل البنك يوثّق التحويل
     const st = JSON.parse((await request(port, tokenUrl())).body);
     assert.ok(st.log.some((e) => e.type === "transfer" && e.amount === -200));
@@ -158,7 +158,7 @@ test("BR2) gift_claim يمنح المكافأة ثم يرفض التكرار د�
 
     // الكوكيز والخبرة أُضيفت فعلياً
     const user = global.db.users[PLAYER];
-    assert.ok(Number(user.cookies) >= 150);
+    assert.ok(Number(user.mon) >= 150);
     assert.ok(Number(user.xp) >= 100);
     assert.equal(Number(user.dailyStreak), 1);
 

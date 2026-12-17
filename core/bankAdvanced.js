@@ -5,7 +5,7 @@
  *   الشراء من رصيد البنك أولاً ثم المحفظة (عكس takeCombinedPayment) لأن الشهادة أداة بنكية.
  *   الاسترداد قبل الأجل = رسوم 10% من الأصل بلا ربح. الاسترداد بعد الأجل = أصل + ربح كامل.
  * - تأمين: اشتراك 7 أيام برسوم ثابتة — يعوّض 80% من نقاط مأخوذة بسرقة ناجحة (حتى 5000 نقطة).
- * - حوالة مجدولة: تحويل كوكيز بموعد مستقبلي (مرة/يومي/أسبوعي) — تُخزَّن في db.bank.scheduled
+ * - حوالة مجدولة: تحويل مون بموعد مستقبلي (مرة/يومي/أسبوعي) — تُخزَّن في db.bank.scheduled
  *   وتُنفَّذ lazily عند أول رسالة بعد الموعد (نمط فائدة الوديعة) عبر modules/auto/00-bank-transfers.js.
  * - كشف حساب موسّع: من bank.accounts[jid].log مع فلترة نوع/أيام وإجماليات.
  * - كل عملية اقتصادية: withLock(`bank:adv:${jid}`) + rate limit + سجل عمليات البنك.
@@ -13,7 +13,8 @@
 import { withLock } from "./locks.js";
 import { pushBankLog, getBankLog, ensureBankAccount } from "../lib/bankWeb.js";
 import { takeCombinedPayment } from "./weapons.js";
-import { displayJid } from "./privacy.js";
+import { resolveBankTarget, ensureAccount as ensureMonAccount } from "../lib/bank/bankCore.js";
+import { getBalance, setBalance } from "../lib/economy/currency.js";
 
 /* ═════════════ الثوابت ═════════════ */
 
@@ -104,16 +105,16 @@ function takeBankFirstLocked(jid, amount, { now = Date.now() } = {}) {
   if (!acc) return { ok: false, error: "⚠️ تعذّر الوصول إلى حسابك البنكي." };
   const user = (global.db.users ??= {})[jid] ??= {};
   let bank = Number(acc.balance || 0);
-  let wallet = Number(user.cookies || 0);
+  let wallet = getBalance(user);
   if (bank + wallet < amount) {
-    return { ok: false, error: `🏦 رصيدك لا يكفي! المطلوب: *${fmt(amount)}* كوكيز (لديك: بنك ${fmt(bank)} + محفظة ${fmt(wallet)}).` };
+    return { ok: false, error: `🏦 رصيدك لا يكفي! المطلوب: *${fmt(amount)}* مون (لديك: بنك ${fmt(bank)} + محفظة ${fmt(wallet)}).` };
   }
   const bankUsed = Math.min(bank, amount);
   bank -= bankUsed;
   const walletUsed = amount - bankUsed;
   wallet -= walletUsed;
   acc.balance = bank;
-  user.cookies = wallet;
+  setBalance(user, wallet);
   global.db.touch?.();
   return { ok: true, bankUsed, walletUsed, remainingBank: bank, remainingCookies: wallet };
 }
@@ -130,7 +131,7 @@ export async function certificateBuyShared(jid, amount, termDays, { now = Date.n
     return { ok: false, error: `💰 اكتب مبلغاً صحيحاً بين *${fmt(CERT_MIN)}* و *${fmt(CERT_MAX)}*. مثال: *.شهادة 5000 7*` };
   }
   if (value < CERT_MIN || value > CERT_MAX) {
-    return { ok: false, error: `💰 مبلغ الشهادة بين *${fmt(CERT_MIN)}* و *${fmt(CERT_MAX)}* كوكيز.` };
+    return { ok: false, error: `💰 مبلغ الشهادة بين *${fmt(CERT_MIN)}* و *${fmt(CERT_MAX)}* مون.` };
   }
   const term = certTermByDays(termDays);
   if (!term) {
@@ -270,10 +271,11 @@ function parseRepeat(raw) {
 export async function transferScheduleShared(jid, toRaw, amount, delayHours, repeatRaw, { now = Date.now() } = {}) {
   const value = Math.floor(Number(amount));
   if (!Number.isFinite(value) || value < TRANSFER_MIN || value > TRANSFER_MAX) {
-    return { ok: false, error: `💸 مبلغ الحوالة بين *${fmt(TRANSFER_MIN)}* و *${fmt(TRANSFER_MAX)}* كوكيز.` };
+    return { ok: false, error: `💸 مبلغ الحوالة بين *${fmt(TRANSFER_MIN)}* و *${fmt(TRANSFER_MAX)}* مون.` };
   }
-  const to = normalizePhoneJid(toRaw);
-  if (!to) return { ok: false, error: "👤 حدّد رقم العضو بشكل صحيح. مثال: *.حوالة @عضو 500 24 يومي*" };
+  const target = resolveBankTarget(global.db, String(toRaw || ""));
+  const to = target.ok ? target.jid : normalizePhoneJid(toRaw);
+  if (!to) return { ok: false, error: target.error || "👤 حدّد Bank ID العضو أو رقمه. مثال: *.حوالة MUS-XXXX-XXXX 500 24 يومي*" };
   if (to === jid) return { ok: false, error: "❌ لا يمكنك جدولة حوالة لنفسك." };
   const delay = Number(delayHours);
   if (!Number.isFinite(delay) || delay < 1 || delay > 24 * 30) {
@@ -299,7 +301,7 @@ export async function transferScheduleShared(jid, toRaw, amount, delayHours, rep
     };
     list.push(rec);
     global.db.touch?.();
-    return { ok: true, transfer: rec };
+    const { to: _t, ...pub } = rec; return { ok: true, transfer: { ...pub, toBankId: ensureMonAccount(global.db, _t)?.bankId || null } };
   });
   if (locked) return { ok: false, error: "⏳ عملية بنكية جارية، انتظر لحظة." };
   return result;
@@ -307,7 +309,11 @@ export async function transferScheduleShared(jid, toRaw, amount, delayHours, rep
 
 export function listScheduledTransfers(jid, { now = Date.now() } = {}) {
   const list = scheduledStore()[jid] || [];
-  return list.map((t) => ({ ...t, due: now >= t.execAt }));
+  // لا jid/رقم للمستلم في أي عرض — Bank ID فقط
+  return list.map(({ to, ...t }) => ({
+    ...t, due: now >= t.execAt,
+    toBankId: ensureMonAccount(global.db, to)?.bankId || null,
+  }));
 }
 
 export async function cancelScheduledTransferShared(jid, transferId, { now = Date.now() } = {}) {
@@ -318,7 +324,7 @@ export async function cancelScheduledTransferShared(jid, transferId, { now = Dat
     const target = idx >= 0 ? idx : 0;
     const [removed] = list.splice(target, 1);
     global.db.touch?.();
-    return { ok: true, cancelled: removed };
+    const { to: _to, ...cancelled } = removed; return { ok: true, cancelled: { ...cancelled, toBankId: ensureMonAccount(global.db, _to)?.bankId || null } };
   });
   if (locked) return { ok: false, error: "⏳ عملية بنكية جارية، انتظر لحظة." };
   return result;
@@ -344,8 +350,8 @@ export async function processDueScheduledTransfers({ now = Date.now() } = {}) {
           return { ok: false, error: pay.error, transfer: t };
         }
         toAcc.balance = Number(toAcc.balance || 0) + t.amount;
-        pushBankLog(from, { type: "transfer", amount: -t.amount, note: `حوالة مجدولة إلى ${displayJid(t.to, global.db?.users?.[t.to]?.name)}` }, { now });
-        pushBankLog(t.to, { type: "transfer", amount: t.amount, note: `حوالة مجدولة من ${displayJid(from, global.db?.users?.[from]?.name)}` }, { now });
+        pushBankLog(from, { type: "transfer", amount: -t.amount, note: `حوالة مجدولة إلى ${ensureMonAccount(global.db, t.to)?.bankId || "عضو"}` }, { now });
+        pushBankLog(t.to, { type: "transfer", amount: t.amount, note: `حوالة مجدولة من ${ensureMonAccount(global.db, from)?.bankId || "عضو"}` }, { now });
         if (t.repeat !== "once") {
           t.execAt = now + (TRANSFER_REPEATS[t.repeat] || 0);
           t.lastStatus = "نُفِّذت وأُعيدت الجدولة";
@@ -360,8 +366,8 @@ export async function processDueScheduledTransfers({ now = Date.now() } = {}) {
       results.push({ from, ...outcome });
       if (outcome.ok) {
         const { notifyWhatsapp } = await import("../lib/webNotify.js");
-        notifyWhatsapp(from, `💸 نُفِّذت حوالتك المجدولة: *${fmt(t.amount)}* كوكيز إلى ${displayJid(t.to, global.db?.users?.[t.to]?.name)} (رسوم ${fmt(t.fee)}).`);
-        notifyWhatsapp(t.to, `💰 استلمت حوالة مجدولة بقيمة *${fmt(t.amount)}* كوكيز من ${displayJid(from, global.db?.users?.[from]?.name)} — رصيد بنكك: *${fmt(outcome.toBalance)}*.`);
+        notifyWhatsapp(from, `💸 نُفِّذت حوالتك المجدولة: *${fmt(t.amount)}* مون إلى 🪪 ${ensureMonAccount(global.db, t.to)?.bankId || "عضو"} (رسوم ${fmt(t.fee)}).`);
+        notifyWhatsapp(t.to, `💰 استلمت حوالة مجدولة بقيمة *${fmt(t.amount)}* مون من 🪪 ${ensureMonAccount(global.db, from)?.bankId || "عضو"} — رصيد بنكك: *${fmt(outcome.toBalance)}*.`);
       } else {
         const { notifyWhatsapp } = await import("../lib/webNotify.js");
         notifyWhatsapp(from, `⚠️ فشلت حوالتك المجدولة (مبلغ ${fmt(t.amount)}) — ${outcome.error || "رصيد غير كافٍ"}.`);

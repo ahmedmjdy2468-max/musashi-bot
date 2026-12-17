@@ -75,10 +75,12 @@ test("أزرار portal السريعة للوظائف/يومي/المتجر ضم
   assert.ok(quick + cta + webview <= 10, `أزرار portal ${quick + cta + webview} تتجاوز حد واتساب 10`);
 });
 
-test("صفحة bank-top فيها شبكة الميزات وزر البنك الكلاسيكي بالتوكن", () => {
+test("صفحة bank-top فيها شبكة الميزات وكل الأقسام داخلها بلا بنك كلاسيكي", () => {
   const html = read("lib/webgames/bank-top.html");
   assert.ok(html.includes("ميزات البنك") && html.includes("feat-grid"));
-  assert.ok(html.includes('"/bank-classic" + (token ? "?t="'), "زر الكلاسيكي بلا توكن");
+  assert.ok(!html.includes("bank-classic"), "لا رابط لبنك ثانٍ");
+  for (const s of ["الوظائف والراتب", "المتجر والحقيبة", "صندوق الهدايا", "شهادات الإيداع"])
+    assert.ok(html.includes(s), `قسم داخل الصفحة: ${s}`);
 });
 
 test("لا «كوكيز» ولا 🍪 في نصوص modules/bank — العملة المون", () => {
