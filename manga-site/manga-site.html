@@ -4,14 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<!-- CSP: السكربت والستايل الداخليان الوحيدان مسموحان ببصمة sha256
-     لمحتواهما بالضبط (يحقنها tools/build.mjs)،
-     فلا 'unsafe-inline' للسكربتات وأي حقن لاحق يُحظر. المتبقي:
-     style-src-attr 'unsafe-inline' لسمات style= المولّدة في القوالب
-     (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
-     خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
-     frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O6YRmOVTq+yjWmVvKN7bufjq+cHX8YnbdGTG8CG/TaQ='; style-src 'self' 'sha256-1ZIrMPg9+PNi6yltUzJ4lyCT4uJl0ttM89rqRnu1WVQ='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- CSP: 'unsafe-inline' ضروري حاليًا لأن الملف الواحد يحتوي script/style داخليين؛
+     مع ذلك تُحظر السكربتات الخارجية وobject/embed. connect-src يسمح بفحص المصادر
+     والباكند المحلي/الخارجي، وimg-src يسمح بصور data/blob (صور الملف من IndexedDB)
+     وأغلفة https مستقبلًا. frame-ancestors لا يعمل عبر meta فيحتاج ترويسة خادم. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -749,7 +746,7 @@ var STRINGS_AR={
 "addedAfterTheURLsInSelection_beca0":"<div class=\"hint\">تُضاف بعد الروابط وبترتيب اختيارها؛ تُحفظ في مجلد uploads في الباكند</div></div>",
 "addedTo":"أُضيف إلى «",
 "addedToFavorites":"أُضيف إلى المفضلة",
-"addingTitlesAndChaptersIsAdmin_787fa":"إدخال الأعمال والفصول للمشرف فقط. المشرف يُضبط صراحةً من بيئة السيرفر: حساب ADMIN_EMAIL أو رمز إعداد ADMIN_SETUP_TOKEN عند التسجيل.",
+"addingTitlesAndChaptersIsAdmin_787fa":"إدخال الأعمال والفصول للمشرف فقط. أول حساب يُنشأ في الباكند مشرف، أو حساب ADMIN_EMAIL.",
 "adminNeedsTheBackend":"الإدارة تحتاج الباكند",
 "admin_7ad8c":" <span class=\"admin-tag\">مشرف</span>",
 "admin_bdb55":"<span class=\"admin-tag\">مشرف</span>",
@@ -1913,7 +1910,7 @@ var STRINGS_EN={
 "addedAfterTheURLsInSelection_beca0":"<div class=\"hint\">Added after the URLs in selection order; stored in the backend uploads folder</div></div>",
 "addedTo":"Added to «",
 "addedToFavorites":"Added to favorites",
-"addingTitlesAndChaptersIsAdmin_787fa":"Adding titles and chapters is admin-only. Admin is set explicitly from the server environment: the ADMIN_EMAIL account, or an ADMIN_SETUP_TOKEN code at registration.",
+"addingTitlesAndChaptersIsAdmin_787fa":"Adding titles and chapters is admin-only. The first backend account is admin, or the ADMIN_EMAIL account.",
 "adminNeedsTheBackend":"Admin needs the backend",
 "admin_7ad8c":" <span class=\"admin-tag\">Admin</span>",
 "admin_bdb55":"<span class=\"admin-tag\">Admin</span>",
@@ -4459,14 +4456,6 @@ function refreshUserStatus(inputId,statusId){
    - التعليقات/التوصيات/الترتيب من الباكند فقط؛ بلا باكند حالات
      فارغة صادقة، لا بيانات وهمية. */
 var BACKEND_URL_KEY='regressor_backend_url';
-/* توكن الجلسة في localStorage — مقايضة موثقة بصدق: البديل الآمن
- * كليًا كوكي HttpOnly يتطلب تغيير مصادقة الباكند وبروكسي البوت
- * (خارج نطاق هذا الملف) وكسر رابط باكند خارجي مضبوط من المستخدم
- * (Bearer عبر CORS بلا كوكيز). التخفيف الحالي: CSP ببصمة سكربت
- * تمنع حقن سكربت/معالج حدث يسرق التوكن، وجلسة خادمية قابلة
- * للإلغاء (خروج/تغيير كلمة مرور يلغيها) بمهلة SESSION_TTL_DAYS.
- * أي XSS داخل كود الواجهة نفسه يبقى قادرًا على قراءته — لهذا
- * esc() على كل مدخل مستخدم شرط لا يُكسر. */
 var AUTH_KEY='regressor_auth_v1';
 var AUTH=null;
 try{AUTH=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');}catch(e){AUTH=null;}
@@ -9538,13 +9527,6 @@ function vAuth(){
    '<div class="field"><label for="regBirth">'+esc(t('birthDate'))+'</label>'+
    '<input id="regBirth" type="date" max="'+maxBirthDate()+'" value="'+esc(S.profile.birth||'')+'">'+
    '<div class="hint">'+esc(t('minAge13Hint'))+'</div></div>'+
-   /* رمز إعداد المشرف الأول: اختياري مطوي — لا مشرف لأول مسجّل،
-      والرمز من بيئة السيرفر (ADMIN_SETUP_TOKEN) يعرفه المالك فقط */
-   '<details class="field"><summary>'+
-   esc(tt('رمز إعداد المشرف (للمالك فقط، اختياري)','Admin setup code (owner only, optional)'))+
-   '</summary><input id="regAdminSetup" type="password" dir="ltr" '+
-   'style="text-align:left" autocomplete="off" '+
-   'placeholder="ADMIN_SETUP_TOKEN"></details>'+
    '<button class="btn block" type="submit" id="regSubmit" disabled style="padding:15px;font-size:16px">'+
    esc(t('createAccountSubmit'))+'</button></form>'+
    t('whenYouCreateAnAccountYour_beb35');
@@ -9660,12 +9642,9 @@ document.addEventListener('submit',function(e){
   if(!birthAgeOk(birth)){toast(t('underageError'));return;}
   /* احفظ بيانات الضيف محليًا حتى تندمج بعد التفعيل بلا فقد */
   S.profile.name=name;S.profile.gender=gender;S.profile.birth=birth;save();
-  var setupEl=$('#regAdminSetup');
-  var regBody={email:email,username:user,password:rpass,displayName:name,
-    gender:gender,birth:birth};
-  if(setupEl&&setupEl.value.trim())
-   regBody.adminSetupToken=setupEl.value.trim();
-  api('/api/auth/register',{method:'POST',body:regBody})
+  api('/api/auth/register',{method:'POST',
+   body:{email:email,username:user,password:rpass,displayName:name,
+    gender:gender,birth:birth}})
    .then(function(res){
     ui.pendingVerify={email:res.email||email,devCode:res.devCode||'',
      resendAfterSec:res.resendAfterSec||0};
