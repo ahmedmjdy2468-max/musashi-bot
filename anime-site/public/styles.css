@@ -832,3 +832,96 @@ input,select,textarea{max-width:100%}
 .char-grid .person,.team-grid .person{height:100%}
 
 .pass-wrap{position:relative;display:block}.pass-wrap input{direction:ltr;text-align:left;padding-left:58px!important;padding-right:16px!important}.pass-toggle{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;border-radius:11px}.pass-toggle svg{width:20px;height:20px}
+/* ===== Liquid glass motion: library/profile tabs, star rating, save/fav, comment dock =====
+   Original CSS only; small solid/gradient glass only, two existing fonts. */
+:root{--spring:cubic-bezier(.3,1.5,.4,1);--glass-line:rgba(255,255,255,.16)}
+html[data-theme="light"]{--glass-line:rgba(124,58,237,.22)}
+
+/* (1) Liquid glass tabs — a gradient blob glides under the active/hovered/focused tab */
+.liquid-tabs{position:relative;max-width:100%;gap:4px;padding:5px;border-radius:26px;
+  border:1px solid var(--line2);
+  background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 45%,rgba(168,85,247,.1));
+  box-shadow:inset 0 1px 0 var(--glass-line),0 10px 28px rgba(0,0,0,.2)}
+html[data-theme="light"] .liquid-tabs{background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(246,242,253,.55) 50%,rgba(233,213,255,.6));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 10px 26px rgba(76,29,149,.12)}
+.tab-glide{position:absolute;top:0;left:0;border-radius:21px;opacity:0;pointer-events:none;will-change:transform,width;
+  background:linear-gradient(120deg,rgba(124,58,237,.92),rgba(192,38,211,.88) 55%,rgba(236,72,153,.92));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -9px 16px rgba(0,0,0,.18),0 8px 20px rgba(192,38,211,.35);
+  transition:transform .5s var(--spring),width .5s var(--spring),height .35s ease,opacity .2s ease}
+.tab-glide.ready{opacity:1}
+.liquid-tabs>button{position:relative;z-index:1;min-height:42px;border-color:transparent;background:transparent;
+  transition:color .25s ease,transform .3s var(--spring)}
+.liquid-tabs>button.on{background:transparent;border-color:transparent;color:#fff}
+.liquid-tabs>button.glide-hover{color:#fff}
+.liquid-tabs>button:active{transform:scale(.95)}
+.liquid-tabs>button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* (2) Liquid star rating — preview fill stretches toward hover/touch/focus */
+.stars{gap:0;padding:3px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.24);
+  background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px rgba(0,0,0,.22);max-width:100%}
+.stars button{border-radius:50%;transition:transform .32s var(--spring),color .18s ease,filter .18s ease}
+.stars button svg{transition:transform .32s var(--spring)}
+.stars button:hover{transform:scale(1.14) rotate(-7deg)}
+.stars button:active{transform:scale(.9)}
+.stars button:focus-visible{outline:2px solid var(--gold);outline-offset:1px;transform:scale(1.16)}
+.stars[data-preview] button{color:rgba(255,255,255,.34)}
+.stars[data-preview="1"] button:nth-child(-n+1),.stars[data-preview="2"] button:nth-child(-n+2),
+.stars[data-preview="3"] button:nth-child(-n+3),.stars[data-preview="4"] button:nth-child(-n+4),
+.stars[data-preview="5"] button:nth-child(-n+5){color:var(--gold);filter:drop-shadow(0 2px 7px rgba(245,196,81,.6))}
+.stars[data-preview="1"] button:nth-child(-n+1) svg,.stars[data-preview="2"] button:nth-child(-n+2) svg,
+.stars[data-preview="3"] button:nth-child(-n+3) svg,.stars[data-preview="4"] button:nth-child(-n+4) svg,
+.stars[data-preview="5"] button:nth-child(-n+5) svg{transform:scale(1.12)}
+.stars[data-preview="1"] button:nth-child(1),.stars[data-preview="2"] button:nth-child(2),
+.stars[data-preview="3"] button:nth-child(3),.stars[data-preview="4"] button:nth-child(4),
+.stars[data-preview="5"] button:nth-child(5){transform:scale(1.3) rotate(-8deg)}
+
+/* (3) Elastic magnetic save / favorite buttons */
+.card-fav,.nc-fav,.hero-fav,#favBtn,#saveBtn{
+  transition:transform .38s var(--spring),background .2s ease,color .2s ease,box-shadow .25s ease,border-color .2s ease}
+.card-fav,.nc-fav{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 16px rgba(0,0,0,.3)}
+.card-fav.on,.nc-fav.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 20px rgba(236,72,153,.5)}
+.hero-fav,#favBtn{box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+#saveBtn.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 20px rgba(236,72,153,.42)}
+.magnet-on{transform:translate(var(--mx,0px),var(--my,0px)) scale(1.08)!important}
+.card-fav:active,.nc-fav:active,.hero-fav:active,#favBtn:active,#saveBtn:active{transform:scale(.87)!important}
+.card-fav:focus-visible,.nc-fav:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.glass-pop{animation:glassPop .52s var(--spring)}
+@keyframes glassPop{0%{transform:scale(.8)}45%{transform:scale(1.24) rotate(-5deg)}72%{transform:scale(.95)}100%{transform:scale(1)}}
+
+/* (4) Comment reaction dock — like/reply/report magnify smoothly, neighbours yield */
+.comment-acts{display:inline-flex;max-width:100%;gap:2px;padding:4px;border-radius:999px;
+  border:1px solid var(--line);margin-top:10px;
+  background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.02) 55%,rgba(168,85,247,.07));
+  box-shadow:inset 0 1px 0 var(--glass-line)}
+html[data-theme="light"] .comment-acts{background:linear-gradient(135deg,rgba(255,255,255,.8),rgba(246,242,253,.6))}
+.c-act{border-color:transparent;background:transparent;border-radius:999px;
+  transition:transform .32s var(--spring),background .2s ease,color .2s ease,opacity .2s ease}
+.c-act svg{transition:transform .32s var(--spring)}
+.c-act:hover,.c-act:focus-visible{transform:scale(1.1);background:rgba(168,85,247,.18);color:var(--ink);border-color:transparent}
+.c-act:hover svg,.c-act:focus-visible svg{transform:scale(1.2) rotate(-6deg)}
+.c-act:active{transform:scale(.93)}
+.c-act.on{background:rgba(236,72,153,.18);border-color:transparent;color:var(--pink);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.comment-acts:has(.c-act:hover) .c-act:not(:hover),
+.comment-acts:has(.c-act:focus-visible) .c-act:not(:focus-visible){transform:scale(.95);opacity:.72}
+.reply-form{animation:replyIn .38s var(--spring);transform-origin:top center}
+@keyframes replyIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
+
+/* small phones: 360/390 — wrap inside the glass, never crop */
+@media(max-width:430px){
+  .liquid-tabs{gap:2px;padding:4px;border-radius:22px}
+  .liquid-tabs>button{padding:8px 12px;font-size:13.5px;min-height:40px}
+  .tab-glide{border-radius:18px}
+  .stars{padding:2px 5px}
+  .comment-acts{border-radius:22px;flex-wrap:wrap}
+  .c-act{padding:6px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .tab-glide{transition:none!important}
+  .liquid-tabs>button,.stars button,.stars button svg,.c-act,.c-act svg,
+  .card-fav,.nc-fav,.hero-fav,#favBtn,#saveBtn{transition:none!important}
+  .magnet-on,.liquid-tabs>button:active,.stars button:hover,.stars button:active,
+  .c-act:hover,.c-act:active,.comment-acts:has(.c-act:hover) .c-act:not(:hover){transform:none!important}
+  .glass-pop,.reply-form{animation:none!important}
+}
