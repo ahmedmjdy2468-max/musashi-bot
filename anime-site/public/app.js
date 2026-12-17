@@ -2722,6 +2722,12 @@ function render() {
       + `<p style="text-align:center"><a class="btn sm" href="#/home">${t().navHome}</a></p>`;
   }
 }
+
+/* password show/hide: eye clear of the dots, 44px touch */
+function enhancePasswords(root=document){root.querySelectorAll('input[type="password"]:not([data-pass-enhanced])').forEach(inp=>{inp.dataset.passEnhanced='1';const w=document.createElement('span');w.className='pass-wrap';inp.parentNode.insertBefore(w,inp);w.appendChild(inp);const b=document.createElement('button');b.type='button';b.className='pass-toggle';b.setAttribute('aria-label',lang==='ar'?'إظهار كلمة المرور':'Show password');b.innerHTML=icon('eye');b.onclick=()=>{const show=inp.type==='password';inp.type=show?'text':'password';b.setAttribute('aria-label',lang==='ar'?(show?'إخفاء كلمة المرور':'إظهار كلمة المرور'):(show?'Hide password':'Show password'));inp.focus()};w.appendChild(b)})}
+new MutationObserver(()=>enhancePasswords()).observe(document.body,{childList:true,subtree:true});
+enhancePasswords();
+
 window.render = render;
 /* clickable cards (data-go) + keyboard */
 document.addEventListener('click', e => {
