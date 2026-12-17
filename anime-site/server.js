@@ -831,7 +831,7 @@ async function getDetails(id, { forceTranslate = false } = {}) {
     async () => {
       if (src !== 'al') throw new Error('not anilist id');
       const q = `query($id:Int){ Media(id:$id,type:ANIME){ ${MEDIA_FIELDS}
-        characters(sort:ROLE,perPage:12){ edges{ role node{ id name{full native} image{large} favourites description(asHtml:false) }
+        characters(sort:ROLE,perPage:18){ edges{ role node{ id name{full native} image{large} favourites description(asHtml:false) }
           voiceActors(language:JAPANESE){ name{full} image{large} } } }
         staff(perPage:10){ edges{ role node{ name{full} image{large} } } }
         relations{ edges{ relationType node{ id title{romaji english} coverImage{large} format status } } }
@@ -846,7 +846,9 @@ async function getDetails(id, { forceTranslate = false } = {}) {
         description: (e.node?.description || '').replace(/<[^>]+>/g, ''),
         voice: e.voiceActors?.[0] ? { name: e.voiceActors[0].name?.full || '', image: e.voiceActors[0].image?.large || '' } : null
       }));
-      base.staff = (m.staff?.edges || []).map(e => ({ role: e.role, name: e.node?.name?.full || '', image: e.node?.image?.large || '' }));
+      const seenStaff = new Set();
+      base.staff = (m.staff?.edges || []).map(e => ({ role: e.role, name: e.node?.name?.full || '', image: e.node?.image?.large || '' }))
+        .filter(x => { const k = (x.name + '|' + x.role).toLowerCase(); if (!x.name || seenStaff.has(k)) return false; seenStaff.add(k); return true; });
       base.relations = (m.relations?.edges || []).map(e => ({
         relation: e.relationType, id: `al-${e.node.id}`, title: e.node.title?.english || e.node.title?.romaji || '',
         cover: e.node.coverImage?.large || '', format: e.node.format, status: e.node.status
@@ -893,6 +895,82 @@ async function getDetails(id, { forceTranslate = false } = {}) {
   return { provider: result.provider, item: { ...item, relatedNews: relatedNewsFor(result.item) } };
 }
 
+
+
+/* ---------------- characters & team (public, enterable) ---------------- */
+async function getCharacters(q = '') {
+  const key = 'characters:' + q.toLowerCase();
+  return cached(key, () => withFallback('characters',
+    async () => {
+      const query = q
+        ? `query($q:String){ Page(page:1,perPage:24){ characters(search:$q,sort:SEARCH_MATCH){ id name{full native} image{large} favourites } } }`
+        : `query{ Page(page:1,perPage:24){ characters(sort:FAVOURITES_DESC){ id name{full native} image{large} favourites } } }`;
+      const d = await anilist(query, q ? { q } : {});
+      return { items: (d.Page?.characters || []).map(normCharacter) };
+    },
+    async () => {
+      const path = q ? `/characters?q=${encodeURIComponent(q)}&limit=24&order_by=favorites&sort=desc`
+                     : '/top/characters?limit=24';
+      const items = await jikanList(path, c => ({
+        id: `jk-char-${c.mal_id}`, sourceId: c.mal_id, name: c.name || '', native: c.name_kanji || '',
+        image: c.images?.jpg?.image_url || '', favourites: c.favorites || 0 }));
+      if (!items.length) throw new Error('empty characters');
+      return { items };
+    }), 30 * 60 * 1000);
+}
+async function getCharacter(id) {
+  const raw = String(id || '');
+  const jk = raw.startsWith('jk-char-');
+  const num = Number(raw.replace(/^(jk-)?char-/, ''));
+  if (!Number.isFinite(num) || num <= 0) { const e = new Error('الشخصية غير موجودة.'); e.status = 404; throw e; }
+  const result = await cached('character:' + raw, () => withFallback('character',
+    async () => {
+      if (jk) throw new Error('not anilist character');
+      const q = `query($id:Int){ Character(id:$id){ id name{full native alternative} image{large} favourites description(asHtml:false)
+        media(sort:POPULARITY_DESC,perPage:12){ edges{ characterRole node{ id title{romaji english} coverImage{large} format status averageScore season seasonYear } } }
+        voiceActors(language:JAPANESE){ name{full} image{large} } } }`;
+      const d = await anilist(q, { id: num });
+      const c = d.Character; if (!c) throw new Error('not found');
+      return { item: { id: `char-${c.id}`, sourceId: c.id, name: c.name?.full || '', native: c.name?.native || '',
+        alternative: c.name?.alternative || [], image: c.image?.large || '', favourites: c.favourites || 0,
+        description: (c.description || '').replace(/<[^>]+>/g, ''),
+        media: (c.media?.edges || []).filter(e => e.node).map(e => ({ role: e.characterRole,
+          id: `al-${e.node.id}`, title: e.node.title?.english || e.node.title?.romaji || '',
+          cover: e.node.coverImage?.large || '', format: e.node.format, status: e.node.status,
+          score: e.node.averageScore ?? null, season: e.node.season, seasonYear: e.node.seasonYear })),
+        voiceActors: (c.voiceActors || []).map(v => ({ name: v.name?.full || '', image: v.image?.large || '' })) } };
+    },
+    async () => {
+      if (!jk) throw new Error('not jikan character');
+      const j = await jikan(`/characters/${num}/full`);
+      const c = j.data || {};
+      const seen = new Set();
+      return { item: { id: `jk-char-${c.mal_id}`, sourceId: c.mal_id, name: c.name || '', native: c.name_kanji || '',
+        alternative: c.nicknames || [], image: c.images?.jpg?.image_url || '', favourites: c.favorites || 0,
+        description: c.about || '',
+        media: [...(c.anime || []).map(e => ({ role: e.role, id: `jk-${e.anime?.mal_id}`, title: e.anime?.title || '',
+            cover: e.anime?.images?.jpg?.image_url || '', format: 'TV', status: null, score: null })),
+          ...(c.manga || []).map(e => ({ role: e.role, id: null, title: e.manga?.title || '',
+            cover: e.manga?.images?.jpg?.image_url || '', format: 'MANGA', status: null, score: null }))]
+          .filter(m => m.title && !seen.has(m.title) && seen.add(m.title)).slice(0, 12),
+        voiceActors: (c.voices || []).filter(v => v.language === 'Japanese')
+          .map(v => ({ name: v.person?.name || '', image: v.person?.images?.jpg?.image_url || '' })) } };
+    }), 30 * 60 * 1000);
+  const item = { ...result.item };
+  if (item.description) {
+    const r = await translateText(item.description);
+    item.descriptionAr = r.ar; item.translationStatus = r.status;
+  }
+  return { provider: result.provider, item };
+}
+function teamPayload() {
+  const rank = { admin: 0, editor: 1 };
+  const members = store.users
+    .filter(u => !u.banned && (u.role === 'admin' || u.role === 'editor'))
+    .sort((a, b) => (rank[a.role] - rank[b.role]) || (a.createdAt - b.createdAt))
+    .map(u => ({ ...publicUser(u), teamRole: u.role === 'admin' ? 'مشرف عام' : 'محرر' }));
+  return { founder: { name: 'Musashi', role: 'مؤسس موساشي أنمي' }, members };
+}
 
 /* ---------------- accounts (real users, scrypt, server sessions) ---------------- */
 const SMTP = { host: process.env.SMTP_HOST || '', port: Number(process.env.SMTP_PORT || 587),
@@ -1507,7 +1585,7 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/api/')) {
       if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
 
-      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '2.3.0', anastasiaAdapter: !!ANASTASIA_BASE, adminConfigured: !!ADMIN_TOKEN, translationConfigured: translationConfigured(), sources: { anilist: sourceStatus('anilist'), jikan: sourceStatus('jikan') }, basePath: BASE_PATH, time: new Date().toISOString() });
+      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '2.4.0', anastasiaAdapter: !!ANASTASIA_BASE, adminConfigured: !!ADMIN_TOKEN, translationConfigured: translationConfigured(), sources: { anilist: sourceStatus('anilist'), jikan: sourceStatus('jikan') }, basePath: BASE_PATH, time: new Date().toISOString() });
       if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, sourcesPayload());
       const translateMatch = /^\/api\/anime\/(.+)\/translate$/.exec(p);
       if (translateMatch && req.method === 'POST') {
@@ -1525,6 +1603,11 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/top') { const r = await getTop(url.searchParams); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }); }
       if (p === '/api/season') { const r = await getSeason(url.searchParams.get('which') === 'upcoming' ? 'upcoming' : 'current'); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }); }
       if (p === '/api/schedule') { const r = await getSchedule(); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }); }
+      if (p === '/api/characters' && req.method === 'GET')
+        return sendJson(res, 200, await getCharacters(clean(url.searchParams.get('q'), 100)));
+      if (p.startsWith('/api/character/') && req.method === 'GET')
+        return sendJson(res, 200, await getCharacter(safeDecode(p.slice(15))));
+      if (p === '/api/team' && req.method === 'GET') return sendJson(res, 200, teamPayload());
       if (p.startsWith('/api/anime/')) return sendJson(res, 200, await getDetails(safeDecode(p.slice(11))));
       if (p === '/api/anastasia/news') return sendJson(res, 200, await anastasiaNews());
       if (p === '/api/site-config' && req.method === 'GET') return sendJson(res, 200, siteConfig());
@@ -1563,7 +1646,7 @@ const server = http.createServer(async (req, res) => {
           createdAt: Date.now(), updatedAt: Date.now() };
         store.users.push(user);
         const token = newSession(user); saveStore();
-        return sendJsonCookie(res, 201, { user: publicUser(user, true) }, sessionCookie(req, token));
+        return sendJsonCookie(res, 201, { user: publicUser(user, true), sessionToken: token }, sessionCookie(req, token));
       }
       if (p === '/api/auth/login' && req.method === 'POST') {
         const b = await readBody(req, 2_000_000);
@@ -1576,13 +1659,14 @@ const server = http.createServer(async (req, res) => {
         user.library = mergeLibrary(user.library, b.library);
         user.savedNews = mergeSaved(user.savedNews, b.savedNews);
         const token = newSession(user); saveStore();
-        return sendJsonCookie(res, 200, { user: publicUser(user, true) }, sessionCookie(req, token));
+        return sendJsonCookie(res, 200, { user: publicUser(user, true), sessionToken: token }, sessionCookie(req, token));
       }
       if (p === '/api/auth/logout' && req.method === 'POST') {
         const user = authUser(req);
         if (user) {
           const m = /(?:^|;\s*)man_session=([^;]+)/.exec(req.headers.cookie || '');
-          const th = m ? sha256(safeDecode(m[1])) : '';
+          const bearer = (req.headers.authorization || '').startsWith('Bearer ') ? req.headers.authorization.slice(7) : '';
+          const th = sha256(bearer || (m ? safeDecode(m[1]) : ''));
           user.sessions = (user.sessions || []).filter(s => s.tokenHash !== th); saveStore();
         }
         return sendJsonCookie(res, 200, { ok: true }, sessionCookie(req, '', true));
@@ -1627,7 +1711,7 @@ const server = http.createServer(async (req, res) => {
         const { salt, hash } = hashPassword(b.password);
         user.salt = salt; user.passHash = hash; delete user.reset; user.sessions = [];
         const token = newSession(user); saveStore();
-        return sendJsonCookie(res, 200, { user: publicUser(user, true) }, sessionCookie(req, token));
+        return sendJsonCookie(res, 200, { user: publicUser(user, true), sessionToken: token }, sessionCookie(req, token));
       }
       if (p.startsWith('/api/me')) {
         const user = authUser(req);

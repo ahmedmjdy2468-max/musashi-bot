@@ -32,10 +32,20 @@ before(async () => {
     let body = ''; req.on('data', c => body += c); req.on('end', () => {
       const { query } = JSON.parse(body || '{}');
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      if (query.includes('Media(id')) {
+      if (query.includes('Character(id')) {
+        res.end(JSON.stringify({ data: { Character: { id: 11, name: { full: 'Hero', native: '主人公', alternative: ['The Brave'] },
+          image: { large: 'https://example.com/h.jpg' }, favourites: 99, description: 'A brave hero.',
+          media: { edges: [{ characterRole: 'MAIN', node: { id: 1, title: { romaji: 'Test Anime', english: 'Test Anime' },
+            coverImage: { large: 'https://example.com/c.jpg' }, format: 'TV', status: 'RELEASING', averageScore: 87, season: 'FALL', seasonYear: 2026 } }] },
+          voiceActors: [{ name: { full: 'VA One' }, image: { large: '' } }] } } }));
+      } else if ((query.includes('characters(sort:FAVOURITES_DESC)') && !query.includes('trending:')) || (query.includes('characters(search') && !query.includes('studios(search') && !query.includes('trending:'))) {
+        res.end(JSON.stringify({ data: { Page: { characters: [
+          { id: 11, name: { full: 'Hero', native: '主人公' }, image: { large: 'https://example.com/h.jpg' }, favourites: 99 },
+          { id: 12, name: { full: 'Rival', native: 'ライバル' }, image: { large: '' }, favourites: 50 }] } } }));
+      } else if (query.includes('Media(id')) {
         res.end(JSON.stringify({ data: { Media: { ...media(1, 'Test Anime'),
           characters: { edges: [{ role: 'MAIN', node: { id: 11, name: { full: 'Hero', native: '主人公' }, image: { large: '' }, favourites: 99, description: 'A brave hero who never gives up.' }, voiceActors: [{ name: { full: 'VA One' }, image: { large: '' } }] }] },
-          staff: { edges: [{ role: 'Director', node: { name: { full: 'Dir One' }, image: { large: '' } } }] },
+          staff: { edges: [{ role: 'Director', node: { name: { full: 'Dir One' }, image: { large: '' } } }, { role: 'Director', node: { name: { full: 'Dir One' }, image: { large: '' } } }] },
           relations: { edges: [{ relationType: 'SEQUEL', node: { id: 2, title: { romaji: 'Test 2' }, coverImage: { large: '' }, format: 'TV', status: 'NOT_YET_RELEASED' } }] },
           recommendations: { edges: [{ node: { mediaRecommendation: { id: 3, title: { romaji: 'Rec Anime' }, coverImage: { large: '' }, averageScore: 90, format: 'TV', status: 'FINISHED' } } }] },
           externalLinks: [] } } }));
@@ -384,7 +394,7 @@ const myNotifs = ck => getJson('/api/me/notifications', { Cookie: ck });
 
 test('v2.2 library fields sanitized + merge keeps higher progress', async () => {
   const health = await getJson('/api/health');
-  assert.equal(health.version, '2.3.0');
+  assert.equal(health.version, '2.4.0');
   const soon = Math.floor(Date.now() / 1000) + 12 * 3600;
   const far = Math.floor(Date.now() / 1000) + 10 * 86400;
   const reg = await authPost('/api/auth/register', { name: 'سارة', email: 'sara@example.com', password: 'pass1234',
@@ -840,8 +850,70 @@ test('v2.3 overflow hardening + Arabic labels in frontend assets', async () => {
   assert.ok(css.includes('minmax(min(272px,100%),1fr)'), 'grids never exceed viewport');
   assert.ok(!/width:\s*100vw/.test(css), 'no 100vw fixed width');
   const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
-  for (const label of ['أكشن', 'مسلسل تلفزيوني', 'جزء لاحق', 'رئيسي', 'ترجم للعربية', 'عرض النص الأصلي', 'حول موساشي أنمي والمصادر']) {
+  for (const label of ['أكشن', 'مسلسل تلفزيوني', 'جزء لاحق', 'رئيسي', 'ترجم للعربية', 'عرض النص الأصلي', 'حول موساشي أنمي']) {
     assert.ok(js.includes(label), 'missing Arabic label: ' + label);
   }
   assert.ok(!/GEMINI|GROQ|OPENAI|OPENROUTER/.test(js), 'provider names never reach the UI');
+});
+
+
+test('v2.4 auth through /anime prefix: cookie + bearer fallback, session, logout', async () => {
+  const email = 'proxy-' + Date.now() + '@mail.com';
+  const reg = await fetch(APP + '/anime/api/auth/register', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-proto': 'https' },
+    body: JSON.stringify({ name: 'Proxy User', email, password: 'pass1234', confirm: 'pass1234', library: {}, savedNews: {} }) });
+  assert.equal(reg.status, 201);
+  const cookie = reg.headers.get('set-cookie') || '';
+  assert.ok(cookie.includes('man_session='), 'session cookie set');
+  assert.ok(/SameSite=Lax/.test(cookie) && /Secure/.test(cookie), 'cookie flags for https webview');
+  const j = await reg.json();
+  assert.ok(j.sessionToken, 'bearer fallback token returned for cookie-blocking webviews');
+  // cookie path (as browser sends after proxy Path=/anime/ rewrite)
+  const meCookie = await fetch(APP + '/anime/api/auth/me', { headers: { Cookie: cookie.split(';')[0] } });
+  assert.equal(meCookie.status, 200);
+  // bearer path (cookie blocked)
+  const meBearer = await fetch(APP + '/anime/api/auth/me', { headers: { Authorization: 'Bearer ' + j.sessionToken } });
+  assert.equal(meBearer.status, 200);
+  assert.equal((await meBearer.json()).user.email, email);
+  const out = await fetch(APP + '/anime/api/auth/logout', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + j.sessionToken }, body: '{}' });
+  assert.equal(out.status, 200);
+  const after = await fetch(APP + '/anime/api/auth/me', { headers: { Authorization: 'Bearer ' + j.sessionToken } });
+  assert.equal(after.status, 401, 'session really ended');
+  const bad = await post('/api/auth/login', { email, password: 'wrong123' });
+  assert.equal(bad.status, 401);
+  assert.ok((await bad.json()).message.includes('غير صحيحة'), 'clear Arabic error');
+});
+
+test('v2.4 characters list/search/detail enterable with works + voice actors', async () => {
+  const list = await (await fetch(APP + '/api/characters')).json();
+  assert.equal(list.items[0].id, 'char-11');
+  assert.equal(list.items[0].name, 'Hero');
+  const search = await (await fetch(APP + '/api/characters?q=Hero')).json();
+  assert.ok(search.items.length >= 1);
+  const det = await (await fetch(APP + '/api/character/char-11')).json();
+  assert.equal(det.item.name, 'Hero');
+  assert.equal(det.item.media[0].id, 'al-1', 'work is enterable');
+  assert.equal(det.item.media[0].role, 'MAIN');
+  assert.equal(det.item.voiceActors[0].name, 'VA One');
+  const missing = await fetch(APP + '/api/character/nope');
+  assert.equal(missing.status, 404);
+});
+
+test('v2.4 team page payload + staff dedupe + warm public copy', async () => {
+  const team = await (await fetch(APP + '/api/team')).json();
+  assert.equal(team.founder.name, 'Musashi');
+  assert.ok(Array.isArray(team.members));
+  for (const m of team.members) assert.ok(['مشرف عام', 'محرر'].includes(m.teamRole));
+  const det = await (await fetch(APP + '/api/anime/al-1')).json();
+  assert.equal(det.item.staff.filter(x => x.name === 'Dir One').length, 1, 'staff not duplicated');
+  const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+  assert.ok(!/AniList|Jikan/.test(js), 'no source names in public frontend');
+  assert.ok(!/AniList|Jikan/.test(html), 'no source names in public shell/footer');
+  for (const label of ['أفضل الشخصيات', 'فريق موساشي', 'أعمالي وأتابعها', 'من ${total || prog} حلقة', 'حلقة', 'بيتٌ عربي لعشّاق الأنمي', '#/character/', '#/team']) {
+    assert.ok(js.includes(label) || html.includes(label), 'missing: ' + label);
+  }
+  assert.ok(js.includes("credentials: 'same-origin'"), 'fetch sends cookies explicitly');
+  assert.ok(js.includes('Authorization'), 'bearer fallback wired');
 });

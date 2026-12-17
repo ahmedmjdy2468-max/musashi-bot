@@ -92,15 +92,15 @@ const heartFill = () => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidde
 /* ---------- i18n ---------- */
 const I18N = {
 ar:{brand:'أخبار أنمي موساشي',navHome:'الرئيسية',navNews:'الأخبار',navArticles:'المقالات',navSeason:'الموسم',navSchedule:'جدول البث',navTop:'Top 10',navLibrary:'مكتبتي',navProfile:'ملفي',navAdmin:'الإدارة',
-searchPh:'ابحث عن أنمي أو خبر أو شخصية أو استوديو…',footerNote:'تصميم وكود أصليان بهوية موساشي. بيانات الأنمي من AniList API الرسمي (وJikan احتياطيًا)، والصور والعناوين لأصحابها.',footerRights:'المحتوى التحريري بحقوق موساشي.',
+searchPh:'ابحث عن أنمي أو خبر أو شخصية أو استوديو…',footerNote:'بيتٌ عربي لعشّاق الأنمي: أخبار ومقالات ومواسم وشخصيات وقوائمك الخاصة، بروح موساشي ولمسة تليق بذوقك. الصور والعناوين لأصحابها.',footerRights:'المحتوى التحريري بحقوق موساشي.',
 breaking:'عاجل',featured:'المميز الآن',viewAnime:'عرض الأنمي',fav:'المفضلة',more:'عرض الكل',details:'التفاصيل',
 latestNews:'أحدث الأخبار',latestArticles:'أحدث المقالات',airingNow:'يُعرض حاليًا',comingSoon:'قادم قريبًا',miniSchedule:'جدول اليوم وغدًا',
-mostPopular:'الأكثر شعبية',topRated:'الأعلى تقييمًا',newest:'أحدث الإضافات',categories:'التصنيفات',manga:'مانغا',characters:'شخصيات',
+mostPopular:'الأكثر شعبية',topRated:'الأعلى تقييمًا',newest:'أحدث الإضافات',categories:'التصنيفات',manga:'مانغا',characters:'أفضل الشخصيات',
 updates:'آخر التحديثات',seasonNow:'أنمي الموسم الحالي',trending:'التريند',readMore:'اقرأ الخبر',by:'بقلم',views:'مشاهدة',
 score:'التقييم',episodes:'الحلقات',ep:'حلقة',unknown:'غير معروف',nextEp:'الحلقة القادمة',popularity:'الشعبية',favourites:'المفضّلون',
 day:'يوم',hour:'ساعة',min:'دقيقة',sec:'ثانية',now:'الآن',today:'اليوم',tomorrow:'غدًا',
 loading:'جارٍ التحميل…',errorTitle:'تعذّر جلب البيانات',retry:'حاول مجددًا',empty:'لا توجد نتائج',emptyHint:'جرّب تغيير البحث أو الفلاتر.',
-noNews:'لا أخبار منشورة بعد',noNewsHint:'ستظهر هنا الأخبار التي ينشرها فريق موساشي من لوحة الإدارة.',noArticles:'لا مقالات منشورة بعد',noArticlesHint:'ستظهر هنا مقالات فريق موساشي قريبًا.',
+noNews:'لا أخبار منشورة بعد',noNewsHint:'فريق موساشي يجهّز أولى الأخبار الآن. تابعنا، وأول ما يُنشر خبر ستجده هنا — وبانتظاره تصفّح الموسم الحالي وأفضل الشخصيات.',noArticles:'لا مقالات منشورة بعد',noArticlesHint:'ستظهر هنا مقالات فريق موساشي قريبًا.',
 newsTitle:'أخبار الأنمي',articlesTitle:'مقالات موساشي',all:'الكل',breakingOnly:'العاجل فقط',searchNews:'ابحث في الأخبار…',
 share:'مشاركة',copyLink:'نسخ الرابط',copied:'تم نسخ الرابط',save:'حفظ',savedItem:'محفوظ',related:'ذات صلة',relatedNews:'أخبار مرتبطة',
 comments:'التعليقات',noComments:'لا تعليقات بعد — كن أول من يعلّق.',yourName:'اسمك',yourComment:'اكتب تعليقك…',postComment:'نشر التعليق',commentPosted:'تم نشر تعليقك',
@@ -130,7 +130,7 @@ seasons:{WINTER:'شتاء',SPRING:'ربيع',SUMMER:'صيف',FALL:'خريف'},
 statuses:{RELEASING:'يُعرض الآن',FINISHED:'منتهي',NOT_YET_RELEASED:'لم يصدر بعد',CANCELLED:'ملغي',HIATUS:'متوقف مؤقتًا'},
 days:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']},
 en:{brand:'Musashi Anime News',navHome:'Home',navNews:'News',navArticles:'Articles',navSeason:'Season',navSchedule:'Schedule',navTop:'Top 10',navLibrary:'My Library',navProfile:'Profile',navAdmin:'Admin',
-searchPh:'Search anime, news, characters, studios…',footerNote:'Original design & code with Musashi identity. Anime data from the official AniList API (Jikan fallback); artwork and titles belong to their owners.',footerRights:'Editorial content © Musashi.',
+searchPh:'Search anime, news, characters, studios…',footerNote:'A home for anime fans: news, articles, seasons, characters and your own lists, with the Musashi spirit. Artwork and titles belong to their owners.',footerRights:'Editorial content © Musashi.',
 breaking:'Breaking',featured:'Featured now',viewAnime:'View anime',fav:'Favorite',more:'View all',details:'Details',
 latestNews:'Latest news',latestArticles:'Latest articles',airingNow:'Airing now',comingSoon:'Coming soon',miniSchedule:'Today & tomorrow',
 mostPopular:'Most popular',topRated:'Top rated',newest:'Newest additions',categories:'Categories',manga:'Manga',characters:'Characters',
@@ -203,7 +203,7 @@ const RELATION_AR = { ADAPTATION:'اقتباس', PREQUEL:'جزء سابق', SEQU
   'Alternative Version':'نسخة بديلة', 'Alternative Setting':'عالم بديل', 'Full Story':'القصة الكاملة',
   'Parent Story':'القصة الأصلية', 'Summary':'ملخص', 'Character':'شخصية مشتركة', 'Other':'ذو صلة',
   'Adaptation':'اقتباس' };
-const ROLE_AR = { MAIN:'رئيسي', SUPPORTING:'مساند', BACKGROUND:'خلفية', Director:'المخرج',
+const ROLE_AR = { MAIN:'رئيسي', SUPPORTING:'مساند', BACKGROUND:'خلفية', Main:'رئيسي', Supporting:'مساند', Director:'المخرج',
   'Original Creator':'المؤلف الأصلي', 'Character Design':'تصميم الشخصيات', 'Series Composition':'تكوين السلسلة',
   'Music':'الموسيقى', 'Script':'السيناريو', 'Storyboard':'لوحة القصة', 'Episode Director':'مخرج الحلقة',
   'Animation Director':'مخرج التحريك', 'Key Animation':'تحريك رئيسي', 'Art Director':'المخرج الفني',
@@ -218,8 +218,11 @@ const roleLabel = r => lang === 'ar' ? (ROLE_AR[r] || r || '') : (r || '');
 const descOf = a => lang === 'ar' ? (a?.descriptionAr || '') : (a?.description || '');
 
 /* ---------- API (defensive: legacy + expanded contract) ---------- */
+const sessionToken = () => store.get('session', '');
 async function api(path, opts = {}) {
-  const r = await fetch(localUrl(path), { headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) }, ...opts });
+  const tok = sessionToken();
+  const r = await fetch(localUrl(path), { credentials: 'same-origin', ...opts,
+    headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(opts.headers || {}) } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.message || j.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
   return prefixMedia(j);
@@ -236,7 +239,7 @@ function syncLists() {
       .then(j => { if (j.user) me = j.user; }).catch(() => {});
   }, 500);
 }
-function track(type, id) { fetch(BASE + '/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, id, path: location.hash }) }).catch(() => {}); }
+function track(type, id) { fetch(BASE + '/api/track', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, id, path: location.hash }) }).catch(() => {}); }
 async function loadSiteConfig(force) {
   if (siteConfig && !force) return siteConfig;
   siteConfig = await apiSafe('/api/site-config', {});
@@ -394,7 +397,7 @@ function progressHtml(id, v, big = false) {
   return `<div class="progress-ctl ${big ? 'big' : ''}" data-prog-wrap="${esc(id)}">
     <div class="progress-row">
       <button type="button" class="prog-btn" data-prog="-1" data-id="${esc(id)}" aria-label="${ar ? 'إنقاص حلقة' : 'One episode less'}" ${prog <= 0 ? 'disabled' : ''}>${icon('minus')}</button>
-      <span class="prog-label">${ar ? 'تقدّمي' : 'Progress'} <b>${prog}${total > 0 ? ' / ' + total : ''}</b>${total > 0 ? ` <small>${pct}%</small>` : ''}</span>
+      <span class="prog-label">${ar ? 'تقدّمي' : 'Progress'} <b>${ar ? `${prog} من ${total || prog} حلقة` : `${prog} of ${total || prog} episodes`}</b>${total > 0 ? ` <small>${pct}%</small>` : ''}</span>
       <button type="button" class="prog-btn" data-prog="1" data-id="${esc(id)}" aria-label="${ar ? 'حلقة إضافية شاهدتها' : 'One more episode watched'}" ${total > 0 && prog >= total ? 'disabled' : ''}>${icon('plus')}</button>
     </div>
     ${total > 0 ? `<div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${prog}" aria-label="${ar ? 'نسبة المشاهدة' : 'Watch progress'}"><span style="width:${pct}%"></span></div>` : ''}
@@ -791,22 +794,32 @@ async function viewHome(app) {
         return `<a class="chip" href="#/browse?genre=${encodeURIComponent(name)}">${esc(genreLabel(name))}${count != null ? ` <small>${Number(count).toLocaleString()}</small>` : ''}</a>`;
       }).join('')}</div></section>` : '';
 
-    const charsBlock = home.characters.length ? `<section class="section">${sectionHead(t().characters)}
-      <div class="people-rail">${home.characters.slice(0, 16).map(c => {
-        const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
-        const from = c.animeTitle || c.mediaTitle || c.from || '';
-        return `<div class="person-circle">${img ? `<img loading="lazy" src="${esc(img)}" alt="">` : `<span class="ph">${icon('user')}</span>`}
-          <h3 dir="auto">${esc(name)}</h3>${from ? `<p dir="auto">${esc(from)}</p>` : ''}</div>`;
-      }).join('')}</div></section>` : '';
+    const charsBlock = home.characters.length ? `<section class="section">${sectionHead(t().characters, '#/characters')}
+      <div class="people-rail">${home.characters.slice(0, 16).map(c => charCircle(c)).join('')}</div></section>` : '';
+    const myEntries = Object.entries(library).sort((a, b) => (b[1].updatedAt || b[1].addedAt || 0) - (a[1].updatedAt || a[1].addedAt || 0));
+    const myBlock = myEntries.length ? `<section class="section">${sectionHead(lang === 'ar' ? 'أعمالي وأتابعها' : 'My anime', '#/library')}
+      <div class="rail">${myEntries.slice(0, 14).map(([id, v]) => libCard(id, v)).join('')}</div></section>`
+      : `<section class="section"><div class="invite-card"><div><h2>${lang === 'ar' ? 'أعمالك تبدأ من هنا' : 'Your anime starts here'}</h2>
+        <p>${me ? (lang === 'ar' ? 'اضغط قلب أي عمل أو أضفه لمكتبتك، وستجده هنا وفي ملفك على كل أجهزتك.' : 'Heart any title or add it to your library and find it here on every device.')
+                : (lang === 'ar' ? 'سجّل الدخول لتحفظ أعمالك وقوائمك وتتابع حلقاتك على كل أجهزتك.' : 'Log in to save your titles and follow episodes on every device.')}</p></div>
+        <span class="invite-acts">${me ? `<a class="btn" href="#/library">${icon('heart')} ${lang === 'ar' ? 'مكتبتي' : 'My library'}</a>`
+          : `<a class="btn" href="#/login">${icon('user')} ${lang === 'ar' ? 'تسجيل الدخول' : 'Log in'}</a><a class="btn ghost" href="#/register">${lang === 'ar' ? 'إنشاء حساب' : 'Create account'}</a>`}</span></div></section>`;
+    const newsEmptyBlock = !news.length ? `<section class="section"><div class="invite-card"><div>
+      <h2>${lang === 'ar' ? 'أخبار موساشي قادمة' : 'Musashi news is coming'}</h2>
+      <p>${lang === 'ar' ? 'فريق موساشي يجهّز أولى الأخبار والمقالات. فعّل الإشعارات وتابعنا، وأول ما يُنشر شيء سيصلك ويظهر هنا.' : 'The Musashi team is preparing the first news and articles. Turn on notifications and follow along.'}</p></div>
+      <span class="invite-acts"><a class="btn" href="#/news">${icon('news')} ${lang === 'ar' ? 'صفحة الأخبار' : 'News page'}</a>
+      <a class="btn ghost" href="#/characters">${icon('spark')} ${lang === 'ar' ? 'أفضل الشخصيات' : 'Top characters'}</a></span></div></section>` : '';
 
     app.innerHTML = `
       <section class="hero" id="hero"></section>
-      ${newsBlock}
+      ${myBlock}
+      ${newsBlock}${newsEmptyBlock}
       <div id="discoverBox"></div>
       ${railSection(t().airingNow, home.trending.slice(0, 14), '#/browse?sort=trending')}
       ${adSlot('home')}
       ${home.popular.length ? `<section class="section">${sectionHead(t().mostPopular, '#/browse?sort=popular')}
         <div class="ranked">${home.popular.slice(0, 10).map(rankItem).join('')}</div></section>` : ''}
+      ${charsBlock}
       ${railSection(t().seasonNow, home.currentSeason.slice(0, 14), '#/season', seasonSub)}
       ${bandBlock}
       ${railSection(t().comingSoon, home.upcoming.slice(0, 14), '#/season?which=upcoming')}
@@ -820,7 +833,6 @@ async function viewHome(app) {
             <div class="card-poster">${imgTag(m.cover, m.id)}${scoreOf(m) ? `<span class="card-score">${starFill()}${scoreOf(m).toFixed(1)}</span>` : ''}</div>
             <h3 dir="auto">${esc(titleOf(m))}</h3><div class="card-sub"><span>${t().manga}</span>${m.chapters ? `<span>${m.chapters} ${lang === 'ar' ? 'فصل' : 'ch'}</span>` : ''}</div></article>`; }).join('')}
         </div></section>` : ''}
-      ${charsBlock}
       ${home.updates.length && home.updates.some(a => !home.latest.find(b => b.id === a.id)) ? railSection(t().updates, home.updates.slice(0, 14), '#/browse?sort=updated') : ''}`;
     startHero(heroes);
     startCountdowns();
@@ -980,7 +992,10 @@ async function viewNewsList(app, p, type) {
     const box = $('#newsResults'); if (!box) return;
     box.innerHTML = items.length
       ? `<div class="news-grid">${items.map(newsCard).join('')}</div>`
-      : emptyBox(isArticle ? t().noArticles : t().noNews, (cat || q || breaking) ? t().emptyHint : (isArticle ? t().noArticlesHint : t().noNewsHint), 'news');
+      : emptyBox(isArticle ? t().noArticles : t().noNews, (cat || q || breaking) ? t().emptyHint : (isArticle ? t().noArticlesHint : t().noNewsHint), 'news')
+        + ((cat || q || breaking) ? '' : `<p class="empty-acts"><a class="btn sm" href="#/season">${lang === 'ar' ? 'الموسم الحالي' : 'Current season'}</a>
+           <a class="btn ghost sm" href="#/characters">${lang === 'ar' ? 'أفضل الشخصيات' : 'Top characters'}</a>
+           <a class="btn ghost sm" href="#/team">${lang === 'ar' ? 'فريق موساشي' : 'Musashi team'}</a></p>`);
     box.querySelectorAll('[data-save-news]').forEach(b => b.onclick = e => {
       e.stopPropagation(); const n = items.find(x => String(x.id) === b.dataset.saveNews); if (n) toggleSaveNews(n);
     });
@@ -1207,8 +1222,19 @@ async function viewSchedule(app, p) {
 /* ---------- Anime details ---------- */
 function personHtml(c, sub, extra = '') {
   const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
-  return `<div class="person">${img ? `<img loading="lazy" src="${esc(img)}" alt="">` : `<span class="ph">${icon('user')}</span>`}
-    <strong dir="auto">${esc(name)}</strong><small>${esc(sub || '')}</small>${extra}</div>`;
+  const inner = `${img ? `<img loading="lazy" src="${esc(img)}" alt="">` : `<span class="ph">${icon('user')}</span>`}
+    <strong dir="auto">${esc(name)}</strong><small>${esc(sub || '')}</small>${extra}`;
+  return c.id ? `<a class="person person-link" href="#/character/${encodeURIComponent(c.id)}" aria-label="${esc(name)}">${inner}<span class="person-open">${lang === 'ar' ? 'افتح الشخصية' : 'Open character'}</span></a>`
+              : `<div class="person">${inner}</div>`;
+}
+function charCircle(c) {
+  const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
+  const from = c.animeTitle || c.mediaTitle || c.from || '';
+  const inner = `${img ? `<img loading="lazy" src="${esc(img)}" alt="">` : `<span class="ph">${icon('user')}</span>`}
+    <h3 dir="auto">${esc(name)}</h3>${from ? `<p dir="auto">${esc(from)}</p>` : ''}
+    ${c.favourites ? `<p class="fav-count">${icon('heart')} ${Number(c.favourites).toLocaleString()}</p>` : ''}`;
+  return c.id ? `<a class="person-circle person-link" href="#/character/${encodeURIComponent(c.id)}">${inner}</a>`
+              : `<div class="person-circle">${inner}</div>`;
 }
 function storyHtml(a, chars = []) {
   const ar = lang === 'ar';
@@ -1335,7 +1361,7 @@ async function viewDetails(app, id) {
         const item = r.item || {};
         if (item.descriptionAr) { toast('تمت الترجمة للعربية'); render(); return; }
         toast(item.translationStatus === 'unavailable'
-          ? 'الترجمة غير مهيأة على الخادم بعد: أضف مفتاح الذكاء في بيئة البوت الرئيسية وأعد التشغيل.'
+          ? 'القصة بالعربية تجهّز الآن وستظهر هنا قريبًا.'
           : 'تعذّرت الترجمة الآن، حاول مجددًا بعد قليل.');
       } catch (e) { toast(e.message); }
       trBtn.disabled = false; trBtn.innerHTML = icon('globe') + ' ترجم للعربية';
@@ -1426,7 +1452,7 @@ function libCard(id, v, readonly = false) {
     ${num(v.rating) ? `<span style="color:var(--gold)">${starFill()} ${num(v.rating)}/5</span>` : ''}
     ${arr(v.genres).slice(0, 2).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}</div>
     ${readonly
-      ? (total > 0 || prog > 0 ? `<div class="progress-ctl"><div class="progress-row"><span class="prog-label">${lang === 'ar' ? 'التقدم' : 'Progress'} <b>${prog}${total ? ' / ' + total : ''}</b>${total ? ` <small>${pct}%</small>` : ''}</span></div>
+      ? (total > 0 || prog > 0 ? `<div class="progress-ctl"><div class="progress-row"><span class="prog-label">${lang === 'ar' ? 'التقدم' : 'Progress'} <b>${lang === 'ar' ? `${prog} من ${total || prog} حلقة` : `${prog} of ${total || prog} episodes`}</b>${total ? ` <small>${pct}%</small>` : ''}</span></div>
           ${total ? `<div class="progress-bar"><span style="width:${pct}%"></span></div>` : ''}</div>` : '')
       : progressHtml(id, v)}
   </article>`;
@@ -1439,7 +1465,7 @@ function viewLibrary(app, p) {
   const tabs = [['all', t().all], ['fav', t().fav], ['watching', t().stWatching], ['planned', t().stPlanned], ['completed', t().stCompleted], ['dropped', t().stDropped]];
   const epsWatched = all.reduce((sum, [, v]) => sum + Math.floor(num(v.progress)), 0);
   const hours = Math.round(all.reduce((sum, [, v]) => sum + num(v.progress) * (num(v.duration) || 24), 0) / 60);
-  app.innerHTML = `<div class="page-head"><h1>${t().libraryTitle}</h1>
+  app.innerHTML = `<div class="page-head"><h1>${ar ? 'أعمالي ومكتبتي' : t().libraryTitle}</h1>
     <p>${me ? (ar ? 'متزامنة مع حسابك على كل أجهزتك.' : 'Synced with your account on every device.')
            : (ar ? 'محفوظة على هذا الجهاز — سجّل الدخول لمزامنتها.' : 'Saved on this device — log in to sync.')}</p></div>
     <div class="lib-stats">
@@ -1452,8 +1478,12 @@ function viewLibrary(app, p) {
     </div>
     <div class="tabs" style="margin:24px 0 28px">${tabs.map(([k, v]) =>
       `<button type="button" class="${filter === k ? 'on' : ''}" onclick="location.hash='#/library?f=${k}'">${v}</button>`).join('')}</div>
+    ${me ? '' : `<div class="invite-card" style="margin-bottom:24px"><div><h2>${ar ? 'احفظ أعمالك على كل أجهزتك' : 'Keep your anime on every device'}</h2>
+      <p>${ar ? 'أعمالك هنا محفوظة على هذا الجهاز. سجّل الدخول لتراها في ملفك وتتزامن أينما فتحت موساشي أنمي.' : 'Your titles are on this device. Log in to sync them to your profile everywhere.'}</p></div>
+      <span class="invite-acts"><a class="btn" href="#/login">${icon('user')} ${ar ? 'تسجيل الدخول' : 'Log in'}</a>
+      <a class="btn ghost" href="#/register">${ar ? 'إنشاء حساب' : 'Create account'}</a></span></div>`}
     ${entries.length ? `<div class="grid">${entries.map(([id, v]) => libCard(id, v)).join('')}</div>`
-      : emptyBox(t().libEmpty, t().libEmptyHint, 'heart')}`;
+      : emptyBox(t().libEmpty, t().libEmptyHint, 'heart') + `<p style="text-align:center"><a class="btn sm" href="#/browse">${ar ? 'اكتشف الأعمال' : 'Discover anime'}</a></p>`}`;
   startCountdowns();
 }
 
@@ -1469,10 +1499,11 @@ async function loadMe() {
     me = merged.user; library = me.library || {}; savedNews = me.savedNews || {};
     store.set('library', library); store.set('savedNews', savedNews);
     profile = { name: me.name, email: me.email, id: me.id }; store.set('profile', profile);
-  } catch { me = null; }
+  } catch { me = null; store.set('session', ''); }
   applyShell(); updateBell(); refreshNotifications();
 }
-async function afterAuth(user) {
+async function afterAuth(user, token) {
+  if (token) store.set('session', token);
   me = user; library = user.library || library; savedNews = user.savedNews || savedNews;
   store.set('library', library); store.set('savedNews', savedNews);
   profile = { name: me.name, email: me.email, id: me.id }; store.set('profile', profile);
@@ -1480,7 +1511,7 @@ async function afterAuth(user) {
 }
 async function doLogout() {
   try { await api('/api/auth/logout', { method: 'POST', body: '{}' }); } catch {}
-  me = null; myLists = null; serverNotifs = { items: [], unread: 0 }; applyShell(); updateBell(); toast(lang === 'ar' ? 'تم تسجيل الخروج' : 'Logged out'); location.hash = '#/home'; render();
+  me = null; store.set('session', ''); myLists = null; serverNotifs = { items: [], unread: 0 }; applyShell(); updateBell(); toast(lang === 'ar' ? 'تم تسجيل الخروج' : 'Logged out'); location.hash = '#/home'; render();
 }
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
@@ -1535,11 +1566,11 @@ function viewAuth(app, mode) {
       if (mode === 'register') {
         if (data.password !== data.confirm) throw new Error(ar ? 'كلمتا المرور غير متطابقتين.' : 'Passwords do not match.');
         const j = await api('/api/auth/register', { method: 'POST', body: JSON.stringify({ ...data, library, savedNews }) });
-        await afterAuth(j.user); toast(ar ? 'أهلًا بك في موساشي أنمي' : 'Welcome to Musashi Anime');
+        await afterAuth(j.user, j.sessionToken); toast(ar ? 'أهلًا بك في موساشي أنمي' : 'Welcome to Musashi Anime');
         location.hash = '#/profile';
       } else if (mode === 'login') {
         const j = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ ...data, library, savedNews }) });
-        await afterAuth(j.user); toast(ar ? 'تم تسجيل الدخول' : 'Logged in');
+        await afterAuth(j.user, j.sessionToken); toast(ar ? 'تم تسجيل الدخول' : 'Logged in');
         location.hash = '#/profile';
       } else if (!resetStage) {
         const j = await api('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ email: data.email }) });
@@ -1549,10 +1580,15 @@ function viewAuth(app, mode) {
         ok.textContent = (j.message || '') + (j.devCode ? ` (${ar ? 'رمز التطوير' : 'dev code'}: ${j.devCode})` : '');
       } else {
         const j = await api('/api/auth/reset', { method: 'POST', body: JSON.stringify(data) });
-        await afterAuth(j.user); toast(ar ? 'تم تغيير كلمة المرور وتسجيل دخولك' : 'Password changed, logged in');
+        await afterAuth(j.user, j.sessionToken); toast(ar ? 'تم تغيير كلمة المرور وتسجيل دخولك' : 'Password changed, logged in');
         location.hash = '#/profile';
       }
-    } catch (ex) { errBox.textContent = ex.message; errBox.hidden = false; }
+    } catch (ex) {
+      errBox.textContent = /Failed to fetch|NetworkError|Load failed/i.test(ex.message || '')
+        ? (ar ? 'تعذّر الاتصال بالموقع — تحقق من الإنترنت وحاول مجددًا.' : 'Could not reach the site — check your connection and retry.')
+        : ex.message;
+      errBox.hidden = false;
+    }
     btn.disabled = false;
   };
 }
@@ -2037,13 +2073,99 @@ function sourcesHtml(j) {
 }
 async function viewAbout(app) {
   const ar = lang === 'ar';
-  app.innerHTML = `<div class="page-head"><h1>${ar ? 'حول موساشي أنمي والمصادر' : 'About Musashi Anime & sources'}</h1>
-    <p>${ar ? 'من أين تأتي البيانات والأخبار، وما حالة كل مصدر الآن فعليًا.' : 'Where the data and news come from, and each source\'s real current status.'}</p></div>
-    <div id="sourcesBox" style="margin-top:26px">${skeletonLines()}</div>`;
+  app.innerHTML = `<div class="page-head"><h1>${ar ? 'حول موساشي أنمي' : 'About Musashi Anime'}</h1>
+    <p>${ar ? 'حكاية بيتٍ عربي صُنع بحب لعشّاق الأنمي.' : 'The story of a home made with love for anime fans.'}</p></div>
+    <section class="about-hero"><img src="${BASE}/hero-art.webp" alt=""><div class="about-hero-shade"></div>
+      <div class="about-hero-text"><strong>MUSASHI <em>ANIME</em></strong>
+      <p>${ar ? 'هنا تجتمع الأخبار والمقالات ومواسم الأنمي وجداول البث وأفضل الشخصيات، مع مكتبة شخصية تحفظ أعمالك وتتابع حلقاتك أينما كنت.' : 'News, articles, seasons, broadcast schedules and beloved characters, with a personal library that follows you everywhere.'}</p></div></section>
+    <div class="about-grid">
+      <article class="panel"><h2>${icon('news')} ${ar ? 'أخبار تليق بشغفك' : 'News worthy of your passion'}</h2>
+        <p>${ar ? 'نكتب ونحرّر أخبار الأنمي والمقالات والتحليلات بروح عربية قريبة منك، ونرتّبها لك بحسب ما يهمك: مواسم جديدة، أفلام، استوديوهات، ومانغا.' : 'We write and edit anime news, articles and analysis, organised around what matters to you.'}</p></article>
+      <article class="panel"><h2>${icon('heart')} ${ar ? 'مكتبتك، ذوقك، حكايتك' : 'Your library, your taste'}</h2>
+        <p>${ar ? 'تابع أعمالك، قيّمها، رتّب قوائمك، وشارك ملفك مع أصدقائك. كل عمل وشخصية وخبر هنا قابل للدخول والاكتشاف.' : 'Follow titles, rate them, build lists and share your profile. Every title, character and story here opens for discovery.'}</p></article>
+      <article class="panel"><h2>${icon('spark')} ${ar ? 'فريق موساشي' : 'The Musashi team'}</h2>
+        <p>${ar ? 'خلف هذا المكان فريق صغير يعشق الأنمي مثلك، يعمل ليصلك المحتوى جميلًا وواضحًا وبالعربية.' : 'Behind this place is a small team who love anime like you do.'}</p>
+        <p style="margin-top:14px"><a class="btn sm" href="#/team">${icon('user')} ${ar ? 'تعرّف على الفريق' : 'Meet the team'}</a></p></article>
+      <article class="panel"><h2>${icon('book')} ${ar ? 'حقوق المحتوى' : 'Content rights'}</h2>
+        <p>${ar ? 'المحتوى التحريري من أخبار ومقالات بحقوق موساشي. أسماء الأعمال وصورها وعناوينها ملك لأصحابها، وتُعرض هنا للتعريف والمتابعة.' : 'Editorial content belongs to Musashi. Titles and artwork belong to their owners and are shown for discovery.'}</p></article>
+    </div>`;
+}
+async function viewCharacters(app, p) {
+  const ar = lang === 'ar';
+  const q = p.get('q') || '';
+  app.innerHTML = `<div class="page-head"><h1>${ar ? 'أفضل الشخصيات' : 'Top characters'}</h1>
+    <p>${ar ? 'شخصيات أحبّها الجمهور حول العالم — اضغط أي شخصية لتدخل صفحتها وأعمالها ومؤدّيها.' : 'Characters loved by fans worldwide — open any character for their page, works and voice actors.'}</p></div>
+    <form class="char-search" id="charSearch"><input name="q" value="${esc(q)}" placeholder="${ar ? 'ابحث عن شخصية…' : 'Search a character…'}" aria-label="${ar ? 'ابحث عن شخصية' : 'Search a character'}">
+    <button class="btn sm" type="submit">${icon('search')} ${ar ? 'بحث' : 'Search'}</button></form>
+    <div id="charResults">${skeletonLines()}</div>`;
+  $('#charSearch').onsubmit = e => { e.preventDefault();
+    const v = new FormData(e.currentTarget).get('q').toString().trim();
+    location.hash = '#/characters' + (v ? '?q=' + encodeURIComponent(v) : ''); };
   try {
-    const j = await api('/api/sources');
-    const box = $('#sourcesBox'); if (box) box.innerHTML = sourcesHtml(j);
-  } catch (e) { const box = $('#sourcesBox'); if (box) box.innerHTML = errorBox(e); }
+    const j = await api('/api/characters' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    const items = arr(j.items);
+    const box = $('#charResults'); if (!box) return;
+    box.innerHTML = items.length
+      ? `<div class="people-grid char-grid">${items.map((c, i) => personHtml(c,
+          [i < 3 && !q ? `#${i + 1}` : '', c.favourites ? `${Number(c.favourites).toLocaleString()} ${ar ? 'معجب' : 'fans'}` : ''].filter(Boolean).join(' · '))).join('')}</div>`
+      : emptyBox(ar ? 'لا شخصيات بهذا الاسم' : 'No characters found', ar ? 'جرّب اسمًا آخر أو تصفّح الأفضل.' : 'Try another name.', 'spark')
+        + `<p style="text-align:center"><a class="btn sm" href="#/characters">${ar ? 'أفضل الشخصيات' : 'Top characters'}</a></p>`;
+  } catch (e) { const box = $('#charResults'); if (box) box.innerHTML = errorBox(e); }
+}
+async function viewCharacter(app, id) {
+  const ar = lang === 'ar';
+  app.innerHTML = skeletonLines();
+  try {
+    const j = await api('/api/character/' + encodeURIComponent(id));
+    const c = j.item || {};
+    const desc = ar ? (c.descriptionAr || '') : (c.description || '');
+    const media = arr(c.media);
+    remember(media.filter(m => m.id).map(m => ({ id: m.id, title: m.title, cover: m.cover, format: m.format, status: m.status, score: m.score })));
+    app.innerHTML = `<section class="char-hero">
+      <div class="char-photo">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<span class="ph">${icon('user')}</span>`}</div>
+      <div style="min-width:0"><span class="hero-kicker">${icon('spark')} ${ar ? 'شخصية' : 'Character'}</span>
+        <h1 dir="auto">${esc(c.name)}</h1>
+        ${c.native ? `<p class="char-native" dir="auto">${esc(c.native)}</p>` : ''}
+        ${arr(c.alternative).length ? `<p class="char-alt" dir="auto">${arr(c.alternative).slice(0, 4).map(esc).join(' · ')}</p>` : ''}
+        ${c.favourites ? `<p class="fav-count big">${icon('heart')} ${Number(c.favourites).toLocaleString()} ${ar ? 'معجب حول العالم' : 'fans worldwide'}</p>` : ''}
+        <p style="margin-top:16px"><a class="btn ghost sm" href="#/characters">${ar ? 'كل الشخصيات' : 'All characters'}</a></p>
+      </div></section>
+      ${desc ? `<h2>${ar ? 'عن الشخصية' : 'About'}</h2><p class="story" dir="auto">${esc(desc)}</p>`
+             : (ar && c.description ? `<h2>عن الشخصية</h2><p class="story">وصف الشخصية بالعربية يجهّز الآن، وسيظهر هنا قريبًا.</p>` : '')}
+      ${media.length ? `<h2>${ar ? 'أعمالها' : 'Works'}</h2><div class="grid">${media.map(m => m.id
+        ? card({ id: m.id, title: m.title, cover: m.cover, format: m.format, status: m.status, score: m.score, genres: [] })
+        : `<article class="card"><div class="card-poster">${imgTag(m.cover, m.title)}</div><h3 dir="auto">${esc(m.title)}</h3>
+           <div class="card-sub"><span>${esc(formatLabel(m.format))}</span>${m.role ? `<span>${esc(roleLabel(m.role))}</span>` : ''}</div></article>`).join('')}</div>` : ''}
+      ${arr(c.voiceActors).length ? `<h2>${ar ? 'المؤدّون' : 'Voice actors'}</h2>
+        <div class="people-grid">${arr(c.voiceActors).map(v => personHtml(v, ar ? 'مؤدّي صوت' : 'Voice actor')).join('')}</div>` : ''}`;
+    window.scrollTo({ top: 0 });
+    setMeta(c.name + ' | MUSASHI ANIME', (desc || c.name).slice(0, 200), c.image || BASE + '/hero-art.webp');
+    track('character', c.id);
+  } catch (e) { app.innerHTML = errorBox(e); }
+}
+async function viewTeam(app) {
+  const ar = lang === 'ar';
+  app.innerHTML = `<div class="page-head"><h1>${ar ? 'فريق موساشي' : 'The Musashi team'}</h1>
+    <p>${ar ? 'المشرفون والمحرّرون الذين يصنعون هذا المكان بحب.' : 'The moderators and editors behind this place.'}</p></div>
+    <div id="teamBox">${skeletonLines()}</div>`;
+  try {
+    const j = await api('/api/team');
+    const members = arr(j.members);
+    const box = $('#teamBox'); if (!box) return;
+    box.innerHTML = `<div class="people-grid team-grid">
+      <article class="person team-card"><span class="ph">${icon('spark')}</span>
+        <strong dir="auto">${esc(j.founder?.name || 'Musashi')}</strong>
+        <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
+        <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
+      ${members.map(u => {
+        const inner = `${u.avatar ? `<img loading="lazy" src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'M').trim().charAt(0).toUpperCase())}</span>`}
+          <strong dir="auto">${esc(u.name)}</strong><small>${esc(u.teamRole || '')}${u.username ? ` · <span dir="ltr">@${esc(u.username)}</span>` : ''}</small>
+          ${u.bio ? `<p class="person-desc">${esc(u.bio)}</p>` : ''}`;
+        return u.username ? `<a class="person person-link team-card" href="#/user/${encodeURIComponent(u.username)}">${inner}<span class="person-open">${ar ? 'افتح الملف' : 'Open profile'}</span></a>`
+                          : `<article class="person team-card">${inner}</article>`;
+      }).join('')}</div>
+      ${members.length ? '' : `<p class="hint" style="text-align:center;margin-top:22px">${ar ? 'الفريق يكبر قريبًا — أول المشرفين والمحرّرين سيظهرون هنا بأسمائهم وصورهم.' : 'The team is growing — moderators and editors will appear here soon.'}</p>`}`;
+  } catch (e) { const box = $('#teamBox'); if (box) box.innerHTML = errorBox(e); }
 }
 async function adminSources() {
   const box = $('#adminMain'); if (!box) return;
@@ -2571,7 +2693,7 @@ function render() {
   const app = $('#app');
   currentRoute = path;
   markActive(path.split('/')[0]);
-  if (!/^(anime|news|articles|user)\//.test(path)) defaultMeta();
+  if (!/^(anime|news|articles|user|character)\//.test(path)) defaultMeta();
   if (path === 'home' || path === '') viewHome(app);
   else if (path === 'news') viewNewsList(app, p, 'news');
   else if (path.startsWith('news/')) viewNewsDetail(app, decodeURIComponent(path.slice(5)));
@@ -2588,6 +2710,9 @@ function render() {
   else if (path === 'forgot') viewAuth(app, 'forgot');
   else if (path === 'admin') viewAdmin(app, p);
   else if (path === 'about' || path === 'sources') viewAbout(app);
+  else if (path === 'characters') viewCharacters(app, p);
+  else if (path.startsWith('character/')) viewCharacter(app, decodeURIComponent(path.slice(10)));
+  else if (path === 'team') viewTeam(app);
   else if (path === 'notifications') viewNotifications(app);
   else if (path.startsWith('user/')) viewUser(app, decodeURIComponent(path.slice(5)));
   else if (path.startsWith('anime/')) viewDetails(app, decodeURIComponent(path.slice(6)));
@@ -2666,7 +2791,7 @@ async function runSuggest(q) {
         <span style="min-width:0"><span class="sg-t">${esc(n.title)}</span><span class="sg-s">${esc(catLabel(n.category))} · ${fmtDate(n.createdAt)}</span></span></button>`).join('')) +
       suggestGroup(t().sgArticles, articles.map(n => `<button data-go="#/news/${encodeURIComponent(n.id)}">${n.image ? imgTag(n.image, n.id) : ''}
         <span style="min-width:0"><span class="sg-t">${esc(n.title)}</span><span class="sg-s">${esc(catLabel(n.category))}</span></span></button>`).join('')) +
-      suggestGroup(t().sgChars, chars.map(c => `<button data-go="#/browse?q=${encodeURIComponent(c.name?.full || c.name || '')}">
+      suggestGroup(t().sgChars, chars.map(c => `<button data-go="#/character/${encodeURIComponent(c.id || '')}">
         ${(c.image?.large || c.image) ? `<img class="round" loading="lazy" src="${esc(c.image?.large || c.image)}" alt="">` : ''}
         <span style="min-width:0"><span class="sg-t" dir="auto">${esc(c.name?.full || c.name || '')}</span>
         <span class="sg-s" dir="auto">${esc(c.animeTitle || c.from || '')}</span></span></button>`).join('')) +
