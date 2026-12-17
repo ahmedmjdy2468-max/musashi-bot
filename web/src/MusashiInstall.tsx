@@ -149,11 +149,31 @@ export function MusashiInstall() {
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>(initialRoute.current.dashboardTab);
   const owner = useOwner();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return localStorage.getItem("musashi-sidebar-collapsed") === "1"; } catch { return false; }
+  });
+  const [dashboardSubmenuOpen, setDashboardSubmenuOpen] = useState(initialRoute.current.destination === "dashboard");
+  const navRef = useRef<HTMLElement | null>(null);
+  const [navIndicator, setNavIndicator] = useState<{ top: number; height: number } | null>(null);
+  useEffect(() => {
+    try { localStorage.setItem("musashi-sidebar-collapsed", sidebarCollapsed ? "1" : "0"); } catch { /* التفضيل اختياري */ }
+  }, [sidebarCollapsed]);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const active = navRef.current?.querySelector<HTMLElement>('.mu-nav-item[aria-current="page"]');
+      setNavIndicator(active ? { top: active.offsetTop, height: active.offsetHeight } : null);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [destination, sidebarCollapsed, dashboardSubmenuOpen, dashboardTab, drawerOpen]);
   useEffect(() => {
     if (!drawerOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previousOverflow; };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setDrawerOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", onKey); };
   }, [drawerOpen]);
   const [phone, setPhone] = useState("");
   const [showSteps, setShowSteps] = useState(false);
@@ -341,36 +361,85 @@ export function MusashiInstall() {
 
   return (
     <div className="mu" data-palette={palette} data-mode={mode === "night" ? "dark" : "light"} style={sceneStyle} onClickCapture={playClickSound}>
-      <div className="mu-shell">
+      <div className={`mu-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
         <button
           className={`mu-drawer-backdrop ${drawerOpen ? "open" : ""}`}
           type="button"
           aria-label="إغلاق القائمة"
           onClick={() => setDrawerOpen(false)}
         />
-        <aside className={`mu-sidebar ${drawerOpen ? "open" : ""}`} aria-label="التنقل الرئيسي">
+        <aside className={`mu-sidebar ${drawerOpen ? "open" : ""} ${sidebarCollapsed ? "collapsed" : ""}`} aria-label="التنقل الرئيسي">
           <div className="mu-brand">
             <img className="mu-brand-mark mu-brand-mark-img" src={sceneSrc} alt="MUSASHI" />
-            <div>
+            <div className="mu-brand-text">
               <div className="mu-brand-title">MUSASHI <span>BOT</span></div>
               <div className="mu-brand-tag">لوحة تحكم البوت الفرعي</div>
             </div>
+            <button
+              className="mu-sidebar-toggle"
+              type="button"
+              aria-expanded={!sidebarCollapsed}
+              aria-label={sidebarCollapsed ? "توسيع الشريط الجانبي" : "طي الشريط الجانبي"}
+              data-label={sidebarCollapsed ? "توسيع الشريط" : "طي الشريط"}
+              onClick={() => setSidebarCollapsed((v) => !v)}
+            >
+              <span aria-hidden="true">{sidebarCollapsed ? "‹" : "›"}</span>
+            </button>
           </div>
           <div className="mu-brand-version"><span>إصدار الموقع 5</span><i /></div>
           <div className="mu-nav-label">القائمة</div>
-          <nav className="mu-nav">
+          <nav className="mu-nav" ref={navRef}>
+            {navIndicator && (
+              <span
+                className="mu-nav-indicator"
+                aria-hidden="true"
+                style={{ transform: `translateY(${navIndicator.top}px)`, height: navIndicator.height }}
+              />
+            )}
             {destinations.map((item) => (
-              <button
-                key={item.id}
-                className="mu-nav-item"
-                type="button"
-                aria-current={destination === item.id ? "page" : undefined}
-                onClick={() => goTo(item.id)}
-              >
-                <span className="mu-nav-icon">{item.icon}</span>
-                <span>{item.label}</span>
-                {destination === item.id && <i className="mu-nav-current" />}
-              </button>
+              <div key={item.id} className="mu-nav-group">
+                <div className="mu-nav-row">
+                  <button
+                    className="mu-nav-item"
+                    type="button"
+                    aria-current={destination === item.id ? "page" : undefined}
+                    aria-label={item.label}
+                    data-label={item.label}
+                    onClick={() => goTo(item.id)}
+                  >
+                    <span className="mu-nav-icon" aria-hidden="true">{item.icon}</span>
+                    <span className="mu-nav-text">{item.label}</span>
+                    {destination === item.id && <i className="mu-nav-current" aria-hidden="true" />}
+                  </button>
+                  {item.id === "dashboard" && (
+                    <button
+                      className="mu-nav-chevron"
+                      type="button"
+                      aria-expanded={dashboardSubmenuOpen}
+                      aria-label={dashboardSubmenuOpen ? "طي قائمة لوحة التحكم الفرعية" : "فتح قائمة لوحة التحكم الفرعية"}
+                      onClick={() => setDashboardSubmenuOpen((v) => !v)}
+                    >
+                      <span aria-hidden="true">{dashboardSubmenuOpen ? "⌄" : "‹"}</span>
+                    </button>
+                  )}
+                </div>
+                {item.id === "dashboard" && dashboardSubmenuOpen && (
+                  <div className="mu-submenu">
+                    <button
+                      type="button"
+                      className="mu-submenu-item"
+                      aria-current={destination === "dashboard" && dashboardTab === "overview" ? "page" : undefined}
+                      onClick={() => goTo("dashboard")}
+                    >نظرة عامة</button>
+                    <button
+                      type="button"
+                      className="mu-submenu-item"
+                      aria-current={destination === "dashboard" && dashboardTab === "groups" ? "page" : undefined}
+                      onClick={() => goTo("groups")}
+                    >مجموعات البوت</button>
+                  </div>
+                )}
+              </div>
             ))}
           </nav>
           <div className="mu-sidebar-foot">

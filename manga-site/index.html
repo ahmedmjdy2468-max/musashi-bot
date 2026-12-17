@@ -695,6 +695,14 @@ body.theme-light .dev-key{color:var(--blue)}
 .reader-save-float.saving{background:var(--card2);color:var(--blue);border:1px solid var(--line)}
 #reader.chrome-hidden .reader-save-float{display:none}
 @media(max-width:480px){.chapter-row{gap:8px}.save-chapter-btn{padding:8px 9px;font-size:12.5px}.saved-menu{min-width:150px}}
+
+/* درج زجاجي خفيف بهوية موساشي */
+.drawer{background:linear-gradient(170deg,color-mix(in srgb,var(--bg2) 92%,transparent),color-mix(in srgb,var(--bg2) 96%,transparent));backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);border-inline-end:1px solid color-mix(in srgb,var(--blue) 26%,transparent);border-radius:22px 0 0 22px;box-shadow:-16px 0 44px rgba(0,0,0,.32),inset 1px 0 0 rgba(255,255,255,.05);overscroll-behavior:contain}
+html[dir=ltr] .drawer{border-radius:0 22px 22px 0}
+.drawer-item{border:1px solid transparent;transition:background .18s,border-color .18s,transform .18s}
+.drawer-item.on{background:linear-gradient(120deg,color-mix(in srgb,var(--blue) 20%,transparent),transparent);border-color:color-mix(in srgb,var(--blue) 30%,transparent)}
+.drawer-item:active{transform:scale(.985)}
+@media (prefers-reduced-motion:reduce){.drawer,.drawer-item{transition:none!important}}
 </style>
 </head>
 <body>

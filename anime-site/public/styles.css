@@ -830,3 +830,13 @@ input,select,textarea{max-width:100%}
 .char-native,.char-alt{color:var(--muted);margin:4px 0}
 .team-card{align-items:center;text-align:center}
 .char-grid .person,.team-grid .person{height:100%}
+
+/* شريط زجاجي خفيف بهوية موساشي أنمي */
+.topbar{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 88%,transparent),color-mix(in srgb,var(--bg) 82%,transparent));backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);box-shadow:inset 0 -1px 0 rgba(255,255,255,.05),0 10px 30px rgba(0,0,0,.18)}
+.mainnav a{border-radius:12px;transition:background .18s,color .18s}
+.mainnav a.active{background:linear-gradient(120deg,rgba(124,58,237,.20),rgba(236,72,153,.12))}
+@media (max-width:760px){
+  .bottomnav{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 90%,transparent),color-mix(in srgb,var(--bg) 96%,transparent))!important;backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);border-top:1px solid color-mix(in srgb,var(--pink) 24%,transparent);box-shadow:0 -12px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06)}
+  .bottomnav a.active{background:linear-gradient(160deg,rgba(124,58,237,.22),rgba(236,72,153,.14))}
+}
+@media (prefers-reduced-motion:reduce){.mainnav a{transition:none!important}}
