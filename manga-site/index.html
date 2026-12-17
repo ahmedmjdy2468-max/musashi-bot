@@ -695,6 +695,46 @@ body.theme-light .dev-key{color:var(--blue)}
 .reader-save-float.saving{background:var(--card2);color:var(--blue);border:1px solid var(--line)}
 #reader.chrome-hidden .reader-save-float{display:none}
 @media(max-width:480px){.chapter-row{gap:8px}.save-chapter-btn{padding:8px 9px;font-size:12.5px}.saved-menu{min-width:150px}}
+
+/* ===== أنيميشن تحميل بهوية موساشي: ضربة كاتانا + عملة مون ===== */
+.musashi-loader{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px 10px 4px;color:var(--muted);font-weight:800}
+.musashi-loader .mon-coin{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:19px;font-weight:900;color:#3a2a00;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f5c542 55%,#b8860b);box-shadow:0 6px 18px rgba(245,197,66,.35),inset 0 0 0 3px rgba(58,42,0,.25);animation:monFlip 1.1s ease-in-out infinite}
+.musashi-loader .katana{position:relative;width:min(150px,42vw);height:4px;border-radius:99px;background:var(--line);overflow:hidden}
+.musashi-loader .katana::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--blue),#fff,var(--blue),transparent);transform:translateX(110%) skewX(-24deg);animation:katanaSlash 1.1s ease-in-out infinite}
+@keyframes monFlip{0%,100%{transform:rotateY(0) translateY(0)}50%{transform:rotateY(180deg) translateY(-5px)}}
+@keyframes katanaSlash{0%{transform:translateX(110%) skewX(-24deg)}55%,100%{transform:translateX(-110%) skewX(-24deg)}}
+.skeleton-card,.skeleton-row,.skeleton-avatar{position:relative;overflow:hidden}
+.skeleton-card::after,.skeleton-row::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.14) 50%,transparent 58%);transform:translateX(120%);animation:katanaSlash 1.4s ease-in-out infinite;pointer-events:none}
+.spin-loader{border:none;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f5c542 55%,#b8860b);color:#3a2a00;display:grid;place-items:center;font-size:20px;font-weight:900;box-shadow:0 6px 18px rgba(245,197,66,.35),inset 0 0 0 3px rgba(58,42,0,.25);animation:monFlip 1.1s ease-in-out infinite}
+.page-loading::before{content:"文";width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:900;color:#3a2a00;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f5c542 55%,#b8860b);box-shadow:0 6px 18px rgba(245,197,66,.35),inset 0 0 0 3px rgba(58,42,0,.25);animation:monFlip 1.1s ease-in-out infinite;margin:0 auto 12px}
+.page-loading{grid-auto-flow:row;align-content:center}
+.progress>i{position:relative;overflow:hidden}
+.progress>i::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.45) 50%,transparent 60%);transform:translateX(120%);animation:katanaSlash 1.2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.musashi-loader .mon-coin,.musashi-loader .katana::after,.skeleton-card::after,.skeleton-row::after,.spin-loader,.page-loading::before,.progress>i::after{animation:none!important}}
+
+/* ===== الصفحات القانونية + حذف الحساب ===== */
+.legal-doc{max-width:760px;margin:0 auto;line-height:1.95;font-size:16px;overflow-wrap:break-word}
+.legal-doc p{margin:0 0 12px;color:var(--muted)}
+.legal-doc a{color:var(--blue);text-decoration:underline;overflow-wrap:anywhere}
+.legal-meta{border-bottom:1px solid var(--line);padding-bottom:12px}
+.legal-sec h2{font-size:19px;font-weight:900;margin:22px 0 8px}
+.legal-sec ul{margin:0 0 12px;padding-inline-start:22px;color:var(--muted)}
+.legal-sec li{margin-bottom:8px}
+.legal-links{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}
+.legal-links .legal-link{flex:1 1 140px;min-width:0;white-space:normal;text-align:center}
+.legal-links .legal-link.on{border-color:var(--blue2);color:var(--blue)}
+.legal-settings-title{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:900;margin:0 0 4px}
+.legal-settings .legal-links{margin-top:12px}
+.legal-settings-note{margin-top:12px;line-height:1.85;overflow-wrap:anywhere}
+.legal-settings-note a{color:var(--blue);text-decoration:underline;overflow-wrap:anywhere}
+.danger-zone{margin-top:16px;border:1px solid color-mix(in srgb,var(--red,#e5484d) 55%,transparent);border-radius:14px;padding:14px}
+.danger-zone h3{margin:0 0 6px;color:var(--red,#e5484d);font-size:17px}
+.danger-zone p{line-height:1.85;margin:0 0 12px}
+.consent-field{margin:14px 0}
+.consent-row{display:flex;align-items:flex-start;gap:10px;line-height:1.8;font-weight:700;cursor:pointer}
+.consent-row input[type=checkbox]{flex:none;width:22px;height:22px;margin-top:3px;accent-color:var(--blue2)}
+.consent-row a{color:var(--blue);text-decoration:underline}
+.modal .err{color:var(--red,#e5484d);font-size:13.5px;font-weight:700;margin-top:8px;display:none}
 </style>
 </head>
 <body>
@@ -3326,11 +3366,12 @@ function bindCatalogSentinels(){
  },{rootMargin:'600px'});
  nodes.forEach(function(n){_catalogObserver.observe(n);});
 }
+function musashiLoaderHTML(){return '<div class="musashi-loader" aria-hidden="true"><span class="mon-coin">文</span><span class="katana"></span></div>';}
 function skeletonGridHTML(n){
  var cards='';
  for(var i=0;i<(n||6);i++)
   cards+='<div><div class="skeleton-card"></div><div class="skeleton-line"></div></div>';
- return t('text_0baf9')+cards+'</div>';
+ return musashiLoaderHTML()+t('text_0baf9')+cards+'</div>';
 }
 function skeletonRowsHTML(n){
  var rows='';
@@ -3338,7 +3379,7 @@ function skeletonRowsHTML(n){
   rows+='<div class="skeleton-row"><div class="skeleton-avatar"></div>'+
    '<div class="skeleton-lines"><div class="skeleton-line"></div>'+
    '<div class="skeleton-line"></div></div></div>';
- return t('text_290d8')+rows+'</div>';
+ return musashiLoaderHTML()+t('text_290d8')+rows+'</div>';
 }
 /* حالة قائمة كتالوج: تحميل/بلا باكند/خطأ+إعادة/فارغ — أو '' إن فيها أعمال */
 function catalogStateHTML(list,emptyBig,emptySmall){
@@ -5900,7 +5941,7 @@ function renderNav(){
  if(view==='reader'){nav.style.display='none';return;}
  nav.style.display='flex';
  var active=view;
- if(['detail','comments','suggestions','recommendations','sources','leaderboard','profile','editProfile','stats','updates','lists','storage','notifications','auth','adminCatalog','whatsNew','developers','backup','important','install'].indexOf(view)>=0)active='';
+ if(['detail','comments','suggestions','recommendations','sources','leaderboard','profile','editProfile','stats','updates','lists','storage','notifications','auth','adminCatalog','whatsNew','developers','backup','important','install','privacy','terms','copyright'].indexOf(view)>=0)active='';
  nav.innerHTML=NAV.map(function(n){return '<button class="'+(active===n[0]?'on':'')+'" data-action="nav" data-id="'+esc(n[0])+'"'+(active===n[0]?' aria-current="page"':'')+'><span class="pill">'+ic(n[2])+'</span>'+t(n[1])+'</button>';}).join('');
 }
 function renderDrawer(){
@@ -5930,7 +5971,11 @@ function renderDrawer(){
    ['backup',tt('النسخ الاحتياطي','Backup'),'folder',''],
    ['install',tt('تثبيت التطبيق','Install app'),'download',''],
    ['settings',t('settings'),'gear',''],
-   ['developers',t('developers'),'user','']]]
+   ['developers',t('developers'),'user','']]],
+  [tt('القانوني','Legal'),[
+   ['privacy',tt('سياسة الخصوصية','Privacy policy'),'shield',''],
+   ['terms',tt('شروط الاستخدام','Terms of use'),'book',''],
+   ['copyright',tt('إبلاغ حقوق النشر','Copyright reports'),'alert','']]]
  ];
  if(isAdminUser())sections[3][1].push(['adminCatalog',t('catalogAdmin'),'book','']);
  var p=S.profile;
@@ -5952,6 +5997,7 @@ function renderDrawer(){
    روابط قابلة للمشاركة والفتح المباشر:
    #/home · #/search · #/library/history|favorites|lists · #/downloads
    #/settings · #/suggestions · #/recommendations · #/sources
+   #/privacy · #/terms · #/copyright
    #/leaderboard · #/profile · #/editProfile · #/stats · #/updates
    #/lists · #/storage · #/notifications · #/whats-new
    #/work/<id> · #/work/<id>/comments
@@ -5960,7 +6006,8 @@ function renderDrawer(){
 var ROUTE_VIEWS=['home','search','library','downloads','settings','suggestions',
  'recommendations','sources','leaderboard','profile','editProfile','stats',
  'updates','lists','storage','notifications','auth','adminCatalog',
- 'whatsNew','developers','backup','important','install'];
+ 'whatsNew','developers','backup','important','install',
+ 'privacy','terms','copyright'];
 var historyIdx=0,historyReady=false,currentOverlay=null;
 var lastPopHash='',lastPopAt=0,_scrollCaptureTimer=null;
 function currentRoute(){
@@ -6245,6 +6292,9 @@ function render(keepScroll){
   case 'backup':html=(typeof vBackup==='function')?vBackup():vSettings();break;
   case 'important':html=(typeof vImportant==='function')?vImportant():vHome();break;
   case 'install':html=(typeof vInstall==='function')?vInstall():vSettings();break;
+  case 'privacy':html=vPrivacy();break;
+  case 'terms':html=vTerms();break;
+  case 'copyright':html=vCopyright();break;
   default:html=vHome();
  }
  app.innerHTML=html;
@@ -6781,7 +6831,7 @@ function readerNeighborChapter(delta){
 }
 function readerPageImagesHTML(r){
  if(r.state==='loading')
-  return '<div class="reader-state"><div class="spin-loader"></div>'+
+  return '<div class="reader-state"><div class="spin-loader" aria-hidden="true">文</div>'+
    t('loadingChapter_0c783')+
    t('fetchingChapterPages_2649a')+r.chapter+t('fromTheSiteCatalog_dedd7');
  if(r.state==='nobackend')
@@ -7457,6 +7507,7 @@ function vSettings(){
   '<button class="set-row" data-action="nav" data-id="storage" style="width:100%;text-align:right"><span class="set-icon">'+ic('database')+t('storage_93ae5')+S.downloads.length+t('downloadedChapter_42b31')+ic('chevL')+'</button>'+
   '</div>';
  if(typeof plusSettingsHTML==='function')h+=plusSettingsHTML();
+ if(typeof legalSettingsHTML==='function')h+=legalSettingsHTML();
  return h;
 }
 
@@ -9527,6 +9578,7 @@ function vAuth(){
    '<div class="field"><label for="regBirth">'+esc(t('birthDate'))+'</label>'+
    '<input id="regBirth" type="date" max="'+maxBirthDate()+'" value="'+esc(S.profile.birth||'')+'">'+
    '<div class="hint">'+esc(t('minAge13Hint'))+'</div></div>'+
+   registerConsentHTML()+
    '<button class="btn block" type="submit" id="regSubmit" disabled style="padding:15px;font-size:16px">'+
    esc(t('createAccountSubmit'))+'</button></form>'+
    t('whenYouCreateAnAccountYour_beb35');
@@ -9640,6 +9692,7 @@ document.addEventListener('submit',function(e){
   if(gender!=='male'&&gender!=='female'){toast(t('chooseGender'));return;}
   if(!birth){toast(t('enterBirthDate'));return;}
   if(!birthAgeOk(birth)){toast(t('underageError'));return;}
+  if(!registerConsentOk())return;
   /* احفظ بيانات الضيف محليًا حتى تندمج بعد التفعيل بلا فقد */
   S.profile.name=name;S.profile.gender=gender;S.profile.birth=birth;save();
   api('/api/auth/register',{method:'POST',
@@ -12460,6 +12513,260 @@ autoUpdateSourcesOnOpen(false);
 fetchAnnouncements(false);
 if(['backup','important','install','settings','sources','storage','downloads','home']
    .indexOf(view)>=0)render(true);
+/* وحدة مصدر — تُجمع بترتيب اسم الملف عبر tools/build.mjs في index.html واحد.
+   عدّل هنا ثم شغّل: node tools/build.mjs */
+/* ============ الصفحات القانونية + حذف الحساب ============
+   #/privacy · #/terms · #/copyright — نصوص عربية كاملة، والمشغّل
+   والبريد وتاريخ السريان ثابتة هنا كمصدر واحد لكل الصفحات. */
+var LEGAL_OPERATOR,LEGAL_EMAIL,LEGAL_DATE,LEGAL_PAGES;
+/* دوال هذه الوحدة مرفوعة وقد تُستدعى من أول render في
+   90-features-init (فتح #/privacy مباشرة) قبل تنفيذ أسطر التهيئة
+   أسفل الملف — تهيئة كسولة كنمط 95-plus */
+function ensureLegal(){
+ if(typeof LEGAL_OPERATOR==='undefined')LEGAL_OPERATOR='أحمد (موساشي)';
+ if(typeof LEGAL_EMAIL==='undefined')
+  LEGAL_EMAIL='musashiwebsite.com@gmail.com';
+ if(typeof LEGAL_DATE==='undefined')LEGAL_DATE='18 ديسمبر 2026';
+ if(typeof LEGAL_PAGES==='undefined')LEGAL_PAGES=[
+  ['privacy','سياسة الخصوصية','Privacy policy'],
+  ['terms','شروط الاستخدام','Terms of use'],
+  ['copyright','إبلاغ حقوق النشر','Copyright reports']
+ ];
+}
+ensureLegal();
+function legalMailLink(){
+ ensureLegal();
+ return '<a href="mailto:'+LEGAL_EMAIL+'" dir="ltr">'+LEGAL_EMAIL+'</a>';
+}
+function legalText(s){
+ ensureLegal();
+ /* النص ثابت من هذه الوحدة (لا إدخال مستخدم)؛ نهرّبه ثم نربط البريد */
+ return esc(s).split(LEGAL_EMAIL).join(legalMailLink());
+}
+function legalSectionHTML(sec){
+ var h='<section class="legal-sec"><h2>'+esc(sec[0])+'</h2>';
+ (sec[1]||[]).forEach(function(p){h+='<p>'+legalText(p)+'</p>';});
+ if(sec[2]&&sec[2].length)
+  h+='<ul>'+sec[2].map(function(li){
+   return '<li>'+legalText(li)+'</li>';}).join('')+'</ul>';
+ return h+'</section>';
+}
+function legalLinksHTML(current){
+ ensureLegal();
+ return '<nav class="legal-links" aria-label="'+tt('الصفحات القانونية','Legal pages')+'">'+
+  LEGAL_PAGES.map(function(p){
+   return '<button type="button" class="btn ghost legal-link'+
+    (current===p[0]?' on':'')+'" data-action="nav" data-id="'+p[0]+'"'+
+    (current===p[0]?' aria-current="page"':'')+'>'+esc(tt(p[1],p[2]))+'</button>';
+  }).join('')+'</nav>';
+}
+function legalDocHTML(kind,title,intro,sections){
+ ensureLegal();
+ return pageHead(title)+
+  '<article class="card legal-doc" dir="rtl" lang="ar">'+
+  '<p class="legal-meta">المشغّل: '+esc(LEGAL_OPERATOR)+
+  ' — مشروع فردي يُدار من سلطنة عُمان.<br>'+
+  'تاريخ السريان وآخر تحديث: '+esc(LEGAL_DATE)+'<br>'+
+  'للتواصل: '+legalMailLink()+'</p>'+
+  (intro?'<p>'+legalText(intro)+'</p>':'')+
+  sections.map(legalSectionHTML).join('')+
+  legalLinksHTML(kind)+
+  '</article>';
+}
+function vPrivacy(){
+ ensureLegal();
+ return legalDocHTML('privacy','سياسة الخصوصية',
+  'توضّح هذه السياسة ما نجمعه عند استخدامك موساشي (موقع المانجا، موقع الأنمي، التطبيق، وبوت واتساب) ولماذا، وما حقوقك في بياناتك.',[
+  ['وش نجمع',[],[
+   'حساب الموقع (مانجا/أنمي): الاسم، اسم المستخدم، البريد الإلكتروني، كلمة مرور مشفرة (لا نراها ولا نخزنها نصيًا)، وتاريخ الميلاد والجنس في المانجا للتحقق من العمر الأدنى، وصورة الملف والغلاف إن رفعتها.',
+   'نشاطك: مكتبتك وقوائمك وتقييماتك وتعليقاتك وتقدم القراءة/المشاهدة وإحصائياتك داخل الخدمة.',
+   'بوت واتساب: رقم هاتفك واسمك المعروض وصورة ملفك كما تظهر بواتساب، ورسائلك الموجهة للبوت وأوامرك، ورصيدك من المون وسجل عملياتك داخل البوت. رقمك لا يُعرض للمستخدمين الآخرين؛ يظهر اسمك وصورتك فقط في قوائم مثل «التوب».',
+   'تقنيًا: كوكيز/رموز جلسة لتسجيل الدخول، وتخزين محلي بجهازك (إعداداتك وفصولك المحفوظة للقراءة دون اتصال تبقى على جهازك ولا تُرفع لخوادمنا)، وسجلات خادم أساسية للأمان وإصلاح الأعطال.']],
+  ['ليش نجمعها',[
+   'تشغيل حسابك ومزامنة مكتبتك، إرسال رموز التحقق واسترداد كلمة المرور بالبريد، الإشعارات التي تفعّلها بنفسك، منع الإساءة والتلاعب، وتحسين الخدمة.']],
+  ['وش ما نسويه',[
+   'ما نبيع بياناتك، وما نستخدمها للإعلانات، وما نقرأ محادثاتك الخاصة بواتساب خارج ما ترسله للبوت مباشرة.']],
+  ['المشاركة',[
+   'بياناتك عند مزود الاستضافة الذي يشغّل خوادمنا، ومزود البريد لإرسال رموز التحقق، وخدمات بيانات خارجية تعرض معلومات الأعمال (أسماء وصور وصفية) دون إرسال بياناتك الشخصية لها. قد نكشف بيانات إذا ألزمنا قانون أو جهة مختصة.']],
+  ['حقوقك وحذف الحساب والبيانات',[
+   'تقدر تعدّل بياناتك من ملفك، وتحذف حسابك بنفسك من الإعدادات: في المانجا من الإعدادات ← حذف الحساب، وفي الأنمي من الإعدادات ← حذف الحساب أيضًا. وتقدر تطلب نسخة من بياناتك أو حذفها عبر '+LEGAL_EMAIL+'.',
+   'حذف حساب المانجا من الإعدادات يطلب تأكيد كلمة المرور، ثم يحذف نهائيًا من خوادمنا حسابك وملفك وقوائمك ومكتبتك المزامَنة وتعليقاتك وتقييماتك وجلساتك ورموز التحقق والاسترداد واشتراكات الإشعارات المرتبطة به، ويُسجّل خروجك. قد تبقى نسخ احتياطية لفترة قصيرة ثم تُمحى. ما حفظته على جهازك نفسه (مثل الفصول المحفوظة للقراءة دون اتصال) يبقى على جهازك ولا يصلنا أصلًا، وتقدر تحذفه من جهازك متى شئت.',
+   'بيانات بوت واتساب (رصيد وملف لعب) تُحذف بطلب ترسله إلينا على '+LEGAL_EMAIL+' من وسيلة تثبت أن الرقم رقمك. الحذف نهائي ولا يمكن التراجع عنه، ولا يشمل ما نشرته بمنصات أخرى.']],
+  ['العمر',[
+   'الخدمة لمن عمره 13 سنة فأكثر. إن علمنا بحساب لقاصر دون ذلك نحذفه.']],
+  ['الأمان',[
+   'كلمات المرور مشفرة، والجلسات محمية، لكن لا نظام آمن 100%؛ استخدم كلمة مرور قوية لا تكررها بمكان آخر.']],
+  ['التغييرات',[
+   'أي تعديل جوهري نعلنه داخل الخدمة قبل سريانه، واستمرارك بالاستخدام بعدها يعني قبولك.']]
+ ]);
+}
+function vTerms(){
+ ensureLegal();
+ return legalDocHTML('terms','شروط الاستخدام',
+  'باستخدامك موساشي (الموقع، التطبيق، البوت) فأنت توافق على هذه الشروط. المشغّل: '+LEGAL_OPERATOR+'، عُمان. التواصل: '+LEGAL_EMAIL+'.',[
+  ['1. الخدمة',[
+   'منصة عربية لمتابعة المانجا والأنمي وأخبارها، وبوت واتساب ترفيهي بألعاب وبنك افتراضي. الخدمة مجانية حاليًا وقد تتغير ميزاتها أو تتوقف مؤقتًا أو نهائيًا دون إشعار مسبق، ونسعى لإعلان التغييرات الكبيرة داخل الخدمة.']],
+  ['2. الحساب',[
+   'عمرك 13 سنة فأكثر، وبياناتك صحيحة، وحسابك مسؤوليتك. يحق لنا تعليق أو حذف حساب يخالف الشروط أو يسيء للخدمة أو للمستخدمين. وتقدر تحذف حسابك بنفسك من الإعدادات في المانجا والأنمي.']],
+  ['3. المحتوى والحقوق',[
+   'المحتوى التحريري (أخبار ومقالات وتصميم) بحقوق موساشي. أسماء الأعمال وشخصياتها وصورها ملك لأصحابها الأصليين وتُعرض للتعريف والمتابعة فقط. أعمال المانجا المعروضة للقراءة هي ما نملك حق عرضه أو حصلنا على إذن به؛ وروابط/أسماء المصادر الخارجية للتعريف بحالتها فقط ولا نستضيف محتواها. ترجمات القصص قد تكون آلية وقد لا تكون دقيقة تمامًا.']],
+  ['4. محتواك أنت وقواعد المجتمع',[
+   'تعليقاتك وصورك وملفك مسؤوليتك، وبنشرها تمنحنا حق عرضها داخل الخدمة. احترم غيرك؛ وممنوع: السب والتحرش والتمييز، السبام والإعلانات، الحرق دون تنبيه، نشر بيانات غيرك الشخصية، انتحال شخصية، محتوى مسيء أو مخالف للقانون، أو محتوى تنتهك به حقوق غيرك.',
+   'الإدارة قد تحذف المحتوى أو تحظر الحساب دون إشعار عند المخالفة، وقرارها نهائي داخل الخدمة. للإبلاغ استخدم زر الإبلاغ أو راسلنا على '+LEGAL_EMAIL+'.']],
+  ['5. الممنوع تقنيًا',[
+   'محاولة اختراق الخدمة أو تجاوز صلاحياتها، التلاعب بالأرصدة أو النتائج أو التصنيفات، الأتمتة المسيئة والسكرابينغ، واستغلال ثغرة بدل الإبلاغ عنها عبر '+LEGAL_EMAIL+'.']],
+  ['6. المون والغاتشا',[
+   '«المون» عملة افتراضية داخل البوت فقط، ليس لها أي قيمة مالية، ولا تُشترى ولا تُباع ولا تُستبدل بمال أو جوائز حقيقية، وقد تُعدّل أرصدتها أو قواعد كسبها أو تُصفّر عند إصلاح خلل أو إعادة موازنة. الغاتشا والألعاب ترفيهية بنتائج احتمالية، ونسبها المعروضة داخل اللعبة هي المرجع، ولا ضمان لنتيجة معينة.']],
+  ['7. البوت وواتساب',[
+   'البوت يعمل عبر واتساب ويخضع لشروط واتساب أيضًا؛ قد يتوقف أو يتغير بحسبها. أوامرك ورسائلك للبوت تُعالج لتنفيذ طلبك وحفظ تقدمك.']],
+  ['8. إخلاء المسؤولية',[
+   'الخدمة «كما هي» دون ضمانات؛ لا نتحمل مسؤولية انقطاع أو فقدان بيانات أو أضرار ناتجة عن الاستخدام، بحدود ما يسمح به القانون. روابط خارجية لا نتحكم بمحتواها.']],
+  ['9. القانون',[
+   'تخضع الشروط لقوانين سلطنة عُمان، وأي نزاع يُحل وديًا أولًا عبر التواصل معنا على '+LEGAL_EMAIL+'.']],
+  ['10. التعديل',[
+   'قد نحدّث الشروط، ونعلن التغييرات الجوهرية داخل الخدمة.']]
+ ]);
+}
+function vCopyright(){
+ ensureLegal();
+ return legalDocHTML('copyright','إبلاغ حقوق النشر',
+  'نحترم حقوق الملكية الفكرية، ونتعامل بجدية مع بلاغات أصحاب الحقوق.',[
+  ['كيف تبلّغ',[
+   'إن كنت صاحب حق وترى محتوى بموساشي ينتهك حقك، أرسل إلى '+LEGAL_EMAIL+' ما يلي:'],[
+   'اسمك وبيانات تواصلك.',
+   'وصف العمل صاحب الحق.',
+   'رابط المحتوى المخالف عندنا.',
+   'إقرار بأنك صاحب الحق أو مخوّل عنه وأن المعلومات صحيحة.']],
+  ['وش نسوي بعد البلاغ',[
+   'نراجع البلاغات الجدية ونزيل أو نعطّل المحتوى المخالف عند ثبوته، ونعلّق حسابات المكررين للمخالفة. البلاغات الكاذبة قد تعرّض صاحبها للمسؤولية.']],
+  ['محتوى المصادر الخارجية',[
+   'أسماء المصادر الخارجية وروابطها تُعرض للتعريف بحالتها فقط، ولا نستضيف محتواها. أعمال المانجا المعروضة للقراءة عندنا هي ما نملك حق عرضه أو حصلنا على إذن به.']]
+ ]);
+}
+/* روابط قانونية + حذف الحساب داخل الإعدادات (تُستدعى من vSettings) */
+function legalSettingsHTML(){
+ ensureLegal();
+ var h='<div class="card legal-settings" style="margin-top:14px">'+
+  '<h2 class="legal-settings-title">'+ic('shield','sm')+
+  tt('القانوني والخصوصية','Legal & privacy')+'</h2>'+
+  legalLinksHTML('')+
+  '<p class="sub legal-settings-note">'+
+  tt('المشغّل: '+LEGAL_OPERATOR+' · آخر تحديث: '+LEGAL_DATE,
+     'Operator: Ahmed (Musashi) · Last updated: 18 December 2026')+
+  ' · '+legalMailLink()+'</p>';
+ if(isLoggedIn()){
+  h+='<div class="danger-zone"><h3>'+tt('حذف الحساب','Delete account')+'</h3>'+
+   '<p class="sub">'+tt(
+    'يحذف حسابك وبياناتك المرتبطة به من خوادمنا نهائيًا '+
+    '(الملف، القوائم والمكتبة المزامَنة، التعليقات، الجلسات والرموز)، '+
+    'ويُسجّل خروجك. لا يمكن التراجع. ما حفظته على جهازك يبقى على جهازك.',
+    'Permanently deletes your account and its data from our servers '+
+    '(profile, synced lists/library, comments, sessions and tokens) '+
+    'and logs you out. This cannot be undone. Data saved on your '+
+    'device stays on your device.')+'</p>'+
+   '<button type="button" class="btn danger block" data-action="delete-account">'+
+   ic('trash','sm')+tt('حذف حسابي نهائيًا','Delete my account permanently')+
+   '</button></div>';
+ }
+ return h+'</div>';
+}
+/* خانة موافقة التسجيل الإلزامية (تُستدعى من نموذج التسجيل) */
+function registerConsentHTML(){
+ return '<div class="field consent-field">'+
+  '<label class="consent-row" for="regConsent">'+
+  '<input type="checkbox" id="regConsent" required>'+
+  '<span>'+tt(
+   'أوافق على <a href="#/terms" target="_blank" rel="noopener">شروط الاستخدام</a>'+
+   ' و<a href="#/privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>'+
+   '، وعمري 13 سنة فأكثر.',
+   'I agree to the <a href="#/terms" target="_blank" rel="noopener">Terms of use</a>'+
+   ' and <a href="#/privacy" target="_blank" rel="noopener">Privacy policy</a>'+
+   ', and I am 13 or older.')+'</span></label>'+
+  '<div class="err" id="regConsentErr" role="alert">'+
+  tt('لازم توافق على شروط الاستخدام وسياسة الخصوصية قبل إنشاء الحساب.',
+     'You must agree to the Terms of use and Privacy policy before creating an account.')+
+  '</div></div>';
+}
+function registerConsentOk(){
+ var box=$('#regConsent');
+ if(box&&box.checked)return true;
+ var err=$('#regConsentErr');
+ if(err)err.style.display='block';
+ toast(tt('لازم توافق على شروط الاستخدام وسياسة الخصوصية قبل إنشاء الحساب.',
+  'You must agree to the Terms of use and Privacy policy before creating an account.'));
+ if(box&&box.focus)box.focus();
+ return false;
+}
+/* حذف الحساب: تأكيد واضح + كلمة مرور، ثم تسجيل خروج محلي */
+ACTIONS['delete-account']=function(){
+ if(!isLoggedIn()){toast(tt('سجّل الدخول أولًا.','Log in first.'));go('auth');return;}
+ openModal('<h3>'+tt('حذف الحساب نهائيًا؟','Delete account permanently?')+'</h3>'+
+  '<p class="sub" style="line-height:1.85">'+tt(
+   'سيُحذف حسابك وبياناتك المرتبطة به من خوادمنا نهائيًا: الملف، القوائم '+
+   'والمكتبة المزامَنة، التعليقات والتقييمات، الجلسات ورموز التحقق '+
+   'والاسترداد واشتراكات الإشعارات. لا يمكن التراجع، وسيُسجَّل خروجك. '+
+   'ما حفظته على هذا الجهاز يبقى على جهازك.',
+   'Your account and its data will be permanently deleted from our '+
+   'servers: profile, synced lists/library, comments and ratings, '+
+   'sessions, verification/reset tokens and notification subscriptions. '+
+   'This cannot be undone and you will be logged out. Data saved on '+
+   'this device stays on your device.')+'</p>'+
+  '<div class="field"><label for="deleteAccountPass">'+
+  tt('أكّد بكلمة مرور حسابك','Confirm with your account password')+'</label>'+
+  '<input id="deleteAccountPass" type="password" dir="ltr" style="text-align:left" '+
+  'autocomplete="current-password"></div>'+
+  '<label class="consent-row" for="deleteAccountConfirm">'+
+  '<input type="checkbox" id="deleteAccountConfirm">'+
+  '<span>'+tt('أفهم أن الحذف نهائي ولا يمكن التراجع عنه.',
+   'I understand deletion is permanent and cannot be undone.')+'</span></label>'+
+  '<div class="err" id="deleteAccountErr" role="alert"></div>'+
+  '<div class="actions"><button type="button" class="btn ghost" data-action="modal-cancel">'+
+  tt('إلغاء','Cancel')+'</button>'+
+  '<button type="button" class="btn danger" id="deleteAccountBtn" '+
+  'data-action="delete-account-confirm">'+tt('حذف نهائي','Delete permanently')+
+  '</button></div>');
+};
+ACTIONS['delete-account-confirm']=function(){
+ var passEl=$('#deleteAccountPass'),confirmEl=$('#deleteAccountConfirm'),
+     errEl=$('#deleteAccountErr'),btn=$('#deleteAccountBtn');
+ function fail(msg){
+  if(errEl){errEl.textContent=msg;errEl.style.display='block';}
+  toast(msg);
+ }
+ var password=passEl?passEl.value:'';
+ if(!password){fail(tt('أدخل كلمة مرور حسابك لتأكيد الحذف.',
+   'Enter your account password to confirm deletion.'));
+  if(passEl)passEl.focus();return;}
+ if(!confirmEl||!confirmEl.checked){
+  fail(tt('فعّل خانة «أفهم أن الحذف نهائي» أولًا.',
+   'Tick the “deletion is permanent” box first.'));
+  if(confirmEl)confirmEl.focus();return;}
+ if(btn)btn.disabled=true;
+ api('/api/auth/delete-account',{method:'POST',body:{password:password}})
+  .then(function(){
+   closeModal();
+   /* تسجيل خروج محلي + مسح هوية الحساب المحذوف من الجهاز،
+      مع بقاء بيانات الجهاز (مكتبة/فصول محفوظة) كضيف */
+   AUTH=null;saveAuth();
+   S.profile={name:'',username:'',email:'',gender:'',birth:'',bio:'',
+    avatarGrad:6,coverGrad:1,avatarImg:'',coverImg:'',
+    avatarImgRef:'',coverImgRef:''};
+   S.ownerId='';
+   S.syncMeta={stamps:{},deleted:{},lastSeq:0,lastPushStamp:0,accountId:''};
+   ui.leaderboard.state='idle';ui.recs.state='idle';ui.commentsCache={};
+   ui.bellState={};ui.serverNotifs={state:'idle',list:[],counts:null,at:0};
+   ui.serverStats={state:'idle',data:null,at:0};
+   save();
+   toast(tt('حُذف حسابك نهائيًا. تم تسجيل خروجك.',
+    'Your account was permanently deleted. You have been logged out.'));
+   go('home');
+  }).catch(function(e){
+   if(btn)btn.disabled=false;
+   fail(backendText(e&&e.detail)||
+    tt('تعذّر حذف الحساب. حاول مرة أخرى.',
+       'Could not delete the account. Try again.'));
+  });
+};
 </script>
 </body>
 </html>

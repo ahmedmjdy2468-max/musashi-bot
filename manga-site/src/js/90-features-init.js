@@ -871,6 +871,7 @@ function vAuth(){
    '<div class="field"><label for="regBirth">'+esc(t('birthDate'))+'</label>'+
    '<input id="regBirth" type="date" max="'+maxBirthDate()+'" value="'+esc(S.profile.birth||'')+'">'+
    '<div class="hint">'+esc(t('minAge13Hint'))+'</div></div>'+
+   registerConsentHTML()+
    '<button class="btn block" type="submit" id="regSubmit" disabled style="padding:15px;font-size:16px">'+
    esc(t('createAccountSubmit'))+'</button></form>'+
    t('whenYouCreateAnAccountYour_beb35');
@@ -984,6 +985,7 @@ document.addEventListener('submit',function(e){
   if(gender!=='male'&&gender!=='female'){toast(t('chooseGender'));return;}
   if(!birth){toast(t('enterBirthDate'));return;}
   if(!birthAgeOk(birth)){toast(t('underageError'));return;}
+  if(!registerConsentOk())return;
   /* احفظ بيانات الضيف محليًا حتى تندمج بعد التفعيل بلا فقد */
   S.profile.name=name;S.profile.gender=gender;S.profile.birth=birth;save();
   api('/api/auth/register',{method:'POST',

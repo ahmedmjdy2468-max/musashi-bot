@@ -419,6 +419,7 @@ function vSettings(){
   '<button class="set-row" data-action="nav" data-id="storage" style="width:100%;text-align:right"><span class="set-icon">'+ic('database')+t('storage_93ae5')+S.downloads.length+t('downloadedChapter_42b31')+ic('chevL')+'</button>'+
   '</div>';
  if(typeof plusSettingsHTML==='function')h+=plusSettingsHTML();
+ if(typeof legalSettingsHTML==='function')h+=legalSettingsHTML();
  return h;
 }
 

@@ -917,3 +917,65 @@ test('v2.4 team page payload + staff dedupe + warm public copy', async () => {
   assert.ok(js.includes("credentials: 'same-origin'"), 'fetch sends cookies explicitly');
   assert.ok(js.includes('Authorization'), 'bearer fallback wired');
 });
+
+test('أنيميشن تحميل موساشي في الواجهة والأنماط', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+  assert.match(app, /musashiLoader/);
+  assert.match(css, /\.musashi-loader \.mon-coin/);
+  assert.match(css, /katanaSlash/);
+  assert.match(css, /prefers-reduced-motion:reduce\)\{\.musashi-loader/);
+});
+
+test('legal pages: routes, footer links, operator/date/email, full Arabic content', async () => {
+  const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+  // router wired for the three hash routes
+  assert.match(js, /path === 'privacy' \|\| path === 'terms' \|\| path === 'copyright'\) viewLegal\(app, path\)/);
+  assert.match(js, /function viewLegal\(app, kind\)/);
+  // footer links to all three
+  for (const r of ['#/privacy', '#/terms', '#/copyright']) assert.ok(html.includes(`href="${r}"`), 'footer link ' + r);
+  // filled facts, no placeholders left in the legal copy
+  for (const fact of ['أحمد (موساشي)', 'musashiwebsite.com@gmail.com', '18 ديسمبر 2026', 'سلطنة عُمان'])
+    assert.ok(js.includes(fact), 'legal fact: ' + fact);
+  const legalBlock = js.slice(js.indexOf('/* ---------- Legal pages'), js.indexOf('async function viewCharacters'));
+  assert.ok(legalBlock.length > 4000, 'legal content present');
+  assert.ok(!/\[(التاريخ|البريد|الاسم|بريد التواصل|بريد الحقوق|عند إضافتها)[^\]]*\]/.test(legalBlock), 'no unfilled placeholders');
+  assert.ok(!/API|HttpOnly|localStorage|IndexedDB/.test(legalBlock), 'no technical wording in legal pages');
+  // privacy essentials
+  for (const t of ['سياسة الخصوصية', 'وش نجمع', 'ما نبيع بياناتك', '13 سنة فأكثر', 'ملفي ← الإعدادات ← حذف الحساب'])
+    assert.ok(legalBlock.includes(t), 'privacy: ' + t);
+  // terms essentials: community, moon/gacha, machine translation
+  for (const t of ['شروط الاستخدام', 'قواعد المجتمع', 'المون والغاتشا', 'ليس لها أي قيمة مالية',
+    'لا تُشترى ولا تُباع ولا تُستبدل بمال', 'الترجمة الآلية', 'مترجمة آليًا', 'قوانين سلطنة عُمان'])
+    assert.ok(legalBlock.includes(t), 'terms: ' + t);
+  // copyright essentials
+  for (const t of ['إبلاغ حقوق النشر', 'وش ترسل في البلاغ', 'رابط المحتوى المخالف', 'البلاغات الكاذبة'])
+    assert.ok(legalBlock.includes(t), 'copyright: ' + t);
+  // cross links between legal pages
+  for (const k of ['privacy', 'terms', 'copyright']) assert.ok(legalBlock.includes(`['${k}',`), 'legal tab ' + k);
+  assert.ok(legalBlock.includes('href="#/${k}"'), 'legal tabs link to hash routes');
+  assert.ok(legalBlock.includes('href="#/privacy"') && legalBlock.includes('href="#/copyright"'), 'inline legal cross links');
+  // mobile-safe legal styles (no fixed wide widths, wraps long email)
+  assert.match(css, /\.legal\{max-width:860px/);
+  assert.match(css, /\.legal-sec p,\.legal-sec li\{[^}]*overflow-wrap:anywhere/);
+  assert.match(css, /@media\(max-width:480px\)\{[^}]*\.legal-tabs a\{flex:1 1 100%/s);
+  // SPA shell still serves (hash routes are client-side)
+  const shell = await fetch(APP + '/anime/');
+  assert.equal(shell.status, 200);
+});
+
+test('register consent: required checkbox with legal links, submit blocked without it', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+  assert.match(js, /<input type="checkbox" name="consent" required>/);
+  assert.ok(js.includes('<a href="#/terms">${ar ? \'شروط الاستخدام\''), 'terms link at register');
+  assert.ok(js.includes('<a href="#/privacy">${ar ? \'سياسة الخصوصية\''), 'privacy link at register');
+  // guard runs before the register request and consent is not sent to the server
+  const guard = js.indexOf("form.querySelector('[name=consent]')?.checked");
+  const req = js.indexOf("api('/api/auth/register'");
+  assert.ok(guard > 0 && req > guard, 'consent guard precedes register request');
+  assert.ok(js.includes('delete data.consent;'), 'consent flag not posted');
+  assert.match(css, /\.consent-row\{[^}]*flex-wrap:wrap/);
+});

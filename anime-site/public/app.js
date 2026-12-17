@@ -586,8 +586,9 @@ function toggleSaveNews(n) {
   store.set('savedNews', savedNews); syncLists();
   document.querySelectorAll(`[data-save-news="${CSS.escape(String(n.id))}"]`).forEach(b => b.classList.toggle('on', !!savedNews[n.id]));
 }
-const skeleton = n => `<div class="skel-grid">${'<div class="skel"></div>'.repeat(n || 12)}</div>`;
-const skeletonLines = () => `<div class="skel-lines">${'<div class="skel-line" style="width:' + '70%"></div>'.repeat(1)}<div class="skel-line" style="width:92%"></div><div class="skel-line" style="width:84%"></div><div class="skel-line" style="width:60%"></div></div>`;
+const musashiLoader = () => `<div class="musashi-loader" role="status" aria-label="${t().loading}"><span class="mon-coin" aria-hidden="true">文</span><span class="katana" aria-hidden="true"></span></div>`;
+const skeleton = n => `${musashiLoader()}<div class="skel-grid">${'<div class="skel"></div>'.repeat(n || 12)}</div>`;
+const skeletonLines = () => `${musashiLoader()}<div class="skel-lines">${'<div class="skel-line" style="width:' + '70%"></div>'.repeat(1)}<div class="skel-line" style="width:92%"></div><div class="skel-line" style="width:84%"></div><div class="skel-line" style="width:60%"></div></div>`;
 const emptyBox = (title, hint, ic = 'moon') => `<div class="empty"><div class="e-ic">${icon(ic)}</div><strong>${esc(title)}</strong>${hint ? `<p>${esc(hint)}</p>` : ''}</div>`;
 const errorBox = e => `<div class="empty"><div class="e-ic">${icon('alert')}</div><strong>${t().errorTitle}</strong><p>${esc(e?.message || e || '')}</p><br><button class="btn sm" onclick="render()">${t().retry}</button></div>`;
 function adSlot(position) {
@@ -1532,6 +1533,10 @@ function viewAuth(app, mode) {
     <label>${ar ? 'كلمة المرور' : 'Password'}<input name="password" type="password" required minlength="8" autocomplete="new-password">
       <small class="field-hint">${ar ? '8 أحرف على الأقل وتضم حرفًا ورقمًا' : 'At least 8 characters with a letter and a number'}</small></label>
     <label>${ar ? 'تأكيد كلمة المرور' : 'Confirm password'}<input name="confirm" type="password" required autocomplete="new-password"></label>
+    <div class="consent-row"><label class="check"><input type="checkbox" name="consent" required>
+      <span>${ar ? 'أوافق على' : 'I agree to the'}</span></label>
+      <a href="#/terms">${ar ? 'شروط الاستخدام' : 'Terms of Use'}</a><span>${ar ? 'و' : 'and'}</span>
+      <a href="#/privacy">${ar ? 'سياسة الخصوصية' : 'Privacy Policy'}</a></div>
     ${err}<button class="btn auth-submit" type="submit">${icon('user')} ${ar ? 'إنشاء الحساب' : 'Create account'}</button>
     <p class="auth-alt">${ar ? 'عندك حساب؟' : 'Already have an account?'} <a href="#/login">${ar ? 'سجّل الدخول' : 'Log in'}</a></p></form>`;
   else if (mode === 'forgot') inner = `<form class="form" id="authForm">
@@ -1564,6 +1569,9 @@ function viewAuth(app, mode) {
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
     try {
       if (mode === 'register') {
+        if (!form.querySelector('[name=consent]')?.checked)
+          throw new Error(ar ? 'لازم توافق على شروط الاستخدام وسياسة الخصوصية أولًا.' : 'Please agree to the Terms of Use and Privacy Policy first.');
+        delete data.consent;
         if (data.password !== data.confirm) throw new Error(ar ? 'كلمتا المرور غير متطابقتين.' : 'Passwords do not match.');
         const j = await api('/api/auth/register', { method: 'POST', body: JSON.stringify({ ...data, library, savedNews }) });
         await afterAuth(j.user, j.sessionToken); toast(ar ? 'أهلًا بك في موساشي أنمي' : 'Welcome to Musashi Anime');
@@ -2089,6 +2097,81 @@ async function viewAbout(app) {
       <article class="panel"><h2>${icon('book')} ${ar ? 'حقوق المحتوى' : 'Content rights'}</h2>
         <p>${ar ? 'المحتوى التحريري من أخبار ومقالات بحقوق موساشي. أسماء الأعمال وصورها وعناوينها ملك لأصحابها، وتُعرض هنا للتعريف والمتابعة.' : 'Editorial content belongs to Musashi. Titles and artwork belong to their owners and are shown for discovery.'}</p></article>
     </div>`;
+}
+/* ---------- Legal pages (privacy / terms / copyright) ---------- */
+const LEGAL_EMAIL = 'musashiwebsite.com@gmail.com';
+const legalMail = `<a class="legal-mail" href="mailto:${LEGAL_EMAIL}" dir="ltr">${LEGAL_EMAIL}</a>`;
+const LEGAL_PAGES = {
+  privacy: {
+    title: 'سياسة الخصوصية',
+    sub: 'وش نجمع عنك، وليش، ووش حقوقك — بكلام واضح وبدون تعقيد.',
+    sections: [
+      ['من نحن', `<p>موساشي مشروع فردي يُدار من سلطنة عُمان، والمشغّل هو أحمد (موساشي). تشمل هذه السياسة موقع موساشي أنمي وبقية خدمات موساشي المرتبطة به، مثل موقع المانجا وبوت واتساب. لأي سؤال عن خصوصيتك راسلنا على ${legalMail}</p>`],
+      ['وش نجمع', `<ul>
+        <li><strong>حسابك:</strong> الاسم، واسم المستخدم إن اخترته، والبريد الإلكتروني، وكلمة مرور محفوظة بصورة مشفرة لا نراها ولا نحفظها كنص واضح، ونبذتك وصورة ملفك وغلافك إن رفعتها. وفي موقع المانجا قد نطلب تاريخ الميلاد والجنس للتحقق من الحد الأدنى للعمر.</li>
+        <li><strong>نشاطك داخل الخدمة:</strong> مكتبتك وقوائمك وتقييماتك وتعليقاتك وتقدمك في القراءة والمشاهدة وإحصائياتك ومن تتابعهم.</li>
+        <li><strong>بوت واتساب:</strong> رقم هاتفك واسمك المعروض وصورة ملفك كما تظهر في واتساب، ورسائلك وأوامرك الموجهة للبوت، ورصيدك من المون وسجل عملياتك داخل البوت. رقمك لا يُعرض للمستخدمين الآخرين؛ يظهر اسمك وصورتك فقط في قوائم مثل «التوب».</li>
+        <li><strong>على جهازك:</strong> كوكيز جلسة تبقيك مسجلًا دخولك، وتخزين محلي لإعداداتك وتفضيلاتك. الفصول التي تحفظها للقراءة دون اتصال تبقى على جهازك ولا تُرفع عندنا.</li>
+        <li><strong>سجلات أساسية:</strong> معلومات محدودة تساعدنا على حماية الخدمة وإصلاح الأعطال ومنع الإساءة.</li></ul>`],
+      ['ليش نستخدمها', `<p>لتشغيل حسابك ومزامنة مكتبتك وقوائمك بين أجهزتك، وإرسال رسائل الحساب الضرورية مثل استرداد كلمة المرور، وإيصال الإشعارات التي فعّلتها بنفسك، ومنع الإساءة والتلاعب، وتحسين الخدمة. رسائل الحساب الأساسية لا يمكن إيقافها ما دام عندك حساب، أما الإشعارات الاختيارية فتتحكم فيها من إعداداتك أو من جهازك.</p>`],
+      ['وش ما نسويه', `<p>ما نبيع بياناتك، وما نستخدمها للإعلانات، وما نقرأ محادثاتك الخاصة في واتساب خارج ما ترسله للبوت مباشرة.</p>`],
+      ['ملفك العام', `<p>إذا عيّنت اسم مستخدم صار لك ملف عام. تقدر من إعدادات الخصوصية في ملفك تتحكم في ظهور ملفك وقوائمك وإحصائياتك للزوار. بريدك الإلكتروني لا يظهر في ملفك العام.</p>`],
+      ['المشاركة', `<p>بياناتك محفوظة عند مزوّد الاستضافة الذي يشغّل خدمتنا، ونستخدم مزوّد بريد لإرسال رسائل الحساب. نعرض معلومات الأعمال والشخصيات (أسماء وصور وصفية) من خدمات بيانات خارجية، دون أن نرسل لها بياناتك الشخصية. وقد نكشف بيانات إذا ألزمنا بذلك قانون أو جهة مختصة.</p>`],
+      ['حقوقك وحذف الحساب', `<p>تقدر تعدّل بياناتك من ملفك في أي وقت. وحذف حساب الأنمي متاح من: ملفي ← الإعدادات ← حذف الحساب، ويحذف ملفك وقوائمك وتعليقاتك عندنا، وقد تبقى نسخ احتياطية لفترة قصيرة ثم تُمحى. الحذف نهائي ولا يمكن التراجع عنه. ولطلب نسخة من بياناتك أو حذف بيانات أخرى مرتبطة بك، راسلنا من بريد حسابك على ${legalMail}</p>`],
+      ['العمر', `<p>الخدمة لمن عمره 13 سنة فأكثر. إن علمنا بوجود حساب لقاصر دون ذلك حذفناه.</p>`],
+      ['الأمان', `<p>كلمات المرور مشفرة والجلسات محمية، لكن لا يوجد نظام آمن بالكامل. استخدم كلمة مرور قوية لا تكررها في مكان آخر، ولا تشاركها مع أحد.</p>`],
+      ['التغييرات', `<p>أي تعديل جوهري على هذه السياسة نعلنه داخل الخدمة قبل سريانه، واستمرارك في الاستخدام بعدها يعني قبولك له.</p>`],
+    ],
+  },
+  terms: {
+    title: 'شروط الاستخدام',
+    sub: 'قواعد استخدام موساشي أنمي وبقية خدمات موساشي، بما فيها المجتمع والمون والغاتشا.',
+    sections: [
+      ['قبول الشروط', `<p>باستخدامك موساشي — الموقع أو التطبيق أو البوت — فأنت توافق على هذه الشروط وعلى <a href="#/privacy">سياسة الخصوصية</a>. المشغّل: أحمد (موساشي)، مشروع فردي يُدار من سلطنة عُمان. للتواصل: ${legalMail}</p>`],
+      ['1. الخدمة', `<p>موساشي منصة عربية لمتابعة الأنمي والمانجا وأخبارها، وبوت واتساب ترفيهي فيه ألعاب وبنك افتراضي. الخدمة مجانية حاليًا، وقد تتغير ميزاتها أو تتوقف مؤقتًا أو نهائيًا، ونسعى لإعلان التغييرات الكبيرة داخل الخدمة.</p>`],
+      ['2. الحساب والعمر', `<p>الخدمة لمن عمره 13 سنة فأكثر. بيانات حسابك يجب أن تكون صحيحة، وحسابك وكلمة مرورك مسؤوليتك. يحق لنا تعليق أو حذف أي حساب يخالف هذه الشروط أو يسيء للخدمة أو للمستخدمين. تقدر تحذف حسابك بنفسك من: ملفي ← الإعدادات ← حذف الحساب.</p>`],
+      ['3. المحتوى والحقوق', `<p>المحتوى التحريري من أخبار ومقالات وتصميم بحقوق موساشي. أسماء الأعمال وشخصياتها وصورها ملك لأصحابها الأصليين، وتُعرض هنا للتعريف والمتابعة فقط. أعمال المانجا المعروضة للقراءة هي ما نملك حق عرضه أو حصلنا على إذن به، وأسماء المصادر الخارجية وروابطها للتعريف بحالتها فقط ولا نستضيف محتواها. وإن رأيت محتوى ينتهك حقك فراجع صفحة <a href="#/copyright">إبلاغ حقوق النشر</a>.</p>`],
+      ['4. الترجمة الآلية', `<p>بعض قصص الأعمال ووصف الشخصيات مترجمة آليًا لتصلك بالعربية بسرعة. قد لا تكون الترجمة دقيقة تمامًا، وقد تختلف عن النص الأصلي، فلا تعتمد عليها وحدها في أي قرار مهم.</p>`],
+      ['5. محتواك أنت', `<p>تعليقاتك وصورك وملفك مسؤوليتك، وبنشرها تمنحنا حق عرضها داخل الخدمة. ممنوع نشر محتوى مسيء أو مخالف للقانون، أو انتحال شخصية غيرك، أو السبام والإعلانات، أو بيانات غيرك الشخصية، أو محتوى تنتهك به حقوق غيرك.</p>`],
+      ['6. قواعد المجتمع', `<p>احترم غيرك. ممنوع السب والتحرش والتمييز، والسبام والإعلانات، وحرق الأحداث دون تنبيه، ونشر البيانات الشخصية، والمحتوى المخالف للقانون أو لحقوق غيرك. قد نحذف المحتوى المخالف أو نحظر الحساب دون إشعار مسبق عند المخالفة، وقرار الإدارة نهائي داخل الخدمة. للإبلاغ عن تعليق استخدم زر الإبلاغ بجانبه، أو راسلنا على ${legalMail}</p>`],
+      ['7. الممنوع تقنيًا', `<p>ممنوع محاولة اختراق الخدمة أو تجاوز صلاحياتها، والتلاعب بالأرصدة أو النتائج أو التصنيفات، والأتمتة المسيئة وجمع المحتوى آليًا بشكل يضر بالخدمة، واستغلال أي ثغرة بدل الإبلاغ عنها عبر ${legalMail}</p>`],
+      ['8. المون والغاتشا', `<p>«المون» عملة افتراضية داخل البوت فقط، <strong>ليس لها أي قيمة مالية، ولا تُشترى ولا تُباع ولا تُستبدل بمال أو جوائز حقيقية</strong>. قد تُعدّل الأرصدة أو قواعد كسب المون أو تُصفّر عند إصلاح خلل أو إعادة موازنة اللعبة. الغاتشا والألعاب ترفيهية ونتائجها احتمالية، والنسب المعروضة داخل اللعبة هي المرجع، ولا يوجد ضمان لنتيجة معينة مهما كررت المحاولة.</p>`],
+      ['9. البوت وواتساب', `<p>البوت يعمل عبر واتساب ويخضع لشروط واتساب أيضًا، وقد يتوقف أو يتغير بحسبها. رسائلك وأوامرك للبوت تُعالج لتنفيذ طلبك وحفظ تقدمك ورصيدك.</p>`],
+      ['10. إخلاء المسؤولية', `<p>الخدمة مقدّمة «كما هي» دون ضمانات. لا نتحمل مسؤولية الانقطاع أو فقدان البيانات أو أي أضرار ناتجة عن الاستخدام، وذلك بحدود ما يسمح به القانون. الروابط الخارجية لا نتحكم بمحتواها ولا نتحمل مسؤوليته.</p>`],
+      ['11. القانون والتعديل', `<p>تخضع هذه الشروط لقوانين سلطنة عُمان، وأي نزاع نسعى لحله وديًا أولًا عبر التواصل معنا. قد نحدّث الشروط من وقت لآخر، ونعلن التغييرات الجوهرية داخل الخدمة قبل سريانها.</p>`],
+    ],
+  },
+  copyright: {
+    title: 'إبلاغ حقوق النشر',
+    sub: 'إن كنت صاحب حق وترى محتوى عندنا ينتهك حقك، هنا طريقة الإبلاغ.',
+    sections: [
+      ['نحترم حقوق الملكية', `<p>المحتوى التحريري في موساشي من أخبار ومقالات وتصميم بحقوق موساشي، وأسماء الأعمال وشخصياتها وصورها ملك لأصحابها الأصليين وتُعرض للتعريف والمتابعة فقط. إن كنت صاحب حق أو مخوّلًا عنه وترى محتوى في موساشي ينتهك حقك، أبلغنا وسنراجع بلاغك بجدية.</p>`],
+      ['وش ترسل في البلاغ', `<p>أرسل بلاغك إلى ${legalMail} وضمّنه:</p><ul>
+        <li>اسمك وبيانات تواصلك.</li>
+        <li>وصف العمل صاحب الحق الذي تدّعي انتهاكه.</li>
+        <li>رابط المحتوى المخالف عندنا، أو وصف دقيق لمكانه إن تعذّر الرابط.</li>
+        <li>إقرارًا بأنك صاحب الحق أو مخوّل عنه، وأن المعلومات الواردة في بلاغك صحيحة.</li></ul>`],
+      ['وش نسوي بعد البلاغ', `<p>نراجع البلاغات الجدية، ونزيل المحتوى المخالف أو نعطّل الوصول إليه عند ثبوت الانتهاك. ونعلّق أو نحظر حسابات المستخدمين الذين يكررون نشر محتوى منتهك لحقوق غيرهم.</p>`],
+      ['محتوى المستخدمين', `<p>التعليقات والصور التي ينشرها المستخدمون مسؤوليتهم، ولا تعبّر عن موساشي. إن انتهك محتوى مستخدم حقك فأبلغنا بنفس الطريقة أعلاه مع رابط المحتوى.</p>`],
+      ['البلاغات الكاذبة', `<p>قد تعرّض البلاغات الكاذبة أو المضللة صاحبها للمسؤولية. تأكد من حقك ومن مكان المحتوى قبل الإرسال.</p>`],
+      ['التواصل', `<p>لبلاغات الحقوق وأي استفسار عنها راسلنا على ${legalMail} — المشغّل: أحمد (موساشي)، سلطنة عُمان.</p>`],
+    ],
+  },
+};
+function viewLegal(app, kind) {
+  const page = LEGAL_PAGES[kind] || LEGAL_PAGES.privacy;
+  const tabs = [['privacy', 'سياسة الخصوصية'], ['terms', 'شروط الاستخدام'], ['copyright', 'إبلاغ حقوق النشر']];
+  setMeta(page.title + ' | MUSASHI ANIME', page.sub, BASE + '/hero-art.webp');
+  app.innerHTML = `<article class="legal" dir="rtl">
+    <div class="page-head legal-head"><h1>${page.title}</h1><p>${page.sub}</p>
+      <p class="legal-meta">المشغّل: أحمد (موساشي) · سلطنة عُمان · تاريخ السريان وآخر تحديث: 18 ديسمبر 2026</p></div>
+    <nav class="legal-tabs" aria-label="الصفحات القانونية">${tabs.map(([k, label]) =>
+      `<a href="#/${k}" class="${k === kind ? 'on' : ''}" ${k === kind ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+    <div class="legal-body panel">${page.sections.map(([h, body]) =>
+      `<section class="legal-sec"><h2>${h}</h2>${body}</section>`).join('')}
+      <p class="legal-contact">للتواصل: ${legalMail}</p>
+    </div></article>`;
+  window.scrollTo({ top: 0 });
 }
 async function viewCharacters(app, p) {
   const ar = lang === 'ar';
@@ -2710,6 +2793,7 @@ function render() {
   else if (path === 'forgot') viewAuth(app, 'forgot');
   else if (path === 'admin') viewAdmin(app, p);
   else if (path === 'about' || path === 'sources') viewAbout(app);
+  else if (path === 'privacy' || path === 'terms' || path === 'copyright') viewLegal(app, path);
   else if (path === 'characters') viewCharacters(app, p);
   else if (path.startsWith('character/')) viewCharacter(app, decodeURIComponent(path.slice(10)));
   else if (path === 'team') viewTeam(app);
