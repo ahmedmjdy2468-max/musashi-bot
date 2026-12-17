@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u14bm5FBUyAdCDWD6J3gUYJzt4LCJ0fWwp4J/N2V/04='; style-src 'self' 'sha256-cgAz7OHL2wQeUZ/qscMls8kD2bxgyt5YFPJ5i7CaV38='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u14bm5FBUyAdCDWD6J3gUYJzt4LCJ0fWwp4J/N2V/04='; style-src 'self' 'sha256-YTq10aYH3KfG3ZNteAMHmXGmJUNCKnD1onM9h5IGh8o='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -758,6 +758,13 @@ html[dir=ltr] .save-chapter-btn.saving::before,html[dir=ltr] .reader-save-float.
 .progress>i{position:relative;overflow:hidden}
 .progress>i::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.45) 50%,transparent 60%);transform:translateX(120%);animation:katanaSlash 1.2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.musashi-loader .mon-coin,.musashi-loader .katana::after,.skeleton-card::after,.skeleton-row::after,.spin-loader,.page-loading::before,.progress>i::after{animation:none!important}}
+/* درج زجاجي خفيف بهوية موساشي */
+.drawer{background:linear-gradient(170deg,color-mix(in srgb,var(--bg2) 92%,transparent),color-mix(in srgb,var(--bg2) 96%,transparent));backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);border-inline-end:1px solid color-mix(in srgb,var(--blue) 26%,transparent);border-radius:22px 0 0 22px;box-shadow:-16px 0 44px rgba(0,0,0,.32),inset 1px 0 0 rgba(255,255,255,.05);overscroll-behavior:contain}
+html[dir=ltr] .drawer{border-radius:0 22px 22px 0}
+.drawer-item{border:1px solid transparent;transition:background .18s,border-color .18s,transform .18s}
+.drawer-item.on{background:linear-gradient(120deg,color-mix(in srgb,var(--blue) 20%,transparent),transparent);border-color:color-mix(in srgb,var(--blue) 30%,transparent)}
+.drawer-item:active{transform:scale(.985)}
+@media (prefers-reduced-motion:reduce){.drawer,.drawer-item{transition:none!important}}
 </style>
 </head>
 <body>
