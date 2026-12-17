@@ -233,7 +233,7 @@ function endQuiz(chatId, { conn }) {
       isGameWin: true,
       source: `game:quiz:${session.topic}`,
     });
-    rewardText = `\n\n🏆 بطل الجولة: @${winner[0].split("@")[0]}\n🎁 +${grant.xpAdded || CHAMPION_XP} XP | 🍪 +${grant.cookiesAdded || 10} كوكيز${formatRewardBadgesSafe(grant)}`;
+    rewardText = `\n\n🏆 بطل الجولة: @${winner[0].split("@")[0]}\n🎁 +${grant.xpAdded || CHAMPION_XP} XP | 🪙 +${grant.cookiesAdded || 10} مون${formatRewardBadgesSafe(grant)}`;
   }
   disposeSession(chatId);
   conn

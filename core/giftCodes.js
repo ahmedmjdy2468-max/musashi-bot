@@ -68,7 +68,7 @@ export function describeReward(reward = {}) {
         parts.push(r.weaponId ? `🗡️ سلاح: ${r.weaponId}` : `🗡️ سلاح بندرة «${r.rarity || "عشوائي"}»${r.count > 1 ? ` ×${r.count}` : ""}`);
         break;
       case "cookies":
-        parts.push(`🍪 ${Number(r.amount) || 0} كوكيز`);
+        parts.push(`🪙 ${Number(r.amount) || 0} مون`);
         break;
       case "tickets":
         parts.push(`🎫 ${Number(r.amount) || 0} تذكرة سحب`);
@@ -252,7 +252,7 @@ async function grantOneReward(jid, item) {
     case "cookies": {
       const res = earnCookies(jid, item.amount, { type: "gift_code", note: "جائزة كود" });
       if (!res.ok) return res;
-      return { ok: true, summary: ` +${res.amount} كوكيز` };
+      return { ok: true, summary: ` +${res.amount} مون` };
     }
     case "tickets": {
       const res = grantGachaTickets(jid, item.amount);

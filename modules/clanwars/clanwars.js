@@ -126,21 +126,21 @@ const handler = async (m, { conn, args = [], command }) => {
     const res = eng.attack(m.sender, skill, { idempotencyKey: idem });
     if (!res.ok) return m.reply(`❌ ${res.error}`);
     const lines = [res.event.text, `⚡ طاقتك المتبقية: ${res.energy}/100`];
-    if (res.finished) lines.push(res.finished.winnerName ? `🏆 حُسمت الحرب لصالح *${res.finished.winnerName}* — غنيمة خزنة ${res.finished.loot} 🍪` : "🤝 انتهت الحرب بالتعادل");
+    if (res.finished) lines.push(res.finished.winnerName ? `🏆 حُسمت الحرب لصالح *${res.finished.winnerName}* — غنيمة خزنة ${res.finished.loot} 🪙` : "🤝 انتهت الحرب بالتعادل");
     return m.reply(lines.join("\n"));
   }
   if (sub === normalizeArabic("خزنة")) {
     const st = eng.stateFor(m.sender);
     if (!st.clan) return m.reply("🏯 لست في عشيرة.");
     return m.reply(formatBox(`🏦 خزنة ${st.clan.name}`, [
-      `💰 الرصيد: *${st.clan.treasury}* / ${st.clan.treasuryCap} 🍪`,
+      `💰 الرصيد: *${st.clan.treasury}* / ${st.clan.treasuryCap} 🪙`,
       ...Object.values(BUILDINGS).map((b) => `${b.icon} ${b.name}: Lv.${st.clan.buildings[b.id] || 0} — ${b.desc}`),
       "💝 تبرّع: `.عشيرة تبرع <مبلغ>` · ⬆️ ترقية: `.عشيرة ترقية حصن`",
     ], "🏦"));
   }
   if (sub === normalizeArabic("تبرع")) {
     const res = eng.donate(m.sender, Number(rest), { idempotencyKey: idem });
-    return m.reply(res.ok ? `💝 تبرعت بـ*${res.amount}* 🍪 — خزنة عشيرتك الآن *${res.treasury}*` : `❌ ${res.error}`);
+    return m.reply(res.ok ? `💝 تبرعت بـ*${res.amount}* 🪙 — خزنة عشيرتك الآن *${res.treasury}*` : `❌ ${res.error}`);
   }
   if (sub === normalizeArabic("ترقية")) {
     const building = BUILDING_ALIASES[normalizeArabic(rest)];

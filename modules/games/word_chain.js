@@ -57,7 +57,7 @@ async function finishChain(chatId, conn, reasonText) {
         ``,
         ...board,
         ``,
-        `🏆 الفائز: @${winner.split("@")[0]} (+${grant.xpAdded} XP · 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)})`,
+        `🏆 الفائز: @${winner.split("@")[0]} (+${grant.xpAdded} XP · 🪙 +${grant.cookiesAdded} مون${formatRewardBadges(grant)})`,
         `> *${IDENTITY.signature}*`,
       ].join("\n"),
       mentions: entries.slice(0, 6).map(([j]) => j),

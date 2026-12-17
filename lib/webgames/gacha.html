@@ -254,7 +254,7 @@
   </div>
 </div>
 <div id="hud">
-  <div class="chip">🍪 <span id="cookies">0</span></div>
+  <div class="chip">🪙 <span id="cookies">0</span></div>
   <div class="chip">✨ <span id="dust">0</span></div>
   <div class="chip">🎮 عداد الضمان <span id="pity">0/30</span></div>
   <div class="chip">⚖️ ضمان المميز <span id="fifty">50/50</span></div>
@@ -276,7 +276,7 @@
 <div id="dev" role="region" aria-label="تطوير الشخصيات والآثار">
   <h2>🛠️ مركز التطوير</h2>
   <div id="devMats" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div>
-  <div class="dupeinfo">♻️ النسخ المكررة تُصرف تلقائياً عند السحب: برج الشخصية (C1→C6) + استرداد كوكيز 10%.
+  <div class="dupeinfo">♻️ النسخ المكررة تُصرف تلقائياً عند السحب: برج الشخصية (C1→C6) + استرداد مون 10%.
   <br><button class="dbtn du" onclick="dev('dupes','')">♻️ ملخص الأبراج</button></div>
   <h2>🤸 شخصياتي</h2>
   <div id="devChars" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -415,7 +415,7 @@
       if (!data.ok || !Array.isArray(data.pulls) || !data.pulls.length) { $("status").textContent = "❌ " + (data.error || "لم تصل نتائج سحب صالحة."); return; }
       renderPulls(data.pulls, data.bestIndex);
       const best = data.pulls[data.bestIndex];
-      $("status").textContent = "✨ " + (best ? best.name : "") + " · 🍪 المتبقي " + data.remainingCookies + " · ✨ +" + data.dustGained + " · 🎮 الضمان " + data.pityCounter;
+      $("status").textContent = "✨ " + (best ? best.name : "") + " · 🪙 المتبقي " + data.remainingCookies + " · ✨ +" + data.dustGained + " · 🎮 الضمان " + data.pityCounter;
       loadState();
     } catch {
       $("status").textContent = "❌ تعذّر الاتصال بالبوت — لم يتغير رصيدك.";
@@ -430,7 +430,7 @@
     state.devData = data;
     const m = data.develop.materials || {};
     $("devMats").innerHTML =
-      '<span class="dchip">🍪 ' + (m.starDust ?? 0) + ' غبار نجوم</span>' +
+      '<span class="dchip">🪙 ' + (m.starDust ?? 0) + ' غبار نجوم</span>' +
       '<span class="dchip">🌪 ' + (m.essence ?? 0) + ' جوهر</span>' +
       '<span class="dchip">💎 ' + (m.spiritStone ?? 0) + ' حجر روح</span>' +
       '<span class="dchip">🐲 ' + (m.dragonCore ?? 0) + ' نواة تنين</span>';

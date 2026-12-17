@@ -43,7 +43,7 @@ function finish(m, conn, s, resultText, winnerJid) {
       const grant = grantReward(winnerJid, { xp: 1000, cookies: 20, isGameWin: true, source: "game:chess" });
       recordQuestProgress(winnerJid, "game", 1);
       recordGameResult(m.chat, winnerJid, "chess");
-      reward = `\n🏆 الجائزة: +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`;
+      reward = `\n🏆 الجائزة: +${grant.xpAdded} XP | 🪙 +${grant.cookiesAdded} مون${formatRewardBadges(grant)}`;
     } catch {}
   }
   const mentions = [s.white, s.black].filter((j) => j && !String(j).startsWith("bot"));

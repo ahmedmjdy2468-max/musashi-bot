@@ -2,7 +2,7 @@
  * ⚔️ MUSASHI BOT · modules/duels/duelsV2.js
  * تطوير ساحة المبارزات (نمط Toki بحقوق AHMED MAGDI):
  * - .دوري                → بطولة المجموعة: فتح/انضم/ابدأ/الغاء (أقواس إقصاء فردي)
- * - .رهان @عضو <مبلغ>     → مبارزة رهان بالكوكيز (قبول/الغاء) — الفائز يأخذ الوعاء
+ * - .رهان @عضو <مبلغ>     → مبارزة رهان بالمون (قبول/الغاء) — الفائز يأخذ الوعاء
  * - .انتقام               → إعادة مباراة فورية ضد آخر خصم
  * مخازن جلسات منفصلة تماماً عن نواة المبارزات — لا تداخل مع أي نظام آخر.
  */
@@ -89,7 +89,7 @@ function tournamentStatus(session) {
   const names = session.players.map((p) => `@${p.jid.split("@")[0]}`);
   const tPot = (session.entryFee || 0) * session.players.length;
   const tFeeLine = (session.entryFee || 0) > 0
-    ? `> 💰 رسوم الدخول: *${session.entryFee}* كوكيز · الوعاء: *${tPot}* كوكيز للفائز 🏅`
+    ? `> 💰 رسوم الدخول: *${session.entryFee}* مون · الوعاء: *${tPot}* مون للفائز 🏅`
     : `> 🆓 مشاركة مجانية`;
   return usageBox("بـطـولـة الـسـاحـة", [
     `> 🏆 *البطولة مفتوحة للتسجيل!*`,
@@ -160,9 +160,9 @@ async function startTournament(conn, chatId, session) {
       }
       await conn.sendMessage(chatId, box("نـتـيـجـة الـبـطـولـة", [
         `> 🏆 *بطل البطولة:* ${nameOf(champ.jid)} 🎉`,
-        ...(tPot > 0 ? [`> 🏅 *وعاء الرسوم:* +${tPot} 🍪 (إضافة لجائزة البطل)`] : []),
+        ...(tPot > 0 ? [`> 🏅 *وعاء الرسوم:* +${tPot} 🪙 (إضافة لجائزة البطل)`] : []),
         `> 🥈 الوصيف: ${runnerUp ? nameOf(runnerUp.jid) : "—"}`,
-        `> 🎁 *جائزة البطل:* +${grant.xpAdded} XP · +${grant.cookiesAdded} 🍪${grant.leveledUp ? " · 🆙 رفعة مستوى!" : ""}`,
+        `> 🎁 *جائزة البطل:* +${grant.xpAdded} XP · +${grant.cookiesAdded} 🪙${grant.leveledUp ? " · 🆙 رفعة مستوى!" : ""}`,
         `> 💡 بطولة جديدة: *.دوري*`,
       ], [champ.jid, runnerUp?.jid].filter(Boolean))).catch(() => {});
       return;
@@ -220,7 +220,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
           spendCookies(m.sender, session.entryFee, { type: "tournament_entry", note: "رسوم دخول بطولة المجموعة" })
         );
         if (paid.locked) return m.reply("⏳ جاري معالجة رسوم الدخول، انتظر لحظة.");
-        if (!paid.result?.ok) return m.reply(`🍪 رسوم الدخول *${session.entryFee}* كوكيز و${paid.result?.error || "رصيدك غير كافٍ"}.`);
+        if (!paid.result?.ok) return m.reply(`🪙 رسوم الدخول *${session.entryFee}* مون و${paid.result?.error || "رصيدك غير كافٍ"}.`);
       }
       session.players.push({ jid: m.sender, name: pushName });
       return m.reply(tournamentStatus(session));
@@ -245,9 +245,9 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
     if (session && session.phase === "signup") return m.reply(tournamentStatus(session));
     if (session && session.phase === "running") return m.reply("⚔️ بطولة هذه المجموعة جارية حالياً — انتظر النتيجة!");
 
-    // 💰 رسوم اختيارية من المضيف: .دوري 500 → بطولة برسوم دخول 500 كوكيز (وعاء للفائز).
+    // 💰 رسوم اختيارية من المضيف: .دوري 500 → بطولة برسوم دخول 500 مون (وعاء للفائز).
     const feeArg = Math.floor(Number(arg.split(/\s+/)[1]) || 0);
-    if (feeArg < 0 || feeArg > 100000) return m.reply("❌ رسوم الدخول يجب أن تكون بين 0 و100,000 كوكيز.");
+    if (feeArg < 0 || feeArg > 100000) return m.reply("❌ رسوم الدخول يجب أن تكون بين 0 و100,000 مون.");
     const fresh = {
       chatId: m.chat,
       hostJid: m.sender,
@@ -279,8 +279,8 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       const me = ensureDuelUser(m.sender, pushName);
       const challenger = ensureDuelUser(challengerJid, challengerName);
       if (!me || !challenger) return m.reply("❌ تعذّر تحديد الحسابات.");
-      if (Number(me.cookies || 0) < amount) return m.reply(`🍪 رصيدك لا يكفي لقبول الرهان! المطلوب: *${amount}* كوكيز.`);
-      if (Number(challenger.cookies || 0) < amount) return m.reply("🍪 رصيد المُتحدّي لم يعد كافياً — أُلغي الرهان.");
+      if (Number(me.cookies || 0) < amount) return m.reply(`🪙 رصيدك لا يكفي لقبول الرهان! المطلوب: *${amount}* مون.`);
+      if (Number(challenger.cookies || 0) < amount) return m.reply("🪙 رصيد المُتحدّي لم يعد كافياً — أُلغي الرهان.");
       me.cookies = Number(me.cookies) - amount;
       challenger.cookies = Number(challenger.cookies) - amount;
 
@@ -304,11 +304,11 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
         m.chat,
         {
           ...box("نـتـيـجـة رهـان الـمـبـارزة", [
-            `> 💰 *الوعاء:* ${pot} 🍪 (رهان ${amount} من كل طرف)`,
+            `> 💰 *الوعاء:* ${pot} 🪙 (رهان ${amount} من كل طرف)`,
             `> ⚔️ *محاكاة قتال كاملة:* ${sim.rounds} جولة — تبادل أدوار بالسرعة + مهارات + انفجارات`,
             `> 🥇 *فاز بشخصية:* ${winnerProfile.charName}${winnerProfile.signatureMatched ? " 🤝 توافق سلاح التوقيع!" : ""}`,
             "",
-            `> 🏆 *الفائز:* ${nameOf(winnerJid)} — ربح *${pot} 🍪*! 🎉`,
+            `> 🏆 *الفائز:* ${nameOf(winnerJid)} — ربح *${pot} 🪙*! 🎉`,
             `> 💀 *الخاسر:* ${nameOf(loserJid)} — خسر رهانه`,
             "",
             `> 🎲 للثأر: *.انتقام*`,
@@ -333,14 +333,14 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
         `> ✍️ *الاستخدام:* .رهان @عضو <المبلغ>`,
         `> ✅ للقبول: يكتب المدعو *.رهان قبول* خلال 90 ثانية`,
         `> 🛑 للإلغاء: *.رهان الغاء*`,
-        `> 💰 الحد الأدنى: *${STAKE_MIN}* كوكيز — الفائز يأخذ الوعاء كاملاً!`,
+        `> 💰 الحد الأدنى: *${STAKE_MIN}* مون — الفائز يأخذ الوعاء كاملاً!`,
       ]));
     }
     if (target === m.sender) return m.reply("🪞 لا يمكنك المراهنة ضد نفسك!");
-    if (amount < STAKE_MIN) return m.reply(`💰 الحد الأدنى للرهان: *${STAKE_MIN}* كوكيز.`);
+    if (amount < STAKE_MIN) return m.reply(`💰 الحد الأدنى للرهان: *${STAKE_MIN}* مون.`);
     const me0 = ensureDuelUser(m.sender, pushName);
     if (!me0 || Number(me0.cookies || 0) < amount) {
-      return m.reply(`🍪 رصيدك لا يكفي لهذا الرهان! رصيدك: *${Number(me0?.cookies || 0)}* كوكيز.`);
+      return m.reply(`🪙 رصيدك لا يكفي لهذا الرهان! رصيدك: *${Number(me0?.cookies || 0)}* مون.`);
     }
     if ([...stakeStore.values()].some((s) => s.chatId === m.chat && (s.targetJid === target || s.challengerJid === target))) {
       return m.reply("⏳ في هذه المجموعة رهان معلّق يشمل أحد الطرفين — انتظر حسمه.");
@@ -362,10 +362,10 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       m.chat,
       {
         ...box("تـحـدي رهـان!", [
-          `> 🎲 ${nameOf(m.sender)} يتحدّى ${nameOf(target)} بمبلغ *${amount} 🍪*!`,
+          `> 🎲 ${nameOf(m.sender)} يتحدّى ${nameOf(target)} بمبلغ *${amount} 🪙*!`,
           `> ⏳ للقبول خلال 90 ثانية اكتب: *.رهان قبول*`,
           `> 🛑 للإلغاء: *.رهان الغاء*`,
-          `> 💰 الفائز يأخذ الوعاء: *${amount * 2} 🍪*`,
+          `> 💰 الفائز يأخذ الوعاء: *${amount * 2} 🪙*`,
         ], [m.sender, target]),
         quoted: m,
       }
@@ -410,7 +410,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
   return m.reply(
     usageBox("سـاحـة الـمـبـارزات الـمـطـورة", [
       `> *${circled(1)} ➥/بطولة* — بطولة المجموعة (فتح/انضم/ابدأ/الغاء)`,
-      `> *${circled(2)} ➥/رهان @عضو <مبلغ>* — مبارزة رهان بالكوكيز`,
+      `> *${circled(2)} ➥/رهان @عضو <مبلغ>* — مبارزة رهان بالمون`,
       `> *${circled(3)} ➥/انتقام* — إعادة فورية ضد آخر خصم`,
       "",
       `> 💡 الأوامر الأصلية: .مبارزة · .قبول_مبارزة · .هجوم · .دفاع · .مهارة`,
@@ -433,7 +433,7 @@ handler.command = ["دوري", "رهان", "انتقام"];
 handler.aliases = ["tournament", "bet", "rematch"];
 handler.usage = ["دوري", "رهان @عضو <مبلغ>", "انتقام"];
 handler.category = "duels";
-handler.description = "ساحة المبارزات المطوّرة: بطولات المجموعة بالإقصاء الفردي، مبارزات الرهان بالكوكيز، ومباراة الثأر الفورية.";
+handler.description = "ساحة المبارزات المطوّرة: بطولات المجموعة بالإقصاء الفردي، مبارزات الرهان بالمون، ومباراة الثأر الفورية.";
 handler.register = true;
 
 export default handler;

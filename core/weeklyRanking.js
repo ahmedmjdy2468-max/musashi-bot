@@ -157,7 +157,7 @@ export async function payWeeklyRewards({ now = Date.now(), notify = null } = {})
     paid.push({ jid: c.jid, name: c.name, rank: reward.rank, cookies: reward.cookies, xp: reward.xp, grant: g });
     try {
       const notifyWhatsapp = notify || (await import("../lib/webNotify.js")).notifyWhatsapp;
-      notifyWhatsapp?.(c.jid, `🏆 مبروك! أنهيت الأسبوع (${weekKey}) في المركز *${reward.rank}* على تصنيف MUSASHI — ربحت *${reward.cookies}* كوكيز + *${reward.xp}* XP.`);
+      notifyWhatsapp?.(c.jid, `🏆 مبروك! أنهيت الأسبوع (${weekKey}) في المركز *${reward.rank}* على تصنيف MUSASHI — ربحت *${reward.cookies}* مون + *${reward.xp}* XP.`);
     } catch {}
   }
   m.lastPaidWeek = weekKey;

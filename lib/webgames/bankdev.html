@@ -87,7 +87,7 @@
       statCard(fmt(t.assets), "💰 إجمالي الأصول"),
       statCard(fmt(t.balance), "🏦 أرصدة البنك"),
       statCard(fmt(t.savings), "📜 الودائع"),
-      statCard(fmt(t.wallet), "🍪 محافظ اللاعبين"),
+      statCard(fmt(t.wallet), "🪙 محافظ اللاعبين"),
       statCard(fmt(t.transferredAllTime), "🔁 حوالات كلية"),
       statCard(t.goalsActive, "🎯 أهداف ادخار نشطة"),
       statCard(fmt(t.goalsSaved), "🎯 مدّخر في الأهداف"),
@@ -101,7 +101,7 @@
 
     $("holders").innerHTML = (st.topHolders || []).map((h, i) =>
       `<div class="glass entry"><span>${["🥇", "🥈", "🥉"][i] || (i + 1) + "."} ${esc(h.jid)}</span>
-        <span>🏦 ${fmt(h.balance)} · 📜 ${fmt(h.savings)} · 🍪 ${fmt(h.wallet)}</span></div>`).join("")
+        <span>🏦 ${fmt(h.balance)} · 📜 ${fmt(h.savings)} · 🪙 ${fmt(h.wallet)}</span></div>`).join("")
       || `<div class="glass entry" style="color:var(--dim)">لا حسابات بعد</div>`;
 
     $("ops").innerHTML = (st.recentOps || []).map((o) =>

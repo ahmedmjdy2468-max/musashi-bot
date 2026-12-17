@@ -42,7 +42,7 @@ handler.before = async (m, { conn }) => {
     recordGameResult(m.chat, winner, "typing");
 
     await conn.sendMessage(m.chat, {
-      text: `🏆 *الفائزون*\n\n${sorted.join("\n")}\n\n🏅 @${winner.split("@")[0]} حصل على +${grant.xpAdded} XP و 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,
+      text: `🏆 *الفائزون*\n\n${sorted.join("\n")}\n\n🏅 @${winner.split("@")[0]} حصل على +${grant.xpAdded} XP و 🪙 +${grant.cookiesAdded} مون${formatRewardBadges(grant)}`,
       mentions,
     });
     delete global.quiz.scores[m.chat];

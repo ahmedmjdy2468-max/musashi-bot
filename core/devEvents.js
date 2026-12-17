@@ -175,7 +175,7 @@ export async function joinDevEvent(jid, typeKey, { now = Date.now(), chatJid = n
     if (ev.entryFee > 0) {
       const pay = spendCookies(jid, ev.entryFee, { type: "event_entry", note: `رسوم دخول: ${ev.title}` });
       if (!pay.ok) {
-        return { ok: false, error: `🍪 رسوم الدخول *${ev.entryFee}* كوكيز ورصيدك غير كافٍ (${pay.error || ""}).` };
+        return { ok: false, error: `🪙 رسوم الدخول *${ev.entryFee}* مون ورصيدك غير كافٍ (${pay.error || ""}).` };
       }
     }
     ev.participants[jid] = { joinedAt: now, contributions: 0, claimedDays: [], solved: false };
@@ -243,7 +243,7 @@ export async function claimEventDailyLogin(jid, typeKey, { now = Date.now() } = 
     }
     p.claimedDays.push(day);
     const dayIndex = p.claimedDays.length;
-    // مكافأة متدرجة: 100 + 50×(اليوم-1) كوكيز، وكل 3 أيام تذكرة سحب
+    // مكافأة متدرجة: 100 + 50×(اليوم-1) مون، وكل 3 أيام تذكرة سحب
     const cookies = 100 + 50 * (dayIndex - 1);
     const pay = earnCookies(jid, cookies, { type: "event_login", note: `فعالية ${ev.title} — اليوم ${dayIndex}` });
     let ticket = null;
@@ -319,7 +319,7 @@ export function formatEventStatus(ev) {
     `┃ 🆔 المعرف: *${ev.id}* · النوع: *${ev.type}*`,
     ev.description ? `┃ 📋 ${ev.description}` : "",
     ev.secretHint ? `┃ 🗝️ التلميح: *${ev.secretHint}*` : "",
-    ev.entryFee > 0 ? `┃ 💰 رسوم الدخول: *${ev.entryFee}* كوكيز` : "",
+    ev.entryFee > 0 ? `┃ 💰 رسوم الدخول: *${ev.entryFee}* مون` : "",
     ev.targetCount > 0 ? `┃ 🎯 الهدف الجماعي: *${ev.progress}/${ev.targetCount}*` : "",
     ev.endsAt ? `┃ ⏳ ينتهي بعد: *${Math.max(0, Math.ceil((ev.endsAt - Date.now()) / HOUR_MS))}* ساعة` : "",
     `┃ 👥 المشاركون: *${Object.keys(ev.participants).length}*`,
@@ -334,7 +334,7 @@ function describePrize(p) {
   const bits = [];
   const cookies = Number(p?.reward?.cookies || p?.cookies || p?.amount || 0);
   const tickets = Number(p?.reward?.tickets || p?.tickets || 0);
-  if (cookies) bits.push(`${cookies} كوكيز`);
+  if (cookies) bits.push(`${cookies} مون`);
   if (tickets) bits.push(`${tickets} تذكرة`);
   return bits.join(" + ") || "—";
 }

@@ -148,7 +148,7 @@ const handler = async (m, { conn, command, text }) => {
       const quota = consumeGamePlay(m.sender, "quiz");
       if (!quota.allowed) {
         return m.reply(
-          `🎲 وصلت حدّ اليوم في سؤال وجواب (${quota.maxPerDay} مكافأة/يوم).\nعد غدًا لمواصلة كسب الكوكيز، ويمكنك اللعب في الألعاب الأخرى الآن.`
+          `🎲 وصلت حدّ اليوم في سؤال وجواب (${quota.maxPerDay} مكافأة/يوم).\nعد غدًا لمواصلة كسب المون، ويمكنك اللعب في الألعاب الأخرى الآن.`
         );
       }
 
@@ -166,7 +166,7 @@ const handler = async (m, { conn, command, text }) => {
           text:
             `✅ *إجابة صحيحة!* @${m.sender.split("@")[0]}\n\n` +
             `🏅 *نقاطك:* ${user?.quizPoints || 1}\n` +
-            `⚔️ *مكافأة الساموراي:* +${bonus.xpAdded} XP · +${bonus.cookiesAdded} كوكيز${formatRewardBadges(bonus)}\n` +
+            `⚔️ *مكافأة الساموراي:* +${bonus.xpAdded} XP · +${bonus.cookiesAdded} مون${formatRewardBadges(bonus)}\n` +
             `> *${IDENTITY.signature}*`,
           mentions: [m.sender],
         },

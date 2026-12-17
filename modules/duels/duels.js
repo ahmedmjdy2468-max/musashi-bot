@@ -82,7 +82,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       `┃ 🎲 *حالتك على بنر الأسلحة:*`,
       `┃   • القدر 5★: *${st.pityCounter}/${st.hardPity}*${st.inSoftPity ? " 🔥 (قدر ناعم!)" : ""}`,
       `┃   • 🎯 المسار المصيري: ${st.chartedWeapon ? `*${st.chartedWeapon.name}* (*${st.fatePoints}/${st.maxFatePoints}* نقاط مصير)` : "غير محدد (*.مسار_السلاح 1* أو *2*)"}`,
-      `┃   • 🍪 سحب فردي: *${WEAPON_PULL_COST}* · عشري (×10 بخصم 10%): *${Math.round(WEAPON_PULL_COST * 10 * 0.9)}*`,
+      `┃   • 🪙 سحب فردي: *${WEAPON_PULL_COST}* · عشري (×10 بخصم 10%): *${Math.round(WEAPON_PULL_COST * 10 * 0.9)}*`,
       `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
       `📌 الأوامر: *.سحب_سلاح* · *.سحب_سلاح_عشري* · *.مسار_السلاح 1* · *.صقل_سلاح*`,
     ].join("\n"));
@@ -111,11 +111,11 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       `┃ 💥 ATK: *+${w.atkBonus}* · 🛡️ DEF: *+${w.defBonus}*`,
       ...(w.subStat ? [`┃ 🎯 خاصية فرعية: *${w.subStat.label}*`] : []),
       `┃ 🌟 القدرة السلبية (*${w.passiveName}*): ${w.passiveDesc}`,
-      ...(res.autoRefined ? [`┃ ♻️ *صقل تلقائي!* ارتفعت رتبة السلاح إلى *${w.refinementLabel}* (+استرداد ${res.refundCookies} كوكيز)!`] : []),
-      ...(res.maxRefined ? [`┃ ✨ السلاح في أقصى صقل (R5) — استرداد سخي: *+${res.refundCookies}* كوكيز!`] : []),
+      ...(res.autoRefined ? [`┃ ♻️ *صقل تلقائي!* ارتفعت رتبة السلاح إلى *${w.refinementLabel}* (+استرداد ${res.refundCookies} مون)!`] : []),
+      ...(res.maxRefined ? [`┃ ✨ السلاح في أقصى صقل (R5) — استرداد سخي: *+${res.refundCookies}* مون!`] : []),
       ...(res.autoEquipped ? [`┃ ✅ تم تجهيزه تلقائياً كسلاحك الأقوى!`] : []),
       `┃ 🎲 القدر — SHUKUMEI: *${res.pityCounter}/${WEAPON_HARD_PITY}* · نقاط المصير: *${res.fatePoints}/${MAX_FATE_POINTS}*`,
-      `┃ 🍪 المتبقي: *${res.remainingCookies}* كوكيز`,
+      `┃ 🪙 المتبقي: *${res.remainingCookies}* مون`,
       `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
     ].join("\n"));
   }
@@ -131,7 +131,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       `╭─━─┈─┈─⟞ 🌠 سحب أسلحة عشري (×${res.pullsCount}) ⟝─┈─┈─━─╮`,
       ...rows,
       `┃`,
-      `┃ 🍪 التكلفة (خصم 10%): *${res.totalCost}* · المتبقي: *${res.remainingCookies}*`,
+      `┃ 🪙 التكلفة (خصم 10%): *${res.totalCost}* · المتبقي: *${res.remainingCookies}*`,
       `┃ 🎲 القدر — SHUKUMEI: *${res.pityCounter}/${WEAPON_HARD_PITY}* · نقاط المصير: *${res.fatePoints}/${MAX_FATE_POINTS}*`,
       `╰─━─┈─┈─⟞ ⚔️ ⟝─┈─┈─━─╯`,
     ].join("\n"));
@@ -156,11 +156,11 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
     const balance = Number(global.db?.users?.[m.sender]?.cookies || 0);
     const items = WEAPON_CATALOG.filter((w) => w.price > 0 && !w.gachaOnly).map(
       (w) =>
-        `┃ *${w.index}.* ${w.name} (${w.rarity})\n┃    🍪 السعر: *${w.price}*${w.minLevel > 0 ? ` · 🔒 *Lv.${w.minLevel}+*` : ""} · 💥 +${w.baseAtk} ATK · 🛡️ +${w.baseDef} DEF\n┃    🌟 ${w.passiveName}: ${w.subStat?.label || ""}`
+        `┃ *${w.index}.* ${w.name} (${w.rarity})\n┃    🪙 السعر: *${w.price}*${w.minLevel > 0 ? ` · 🔒 *Lv.${w.minLevel}+*` : ""} · 💥 +${w.baseAtk} ATK · 🛡️ +${w.baseDef} DEF\n┃    🌟 ${w.passiveName}: ${w.subStat?.label || ""}`
     );
     return m.reply([
       `╭─┈─┈─⟞ ⚒️ متجر أسلحة الساموراي ⟝─┈─┈─╮`,
-      `┃ 🍪 رصيدك الحالي: *${balance}* كوكيز`,
+      `┃ 🪙 رصيدك الحالي: *${balance}* مون`,
       `┃`,
       ...items,
       `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
@@ -181,7 +181,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       `┃ 💥 ATK: *+${w.atkBonus}* · 🛡️ DEF: *+${w.defBonus}*`,
       `┃ 🌟 القدرة: *${w.passiveName}* (${w.passiveDesc})`,
       `┃ ${res.autoEquipped ? "✅ تم تجهيزه تلقائياً للمبارزات!" : `📦 أُضيف في الخانة #${res.slot} (جهّزه عبر *.تجهيز_سلاح ${res.slot}*)`}`,
-      `┃ 🍪 رصيدك المتبقي: *${res.remainingCookies}* كوكيز`,
+      `┃ 🪙 رصيدك المتبقي: *${res.remainingCookies}* مون`,
     ].join("\n"));
   }
 
@@ -224,7 +224,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
     const res = await sellWeapon(m.sender, sellArg, { confirm: wantsConfirm });
     if (!res.ok) return m.reply(res.error);
     return m.reply(
-      `💰 تم بيع *${res.sold.name}* (Lv.${res.sold.level} ${res.sold.refinementLabel}) مقابل *+${res.gainedCookies}* كوكيز!\n🍪 رصيدك الحالي: *${res.balance}* كوكيز.`
+      `💰 تم بيع *${res.sold.name}* (Lv.${res.sold.level} ${res.sold.refinementLabel}) مقابل *+${res.gainedCookies}* مون!\n🪙 رصيدك الحالي: *${res.balance}* مون.`
     );
   }
 
@@ -241,8 +241,8 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       ...(w.subStat ? [`┃ 🎯 الخاصية الفرعية: *${w.subStat.label}* (×${w.refineMult})`] : []),
       `┃ 🌟 القدرة السلبية (*${w.passiveName}*): ${w.passiveDesc}`,
       ...(syn.matched ? [`┃ ✨ *${syn.label} مفعّل!* (+20% ATK · +12% CRIT DMG)`] : []),
-      ...(!w.isMax ? [`┃ 🍪 تكلفة التطوير التالي: *${w.upgradeCost}* كوكيز`] : []),
-      ...(w.sellable ? [`┃ 💰 قيمة البيع: *${w.sellValue}* كوكيز`] : []),
+      ...(!w.isMax ? [`┃ 🪙 تكلفة التطوير التالي: *${w.upgradeCost}* مون`] : []),
+      ...(w.sellable ? [`┃ 💰 قيمة البيع: *${w.sellValue}* مون`] : []),
       `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
       `> للتطوير: *.تطوير_سلاح* · للصقل: *.صقل_سلاح* · لبنر الأسلحة: *.بنر_الاسلحة*`,
     ].join("\n"));
@@ -257,7 +257,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       `🔥 *تم شحذ وتطوير سلاحك بنجاح!*`,
       `┃ ⚔️ السلاح الآن: *${w.name}* (*Lv.${w.level} · ${w.refinementLabel}*)`,
       `┃ 💥 ATK: *+${w.atkBonus}* · 🛡️ DEF: *+${w.defBonus}*`,
-      `┃ 🍪 التكلفة: ${res.cost} · رصيدك المتبقي: *${res.remainingCookies}*`,
+      `┃ 🪙 التكلفة: ${res.cost} · رصيدك المتبقي: *${res.remainingCookies}*`,
     ].join("\n"));
   }
 
@@ -354,7 +354,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
 
       const rewardBlock = res.practice
         ? `ℹ️ (مبارزة ودّية — تم بلوغ حد المكافآت بين نفس الخصمين هذه الساعة)`
-        : `🎁 مكافأة المنتصر: *+${res.rewardCookies} كوكيز* و *+${res.rewardXp} XP* و *+1 جوهر تطوير*\n🎁 خبرة المشاركة للخاسر: *+${res.loserXp} XP*`;
+        : `🎁 مكافأة المنتصر: *+${res.rewardCookies} مون* و *+${res.rewardXp} XP* و *+1 جوهر تطوير*\n🎁 خبرة المشاركة للخاسر: *+${res.loserXp} XP*`;
 
       return conn.sendMessage(
         m.chat,

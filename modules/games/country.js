@@ -87,7 +87,7 @@ handler.before = async (m, { conn }) => {
 
     await conn.sendMessage(m.chat, {
       image: { url: game.image },
-      caption: `🎉 *إجابة صحيحة!* أحسنت في معرفة العلم (*+${grant.xpAdded} XP & +${grant.cookiesAdded} كوكيز*${formatRewardBadges(grant)})\n\n> اكتب *${m.prefix || "."}علم* للعب مرة أخرى`,
+      caption: `🎉 *إجابة صحيحة!* أحسنت في معرفة العلم (*+${grant.xpAdded} XP & +${grant.cookiesAdded} مون*${formatRewardBadges(grant)})\n\n> اكتب *${m.prefix || "."}علم* للعب مرة أخرى`,
     });
     return true;
   }

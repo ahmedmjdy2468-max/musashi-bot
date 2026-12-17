@@ -726,7 +726,7 @@
 
     <div class="sechead">🏦 أقسام البنك</div>
     <div class="grid3" id="secbtns">
-      <div class="card purple" data-go="transfer"><div class="ic">💸</div><b>تحويل الأموال</b><span>أرسل كوكيز لعضو آخر</span></div>
+      <div class="card purple" data-go="transfer"><div class="ic">💸</div><b>تحويل الأموال</b><span>أرسل مون لعضو آخر</span></div>
       <div class="card gold" data-go="deposit"><div class="ic">⬇️</div><b>إيداع الأموال</b><span>من محفظتك إلى البنك</span></div>
       <div class="card purple" data-go="withdraw"><div class="ic">⬆️</div><b>سحب الأموال</b><span>من البنك إلى محفظتك</span></div>
       <div class="card gold" data-go="gifts"><div class="ic">🎁</div><b>الجوائز والفعاليات</b><span>هدايا يومية وأسبوعية</span></div>
@@ -755,7 +755,7 @@
       <div class="infobox" id="transferInfo"></div>
       <input class="field" id="transferTo" type="text" placeholder="Bank ID ‏(MUS-XXXX-XXXX) أو رقم العضو" maxlength="24" autocomplete="off">
       <div class="quick" id="transferQuick"></div>
-      <input class="field" id="transferAmt" type="number" inputmode="numeric" placeholder="المبلغ بالكوكيز">
+      <input class="field" id="transferAmt" type="number" inputmode="numeric" placeholder="المبلغ بالمون">
       <button class="btn purple" id="transferGo" style="width:100%">💸 تحويل الآن</button>
       <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
@@ -764,7 +764,7 @@
       <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>⬇️ إيداع الأموال</h2></div>
       <div class="infobox" id="depositInfo"></div>
       <div class="quick" id="depositQuick"></div>
-      <input class="field" id="depositAmt" type="number" inputmode="numeric" placeholder="مبلغ الإيداع بالكوكيز">
+      <input class="field" id="depositAmt" type="number" inputmode="numeric" placeholder="مبلغ الإيداع بالمون">
       <button class="btn gold" id="depositGo" style="width:100%">⬇️ إيداع في البنك</button>
       <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
@@ -773,7 +773,7 @@
       <div class="vhead"><button class="back" data-back>→ رجوع</button><h2>⬆️ سحب الأموال</h2></div>
       <div class="infobox" id="withdrawInfo"></div>
       <div class="quick" id="withdrawQuick"></div>
-      <input class="field" id="withdrawAmt" type="number" inputmode="numeric" placeholder="مبلغ السحب بالكوكيز">
+      <input class="field" id="withdrawAmt" type="number" inputmode="numeric" placeholder="مبلغ السحب بالمون">
       <button class="btn purple" id="withdrawGo" style="width:100%">⬆️ سحب إلى المحفظة</button>
       <button class="homebtn" data-home>🏠 العودة للقائمة الرئيسية</button>
     </div>
@@ -1029,7 +1029,7 @@
     const c = STATE.client;
     $("ccard").innerHTML =
       '<div class="bankname"><span>⚔️ بنك MUSASHI</span><span>' + esc(c.accountNumber) + "</span></div>" +
-      '<div class="total">' + fmt(c.total) + " <small>كوكيز</small></div>" +
+      '<div class="total">' + fmt(c.total) + " <small>مون</small></div>" +
       '<div class="bankname"><span>👤 ' + esc(c.name) + " · Lv." + c.level + "</span><span>" + (c.rank ? "🏅 #" + c.rank : "غير مصنّف") + "</span></div>" +
       '<div class="row">' + chip("👛 المحفظة", fmt(c.wallet)) + chip("🏦 البنك", fmt(c.bank)) + chip("💼 وظيفتك", c.job ? c.job.icon : "—") + "</div>" +
       '<div class="actions"><button class="btn gold" onclick="B.deposit()">⬇️ إيداع</button><button class="btn purple" onclick="B.withdraw()">⬆️ سحب</button></div>';
@@ -1046,8 +1046,8 @@
   function renderTransfer() {
     const L = STATE.limits || {};
     $("transferInfo").innerHTML =
-      "💸 الحد الأدنى " + fmt(L.transferMin) + " كوكيز · الحد اليومي " + fmt(L.transferDailyLimit) +
-      " كوكيز · ضريبة " + Math.round((L.transferFee || 0) * 100) + "% تُخصم من المبلغ.";
+      "💸 الحد الأدنى " + fmt(L.transferMin) + " مون · الحد اليومي " + fmt(L.transferDailyLimit) +
+      " مون · ضريبة " + Math.round((L.transferFee || 0) * 100) + "% تُخصم من المبلغ.";
     $("transferQuick").innerHTML = [100, 500, 1000, 5000].map((v) =>
       '<button type="button" onclick="B.qfill(\'transferAmt\',' + v + ')">' + fmt(v) + "</button>").join("");
   }
@@ -1058,8 +1058,8 @@
     const L = STATE.limits || {};
     const info = $(dep ? "depositInfo" : "withdrawInfo");
     info.innerHTML = dep
-      ? "👛 رصيد محفظتك " + fmt(c.wallet) + " كوكيز · الحد الأقصى للإيداع " + fmt(L.depositMax) + " كوكيز · وديعة 3% يومياً."
-      : "🏦 رصيدك في البنك " + fmt(c.bank) + " كوكيز · السحب ينقل المبلغ إلى محفظتك فوراً.";
+      ? "👛 رصيد محفظتك " + fmt(c.wallet) + " مون · الحد الأقصى للإيداع " + fmt(L.depositMax) + " مون · وديعة 3% يومياً."
+      : "🏦 رصيدك في البنك " + fmt(c.bank) + " مون · السحب ينقل المبلغ إلى محفظتك فوراً.";
     $(dep ? "depositQuick" : "withdrawQuick").innerHTML = [500, 1000, 5000, 10000].map((v) =>
       '<button type="button" onclick="B.qfill(\'' + (dep ? "depositAmt" : "withdrawAmt") + "\'," + v + ')">' + fmt(v) + "</button>").join("");
   }
@@ -1071,7 +1071,7 @@
       : '<button class="btn gray sm" disabled>⏳ ' + remainingText(g.remainingMs || 0) + "</button>";
     return '<div class="glass gift"><div class="gicon">' + meta.icon + "</div>" +
       '<div class="gbody"><b>' + meta.name + "</b>" +
-      '<div class="sub">+' + fmt(meta.xp) + " خبرة · +" + fmt(meta.cookies) + " كوكيز</div></div>" +
+      '<div class="sub">+' + fmt(meta.xp) + " خبرة · +" + fmt(meta.cookies) + " مون</div></div>" +
       '<div class="gact">' + btn + "</div></div>";
   }
 
@@ -1080,7 +1080,7 @@
     let html = giftRow("daily", g.daily || {}) + giftRow("weekly", g.weekly || {}) + giftRow("monthly", g.monthly || {});
     const j = STATE.client.job;
     html += j
-      ? '<div class="glass gift"><div class="gicon">' + j.icon + '</div><div class="gbody"><b>💰 راتب وظيفتك</b><div class="sub">' + esc(j.name) + " · " + fmt(j.salary) + " كوكيز يومياً</div></div>" +
+      ? '<div class="glass gift"><div class="gicon">' + j.icon + '</div><div class="gbody"><b>💰 راتب وظيفتك</b><div class="sub">' + esc(j.name) + " · " + fmt(j.salary) + " مون يومياً</div></div>" +
         '<div class="gact"><button class="btn gold sm" onclick="B.salary(this)">💰 استلام</button></div></div>'
       : '<div class="glass gift"><div class="gicon">💼</div><div class="gbody"><b>💼 لا تمتلك وظيفة</b><div class="sub">تعيّن في وظيفة لراتب يومي إضافي.</div></div>' +
         '<div class="gact"><button class="btn purple sm" onclick="B.goJobs()">📄 تصفّح</button></div></div>';
@@ -1098,8 +1098,8 @@
       '<div class="bar" style="margin-top:12px"><i style="width:' + pct + '%"></i></div>' +
       '<div class="lbl" style="margin-top:6px">تابع ' + fmt(Math.max(0, m - (streak % m))) + " يوماً لمكافآت الملفق " + fmt(m) + " يوم</div></div>" +
       '<div class="glass item"><div class="top"><span class="name">🎁 مكافأة الملفق</span></div>' +
-      '<div class="sub">كل ' + fmt(m) + " أيام حضور متتال = +250 خبرة و+15 كوكيز إضافية تلقائياً مع هدية اليوم.</div></div>" +
-      '<div class="glass item"><div class="top"><span class="name">🌅 هدية اليوم</span><span class="pct">+100 خبرة · +150 كوكيز</span></div>' +
+      '<div class="sub">كل ' + fmt(m) + " أيام حضور متتال = +250 خبرة و+15 مون إضافية تلقائياً مع هدية اليوم.</div></div>" +
+      '<div class="glass item"><div class="top"><span class="name">🌅 هدية اليوم</span><span class="pct">+100 خبرة · +150 مون</span></div>' +
       '<div class="actions"><button class="btn gold sm" onclick="B.claimGift(\'daily\', this)">' + ((g.daily && g.daily.ready) ? "🎁 استلام الآن" : "⏳ تم الاستلام اليوم") + "</button></div></div>";
   }
 
@@ -1115,7 +1115,7 @@
       '<div class="glass item"><div class="top"><span class="name">' + (i + 4) + ". " + esc(r.name) + '</span><span class="pct">' + fmt(r.total) + "</span></div>" +
       '<div class="bar"><i style="width:' + Math.max(4, Math.round(r.total / max * 100)) + '%"></i></div>' +
       '<div class="sub">👛 ' + fmt(r.cookies) + " · 🏦 " + fmt(r.bank) + "</div></div>").join("")
-      || '<div class="glass item" style="text-align:center;color:var(--dim)">لا يوجد أغنياء بعد — ابدأ أنت! 🍪</div>';
+      || '<div class="glass item" style="text-align:center;color:var(--dim)">لا يوجد أغنياء بعد — ابدأ أنت! 🪙</div>';
   }
 
   function renderCommands(q = "") {
@@ -1149,7 +1149,7 @@
   function renderLoans() {
     const L = STATE.loans || {};
     $("loansSummary").innerHTML =
-      '<div class="top"><span class="name">📊 إجمالي المتبقي</span><span class="pct">' + fmt(L.remaining || 0) + " كوكيز</span></div>" +
+      '<div class="top"><span class="name">📊 إجمالي المتبقي</span><span class="pct">' + fmt(L.remaining || 0) + " مون</span></div>" +
       '<div class="sub">قروض نشطة: ' + fmt(L.active || 0) + " · الفائدة " + Math.round((STATE.limits.interest || 0.1) * 100) + "% · الحد " + fmt(STATE.limits.loanMin) + "–" + fmt(STATE.limits.loanMax) + "</div>";
     const mine = L.mine;
     $("myLoan").innerHTML = mine
@@ -1238,10 +1238,10 @@
     const L = ADV.limits || {};
     const list = ADV.certificates || [];
     const head = '<div class="glass item"><div class="top"><span class="name">📜 شهادات الإيداع</span><span class="pct">' + list.length + "/" + fmt(L.certMaxActive) + "</span></div>" +
-      '<div class="sub">الآجال: ' + (L.certTerms || []).map((t) => t.days + " أيام (" + Math.round(t.rate * 100) + "%)").join(" · ") + " · سقف الشهادة " + fmt(L.certMax) + " كوكيز</div>" +
+      '<div class="sub">الآجال: ' + (L.certTerms || []).map((t) => t.days + " أيام (" + Math.round(t.rate * 100) + "%)").join(" · ") + " · سقف الشهادة " + fmt(L.certMax) + " مون</div>" +
       '<div class="actions"><button class="btn gold sm" onclick="B.certBuy(this)">📜 شراء شهادة جديدة</button></div></div>';
     box.innerHTML = head + (list.length ? list.map((c, i) =>
-      '<div class="glass item"><div class="top"><span class="name">' + (c.matured ? "✅ مستحقة" : "⏳ قيد الأجل") + '</span><span class="pct">' + fmt(c.amount) + " كوكيز</span></div>" +
+      '<div class="glass item"><div class="top"><span class="name">' + (c.matured ? "✅ مستحقة" : "⏳ قيد الأجل") + '</span><span class="pct">' + fmt(c.amount) + " مون</span></div>" +
       '<div class="sub">أجل ' + c.termDays + " أيام · ربح عند الاستحقاق +" + fmt(c.profit) + " · " + (c.matured ? "جاهزة للاسترداد" : "ينتهي " + new Date(c.maturesAt).toLocaleDateString("ar-EG")) + "</div>" +
       '<div class="bar"><i style="width:' + Math.min(100, Math.max(3, Math.round((1 - c.remainingMs / (c.termDays * 86400000 || 1)) * 100))) + '%"></i></div>' +
       '<div class="actions"><button class="btn ' + (c.matured ? "gold" : "red") + ' sm" onclick="B.certRedeem(' + i + ', this)">' + (c.matured ? "🏦 استرداد بالربح الكامل" : "✂️ استرداد مبكر (رسوم " + Math.round((L.certEarlyFee || 0) * 100) + "%)") + "</button></div></div>").join("")
@@ -1258,7 +1258,7 @@
         ? '<div class="glass item"><div class="top"><span class="name">🛡️ تأمينك نشط</span><span class="pct">' + ins.claims + " مطالبة</span></div>" +
           '<div class="sub">ينتهي ' + new Date(ins.until).toLocaleDateString("ar-EG") + " — أي سرقة ناجحة ضدك تُعوَّض تلقائياً " + Math.round((L.insurancePayout || 0) * 100) + "%.</div></div>"
         : '<div class="glass item"><div class="top"><span class="name">🛡️ غير مؤمَّن</span></div>' +
-          '<div class="sub">رسوم ' + fmt(L.insuranceFee) + " كوكيز لمدة 7 أيام — تعويض " + Math.round((L.insurancePayout || 0) * 100) + "% من نقاط مأخوذة بسرقة (حتى " + fmt(L.insuranceMaxPayout) + ").</div>" +
+          '<div class="sub">رسوم ' + fmt(L.insuranceFee) + " مون لمدة 7 أيام — تعويض " + Math.round((L.insurancePayout || 0) * 100) + "% من نقاط مأخوذة بسرقة (حتى " + fmt(L.insuranceMaxPayout) + ").</div>" +
           '<div class="actions"><button class="btn gold sm" onclick="B.insBuy(this)">🛡️ اشترك الآن</button></div></div>');
   }
 
@@ -1268,10 +1268,10 @@
     const L = ADV.limits || {};
     const list = ADV.transfers || [];
     const head = '<div class="glass item"><div class="top"><span class="name">💳 حوالات مجدولة</span><span class="pct">' + list.length + "/" + fmt(L.transferMaxActive) + "</span></div>" +
-      '<div class="sub">الحدود: ' + fmt(L.transferMin) + "–" + fmt(L.transferMax) + " كوكيز · رسوم " + Math.round((L.transferFee || 0) * 100) + "% عند التنفيذ</div>" +
+      '<div class="sub">الحدود: ' + fmt(L.transferMin) + "–" + fmt(L.transferMax) + " مون · رسوم " + Math.round((L.transferFee || 0) * 100) + "% عند التنفيذ</div>" +
       '<div class="actions"><button class="btn gold sm" onclick="B.transferSchedule(this)">💳 جدولة حوالة</button></div></div>';
     box.innerHTML = head + (list.length ? list.map((t, i) =>
-      '<div class="glass item"><div class="top"><span class="name">' + (t.due ? "⏰ مستحقة الآن" : "⏳ بانتظار الموعد") + '</span><span class="pct">' + fmt(t.amount) + " كوكيز</span></div>" +
+      '<div class="glass item"><div class="top"><span class="name">' + (t.due ? "⏰ مستحقة الآن" : "⏳ بانتظار الموعد") + '</span><span class="pct">' + fmt(t.amount) + " مون</span></div>" +
       '<div class="sub">إلى @' + esc(String(t.to || "").split("@")[0]) + " · " + (t.repeat === "daily" ? "يومي" : t.repeat === "weekly" ? "أسبوعي" : "مرة واحدة") + " · " + new Date(t.execAt).toLocaleString("ar-EG") + "</div>" +
       '<div class="actions"><button class="btn red sm" onclick="B.transferCancel(' + i + ', this)">🚫 إلغاء</button></div></div>').join("")
       : '<div class="glass item" style="text-align:center;color:var(--dim)">لا حوالات مجدولة — جدول أول حوالة! ⏰</div>');
@@ -1362,7 +1362,7 @@
       const L = STATE.limits || {};
       const v = amountFrom("loanAmt", L.loanMax);
       if (!v) { toast("أدخل مبلغاً صحيحاً", "err"); return; }
-      if (v < (L.loanMin || 100)) { toast("الحد الأدنى للقرض " + fmt(L.loanMin || 100) + " كوكيز", "err"); return; }
+      if (v < (L.loanMin || 100)) { toast("الحد الأدنى للقرض " + fmt(L.loanMin || 100) + " مون", "err"); return; }
       act("loan_take", { amount: v }, btn);
     },
     payFull(btn) { act("loan_pay", {}, btn); },
@@ -1393,7 +1393,7 @@
       openModal({
         title: "📜 شراء شهادة إيداع",
         bodyHtml:
-          '<input class="field" id="mCertAmt" type="number" inputmode="numeric" placeholder="المبلغ (' + fmt(L.certMin) + " - " + fmt(L.certMax) + ' كوكيز)" style="margin-bottom:10px">' +
+          '<input class="field" id="mCertAmt" type="number" inputmode="numeric" placeholder="المبلغ (' + fmt(L.certMin) + " - " + fmt(L.certMax) + ' مون)" style="margin-bottom:10px">' +
           '<input class="field" id="mCertTerm" type="number" inputmode="numeric" placeholder="الأجل بالأيام (3 أو 7 أو 14)">',
         confirmText: "شراء ✅",
         onConfirm: async (m) => {
@@ -1408,7 +1408,7 @@
         title: "💳 جدولة حوالة مجدولة",
         bodyHtml:
           '<input class="field" id="mTrTo" type="tel" inputmode="numeric" placeholder="رقم العضو المستلم (بدون +)" style="margin-bottom:10px">' +
-          '<input class="field" id="mTrAmt" type="number" inputmode="numeric" placeholder="المبلغ بالكوكيز" style="margin-bottom:10px">' +
+          '<input class="field" id="mTrAmt" type="number" inputmode="numeric" placeholder="المبلغ بالمون" style="margin-bottom:10px">' +
           '<input class="field" id="mTrH" type="number" inputmode="numeric" placeholder="بعد كم ساعة تُنفَّذ؟" style="margin-bottom:10px">' +
           '<input class="field" id="mTrR" placeholder="التكرار: مرة / يومي / اسبوعي">',
         confirmText: "جدولة ✅",
@@ -1443,15 +1443,15 @@
     if (!/^MUS-[A-HJ-KM-NP-Z2-9]{4}-[A-HJ-KM-NP-Z2-9]{4}$/.test(toRaw) && !/^\+?\d{7,15}$/.test(toRaw.replace(/[\s()-]/g, ""))) { toast("أدخل Bank ID بصيغة MUS-XXXX-XXXX أو رقم عضو كامل", "err"); return; }
     const L = STATE.limits || {};
     const amt = amountFrom("transferAmt", 0);
-    if (!amt || amt < (L.transferMin || 50)) { toast("الحد الأدنى للتحويل " + fmt(L.transferMin || 50) + " كوكيز", "err"); return; }
-    if (amt > STATE.client.wallet) { toast("رصيد محفظتك لا يكفي — المتاح " + fmt(STATE.client.wallet) + " كوكيز", "err"); return; }
+    if (!amt || amt < (L.transferMin || 50)) { toast("الحد الأدنى للتحويل " + fmt(L.transferMin || 50) + " مون", "err"); return; }
+    if (amt > STATE.client.wallet) { toast("رصيد محفظتك لا يكفي — المتاح " + fmt(STATE.client.wallet) + " مون", "err"); return; }
     const fee = Math.max(1, Math.round(amt * (L.transferFee || 0.05)));
     const net = amt - fee;
     openModal({
       title: "💸 تأكيد التحويل",
-      bodyHtml: '<p style="font-size:13px;line-height:2.1">إرسال <b style="color:var(--gold2)">' + fmt(amt) + "</b> كوكيز إلى <b dir=\"ltr\">" + esc(toRaw) + "</b>" +
-        "<br>الضريبة (" + Math.round((L.transferFee || 0.05) * 100) + "%): " + fmt(fee) + " كوكيز" +
-        "<br>المستلم يصله: <b style=\"color:var(--gold2)\">" + fmt(net) + "</b> كوكيز</p>",
+      bodyHtml: '<p style="font-size:13px;line-height:2.1">إرسال <b style="color:var(--gold2)">' + fmt(amt) + "</b> مون إلى <b dir=\"ltr\">" + esc(toRaw) + "</b>" +
+        "<br>الضريبة (" + Math.round((L.transferFee || 0.05) * 100) + "%): " + fmt(fee) + " مون" +
+        "<br>المستلم يصله: <b style=\"color:var(--gold2)\">" + fmt(net) + "</b> مون</p>",
       confirmText: "تأكيد التحويل 💸",
       onConfirm: async () => {
         const res = await act("transfer", { to: toRaw, amount: amt });
@@ -1463,14 +1463,14 @@
   $("depositGo").addEventListener("click", () => {
     const amt = amountFrom("depositAmt", 0);
     if (!amt) { toast("أدخل مبلغاً صحيحاً", "err"); return; }
-    if (amt > STATE.client.wallet) { toast("رصيد محفظتك لا يكفي — المتاح " + fmt(STATE.client.wallet) + " كوكيز", "err"); return; }
+    if (amt > STATE.client.wallet) { toast("رصيد محفظتك لا يكفي — المتاح " + fmt(STATE.client.wallet) + " مون", "err"); return; }
     act("deposit", { amount: amt }, $("depositGo"));
   });
 
   $("withdrawGo").addEventListener("click", () => {
     const amt = amountFrom("withdrawAmt", 0);
     if (!amt) { toast("أدخل مبلغاً صحيحاً", "err"); return; }
-    if (amt > STATE.client.bank) { toast("رصيدك في البنك لا يكفي — المتاح " + fmt(STATE.client.bank) + " كوكيز", "err"); return; }
+    if (amt > STATE.client.bank) { toast("رصيدك في البنك لا يكفي — المتاح " + fmt(STATE.client.bank) + " مون", "err"); return; }
     act("withdraw", { amount: amt }, $("withdrawGo"));
   });
 
@@ -1516,7 +1516,7 @@
       <div class="ai-msg bot">أهلاً! اسألني عن التحويل الفوري، الهدايا اليومية، شهادات الإيداع، الحوالات المجدولة، القروض، وديعة 3% اليومية أو أي خدمة في البنك.</div>
     </div>
     <div class="ai-quick">
-      <button data-q="كيف أحوّل كوكيز لعضو آخر؟">💸 تحويل فوري</button>
+      <button data-q="كيف أحوّل مون لعضو آخر؟">💸 تحويل فوري</button>
       <button data-q="كيف أستلم الهدايا اليومية؟">🎁 الهدايا</button>
       <button data-q="كيف أفتح شهادة إيداع؟">📜 شهادات</button>
       <button data-q="كيف أنشئ حوالة مجدولة؟">⏱️ حوالة مجدولة</button>

@@ -70,7 +70,7 @@ const handler = async (m, { conn, args = [], command }) => {
         `💀 الخاسر: *${loser.name}* (قوة *${loser.power}*)`,
         "",
         `🎖️ +${CLAN_WIN_POINTS} نقطة عشيرة للفائز`,
-        `🎁 غنيمة بطل المعركة: *+${winnerGrant?.xpAdded || 0}* XP · *+${winnerGrant?.cookiesAdded || 0}* كوكيز`,
+        `🎁 غنيمة بطل المعركة: *+${winnerGrant?.xpAdded || 0}* XP · *+${winnerGrant?.cookiesAdded || 0}* مون`,
         "",
         "📜 سُجّلت المعركة في سجل الحروب للعشيرتين.",
       ],

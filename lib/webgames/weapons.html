@@ -260,7 +260,7 @@
         (w.passiveName ? '<br>✨ ' + esc(w.passiveName) + ' — ' + esc(w.passiveDesc || "") : "") + '</div>' +
         '<div class="actions">' +
           (maxed ? '<button class="btn gray sm" disabled style="opacity:.5">✨ أقصى مستوى</button>'
-                 : '<button class="btn gold sm" onclick="W.op(\'upgrade\',\'' + esc(w.uid) + '\')">⬆️ ترقية (' + fmt(cost) + ' 🍪)</button>') +
+                 : '<button class="btn gold sm" onclick="W.op(\'upgrade\',\'' + esc(w.uid) + '\')">⬆️ ترقية (' + fmt(cost) + ' 🪙)</button>') +
           (rmax ? '<button class="btn gray sm" disabled style="opacity:.5">💎 أقصى صقل</button>'
                 : '<button class="btn violet sm" onclick="W.op(\'enhance\',\'' + esc(w.uid) + '\')">💎 تطوير → ' + esc(w.refinementLabel ? "R" + (w.refinement + 1) : "") + ' (' + ecost + ' حجر · ' + enhanceRate(w) + ')</button>') +
         '</div></div>';
@@ -274,7 +274,7 @@
       const isStarter = w.price === 0;
       return '<div class="glass item"><div class="top"><span class="name">' + w.icon + ' ' + esc(w.name) +
         '<span class="tag">' + esc(w.rarity) + '</span>' + (owned.has(w.id) ? '<span class="tag" style="color:var(--gold)">مُقدَّر في مخزونك</span>' : "") + '</span>' +
-        '<span class="pct">' + (isStarter ? "سلاح البداية" : fmt(w.price) + " 🍪") + '</span></div>' +
+        '<span class="pct">' + (isStarter ? "سلاح البداية" : fmt(w.price) + " 🪙") + '</span></div>' +
         '<div class="sub">' + esc(w.desc || "") + '<br>🗡️ +' + fmt(w.baseAtk) + ' · 🛡️ +' + fmt(w.baseDef) +
         (w.subStat ? ' · ' + esc(w.subStat) : "") +
         (w.passiveName ? ' · ✨ ' + esc(w.passiveName) : "") +
@@ -290,7 +290,7 @@
     $("logList").innerHTML = rows.map(e =>
       '<div class="glass item"><div class="top"><span class="name">' + opLabel(e.op) + ' — ' + esc(e.weapon || "") +
       (e.failed ? '<span class="tag" style="color:var(--crimson)">فشل</span>' : "") + '</span>' +
-      '<span class="pct">' + (e.cost ? fmt(e.cost) + " 🍪" : e.stones ? e.stones + " 💎" : "") + '</span></div>' +
+      '<span class="pct">' + (e.cost ? fmt(e.cost) + " 🪙" : e.stones ? e.stones + " 💎" : "") + '</span></div>' +
       '<div class="sub">' + new Date(e.at).toLocaleString("ar-EG") + '</div></div>').join("")
       || '<div class="glass item" style="text-align:center;color:var(--dim)">لا عمليات بعد</div>';
   }

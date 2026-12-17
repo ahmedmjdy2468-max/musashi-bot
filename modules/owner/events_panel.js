@@ -5,7 +5,7 @@
  * أوامر المطور (صلاحيات من جهة الخادم):
  *   .انشاء_فعالية <النوع> [عنوان] [رسوم:N] [مدة:Nس] [هدف:N] [تلميح:نص] [إجابة:نص] [جائزة:مبلغ:تذاكر]
  *   .انهاء_فعالية <النوع>      → إنهاء + عرض الفائزين حسب الترتيب
- *   .جوائز_الفعالية <النوع> <م1:كوكيز:تذاكر> <م2:...>  → تحديد/توزيع جوائز
+ *   .جوائز_الفعالية <النوع> <م1:مون:تذاكر> <م2:...>  → تحديد/توزيع جوائز
  *   .المشاركين <النوع>          → قائمة المشاركين والترتيب
  *
  * أوامر اللاعب:
@@ -71,7 +71,7 @@ const handler = async (m, { conn, text = "", command }) => {
         MENU_BORDER,
         `┃✅ 〘 انضممت: ${ev.title} 〙`,
         MENU_BORDER,
-        res.feePaid > 0 ? `> 💰 خُصمت رسوم الدخول: *${res.feePaid}* كوكيز` : "> 🆓 مشاركة مجانية",
+        res.feePaid > 0 ? `> 💰 خُصمت رسوم الدخول: *${res.feePaid}* مون` : "> 🆓 مشاركة مجانية",
         ev.secretHint ? `> 🗝️ التلميح: *${ev.secretHint}*\n> 🔍 للحل: *.حل_اللغز <إجابتك>*` : "",
         ev.type === "دخول" ? "> 📅 سجّل دخولك اليومي: *.دخول_فعالية*" : "",
         MENU_BORDER,
@@ -115,7 +115,7 @@ const handler = async (m, { conn, text = "", command }) => {
         MENU_BORDER,
         `┃📅 〘 تسجيل دخول اليوم ${res.day} 〙`,
         MENU_BORDER,
-        `> 🍪 +${res.cookies} كوكيز`,
+        `> 🪙 +${res.cookies} مون`,
         res.ticket ? `> 🎫 +${res.ticket} تذكرة سحب (مكافأة كل 3 أيام!)` : "",
         `> 🔥 أيام متتالية: *${res.totalDays}*`,
         MENU_BORDER,
@@ -135,12 +135,12 @@ const handler = async (m, { conn, text = "", command }) => {
           "> *.انشاء_فعالية <النوع> [عنوان...] [خيارات]*",
           "> الأنواع: " + Object.values(DEV_EVENT_TYPES).map((t) => `*${t.key}*`).join(" · "),
           "> الخيارات:",
-          "> · *رسوم:N* رسوم دخول بالكوكيز",
+          "> · *رسوم:N* رسوم دخول بالمون",
           "> · *مدة:Nس* مدة الفعالية بالساعات",
           "> · *هدف:N* هدف جماعي (لمهام_جماعية)",
           "> · *تلميح:نص* تلميح اللغز (لكود_سري/كنز)",
           "> · *إجابة:نص* الإجابة السرية",
-          "> · *جائزة:كوكيز:تذاكر* لكل مركز (كررها للمراكز)",
+          "> · *جائزة:مون:تذاكر* لكل مركز (كررها للمراكز)",
           "> مثال:",
           "> *.انشاء_فعالية كود_سري لغز المحارب تلميح:من يحمل ثلاثة سيوف إجابة:زورو جائزة:5000:2 جائزة:2000:1*",
           MENU_BORDER,
@@ -213,7 +213,7 @@ const handler = async (m, { conn, text = "", command }) => {
     );
   }
 
-  /* ─── .جوائز_الفعالية <النوع> [م1:كوكيز:تذاكر] ... (مطور) ─── */
+  /* ─── .جوائز_الفعالية <النوع> [م1:مون:تذاكر] ... (مطور) ─── */
   if (cmd === "جوائز_الفعالية") {
     const typeKey = DEV_EVENT_TYPES[parts[0]]?.key;
     if (!typeKey) return m.reply("❌ حدد نوع الفعالية. مثال: *.جوائز_الفعالية بطولة*");
@@ -224,13 +224,13 @@ const handler = async (m, { conn, text = "", command }) => {
     if (prizeSpecs.length) {
       const res = await distributeEventPrizes(typeKey, { by: m.sender, rewards: prizeSpecs });
       if (!res.ok) return m.reply(res.error);
-      const lines = res.payouts.map((p) => `> ${["🥇", "🥈", "🥉"][p.place - 1] || `${p.place}.`} @${p.jid.split("@")[0]} — ${p.cookies ? `${p.cookies} كوكيز` : ""}${p.tickets ? ` +${p.tickets} تذكرة` : ""}`);
+      const lines = res.payouts.map((p) => `> ${["🥇", "🥈", "🥉"][p.place - 1] || `${p.place}.`} @${p.jid.split("@")[0]} — ${p.cookies ? `${p.cookies} مون` : ""}${p.tickets ? ` +${p.tickets} تذكرة` : ""}`);
       return m.reply([MENU_BORDER, `┃💰 〘 توزيع جوائز: ${res.event.title} 〙`, MENU_BORDER, ...lines, MENU_BORDER, `> *${creditLine()}*`].join("\n"), { mentions: res.payouts.map((p) => p.jid) });
     }
     // بدون مواصفات: توزيع الجوائز المحددة عند إنشاء الفعالية
     const res = await distributeEventPrizes(typeKey, { by: m.sender });
     if (!res.ok) return m.reply(res.error);
-    const lines = res.payouts.map((p) => `> ${["🥇", "🥈", "🥉"][p.place - 1] || `${p.place}.`} @${p.jid.split("@")[0]} — ${p.cookies ? `${p.cookies} كوكيز` : ""}${p.tickets ? ` +${p.tickets} تذكرة` : ""}`);
+    const lines = res.payouts.map((p) => `> ${["🥇", "🥈", "🥉"][p.place - 1] || `${p.place}.`} @${p.jid.split("@")[0]} — ${p.cookies ? `${p.cookies} مون` : ""}${p.tickets ? ` +${p.tickets} تذكرة` : ""}`);
     return m.reply([MENU_BORDER, `┃💰 〘 توزيع جوائز: ${res.event.title} 〙`, MENU_BORDER, ...lines, MENU_BORDER, `> *${creditLine()}*`].join("\n"), { mentions: res.payouts.map((p) => p.jid) });
   }
 

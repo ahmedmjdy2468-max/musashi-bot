@@ -1,7 +1,7 @@
 /**
  * 🔴 MUSASHI BOT · modules/games/leaderboard.js
  * .ترتيب_العاب — لوحة نقاط ألعاب الويب (محفوظة في UltraDB) مع أزرار «العب» لكل لعبة
- * تفتح داخل متصفح واتساب الداخلي برابط موقّع، والجوائز مربوطة بالكوكيز بسقف يومي.
+ * تفتح داخل متصفح واتساب الداخلي برابط موقّع، والجوائز مربوطة بالمون بسقف يومي.
  */
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, sendInteractiveCard } from "../../lib/interactive.js";
@@ -77,7 +77,7 @@ const handler = async (m, { conn, bot, text = "" }) => {
     MENU_BORDER,
     ...(sections.length ? sections : ["> 🕹️ لا توجد نتائج محفوظة بعد — العب وأنت الأول!"]),
     "",
-    `> 🍪 الجوائز: نتيجة قياسية جديدة = كوكيز (سقف يومي 300)`,
+    `> 🪙 الجوائز: نتيجة قياسية جديدة = مون (سقف يومي 300)`,
     `> 🧩 الألعاب: ${Object.values(WEB_GAMES).map((g) => g.title).join(" · ")}`,
     MENU_BORDER,
     `> *${creditLine()}*`,
@@ -104,6 +104,6 @@ const handler = async (m, { conn, bot, text = "" }) => {
 handler.command = ["ترتيب_العاب"];
 handler.usage = ["ترتيب_العاب [اسم اللعبة]"];
 handler.category = "games";
-handler.desc = "لوحة نقاط ألعاب الويب المحفوظة في قاعدة البيانات مع أزرار العب لكل لعبة — الجوائز كوكيز بسقف يومي.";
+handler.desc = "لوحة نقاط ألعاب الويب المحفوظة في قاعدة البيانات مع أزرار العب لكل لعبة — الجوائز مون بسقف يومي.";
 
 export default handler;

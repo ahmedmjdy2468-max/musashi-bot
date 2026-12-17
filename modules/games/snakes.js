@@ -73,7 +73,7 @@ const handler = async (m, { conn, text = "" }) => {
           `🎲 رمى @${currentJid.split("@")[0]} النرد وحصل على: *${dice}*`,
           event ? `${event}` : "",
           `🏁 وصل إلى المربع *100* وفاز باللعبة! 🎉`,
-          `🏆 الجائزة: +${grant.xpAdded} XP | 🍪 +${grant.cookiesAdded} كوكيز${formatRewardBadges(grant)}`,
+          `🏆 الجائزة: +${grant.xpAdded} XP | 🪙 +${grant.cookiesAdded} مون${formatRewardBadges(grant)}`,
         ]
           .filter(Boolean)
           .join("\n"),
