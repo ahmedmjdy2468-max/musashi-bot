@@ -6,6 +6,7 @@
  */
 import { withLock } from "./locks.js";
 import { ensureBankAccount, pushBankLog } from "../lib/bankWeb.js";
+import { getBalance, setBalance } from "../lib/economy/currency.js";
 
 export const GOAL_MAX_ACTIVE = 3;
 export const GOAL_TARGET_MIN = 500;
@@ -38,7 +39,7 @@ export async function goalCreate(jid, nameRaw, targetRaw, { now = Date.now() } =
   const target = Math.floor(Number(targetRaw));
   if (!name) return { ok: false, error: "اكتب اسم الهدف. مثال: *.هدف_ادخار سياف ساموراي 5000*" };
   if (!Number.isFinite(target) || target < GOAL_TARGET_MIN || target > GOAL_TARGET_MAX) {
-    return { ok: false, error: `المبلغ المستهدف يجب أن يكون بين ${GOAL_TARGET_MIN.toLocaleString("ar-EG")} و ${GOAL_TARGET_MAX.toLocaleString("ar-EG")} كوكي.` };
+    return { ok: false, error: `المبلغ المستهدف يجب أن يكون بين ${GOAL_TARGET_MIN.toLocaleString("ar-EG")} و ${GOAL_TARGET_MAX.toLocaleString("ar-EG")} مون.` };
   }
   const { locked, result } = await withLock(`bank:web:${jid}`, () => {
     const acc = ensureBankAccount(jid, { now });
@@ -69,7 +70,7 @@ export async function goalCreate(jid, nameRaw, targetRaw, { now = Date.now() } =
 export async function goalDeposit(jid, goalId, amount, { now = Date.now() } = {}) {
   const value = Math.floor(Number(amount));
   if (!Number.isFinite(value) || value < GOAL_DEPOSIT_MIN) {
-    return { ok: false, error: `أقل إيداع ${GOAL_DEPOSIT_MIN.toLocaleString("ar-EG")} كوكي. مثال: *.هدف_ادخار ايداع 1 2000*` };
+    return { ok: false, error: `أقل إيداع ${GOAL_DEPOSIT_MIN.toLocaleString("ar-EG")} مون. مثال: *.هدف_ادخار ايداع 1 2000*` };
   }
   const { locked, result } = await withLock(`bank:web:${jid}`, () => {
     const acc = ensureBankAccount(jid, { now });
@@ -83,16 +84,16 @@ export async function goalDeposit(jid, goalId, amount, { now = Date.now() } = {}
     if (goal.completedAt) return { ok: false, error: "هذا الهدف مكتمل — أغلقه لسحب المبلغ." };
     const user = global.db?.users?.[jid];
     if (!user) return { ok: false, error: "⚠️ تعذّر العثور على حسابك." };
-    let wallet = Number(user.cookies || 0);
+    let wallet = getBalance(user);
     let bank = Number(acc.balance || 0);
     const remaining = Math.max(0, Number(goal.target) - Number(goal.saved || 0));
     const effective = Math.min(value, remaining);
-    if (wallet + bank < effective) return { ok: false, error: `🍪 رصيدك لا يكفي (محفظة ${wallet} + بنك ${bank}) لإيداع *${value}*.` };
+    if (wallet + bank < effective) return { ok: false, error: `🪙 رصيدك لا يكفي (محفظة ${wallet} + بنك ${bank}) لإيداع *${value}*.` };
     const fromWallet = Math.min(wallet, effective);
     const fromBank = effective - fromWallet;
     wallet -= fromWallet;
     bank -= fromBank;
-    user.cookies = wallet;
+    setBalance(user, wallet);
     acc.balance = bank;
     goal.saved = Number(goal.saved || 0) + effective;
     const completed = goal.saved >= goal.target;
@@ -119,12 +120,12 @@ export async function goalClose(jid, goalId, { now = Date.now() } = {}) {
     const payout = Number(goal.saved || 0);
     if (payout > 0) {
       global.db.users[jid] ??= {};
-      global.db.users[jid].cookies = (Number(global.db.users[jid].cookies || 0)) + payout;
+      setBalance(global.db.users[jid], getBalance(global.db.users[jid]) + payout);
     }
     goals.splice(index, 1);
     pushBankLog(jid, { type: "goal_close", amount: payout, note: `إغلاق هدف: ${goal.name}` }, { now });
     global.db.touch?.();
-    return { ok: true, closed: { ...goal }, payout, wallet: Number(global.db.users?.[jid]?.cookies || 0) };
+    return { ok: true, closed: { ...goal }, payout, wallet: getBalance(global.db.users?.[jid]) };
   });
   if (locked) return { ok: false, error: "⏳ عملية بنكية جارية، انتظر لحظة." };
   return result;

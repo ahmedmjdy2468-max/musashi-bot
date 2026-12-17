@@ -7,20 +7,52 @@ function renderNav(){
  if(view==='reader'){nav.style.display='none';return;}
  nav.style.display='flex';
  var active=view;
- if(['detail','comments','suggestions','recommendations','sources','leaderboard','profile','editProfile','stats','updates','lists','storage','notifications','auth','adminCatalog','whatsNew','developers'].indexOf(view)>=0)active='';
+ if(['detail','comments','suggestions','recommendations','sources','leaderboard','profile','editProfile','stats','updates','lists','storage','notifications','auth','adminCatalog','whatsNew','developers','backup','important','install'].indexOf(view)>=0)active='';
  nav.innerHTML=NAV.map(function(n){return '<button class="'+(active===n[0]?'on':'')+'" data-action="nav" data-id="'+esc(n[0])+'"'+(active===n[0]?' aria-current="page"':'')+'><span class="pill">'+ic(n[2])+'</span>'+t(n[1])+'</button>';}).join('');
 }
 function renderDrawer(){
- var items=[['updates',t('updates'),'refresh',''],['whatsNew',t('whatsNew'),'sparkles',whatsNewUnread()?t('newBadge'):''],['history',t('history'),'history',''],['suggestions',t('suggestions'),'sparkles',''],['recommendations',t('recommendations'),'swap',''],['favorites',t('favorites'),'heart',S.favorites.length||''],['lists',t('customLists'),'list',S.lists.length||''],['sources',t('sources'),'globe',''],['leaderboard',t('topReadersRanking'),'trophy',''],['stats',t('statistics'),'chart',''],['storage',t('storage'),'database',''],['notifications',t('notifications'),'bell',unreadCount()||''],['developers',t('developers'),'user','']];
- if(isAdminUser())items.push(['adminCatalog',t('catalogAdmin'),'book','']);
+ var annBadge=(typeof annUnreadCount==='function'&&annUnreadCount())?annUnreadCount():'';
+ var sections=[
+  [tt('أفضل القراء والرسائل','Top readers & messages'),[
+   ['leaderboard',t('topReadersRanking'),'trophy',''],
+   ['important',tt('رسائل مهمة','Important messages'),'message',annBadge],
+   ['whatsNew',t('whatsNew'),'sparkles',whatsNewUnread()?t('newBadge'):'']]],
+  [tt('التصفح','Browse'),[
+   ['home',t('home'),'home',''],
+   ['search',t('search'),'search',''],
+   ['library',t('library'),'bookmark',''],
+   ['downloads',t('downloads'),'download',(S.downloads.length+(S.deviceExports||[]).length)||'']]],
+  [tt('المحتوى والمتابعة','Content & following'),[
+   ['updates',t('updates'),'refresh',''],
+   ['history',t('history'),'history',''],
+   ['suggestions',t('suggestions'),'sparkles',''],
+   ['recommendations',t('recommendations'),'swap',''],
+   ['favorites',t('favorites'),'heart',S.favorites.length||''],
+   ['lists',t('customLists'),'list',S.lists.length||''],
+   ['sources',t('sources'),'globe',''],
+   ['stats',t('statistics'),'chart','']]],
+  [tt('الأدوات والإعدادات','Tools & settings'),[
+   ['storage',t('storage'),'database',''],
+   ['notifications',t('notifications'),'bell',unreadCount()||''],
+   ['backup',tt('النسخ الاحتياطي','Backup'),'folder',''],
+   ['install',tt('تثبيت التطبيق','Install app'),'download',''],
+   ['settings',t('settings'),'gear',''],
+   ['developers',t('developers'),'user','']]]
+ ];
+ if(isAdminUser())sections[3][1].push(['adminCatalog',t('catalogAdmin'),'book','']);
  var p=S.profile;
  $('#drawer').innerHTML=
   '<div style="background:linear-gradient(120deg,var(--blue2),var(--blue-soft));border-radius:16px;padding:16px;margin-bottom:14px"><div class="logo" style="font-size:21px"><img class="logo-img" src="assets/musashi-logo.jpg" alt="'+esc(t('musashiLogoAlt'))+'" width="42" height="42">'+t('regressorAPlatformForReadingManga_5b742')+
   '<button class="account-card" data-action="nav" data-id="'+(isLoggedIn()?'profile':'auth')+'" style="padding:4px 2px 16px">'+
    myAvatarHTML('')+
    '<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:19px">'+esc(isLoggedIn()?p.name:t('guest'))+'</div><div class="sub" '+(isLoggedIn()?'dir="ltr" style="text-align:right"':'')+'>'+(isLoggedIn()?'@'+esc(p.username):t('logInToSyncAndComment'))+'</div></div>'+ic('chevL')+'</button>'+
-  '<div style="border-top:1px solid var(--line);padding-top:10px">'+
-  items.map(function(it){return '<button class="drawer-item" data-action="drawer" data-id="'+esc(it[0])+'">'+ic(it[2])+it[1]+(it[3]!==''?'<span class="badge">'+it[3]+'</span>':'')+'</button>';}).join('')+'</div>'+
+  sections.map(function(sec){
+   return '<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px">'+
+    '<div class="sub" style="font-weight:800;padding:2px 12px 6px">'+esc(sec[0])+'</div>'+
+    sec[1].map(function(it){return '<button class="drawer-item" data-action="drawer" data-id="'+esc(it[0])+'">'+ic(it[2])+esc(it[1])+(it[3]!==''?'<span class="badge">'+it[3]+'</span>':'')+'</button>';}).join('')+'</div>';
+  }).join('')+
+  ((typeof installState==='function'&&!installState().standalone)
+   ?'<button class="btn block" data-action="drawer" data-id="install" style="margin-top:14px">'+ic('download','sm')+tt('تثبيت تطبيق Musashi','Install the Musashi app')+'</button>':'')+
   t('regressorArabicMangaReader_3ba0e');
 }
 /* ============ routing: hash + History API ============
@@ -35,7 +67,7 @@ function renderDrawer(){
 var ROUTE_VIEWS=['home','search','library','downloads','settings','suggestions',
  'recommendations','sources','leaderboard','profile','editProfile','stats',
  'updates','lists','storage','notifications','auth','adminCatalog',
- 'whatsNew','developers'];
+ 'whatsNew','developers','backup','important','install'];
 var historyIdx=0,historyReady=false,currentOverlay=null;
 var lastPopHash='',lastPopAt=0,_scrollCaptureTimer=null;
 function currentRoute(){
@@ -58,6 +90,7 @@ function routeToHash(route){
  if(route.view==='library')return'#/library/'+(route.libTab||'history');
  if(route.view==='adminCatalog')return'#/admin/catalog';
  if(route.view==='whatsNew')return'#/whats-new';
+ if(route.view==='important')return'#/important-messages';
  return'#/'+route.view;
 }
 function parseHash(hash){
@@ -77,6 +110,7 @@ function parseHash(hash){
  if(parts[0]==='admin'&&parts[1]==='catalog')
   return{view:'adminCatalog',param:null};
  if(parts[0]==='whats-new')return{view:'whatsNew',param:null};
+ if(parts[0]==='important-messages')return{view:'important',param:null};
  if(parts[0]==='library')
   return{view:'library',param:null,
    libTab:['history','favorites','lists'].indexOf(parts[1])>=0?parts[1]:'history'};
@@ -315,6 +349,9 @@ function render(keepScroll){
   case 'adminCatalog':html=vAdminCatalog();break;
   case 'whatsNew':html=vWhatsNew();break;
   case 'developers':html=vDevelopers();break;
+  case 'backup':html=(typeof vBackup==='function')?vBackup():vSettings();break;
+  case 'important':html=(typeof vImportant==='function')?vImportant():vHome();break;
+  case 'install':html=(typeof vInstall==='function')?vInstall():vSettings();break;
   default:html=vHome();
  }
  app.innerHTML=html;

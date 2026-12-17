@@ -14,6 +14,7 @@
  * - سجل العمليات: global.db.bank.weaponsLog[jid] (آخر 50 عملية).
  */
 import crypto from "node:crypto";
+import { getBalance, setBalance } from "../lib/economy/currency.js";
 import { withLock } from "./locks.js";
 import {
   MAX_WEAPON_LEVEL,
@@ -87,18 +88,18 @@ export function getWeaponsLog(jid, limit = WEAPONS_LOG_LIMIT) {
 export function takeCombinedPayment(jid, amount) {
   const user = global.db?.users?.[jid];
   if (!user) return { ok: false, error: "⚠️ تعذّر العثور على حسابك." };
-  let wallet = Number(user.cookies || 0);
+  let wallet = getBalance(user);
   const acc = ensureBankAccount(jid);
   let bank = Number(acc?.balance || 0);
   const total = wallet + bank;
   if (total < amount) {
-    return { ok: false, error: `🍪 رصيدك لا يكفي! المطلوب: *${amount}* كوكيز (لديك: *${total}* = محفظة ${wallet} + بنك ${bank}).` };
+    return { ok: false, error: `🪙 رصيدك لا يكفي! المطلوب: *${amount}* مون (لديك: *${total}* = محفظة ${wallet} + بنك ${bank}).` };
   }
   const walletUsed = Math.min(wallet, amount);
   wallet -= walletUsed;
   const bankUsed = amount - walletUsed;
   bank -= bankUsed;
-  user.cookies = wallet;
+  setBalance(user, wallet);
   if (acc && bankUsed > 0) acc.balance = bank;
   global.db.touch?.();
   return { ok: true, walletUsed, bankUsed, remainingCookies: wallet, remainingBank: bank };

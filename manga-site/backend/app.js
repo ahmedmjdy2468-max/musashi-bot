@@ -97,7 +97,8 @@ function createApp(options) {
     limit: process.env.UPLOAD_BODY_LIMIT || '64mb',
   });
   app.use((req, res, next) => {
-    if (req.path.startsWith('/api/admin/catalog/')) {
+    if (req.path.startsWith('/api/admin/catalog/') ||
+        req.path.startsWith('/api/admin/announcements')) {
       return largeJson(req, res, next);
     }
     return smallJson(req, res, next);
@@ -397,7 +398,7 @@ function createApp(options) {
   /* ---------- الحالة والمصادر (توافق المرحلة 1) ---------- */
   app.get('/', (req, res) => {
     res.json({
-      ok: true, service: 'manga-site-backend', version: '8.1.0',
+      ok: true, service: 'manga-site-backend', version: '8.2.0',
       endpoints: [
         'GET /api/sources', 'GET /api/sources/:id/health',
         'GET /api/usernames/:name/check', 'POST /api/usernames/claim',
@@ -436,6 +437,8 @@ function createApp(options) {
         'GET/PATCH /api/admin/page-reports (مشرف)',
         'GET /uploads/:name (صور مرفوعة)',
         'GET /api/developer-card',
+        'GET /api/announcements (رسائل مهمة)',
+        'POST/DELETE /api/admin/announcements (مشرف)',
         'GET /api/push/config', 'POST /api/push/subscribe',
         'POST /api/push/unsubscribe',
         'GET /api/openapi.json', 'GET /app (الواجهة)',
@@ -549,6 +552,63 @@ function createApp(options) {
       },
     });
   });
+
+  /* ---------- 8.2.0: رسائل مهمة (إعلانات المشرف) ----------
+   * قائمة عامة للقراءة، والإنشاء/الحذف للمشرف فقط. الصورة اختيارية:
+   * رابط http/https يملك المشرف حق استخدامه أو رفع data URL يُتحقق
+   * منه بنفس أدوات صور الكتالوج ويُحفظ في uploads/. لا بذرة وهمية:
+   * جدول فارغ = قائمة فارغة صادقة في الواجهة. */
+  const serializeAnnouncement = (row) => ({
+    id: row.id, title: row.title, body: row.body,
+    imageUrl: row.image_url || null,
+    createdAt: row.created_at, updatedAt: row.updated_at,
+  });
+  app.get('/api/announcements', (req, res) => {
+    const rows = db.prepare(
+      'SELECT * FROM announcements ORDER BY created_at DESC LIMIT 50').all();
+    res.json({ announcements: rows.map(serializeAnnouncement) });
+  });
+  app.post('/api/admin/announcements', requireAuth, requireAdmin, (req, res) => {
+    const body = req.body || {};
+    const title = String(body.title || '').trim().slice(0, 160);
+    const text = String(body.body || '').trim().slice(0, 4000);
+    if (!title || !text) {
+      return err(res, 400, 'invalid_announcement',
+        'العنوان والنص مطلوبان للرسالة المهمة.');
+    }
+    let imageUrl = null;
+    let imageFile = null;
+    if (body.imageDataUrl != null) {
+      const decoded = catalogLib.decodeImageUpload(
+        body.imageDataUrl, catalogLib.maxCoverBytes());
+      if (decoded.error) return err(res, 400, decoded.error, decoded.detail);
+      imageFile = catalogLib.saveUpload(uploadsDir, decoded);
+      imageUrl = '/uploads/' + imageFile;
+    } else if (body.imageUrl != null && String(body.imageUrl).trim()) {
+      imageUrl = String(body.imageUrl).trim();
+      if (!catalogLib.isValidImageUrl(imageUrl)) {
+        return err(res, 400, 'invalid_image_url',
+          'رابط صورة الرسالة يجب أن يكون http/https صالحًا تملك حق استخدامه.');
+      }
+    }
+    const id = newId('ann-');
+    const ts = now();
+    db.prepare(`INSERT INTO announcements
+      (id, title, body, image_url, image_file, created_by,
+       created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, title, text, imageUrl, imageFile, req.user.id, ts, ts);
+    const row = db.prepare('SELECT * FROM announcements WHERE id = ?').get(id);
+    res.status(201).json({ announcement: serializeAnnouncement(row) });
+  });
+  app.delete('/api/admin/announcements/:id',
+    requireAuth, requireAdmin, (req, res) => {
+      const row = db.prepare('SELECT * FROM announcements WHERE id = ?')
+        .get(req.params.id);
+      if (!row) return err(res, 404, 'not_found', 'الرسالة غير موجودة.');
+      db.prepare('DELETE FROM announcements WHERE id = ?').run(row.id);
+      if (row.image_file) catalogLib.deleteUpload(uploadsDir, row.image_file);
+      res.json({ ok: true });
+    });
 
   app.get('/api/openapi.json', (req, res) => {
     try {

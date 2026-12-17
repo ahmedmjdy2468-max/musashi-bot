@@ -268,9 +268,9 @@ test("SVG: صورة دائرية مقصوصة أو حرف، ورابط الرق�
   assert.match(svg, /<image href="https:\/\/pps\.whatsapp\.net[^>]*clip-path="url\(#avclip2\)"/);
   assert.ok(!svg.includes("96890000002"), "رابط الرقم لم يدخل البطاقة");
   assert.ok(!containsFullPhone(svg, [A, B, C, D]), "لا رقم كامل في SVG");
-  // حرف البديل لـB (أول حرف «محارب_ب») ولـD أول رمز المقنّع
+  // حرف البديل لـB ولـD: «محارب» — لا أول رقم من رقم مقنّع
   assert.match(svg, />م<\/text>/);
-  assert.match(svg, />9<\/text>/);
+  assert.doesNotMatch(svg, />9<\/text>/);
   // بلا avatars أصلًا: حروف فقط ولا روابط خارجية (سلوك قديم محفوظ)
   const plain = topCardSvg(db(), { kind: "rich", me: A });
   assert.doesNotMatch(plain, /<image /);

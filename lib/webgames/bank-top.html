@@ -100,6 +100,16 @@ border-radius:999px;padding:9px 14px;font-size:13px;font-weight:800}
 background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font-weight:900;font-size:15px}
 .retry{margin-top:12px;padding:12px 22px;border-radius:12px;border:1px solid var(--line);cursor:pointer;
 background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1206;font-family:inherit;font-weight:900;font-size:14px}
+.secbox{margin-top:18px;border-top:1px solid var(--line2);padding-top:6px}
+.rowline{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line2);font-size:14px}
+.rowline .sub{color:var(--mut);font-size:12px;line-height:1.7}
+.mini{padding:9px 14px;border-radius:11px;border:0;cursor:pointer;font-family:inherit;font-weight:900;font-size:13px;
+background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;flex:0 0 auto}
+.mini:disabled{background:rgba(255,255,255,.12);color:var(--mut);cursor:default}
+.mini.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1206}
+.field{width:100%;text-align:center;padding:12px;border-radius:13px;border:1px solid var(--line);
+background:rgba(255,255,255,.05);color:var(--txt);font-family:inherit;font-size:15px;margin:5px 0}
+.formgrid{display:grid;gap:4px;margin-top:8px}
 @media(max-width:560px){.podium{gap:7px}.pod .nm{font-size:13px}}
 </style>
 </head>
@@ -124,7 +134,6 @@ background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1206;font-f
     <a data-go="/weapons">🗡️ الأسلحة</a>
     <a data-go="/clanwars">⚔️ العشائر</a>
     <a data-go="/panel">🎛️ لوحة التحكم</a>
-    <a data-go="/bank-classic">🏛️ البنك الكلاسيكي</a>
   </nav>
 
   <section id="viewBank" class="panel"><div class="empty" id="bankEmpty">⏳ جارٍ تحميل حسابك…</div><div id="bankBody" hidden></div></section>
@@ -149,7 +158,23 @@ const esc = s => String(s??"").replace(/[<>&"]/g, c => ({"<":"&lt;",">":"&gt;","
 let kind = qs.get("kind") === "power" ? "power" : "rich";
 
 /* بيانات اختبار محلية للمعاينة فقط (?demo=1) — لا تُشحن كبيانات حقيقية أبداً */
-const DEMO_BANK = { number:"MUS-7K4P-9QX2", bankId:"MUS-7K4P-9QX2", wallet:4200, balance:18500, savings:25000, savingsDailyInterest:52,
+const DEMO_BANK = { number:"MUS-7K4P-9QX2", bankId:"MUS-7K4P-9QX2", name:"محارب الاختبار", level:9, xp:4200, registered:true, age:22,
+  wallet:4200, balance:18500, savings:25000, savingsDailyInterest:52,
+  profile:{level:9,xp:4200,rankName:"🔱 فارس الكاتانا",clanName:"عشيرة الاختبار",wins:12,achievementsCount:5,wallet:4200,bank:18500,netWorth:53700,bankId:"MUS-7K4P-9QX2"},
+  job:{id:"guard",icon:"🛡️",name:"حارس البوابة",salary:160,salaryReadyAt:0},
+  jobs:[{id:"courier",icon:"🛴",name:"عامل توصيل",salary:60,minLevel:0,desc:"توصيل الطرود"},{id:"guard",icon:"🛡️",name:"حارس البوابة",salary:160,minLevel:1,desc:"حراسة الأسوار"},{id:"merchant",icon:"🐋",name:"تاجر الحرير",salary:350,minLevel:3,desc:"قوافل الحرير"}],
+  rewards:{streak:5,milestone:7,daily:{ready:true,remainingMs:0,cookies:150,xp:100,icon:"🌅"},weekly:{ready:false,remainingMs:86400000,cookies:650,xp:400,icon:"📅"},monthly:{ready:true,remainingMs:0,cookies:2200,xp:1500,icon:"🌙"}},
+  shop:[{id:"theft_shield",name:"درع الحماية",desc:"يحمي من السرقة",minLevel:0,price:800,sellPrice:480,owned:1},{id:"xp_boost",name:"جرعة خبرة",desc:"×2 XP لساعة",minLevel:0,price:500,sellPrice:300,owned:0}],
+  bag:{items:[{name:"درع الحماية",quantity:1}],premium:false,shieldCharges:3,xpBoostUntil:0},
+  giftCatalog:[{id:"tea",icon:"🍵",name:"كوب شاي الدوجو",price:80},{id:"katana",icon:"🗡️",name:"كاتانا تذكارية",price:1500}],
+  giftInbox:[{gift:{icon:"🌸",name:"زهرة ساكورا"},note:"أحسنت",fromName:"صديق الاختبار",fromBankId:"MUS-AB2C-D3EF"}],
+  giftCollection:[{gift:{icon:"🌸",name:"زهرة ساكورا"},count:2}],
+  goals:[{id:"g1",name:"سيف جديد",target:10000,saved:4000}],
+  certificates:[{id:"c1",amount:5000,termDays:7,profit:400,matured:false,maturesAt:Date.now()+3*864e5}],
+  certTerms:[{days:3,rate:.05},{days:7,rate:.08},{days:14,rate:.12}],certMin:500,certMax:50000,
+  insurance:{active:true,until:Date.now()+5*864e5,claims:1,fee:1500},
+  remittances:[{id:"t1",amount:500,repeat:"weekly",execAt:Date.now()+864e5,toBankId:"MUS-AB2C-D3EF"}],
+  statement:{days:30,totals:{income:9000,expense:2500,net:6500,count:12},entries:[{at:Date.now()-36e5,type:"interest",amount:52,note:"فائدة وديعة"}]},
   vault:{amount:6000,matured:false,lockedUntil:Date.now()+9*864e5}, loan:null, credit:{score:40}, netWorth:53700,
   limits:{depositLeft:20000,withdrawLeft:10000,transferLeft:8000,transferDailyLimit:8000,loanCap:4500},
   log:[{at:Date.now()-36e5,type:"interest",amount:52,note:"فائدة وديعة"},{at:Date.now()-72e5,type:"deposit",amount:3000,note:"إيداع من المحفظة"},
@@ -196,8 +221,8 @@ document.querySelectorAll("[data-go]").forEach(a => {
 function safeName(name){
   const s = String(name ?? "").trim();
   const digits = s.replace(/\D/g, "");
-  if(digits.length >= 7 && /^[+\d][\d\s\-()]*$/.test(s))
-    return digits.slice(0,4) + "••••" + digits.slice(-2);
+  if(digits.length >= 7 && /^[+\d][\d\s\-()•]*$/.test(s))
+    return "محارب"; // لا رقم ولا جزء رقم في البنك أبداً
   return s || "محارب";
 }
 async function api(path, opts){
@@ -248,12 +273,154 @@ const BANK_FEATURES = [
   ["🪪","بروفايل المحارب",".بروفايل · .بطاقتي","بطاقتك الشاملة وإنجازاتك"],
   ["✅","التسجيل",".تسجيل · .حذف_تسجيلي","سجّل حسابك في الإمبراطورية"],
 ];
+
+/* ── كل ميزات البنك داخل هذه الصفحة على الحساب نفسه ── */
+const idem = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+async function op2(action, extra){
+  if(DEMO) return toast("معاينة محلية — العمليات معطّلة");
+  try{
+    const res = await api("/api/bank/op", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({action, ...(extra||{}), idemKey: idem()})});
+    toast(res.message || res.error || "تم");
+    if(res.ok && res.view) renderBank(res.view); else if(res.ok) loadBank();
+  }catch(e){ toast(e?.message || "تعذّرت العملية — لم يُخصم شيء"); }
+}
+const val = id => document.getElementById(id)?.value?.trim() || "";
+const num = id => Number(val(id)) || 0;
+const when = ms => ms > 0 ? "بعد " + Math.ceil(ms/3600000) + " ساعة" : "جاهز الآن ✅";
+function row(title, sub, btn){
+  return `<div class="rowline"><div><b>${title}</b><div class="sub">${sub||""}</div></div>${btn||""}</div>`;
+}
+function unifiedSections(v){
+  const r = v.rewards || {};
+  const rewardRow = (type, label) => {
+    const g = r[type] || {};
+    return row(`${g.icon||"🎁"} ${label}`, `+${fmt(g.cookies)} مون · +${fmt(g.xp)} XP · ${g.ready ? "جاهز الآن ✅" : when(g.remainingMs)}`,
+      `<button class="mini" ${g.ready?"":"disabled"} onclick="op2('gift_claim',{type:'${type}'})">استلام</button>`);
+  };
+  const jobs = (v.jobs||[]).map(j => row(`${j.icon} ${esc(j.name)}`,
+    `${fmt(j.salary)} مون/يوم${j.minLevel?` · يطلب Lv.${j.minLevel}`:""} · ${esc(j.desc||"")}`,
+    v.job?.id===j.id ? `<button class="mini" disabled>وظيفتك</button>`
+      : `<button class="mini" onclick="op2('job_apply',{jobId:'${j.id}'})">تعيين</button>`)).join("");
+  const shop = (v.shop||[]).map(it => row(`${esc(it.name)}`,
+    `${fmt(it.price)} مون · بيع ${fmt(it.sellPrice)}${it.minLevel?` · Lv.${it.minLevel}+`:""} · تملك ×${fmt(it.owned)}<br>${esc(it.desc||"")}`,
+    `<span style="display:flex;gap:6px"><button class="mini" onclick="op2('shop_buy',{itemId:'${it.id}'})">شراء</button>${
+      it.owned?`<button class="mini gold" onclick="op2('shop_use',{itemId:'${it.id}'})">استخدام</button>
+      <button class="mini gold" onclick="op2('shop_sell',{itemId:'${it.id}'})">بيع</button>`:""}</span>`)).join("");
+  const bag = (v.bag?.items||[]).length
+    ? v.bag.items.map(i=>row(`🎒 ${esc(i.name)}`,`الكمية ×${fmt(i.quantity)}`)).join("")
+    : `<div class="empty">حقيبتك فارغة — اشترِ من المتجر أعلاه.</div>`;
+  const giftCat = (v.giftCatalog||[]).map(g=>`<option value="${g.id}">${g.icon} ${esc(g.name)} — ${fmt(g.price)} مون</option>`).join("");
+  const inbox = (v.giftInbox||[]).length
+    ? v.giftInbox.map(e=>row(`${e.gift?.icon||"🎀"} ${esc(e.gift?.name||"هدية")}`,
+        `من ${esc(e.fromName||"محارب")}${e.fromBankId?` · 🪪 <span dir="ltr">${esc(e.fromBankId)}</span>`:""}${e.note?`<br>«${esc(e.note)}»`:""}`)).join("")
+    : `<div class="empty">صندوق هداياك فارغ بعد.</div>`;
+  const collection = (v.giftCollection||[]).map(c=>`${c.gift.icon} ${esc(c.gift.name)} ×${fmt(c.count)}`).join(" · ");
+  const goals = (v.goals||[]).length ? v.goals.map(g=>row(`🎯 ${esc(g.name)}`,
+    `${fmt(g.saved)} / ${fmt(g.target)} مون${g.completedAt?" · اكتمل 🎉":""}`,
+    `<span style="display:flex;gap:6px"><button class="mini" onclick="op2('goal_deposit',{goalId:'${g.id}',amount:num('goalAmt')})">إيداع</button>
+     <button class="mini gold" onclick="op2('goal_close',{goalId:'${g.id}'})">إغلاق وسحب</button></span>`)).join("")
+    : `<div class="empty">لا أهداف ادخار بعد.</div>`;
+  const certs = (v.certificates||[]).length ? v.certificates.map(c=>row(`📜 شهادة ${fmt(c.amount)} مون`,
+    `${c.termDays} أيام · ربح +${fmt(c.profit)} · ${c.matured?"مستحقة ✅":"تنضج "+new Date(c.maturesAt).toLocaleDateString("ar-EG-u-nu-latn")}`,
+    `<button class="mini" onclick="op2('cert_redeem',{certId:'${c.id}'})">استرداد</button>`)).join("")
+    : `<div class="empty">لا شهادات إيداع بعد.</div>`;
+  const certTerms = (v.certTerms||[]).map(x=>`<option value="${x.days}">${x.days} أيام — ربح ${Math.round(x.rate*100)}%</option>`).join("");
+  const remits = (v.remittances||[]).length ? v.remittances.map(x=>row(`⏰ حوالة ${fmt(x.amount)} مون`,
+    `إلى 🪪 <span dir="ltr">${esc(x.toBankId||"—")}</span> · ${esc(x.repeat)} · ${new Date(x.execAt).toLocaleString("ar-EG-u-nu-latn")}`,
+    `<button class="mini gold" onclick="op2('remittance_cancel',{transferId:'${x.id}'})">إلغاء</button>`)).join("")
+    : `<div class="empty">لا حوالات مجدولة.</div>`;
+  const st = v.statement;
+  const stmt = st ? row("🧾 كشف آخر 30 يوم",
+    `دخل +${fmt(st.totals.income)} · مصروف −${fmt(st.totals.expense)} · صافي ${fmt(st.totals.net)} مون (${fmt(st.totals.count)} عملية)`)
+    + (st.entries||[]).slice(0,10).map(e=>row(esc(e.note||e.type),
+        new Date(e.at).toLocaleDateString("ar-EG-u-nu-latn"),
+        `<b class="${e.amount>=0?"pos":"neg"}">${e.amount>=0?"+":""}${fmt(e.amount)}</b>`)).join("")
+    : "";
+  const pr = v.profile || {};
+  return `
+  <div class="secbox"><h2 class="sec">🎁 المكافآت وسلسلة الدخول</h2>
+    ${row("🔥 سلسلتك", `${fmt(r.streak)} يوم · مكافأة كل ${fmt(r.milestone)} أيام: +250 XP و+15 مون`)}
+    ${rewardRow("daily","المكافأة اليومية")}${rewardRow("weekly","المكافأة الأسبوعية")}${rewardRow("monthly","المكافأة الشهرية")}
+  </div>
+  <div class="secbox"><h2 class="sec">💼 الوظائف والراتب</h2>
+    ${v.job ? row(`${v.job.icon||"💼"} وظيفتك: ${esc(v.job.name)}`,
+      v.job.legacy ? "وظيفة كلاسيكية — استلم راتبها أو اختر وظيفة جديدة أدناه"
+        : `${fmt(v.job.salary)} مون/يوم · الراتب ${when((v.job.salaryReadyAt||0)-Date.now())}`,
+      `<span style="display:flex;gap:6px"><button class="mini" onclick="op2('salary')">💰 راتبي</button>
+       <button class="mini gold" onclick="op2('resign')">ترك</button></span>`)
+      : `<div class="empty">لا وظيفة بعد — اختر وظيفة حسب مستواك:</div>`}
+    ${jobs}
+  </div>
+  <div class="secbox"><h2 class="sec">🛍️ المتجر والحقيبة</h2>${shop}
+    <h2 class="sec">🎒 حقيبتي</h2>${bag}
+    ${row("🛡️ درع الحماية", `${fmt(v.bag?.shieldCharges)} شحنات`)}
+  </div>
+  <div class="secbox"><h2 class="sec">🎀 الهدايا</h2>
+    <div class="formgrid">
+      <input class="field" id="giftTo" dir="ltr" placeholder="Bank ID المستلم MUS-XXXX-XXXX" maxlength="24">
+      <select class="field" id="giftId">${giftCat}</select>
+      <input class="field" id="giftNote" placeholder="رسالة مع الهدية (اختياري)" maxlength="120">
+      <button class="mini" style="padding:13px" onclick="op2('gift_send',{to:val('giftTo'),giftId:val('giftId'),note:val('giftNote')})">🎀 إهداء الآن</button>
+    </div>
+    <h2 class="sec">📬 صندوق الهدايا</h2>${inbox}
+    ${collection?row("🎴 مجموعتك", collection):""}
+  </div>
+  <div class="secbox"><h2 class="sec">🎯 أهداف الادخار</h2>${goals}
+    <div class="formgrid">
+      <input class="field" id="goalName" placeholder="اسم الهدف" maxlength="24">
+      <input class="field" id="goalTarget" type="number" inputmode="numeric" placeholder="المبلغ المستهدف بالمُون">
+      <input class="field" id="goalAmt" type="number" inputmode="numeric" placeholder="مبلغ إيداع في هدف قائم">
+      <button class="mini" style="padding:13px" onclick="op2('goal_create',{name:val('goalName'),target:num('goalTarget')})">🎯 إنشاء هدف</button>
+    </div>
+  </div>
+  <div class="secbox"><h2 class="sec">📜 شهادات الإيداع</h2>${certs}
+    <div class="formgrid">
+      <input class="field" id="certAmt" type="number" inputmode="numeric" placeholder="مبلغ الشهادة بالمُون">
+      <select class="field" id="certTerm">${certTerms}</select>
+      <button class="mini" style="padding:13px" onclick="op2('cert_buy',{amount:num('certAmt'),term:num('certTerm')})">📜 شراء شهادة</button>
+    </div>
+  </div>
+  <div class="secbox"><h2 class="sec">🛡️ التأمين ضد السرقة</h2>
+    ${row(v.insurance?.active ? "🛡️ تأمينك نشط" : "🛡️ بلا تأمين",
+      v.insurance?.active ? `حتى ${new Date(v.insurance.until).toLocaleDateString("ar-EG-u-nu-latn")} · مطالبات ${fmt(v.insurance.claims)}`
+        : `رسوم ${fmt(v.insurance?.fee)} مون / 7 أيام · تعويض 80% مما يُسرق منك`,
+      v.insurance?.active ? "" : `<button class="mini" onclick="op2('insurance_buy')">تفعيل</button>`)}
+  </div>
+  <div class="secbox"><h2 class="sec">⏰ الحوالات المجدولة</h2>${remits}
+    <div class="formgrid">
+      <input class="field" id="remitTo" dir="ltr" placeholder="Bank ID المستلم MUS-XXXX-XXXX" maxlength="24">
+      <input class="field" id="remitAmt" type="number" inputmode="numeric" placeholder="المبلغ بالمُون">
+      <input class="field" id="remitHours" type="number" inputmode="numeric" placeholder="بعد كم ساعة؟">
+      <select class="field" id="remitRepeat"><option value="once">مرة واحدة</option><option value="daily">يومية</option><option value="weekly">أسبوعية</option></select>
+      <button class="mini" style="padding:13px" onclick="op2('remittance_schedule',{to:val('remitTo'),amount:num('remitAmt'),hours:num('remitHours'),repeat:val('remitRepeat')})">⏰ جدولة حوالة</button>
+    </div>
+  </div>
+  <div class="secbox"><h2 class="sec">🥷 السرقة</h2>
+    <div class="formgrid">
+      <input class="field" id="robTo" dir="ltr" placeholder="Bank ID الهدف MUS-XXXX-XXXX" maxlength="24">
+      <button class="mini" style="padding:13px" onclick="op2('robbery',{to:val('robTo')})">🥷 محاولة سرقة نقاط</button>
+      <div class="sub" style="color:var(--mut);font-size:12px">مرة كل ساعة · الدرع يصدّها · التأمين يعوّض الضحية. أو في واتساب: <b>.سرقة @عضو</b></div>
+    </div>
+  </div>
+  <div class="secbox"><h2 class="sec">🧾 كشف الحساب</h2>${stmt || `<div class="empty">لا عمليات في الفترة.</div>`}</div>
+  <div class="secbox"><h2 class="sec">🪪 بروفايل المحارب والتسجيل</h2>
+    ${row(`👤 ${esc(v.name||"محارب")} · Lv.${fmt(pr.level)}`, `${esc(pr.rankName||"")} · ${fmt(pr.xp)} XP · عشيرة: ${esc(pr.clanName||"بلا عشيرة")} · انتصارات ${fmt(pr.wins)} · إنجازات ${fmt(pr.achievementsCount)}`)}
+    ${row("🪪 Bank ID", `<span dir="ltr">${esc(v.bankId||"—")}</span> · محفظة ${fmt(pr.wallet)} · بنك ${fmt(pr.bank)} · ثروة صافية ${fmt(pr.netWorth)} مون`)}
+    ${v.registered
+      ? row("✅ مسجّل", v.age?`العمر ${fmt(v.age)}`:"", `<button class="mini gold" onclick="op2('unregister')">حذف تسجيلي</button>`)
+      : `<div class="formgrid">
+          <input class="field" id="regName" placeholder="اسمك" maxlength="32">
+          <input class="field" id="regAge" type="number" inputmode="numeric" placeholder="العمر">
+          <button class="mini" style="padding:13px" onclick="op2('register',{name:val('regName'),age:num('regAge')})">✅ تسجيل</button>
+        </div>`}
+  </div>`;
+}
+
 function bankFeaturesHtml(){
-  const classic = "/bank-classic" + (token ? "?t=" + encodeURIComponent(token) : "");
-  return `<h2 class="sec">🏦 ميزات البنك</h2>
-    <div style="color:var(--mut);font-size:12.5px;line-height:1.9">كل ميزات بنك المون — نفّذها بأوامر واتساب، والوظائف والمتجر والهدايا والمكافآت متاحة على الويب في البنك الكلاسيكي. القائمة الكاملة: <b>.مساعدة_البنك</b></div>
-    <div class="feat-grid">${BANK_FEATURES.map(f=>`<div class="feat"><div class="ic">${f[0]}</div><div class="t">${f[1]}</div><div class="c">${f[2]}</div><div class="d">${f[3]}</div></div>`).join("")}</div>
-    <a class="classic-cta" href="${classic}">🏛️ افتح البنك الكلاسيكي — وظائف · متجر · هدايا · مكافآت</a>`;
+  return `<h2 class="sec">🏦 ميزات البنك وأوامرها</h2>
+    <div style="color:var(--mut);font-size:12.5px;line-height:1.9">كل الميزات أعلاه تعمل داخل هذه الصفحة على حسابك نفسه، وأوامر واتساب تعمل على الرصيد نفسه. القائمة الكاملة: <b>.مساعدة_البنك</b></div>
+    <div class="feat-grid">${BANK_FEATURES.map(f=>`<div class="feat"><div class="ic">${f[0]}</div><div class="t">${f[1]}</div><div class="c">${f[2]}</div><div class="d">${f[3]}</div></div>`).join("")}</div>`;
 }
 
 function renderBank(raw){
@@ -267,7 +434,7 @@ function renderBank(raw){
   const vaultTxt = v.vault?.amount ? (v.vault.matured ? "ناضجة — اسحبها الآن 🎉" : "مقفلة حتى "+new Date(v.vault.lockedUntil).toLocaleDateString("ar-EG-u-nu-latn")) : "فارغة — اقفل واربح مكافأة";
   const loanTxt = v.loan ? `متبقٍّ ${fmt(v.loan.remaining)} مون` : `لا قرض · حدّك ${fmt(v.limits.loanCap)} مون`;
   const html = `
-    <div class="networth"><div class="lbl">👑 الثروة الصافية · ⭐ ائتمان ${fmt(v.credit?.score)}</div>
+    <div class="networth"><div class="lbl">👤 ${esc(v.name||"محارب")} · Lv.${fmt(v.level)} · ${fmt(v.xp)} XP</div><div class="lbl">👑 الثروة الصافية · ⭐ ائتمان ${fmt(v.credit?.score)}</div>
       <div style="margin-top:8px;font-size:15px">🪪 Bank ID: <b dir="ltr" id="myBankId">${esc(v.bankId||v.number||"—")}</b>
       <button class="retry" style="margin:0 6px;padding:6px 14px" onclick="copyBankId()">📋 نسخ</button></div>
       <div style="color:var(--mut);font-size:12.5px;margin-top:4px">شاركه ليحوّل لك أي أحد دون معرفة رقمك</div>
@@ -296,7 +463,7 @@ function renderBank(raw){
     <h2 class="sec">🧾 آخر العمليات</h2>
     ${v.log?.length ? `<ul class="log">${v.log.map(e=>`<li><span>${esc(e.note||e.type)} · ${new Date(e.at).toLocaleDateString("ar-EG-u-nu-latn")}</span><span class="amt ${e.amount>=0?"pos":"neg"}">${e.amount>=0?"+":""}${fmt(e.amount)}</span></li>`).join("")}</ul>`
       : `<div class="empty">لا عمليات بعد — أول عملية ستُسجَّل هنا.</div>`}
-    ${bankFeaturesHtml()}`;
+    ${unifiedSections(v)}${bankFeaturesHtml()}`;
   el.innerHTML = html;
   el.hidden = false;
   document.getElementById("bankEmpty").hidden = true;
@@ -314,20 +481,21 @@ async function doTransfer(){
   if(!to || !amount) return toast("اكتب Bank ID أو الرقم، والمبلغ");
   try{
     const res = await api("/api/bank/op", {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({action:"transfer", to, amount, idemKey:"transfer:"+Date.now()})});
+      body: JSON.stringify({action:"transfer", to, amount, idemKey: idem()})});
     toast(res.message || res.error || "تم");
-    if(res.ok) loadBank();
+    if(res.ok && res.view) renderBank(res.view); else if(res.ok) loadBank();
   }catch(e){ toast(e?.message || "تعذّر التحويل — لم يُخصم شيء"); }
 }
 async function op(action){
   if(DEMO) return toast("معاينة محلية — العمليات معطّلة");
   const amount = prompt("المبلغ بالمون 🪙:");
   if(!amount) return;
+  const days = (action==="vault_lock"||action==="loan") ? Number(prompt("المدة بالأيام (الخزنة 1-30 · القرض 7/14/30):","14"))||14 : undefined;
   try{
     const res = await api("/api/bank/op", {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({action, amount:Number(amount), idemKey: action+":"+Date.now()})});
+      body: JSON.stringify({action, amount:Number(amount), days, breakEarly: action==="vault_out" ? confirm("كسر مبكر إن لم تنضج؟ (رسوم 5%)") : undefined, idemKey: idem()})});
     toast(res.message || res.error || "تم");
-    if(res.ok) loadBank();
+    if(res.ok && res.view) renderBank(res.view); else if(res.ok) loadBank();
   }catch(e){ toast(e?.message || "تعذّر تنفيذ العملية — حاول مجدداً"); }
 }
 

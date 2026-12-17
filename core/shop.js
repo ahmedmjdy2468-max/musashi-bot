@@ -1,12 +1,13 @@
 /**
  * 🔱 MUSASHI BOT · core/shop.js
- * المتجر العام + الحقيبة + تفعيل العناصر + التحويل الآمن للكوكيز بضريبة 5% وحد يومي.
+ * المتجر العام + الحقيبة + تفعيل العناصر + التحويل الآمن للمون بضريبة 5% وحد يومي.
  */
 import { withLock } from "./locks.js";
 import { recordTransaction } from "./transactions.js";
 import { ensureUserRecord, syncUserRank, getUserClan, unlockAchievement } from "./samurai.js";
 import { pullCharacter, grantMaterials } from "./gacha.js";
 import { normalizeArabic } from "./normalizeArabic.js";
+import { getBalance, setBalance } from "../lib/economy/currency.js";
 
 export const TRANSFER_TAX_RATE = 0.05;
 export const TRANSFER_MIN_AMOUNT = 50;
@@ -62,7 +63,7 @@ export const SHOP_ITEMS = Object.freeze([
     name: "👑 وسام النخبة الذهبي (VIP دائم)",
     price: 12000,
     minLevel: 6,
-    desc: "لقب نخبة الساموراي على بطاقتك + زيادة دائمة +15% لكل الكوكيز المكتسبة + إنجاز خاص.",
+    desc: "لقب نخبة الساموراي على بطاقتك + زيادة دائمة +15% لكل المون المكتسبة + إنجاز خاص.",
   },
   {
     index: 7,
@@ -203,15 +204,15 @@ export async function buyShopItem(jid, selector, { now = Date.now() } = {}) {
     }
 
     const price = getItemPrice(tpl, now);
-    const balance = Number(user.cookies || 0);
+    const balance = getBalance(user);
     if (balance < price) {
       return {
         ok: false,
-        error: `🍪 رصيدك غير كافٍ لشراء *${tpl.name}*!\nالسعر اليوم: *${price}* كوكيز · رصيدك: *${balance}* كوكيز.`,
+        error: `🪙 رصيدك غير كافٍ لشراء *${tpl.name}*!\nالسعر اليوم: *${price}* مون · رصيدك: *${balance}* مون.`,
       };
     }
 
-    user.cookies = balance - price;
+    setBalance(user, balance - price);
     inventory[tpl.id] = (Number(inventory[tpl.id]) || 0) + 1;
     recordTransaction(jid, {
       type: "shop_buy",
@@ -225,7 +226,7 @@ export async function buyShopItem(jid, selector, { now = Date.now() } = {}) {
       item: tpl,
       price,
       quantity: inventory[tpl.id],
-      remainingCookies: user.cookies || 0,
+      remainingCookies: getBalance(user), remainingMon: getBalance(user),
     };
   });
 
@@ -283,7 +284,7 @@ export async function useShopItem(jid, selector, { now = Date.now() } = {}) {
       user.premium = true;
       unlockAchievement(jid, "elite_vip");
       global.db?.touch?.();
-      return { ok: true, item: chosen, message: "👑 تهانينا! أصبحت من *نخبة الساموراي (VIP)* بشكل دائم (+15% كوكيز على كل المكافآت)!" };
+      return { ok: true, item: chosen, message: "👑 تهانينا! أصبحت من *نخبة الساموراي (VIP)* بشكل دائم (+15% مون على كل المكافآت)!" };
     }
 
     if (chosen.id === "silver_ticket" || chosen.id === "gold_ticket") {
@@ -327,11 +328,11 @@ export async function useShopItem(jid, selector, { now = Date.now() } = {}) {
 
 export async function transferCookies(fromJid, toJid, rawAmount, { now = Date.now() } = {}) {
   if (!fromJid || !toJid) return { ok: false, error: "منشن العضو الذي تريد التحويل له." };
-  if (fromJid === toJid) return { ok: false, error: "لا يمكنك تحويل الكوكيز لنفسك!" };
+  if (fromJid === toJid) return { ok: false, error: "لا يمكنك تحويل المون لنفسك!" };
 
   const amount = Math.floor(Number(String(rawAmount || "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))));
   if (!Number.isFinite(amount) || amount < TRANSFER_MIN_AMOUNT) {
-    return { ok: false, error: `الحد الأدنى للتحويل هو *${TRANSFER_MIN_AMOUNT}* كوكيز.` };
+    return { ok: false, error: `الحد الأدنى للتحويل هو *${TRANSFER_MIN_AMOUNT}* مون.` };
   }
 
   const pairKey = [fromJid, toJid].sort().join("::");
@@ -351,20 +352,20 @@ export async function transferCookies(fromJid, toJid, rawAmount, { now = Date.no
       const left = Math.max(0, TRANSFER_DAILY_LIMIT - usedToday);
       return {
         ok: false,
-        error: `⚠️ تجاوزت الحد اليومي للتحويل (${TRANSFER_DAILY_LIMIT} كوكيز). المتبقي لك اليوم: *${left}* كوكيز.`,
+        error: `⚠️ تجاوزت الحد اليومي للتحويل (${TRANSFER_DAILY_LIMIT} مون). المتبقي لك اليوم: *${left}* مون.`,
       };
     }
 
-    const balance = Number(sender.cookies || 0);
+    const balance = getBalance(sender);
     if (balance < amount) {
-      return { ok: false, error: `🍪 رصيدك غير كافٍ للتحويل (رصيدك: *${balance}* كوكيز).` };
+      return { ok: false, error: `🪙 رصيدك غير كافٍ للتحويل (رصيدك: *${balance}* مون).` };
     }
 
     const tax = Math.max(1, Math.round(amount * TRANSFER_TAX_RATE));
     const net = amount - tax;
 
-    sender.cookies = balance - amount;
-    receiver.cookies = (Number(receiver.cookies) || 0) + net;
+    setBalance(sender, balance - amount);
+    setBalance(receiver, getBalance(receiver) + net);
     sender.samurai.transferredToday = usedToday + amount;
     recordTransaction(fromJid, {
       type: "transfer_out",
@@ -392,8 +393,8 @@ export async function transferCookies(fromJid, toJid, rawAmount, { now = Date.no
       amount,
       tax,
       net,
-      senderBalance: sender.cookies || 0,
-      receiverBalance: receiver.cookies || 0,
+      senderBalance: getBalance(sender),
+      receiverBalance: getBalance(receiver),
     };
   });
 

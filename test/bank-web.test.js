@@ -181,12 +181,10 @@ test("B3) إيداع وسحب حقيقيان مع حدود المبالغ", asyn
     const tooMuch = await act(port, "deposit", { amount: 900 });
     assert.equal(tooMuch.status, 400, "سحب أكثر من المحفظة يُرفض");
 
-    global.db.users[PLAYER].cookies = 60000;
+    global.db.users[PLAYER].mon = 60000;
     const over = await act(port, "deposit", { amount: 99999 });
-    assert.equal(over.status, 200);
-    out = JSON.parse(over.body);
-    assert.equal(out.bank, 150 + DEPOSIT_MAX, "المبلغ الأكبر من الحد يُقص إلى DEPOSIT_MAX");
-    assert.equal(global.db.users[PLAYER].cookies, 60000 - DEPOSIT_MAX);
+    assert.equal(over.status, 400, "فوق حد الإيداع اليومي الموحّد يُرفض بلا خصم");
+    assert.equal(global.db.users[PLAYER].mon, 60000);
   } finally {
     server.closeAllConnections?.();
     server.close();
@@ -204,12 +202,12 @@ test("B4) الشراء بالسعر اليومي الديناميكي والبي
     const buy = await act(port, "buy", { itemId: "theft_shield" });
     assert.equal(buy.status, 200);
     assert.equal(global.db.users[PLAYER].inventory.theft_shield, 1);
-    assert.equal(global.db.users[PLAYER].cookies, 5000 - paid);
+    assert.equal(global.db.users[PLAYER].mon, 5000 - paid);
 
     const sell = await act(port, "sell", { itemId: "theft_shield" });
     assert.equal(sell.status, 200);
     assert.equal(global.db.users[PLAYER].inventory.theft_shield, 0);
-    assert.equal(global.db.users[PLAYER].cookies, 5000 - paid + sellPrice(item));
+    assert.equal(global.db.users[PLAYER].mon, 5000 - paid + sellPrice(item));
 
     const sellEmpty = await act(port, "sell", { itemId: "theft_shield" });
     assert.equal(sellEmpty.status, 400, "بيع ما لا تملكه يُرفض");
@@ -219,7 +217,7 @@ test("B4) الشراء بالسعر اليومي الديناميكي والبي
   }
 });
 
-test("B5) القروض: قرض نشط واحد + فائدة 10% + سداد كلي وجزئي", async () => {
+test("B5) القروض: قرض نشط واحد + فائدة الأجل الموحّدة + سداد كلي وجزئي", async () => {
   setupDb();
   global.db.users[PLAYER] = { name: "أحمد", cookies: 200 };
   const server = await startTestServer();
@@ -229,11 +227,12 @@ test("B5) القروض: قرض نشط واحد + فائدة 10% + سداد كل�
     assert.equal(small.status, 400, "أقل من LOAN_MIN يُرفض");
     assert.equal(JSON.parse(small.body).error.includes(String(LOAN_MIN)), true);
 
+    ensureBankAccount(PLAYER).createdAt = Date.now() - 30 * 86400000;
     const take = await act(port, "loan_take", { amount: 1000 });
     assert.equal(take.status, 200);
-    assert.equal(global.db.users[PLAYER].cookies, 1200);
+    assert.equal(global.db.users[PLAYER].mon, 1200);
     const loan = global.db.bank.loans[PLAYER][0];
-    assert.equal(loan.total, 1100);
+    assert.equal(loan.total, 1070); // أجل 14 يوماً بفائدة 7% الموحّدة
     assert.equal(loan.paid, 0);
 
     const second = await act(port, "loan_take", { amount: 1000 });
@@ -246,11 +245,11 @@ test("B5) القروض: قرض نشط واحد + فائدة 10% + سداد كل�
     const partial = await act(port, "loan_pay", { amount: 100 });
     assert.equal(partial.status, 200);
     assert.equal(global.db.bank.loans[PLAYER][0].paid, 100);
-    assert.equal(global.db.users[PLAYER].cookies, 1100);
+    assert.equal(global.db.users[PLAYER].mon, 1100);
 
     const full = await act(port, "loan_pay", {});
     assert.equal(full.status, 200);
-    assert.equal(global.db.users[PLAYER].cookies, 100);
+    assert.equal(global.db.users[PLAYER].mon, 130);
     assert.equal(global.db.bank.accounts[PLAYER].loanId, null);
   } finally {
     server.closeAllConnections?.();

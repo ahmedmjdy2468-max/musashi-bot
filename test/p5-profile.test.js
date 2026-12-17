@@ -81,7 +81,7 @@ test("2) البروفايل الموحد: يعرض الوظيفة وحالة ا�
     assert.ok(sent, "يجب إرسال بطاقة البروفايل");
     const text = sent.caption || sent.text || "";
     assert.ok(text.includes("الوظيفة: *🏪 بائع في السوق*"), "سطر الوظيفة الحالية");
-    assert.ok(text.includes("دين متبقٍ *550*"), "سطر حالة القرض");
+    assert.ok(text.includes("دين متبقٍ *535*"), "سطر حالة القرض");
     assert.ok(text.includes("فوز من 2 جولة"), "سطر إحصاءات ألعاب المحادثة");
     assert.ok(text.includes("المتبقي للترقية"), "سطر XP المتبقي");
   } finally {
@@ -136,8 +136,8 @@ test("4) ثبات بيانات المستخدم: البروفايل لا يعد�
     const m = { chat, sender: u1, isGroup: true, prefix: ".", mentionedJid: [], quoted: null, reply: async () => {} };
     await profileHandler(m, { conn, bot: null });
 
-    assert.equal(global.db.users[u1].cookies, 777 + 300, "الرصيد ثابت");
-    assert.equal(global.db.users[u1].loan.debt, 330, "الدين ثابت");
+    assert.equal(global.db.users[u1].mon, 777 + 300, "الرصيد ثابت");
+    assert.equal(global.db.bank.loans[u1][0].total - global.db.bank.loans[u1][0].paid, 321, "الدين ثابت في سجل البنك");
     assert.ok(JOBS.length >= 8, "قائمة الوظائف سليمة");
   } finally {
     cleanupTempDir(tmpDir);

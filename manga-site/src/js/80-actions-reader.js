@@ -113,8 +113,14 @@ var ACTIONS={
     copyMsg:t('titleInfoAndLinkCopied')});},
  'read':function(id,el){S.continueDismissed=false;save();openChapter(id,parseInt(el.getAttribute('data-ch'),10)||1);},
  'download':function(id,el){
+   /* الأساسي تنزيل الجهاز؛ الورقة تعرضه أولًا والحفظ داخل
+      الموقع ثانويًا اختياريًا */
    var ch=parseInt(el.getAttribute('data-ch'),10)||1;
-   if(view==='reader')closeModal();
+   openDownloadOptions(id,ch);
+ },
+ 'download-site':function(id,el){
+   var ch=parseInt(el.getAttribute('data-ch'),10)||1;
+   closeModal();
    startChapterDownload(id,ch);
  },
  'cancel-download':function(id,el){
@@ -1033,25 +1039,40 @@ ACTIONS['reader-shield']=function(){
 };
 function readerDownloadRowHTML(r){
  var entry=downloadEntry(r.workId,r.chapter);
+ var exported=(typeof deviceExportEntry==='function')
+  ?deviceExportEntry(r.workId,r.chapter):null;
  var active=ui.downloadsActive[dlKey(r.workId,r.chapter)];
- if(active)
-  return '<button class="row" data-action="cancel-download" data-id="'+
-   esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info">'+
-   t('cancelDownloadingThisChapter_90de3')+
-   t('downloading_f7518')+active.done+t('from_5b41f')+active.total+
-   t('page_11b6d')+ic('x')+'</button>';
- if(entry&&entry.status==='complete')
-  return '<button class="row" data-action="nav" data-id="downloads">'+
+ var devActive=ui.deviceActive&&ui.deviceActive[dlKey(r.workId,r.chapter)];
+ if(active||devActive)
+  return '<button class="row" data-action="'+
+   (devActive?'cancel-device-download':'cancel-download')+
+   '" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+
+   '"><span class="info"><span class="t" style="display:block">'+
+   tt('إلغاء التنزيل','Cancel download')+'</span><span class="m">'+
+   tt('جارٍ التنزيل…','Downloading…')+'</span></span>'+ic('x')+'</button>';
+ var h='<button class="row" data-action="download-device" data-id="'+
+  esc(r.workId)+'" data-ch="'+esc(r.chapter)+
+  '"><span class="info"><span class="t" style="display:block">'+
+  tt('تنزيل إلى الجهاز','Download to device')+'</span><span class="m">'+
+  (exported
+   ?tt('على جهازك: ','On your device: ')+esc(exported.filename)
+   :tt('ملف CBZ في مجلد التنزيلات (Downloads)','CBZ file in your Downloads folder'))+
+  '</span></span>'+ic('download')+'</button>';
+ if(entry&&entry.status==='complete'&&
+    !(typeof isImportedDownload==='function'&&isImportedDownload(entry)))
+  h+='<button class="row" data-action="nav" data-id="downloads">'+
    '<span class="info"><span class="t" style="display:block">'+
-   t('thisChapterIsDownloadedForOffline_fd702')+
-   num(entry.pageCount)+t('page_f72ec')+fmtBytes(num(entry.sizeBytes))+
-   t('manageDownloads_53021')+ic('checkCircle')+'</button>';
- var label=entry&&(entry.status==='partial'||entry.status==='legacy')
-  ?t('resumeDownloadingThisChapter'):t('downloadThisChapterForOfflineReading');
- return '<button class="row" data-action="download" data-id="'+
-  esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info">'+
-  '<span class="t" style="display:block">'+label+'</span></span>'+
-  ic('download')+'</button>';
+   tt('محفوظ داخل الموقع دون إنترنت (اختياري)','Saved inside the site offline (optional)')+
+   '</span><span class="m">'+num(entry.pageCount)+' '+
+   tt('صفحة','pages')+' · '+fmtBytes(num(entry.sizeBytes))+
+   '</span></span>'+ic('checkCircle')+'</button>';
+ else if(!(typeof isImportedDownload==='function'&&entry&&isImportedDownload(entry)))
+  h+='<button class="row" data-action="download-site" data-id="'+
+   esc(r.workId)+'" data-ch="'+esc(r.chapter)+
+   '"><span class="info"><span class="t" style="display:block">'+
+   tt('حفظ دون إنترنت داخل الموقع (اختياري)','Save offline inside the site (optional)')+
+   '</span></span>'+ic('book')+'</button>';
+ return h;
 }
 ACTIONS['reader-more']=function(){
  var r=ui.reader;if(!r)return;

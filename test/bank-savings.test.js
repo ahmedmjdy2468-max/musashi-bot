@@ -48,10 +48,10 @@ test("S1) إيداع وديعة من المحفظة + السقف 100k", async ()
   assert.equal(r1.ok, true, r1.error);
   assert.equal(r1.deposited, 10000);
   assert.equal(r1.savings, 10000);
-  assert.equal(global.db.users[PLAYER].cookies, 40000, "لم تُخصم من المحفظة");
+  assert.equal(global.db.users[PLAYER].mon, 40000, "لم تُخصم من المحفظة");
 
   // سقف: إيداع يرفع فوق 100k → يُقلَّص (نرفع المحفظة كي لا يفشل على «الرصيد لا يكفي»)
-  global.db.users[PLAYER].cookies = 200000;
+  global.db.users[PLAYER].mon = 200000;
   const r2 = await depositSavings(PLAYER, "95000");
   assert.equal(r2.ok, true);
   assert.equal(r2.deposited, 90000, "لم يُقلَّص عند السقف");
@@ -61,7 +61,7 @@ test("S1) إيداع وديعة من المحفظة + السقف 100k", async ()
   assert.equal(savingsInfo(PLAYER).cap, SAVINGS_CAP);
 });
 
-test("S2) الفائدة 3% تُرفض قبل 24 ساعة وتُحتسب بعد", async () => {
+test("S2) فائدة الشرائح الموحّدة: لا شيء قبل يوم، وتُحتسب بعده", async () => {
   setupDb();
   await depositSavings(PLAYER, "10000", { now: Date.now() });
 
@@ -69,14 +69,14 @@ test("S2) الفائدة 3% تُرفض قبل 24 ساعة وتُحتسب بعد"
   await withdrawSavings(PLAYER, { now: Date.now() + 3600_000 });
   const info = savingsInfo(PLAYER);
   // السحب يجمع الوديعة+الفائدة للمحفظة — نتأكد أن الفائدة صفر (10k فقط عادت)
-  assert.equal(global.db.users[PLAYER].cookies, 50000, "فائدة احتُسبت قبل 24 ساعة!");
+  assert.equal(global.db.users[PLAYER].mon, 50000, "فائدة احتُسبت قبل 24 ساعة!");
 
-  // وديعة جديدة، ننتظر 25 ساعة → أول عملية تحتسب 3%
+  // وديعة جديدة، ننتظر 25 ساعة → فائدة شرائح يوم واحد
   await depositSavings(PLAYER, "10000", { now: Date.now() });
   const t = Date.now() + 25 * 3600_000;
   await withdrawSavings(PLAYER, { now: t });
-  // 10000 + 300 = 10300 عادت → المحفظة = (50000 - 10000) + 10300 = 50300
-  assert.equal(global.db.users[PLAYER].cookies, 50300, "الفائدة 3% لم تُحتسب بعد 24 ساعة");
+  // 10000 + 30 (0.3% شريحة أولى) عادت → المحفظة = 40000 + 10030 = 50030
+  assert.equal(global.db.users[PLAYER].mon, 50030, "فائدة الشرائح لم تُحتسب بعد يوم");
 });
 
 test("S3) سحب وديعة فارغة يُرفض", async () => {

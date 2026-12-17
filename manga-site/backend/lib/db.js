@@ -314,6 +314,21 @@ function openDb(dbPath) {
       ON notifications(user_id, kind, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_notifications_unread
       ON notifications(user_id, read_at);
+    /* ===== 8.2.0: رسائل مهمة (إعلانات المشرف) =====
+       تُنشأ من المشرف فقط عبر API الإدارة؛ بلا أي بذرة وهمية.
+       قراءة/إخفاء كل مستخدم محليان على جهازه في الواجهة. */
+    CREATE TABLE IF NOT EXISTS announcements (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      image_url TEXT,
+      image_file TEXT,
+      created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_announcements_created
+      ON announcements(created_at DESC);
   `);
 
   /* بذرة الكلمات المحجوزة للنظام فقط */

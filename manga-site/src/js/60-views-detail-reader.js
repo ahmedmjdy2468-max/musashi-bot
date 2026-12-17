@@ -119,8 +119,13 @@ function vDetail(id){
   h+='<div>'+shown.map(function(ch){
     var read=(pr&&ch.number<pr.chapter)||S.completedKeys[id+':'+ch.number];
     var dlEntry=downloadEntry(id,ch.number);
-    var dlNote=dlEntry&&dlEntry.status==='complete'
-     ?t('downloadedForOffline_cd535')+fmtBytes(num(dlEntry.sizeBytes))+')':'';
+    var devEntry=(typeof deviceExportEntry==='function')
+     ?deviceExportEntry(id,ch.number):null;
+    var dlNote=devEntry
+     ?' · '+tt('على الجهاز','On device')+' ('+fmtBytes(num(devEntry.sizeBytes))+')'
+     :(dlEntry&&dlEntry.status==='complete'
+      ?' · '+tt('داخل الموقع دون إنترنت (اختياري)','In-site offline (optional)')+
+       ' ('+fmtBytes(num(dlEntry.sizeBytes))+')':'');
     return '<div class="chapter-row '+(read?'read':'')+'"><span class="num">'+ch.number+'</span>'+
      '<button class="info" data-action="read" data-id="'+esc(w.id)+'" data-ch="'+esc(ch.number)+t('styleTextAlignRightPaddingChapter_5ff66')+ch.number+(ch.title?' · '+esc(ch.title):'')+'</span><span class="sub">'+(ch.number===latest?t('latest'):read?t('read'):'')+(ch.pageCount?' · '+ch.pageCount+t('page_5161f'):'')+esc(dlNote)+'</span></button>'+
      (read?'<span style="color:var(--green)">'+ic('checkCircle')+'</span>':'')+

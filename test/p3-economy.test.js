@@ -54,7 +54,7 @@ test("1) الأغنياء: ترتيب تنازلي، تجاهل المجموعا
       ["333@s.whatsapp.net", "222@s.whatsapp.net", "666@s.whatsapp.net", "111@s.whatsapp.net"],
       "الترتيب بالكوكيز ثم XP، ويُستبعد صفر الرصيد والمجموعات"
     );
-    assert.equal(rows[0].cookies, 9000);
+    assert.equal(rows[0].mon, 9000);
     const limited = buildRichList(users, { limit: 2 });
     assert.equal(limited.length, 2);
   } finally {
@@ -77,18 +77,18 @@ test("2) الوظائف: منع المستوى الأدنى، التعيين، �
 
     const claim1 = await claimSalary(u1, { now });
     assert.equal(claim1.ok, true, "الراتب الأول يُصرف");
-    assert.equal(global.db.users[u1].cookies, JOBS[0].salary, "الراتب يُضاف للرصيد");
+    assert.equal(global.db.users[u1].mon, JOBS[0].salary, "الراتب يُضاف للرصيد");
     const txs = getUserTransactions(u1);
     assert.ok(txs.some((t) => t.type === `job:salary:${JOBS[0].id}`), "الراتب يُسجّل في سجل المعاملات");
 
     const claim2 = await claimSalary(u1, { now: now + 60 * 60 * 1000 });
     assert.equal(claim2.ok, false, "الراتب الثاني خلال 24 ساعة مرفوض");
     assert.equal(claim2.cooldown, true);
-    assert.equal(global.db.users[u1].cookies, JOBS[0].salary, "لا يتغير الرصيد أثناء فترة التهدئة");
+    assert.equal(global.db.users[u1].mon, JOBS[0].salary, "لا يتغير الرصيد أثناء فترة التهدئة");
 
     const claim3 = await claimSalary(u1, { now: now + SALARY_COOLDOWN_MS + 1000 });
     assert.equal(claim3.ok, true, "الراتب يُصرف بعد انقضاء 24 ساعة");
-    assert.equal(global.db.users[u1].cookies, JOBS[0].salary * 2);
+    assert.equal(global.db.users[u1].mon, JOBS[0].salary * 2);
   } finally {
     cleanupTempDir(tmpDir);
   }
@@ -110,8 +110,8 @@ test("3) القروض: اقتراض بفائدة، منع التكرار، سد�
     const loan = await takeLoan(u1, "500", { now });
     assert.equal(loan.ok, true);
     assert.equal(loan.principal, 500);
-    assert.equal(loan.debt, 550, `الدين = الأصل × (1 + ${LOAN_INTEREST_RATE})`);
-    assert.equal(global.db.users[u1].cookies, 500, "الكوكيز تُضاف فورًا");
+    assert.equal(loan.debt, 535, "الدين = الأصل × 1.07 (أجل 14 يوماً الموحّد)");
+    assert.equal(global.db.users[u1].mon, 500, "الكوكيز تُضاف فورًا");
     assert.equal(getLoanStatus(u1).active, true);
 
     const second = await takeLoan(u1, "200", { now });
@@ -123,16 +123,16 @@ test("3) القروض: اقتراض بفائدة، منع التكرار، سد�
     const partial = await repayLoan(u1, "300", { now });
     assert.equal(partial.ok, true);
     assert.equal(partial.paid, 300);
-    assert.equal(partial.remaining, 250, "الدين المتبقي بعد السداد الجزئي");
-    assert.equal(global.db.users[u1].cookies, 200);
+    assert.equal(partial.remaining, 235, "الدين المتبقي بعد السداد الجزئي");
+    assert.equal(global.db.users[u1].mon, 200);
     assert.equal(getLoanStatus(u1).active, true, "الدين ما زال قائمًا");
 
-    global.db.users[u1].cookies = 1000;
+    global.db.users[u1].mon = 1000;
     const full = await repayLoan(u1, "الكل", { now });
     assert.equal(full.ok, true);
     assert.equal(full.cleared, true, "السداد الكلي يصفّر الدين");
     assert.equal(full.remaining, 0);
-    assert.equal(global.db.users[u1].cookies, 750, "الرصيد يُخصم بما سُدّد فقط");
+    assert.equal(global.db.users[u1].mon, 765, "الرصيد يُخصم بما سُدّد فقط");
     assert.equal(getLoanStatus(u1).active, false, "السجل البنكي نظيف بعد التسديد");
 
     const clean = await repayLoan(u1, "الكل", { now });
@@ -174,7 +174,7 @@ test("4) الأسعار الديناميكية: حتمية في نفس اليو�
     const res = await buyShopItem(u1, "1", { now: noon });
     assert.equal(res.ok, true, "الشراء يتم");
     assert.equal(res.price, p1, "الشراء يسعّر بالسعر الديناميكي");
-    assert.equal(global.db.users[u1].cookies, 100000 - p1, "الخصم بالسعر الديناميكي");
+    assert.equal(global.db.users[u1].mon, 100000 - p1, "الخصم بالسعر الديناميكي");
     const tx = getUserTransactions(u1).find((t) => t.type === "shop_buy");
     assert.equal(tx.amount, p1, "سجل المعاملات بالسعر الديناميكي");
   } finally {

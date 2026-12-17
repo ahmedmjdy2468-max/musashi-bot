@@ -636,3 +636,15 @@ body.theme-light .dev-key{color:var(--blue)}
 .dev-about-title{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--blue);font-size:22px;font-weight:900;direction:ltr}
 .dev-about p{color:var(--muted);line-height:1.95;margin:10px 0 0;font-size:15.5px}
 @media(max-width:480px){.dev-avatar{width:96px;height:96px}.dev-name{font-size:25px}.dev-role{font-size:16px}}
+
+/* ===== إضافات 8.2.0: نسخ/رسائل/تثبيت/مصادر ===== */
+.field{margin:10px 0}.field label{display:block;font-weight:700;margin-bottom:6px}
+.field input,.field textarea,.field select{width:100%;box-sizing:border-box;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:inherit;padding:12px;font:inherit}
+.hint{color:var(--muted);font-size:13px;line-height:1.7;margin-top:6px}
+.btn.danger{background:var(--red,#c0392b);color:#fff}
+/* بطاقة مصدر: أزرار الإجراءات تلتف داخل الشاشة ولا تُقصّ على الجوال */
+.src-card{overflow:hidden;max-width:100%;box-sizing:border-box}
+.src-foot{flex-wrap:wrap;row-gap:8px;column-gap:4px}
+.src-foot .status-ok,.src-foot .status-bad,.src-foot .status-warn{white-space:normal;flex:1 1 120px;min-width:0}
+.src-foot .icon-btn{flex:0 0 auto;width:40px;height:44px;min-width:40px;min-height:44px}
+.ping-btn{flex:0 1 auto;max-width:100%;min-height:44px}

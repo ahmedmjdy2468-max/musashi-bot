@@ -7,6 +7,10 @@ import { IDENTITY } from "../../core/theme.js";
 import { withLock } from "../../core/locks.js";
 import { ensureUserRecord, syncUserRank } from "../../core/samurai.js";
 import { recordTransaction } from "../../core/transactions.js";
+import {
+  accountView, activeLoan, ensureAccount, takeLoan as coreTakeLoan,
+  repayLoan as coreRepayLoan, walletOf,
+} from "../../lib/bank/bankCore.js";
 
 export const LOAN_INTEREST_RATE = 0.10;
 export const LOAN_MIN_AMOUNT = 100;
@@ -20,10 +24,12 @@ export function maxLoanFor(user) {
 }
 
 export function getLoanStatus(jid) {
-  const user = global.db?.users?.[jid];
-  const loan = user?.loan;
-  if (!loan || Number(loan.debt || 0) <= 0) return { active: false };
-  return { active: true, ...loan };
+  // حالة القرض من سجل البنك الواحد (نفس ما تراه صفحة /bank) — لا user.loan موازٍ
+  if (!global.db || !jid) return { active: false };
+  ensureAccount(global.db, jid);
+  const loan = activeLoan(global.db, jid);
+  if (!loan) return { active: false };
+  return { active: true, principal: loan.principal, debt: loan.remaining, total: loan.total, paid: loan.paid, dueAt: loan.dueAt || 0 };
 }
 
 function parseAmount(raw) {
@@ -33,87 +39,27 @@ function parseAmount(raw) {
 }
 
 export async function takeLoan(jid, rawAmount, { now = Date.now() } = {}) {
-  const { locked, result } = await withLock(`loan:${jid}`, () => {
-    const user = ensureUserRecord(jid);
-    if (!user) return { ok: false, error: "تعذّر تحديد حسابك." };
-
-    const existing = Number(user.loan?.debt || 0);
-    if (existing > 0) {
-      return {
-        ok: false,
-        error: `⛔ لديك قرض قائم بمبلغ *${existing}* مون (أصله ${user.loan.principal}). سدّده أولاً عبر *.سداد <مبلغ>* قبل قرض جديد.`,
-      };
-    }
-
-    const amount = parseAmount(rawAmount);
-    if (!amount) {
-      return { ok: false, error: "💳 اكتب مبلغ القرض. مثال: *.قرض 500* — ولحدودك: *.ديوني*" };
-    }
-
-    const limit = maxLoanFor(user);
-    if (amount < LOAN_MIN_AMOUNT) {
-      return { ok: false, error: `📉 أقل مبلغ للقرض هو *${LOAN_MIN_AMOUNT}* مون.` };
-    }
-    if (amount > limit) {
-      return {
-        ok: false,
-        error: `🔒 حدّك الأقصى للقرض هو *${limit}* مون (يتزايد مع مستواك). ارفع مستواك أو ابدأ بمبلغ أصغر. مثال: *.قرض ${limit}*`,
-      };
-    }
-
-    const debt = Math.round(amount * (1 + LOAN_INTEREST_RATE));
-    user.cookies = Number(user.cookies || 0) + amount;
-    user.loan = { principal: amount, debt, at: now };
-    recordTransaction(jid, { type: "loan_in", direction: "in", amount, note: `قرض (دين ${debt})`, at: now });
-    global.db?.touch?.();
-    return { ok: true, principal: amount, debt };
-  });
-
-  return locked ? { ok: false, error: "⏳ جاري معالجة طلب القرض، انتظر لحظة." } : result;
+  const amount = parseAmount(rawAmount);
+  if (!amount) return { ok: false, error: "💳 اكتب مبلغ القرض. مثال: *.قرض 500* — ولحدودك: *.ديوني*" };
+  const { locked, result } = await withLock(`bank:${jid}`, () =>
+    coreTakeLoan(global.db, jid, amount, 14, { now }));
+  if (locked) return { ok: false, error: "⏳ جاري معالجة طلب القرض، انتظر لحظة." };
+  if (!result.ok) return result;
+  return { ok: true, principal: result.amount, debt: result.total, message: result.message };
 }
 
 export async function repayLoan(jid, rawAmount, { now = Date.now() } = {}) {
-  const { locked, result } = await withLock(`loan:${jid}`, () => {
-    const user = ensureUserRecord(jid);
-    if (!user) return { ok: false, error: "تعذّر تحديد حسابك." };
-
-    const loan = user.loan;
-    const debt = Number(loan?.debt || 0);
-    if (!loan || debt <= 0) {
-      return { ok: false, error: "✅ لا يوجد عليك دين! أنت نظيف السجل البنكي." };
-    }
-
-    const balance = Number(user.cookies || 0);
-    let pay;
-    const raw = String(rawAmount || "").trim();
-    if (!raw || raw === "الكل" || raw === "كامل") {
-      pay = Math.min(debt, balance);
-    } else {
-      pay = parseAmount(raw);
-      if (pay === null) {
-        return { ok: false, error: "💳 اكتب مبلغ السداد. مثال: *.سداد 200* أو *.سداد الكل* — لديك دين: *" + debt + "* مون." };
-      }
-      pay = Math.min(pay, debt);
-    }
-
-    if (balance < LOAN_MIN_AMOUNT || pay <= 0) {
-      return {
-        ok: false,
-        error: `🪙 رصيدك غير كافٍ للسداد (رصيدك: *${balance}* · دينك: *${debt}*). اكسب مون عبر *.وظائف* والألعاب ثم أعد المحاولة.`,
-      };
-    }
-
-    user.cookies = balance - pay;
-    loan.debt = debt - pay;
-    loan.paidAt = now;
-    const cleared = loan.debt <= 0;
-    if (cleared) user.loan = null;
-    recordTransaction(jid, { type: "loan_repay", direction: "out", amount: pay, note: cleared ? "سداد كامل" : `سداد جزئي (متبقي ${loan.debt})`, at: now });
-    global.db?.touch?.();
-    return { ok: true, paid: pay, remaining: cleared ? 0 : loan.debt, cleared, balance: user.cookies };
-  });
-
-  return locked ? { ok: false, error: "⏳ جاري معالجة السداد، انتظر لحظة." } : result;
+  const raw = String(rawAmount || "").trim();
+  const amount = (!raw || raw === "الكل" || raw === "كامل") ? "الكل" : parseAmount(raw);
+  if (!amount) return { ok: false, error: "💳 اكتب مبلغ السداد. مثال: *.سداد 200* أو *.سداد الكل*" };
+  const { locked, result } = await withLock(`bank:${jid}`, () =>
+    coreRepayLoan(global.db, jid, amount, { now }));
+  if (locked) return { ok: false, error: "⏳ جاري معالجة السداد، انتظر لحظة." };
+  if (!result.ok) return result;
+  return {
+    ok: true, paid: result.amount, remaining: result.remaining, cleared: result.cleared,
+    balance: walletOf(global.db?.users?.[jid]), message: result.message,
+  };
 }
 
 const handler = async (m, { command, text = "", prefix = "." }) => {
@@ -154,9 +100,9 @@ const handler = async (m, { command, text = "", prefix = "." }) => {
   if (cmd === "ديوني" || cmd === "قرضي") {
     const st = getLoanStatus(m.sender);
     if (!st.active) {
-      const user = ensureUserRecord(m.sender);
+      const cap = accountView(global.db, m.sender)?.limits?.loanCap ?? 0;
       return m.reply(
-        `✅ لا يوجد عليك دين.\n> حدّك الأقصى للقرض: *${maxLoanFor(user)}* مون — للتقديم: *${prefix}قرض <مبلغ>*`
+        `✅ لا يوجد عليك دين.\n> حدّك الأقصى للقرض: *${cap}* مون — للتقديم: *${prefix}قرض <مبلغ>*`
       );
     }
     return m.reply([
@@ -171,6 +117,6 @@ const handler = async (m, { command, text = "", prefix = "." }) => {
 handler.command = ["ديوني", "قرضي"]; // قرض/سداد الجديدان في bank_ops بفوائد متوازنة
 handler.category = "bank";
 handler.usage = ["ديوني", "قرضي"]; // قرض/سداد في bank_ops — usage هنا لأوامر هذا الملف فقط
-handler.desc = "نظام القروض: اقترض مون بفائدة 10% حسب مستواك وسدّد تدريجياً";
+handler.desc = "حالة قرضك من بنك المون الموحّد — نفس دين صفحة البنك";
 
 export default handler;

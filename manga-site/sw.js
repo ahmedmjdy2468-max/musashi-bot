@@ -25,7 +25,7 @@
  *   القراءة فجأة، وإعادة التحميل مرة واحدة من الواجهة.
  * - Web Push: عرض إشعار الفصل الجديد وفتح صفحة العمل عند النقر.
  */
-var SW_VERSION = 'v8.1';
+var SW_VERSION = 'v8.2';
 var SHELL_CACHE = 'regressor-shell-' + SW_VERSION;
 var IMAGE_CACHE = 'regressor-images-v1';
 var IMAGE_CACHE_MAX_ENTRIES = 120;

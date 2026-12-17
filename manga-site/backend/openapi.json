@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Musashi Manga Site API",
-    "version": "8.1.0",
+    "version": "8.2.0",
     "description": "المرحلة د: تحديثات داخل التطبيق (version.json/releases.json بلا كاش، صفحة ما الجديد، تحديث Service Worker آمن) وأداء وكاش ذكي، فوق المرحلة ج: إشعارات لكل عمل بجرس واشتراك خادمي وإشعارات داخل الموقع بتبويبين وWeb Push للمشتركين فقط، وخصوصية بريد/مكتبة/تعليقات مطبقة خادميًا، وتعليقات بإعجاب/عدم إعجاب وسبويلر وترتيب الأحدث/الأكثر تفاعلًا، فوق المرحلة ب (ملف بشارات وساعات/مستويات خادمية) والمرحلة أ (حساب سحابي) والمرحلة 5. الأخطاء بصيغة {error, detail}."
   },
   "servers": [
@@ -4559,6 +4559,55 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/announcements": {
+      "get": {
+        "summary": "رسائل مهمة (إعلانات المشرف) — قائمة عامة",
+        "responses": {
+          "200": {
+            "description": "قائمة الرسائل، فارغة بصدق إن لم ينشر المشرف شيئًا"
+          }
+        }
+      }
+    },
+    "/api/admin/announcements": {
+      "post": {
+        "summary": "نشر رسالة مهمة (مشرف فقط)",
+        "responses": {
+          "201": {
+            "description": "نُشرت"
+          },
+          "401": {
+            "description": "سجّل الدخول"
+          },
+          "403": {
+            "description": "للمشرف فقط"
+          }
+        }
+      }
+    },
+    "/api/admin/announcements/{id}": {
+      "delete": {
+        "summary": "حذف رسالة مهمة للجميع (مشرف فقط)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "حُذفت"
+          },
+          "403": {
+            "description": "للمشرف فقط"
           }
         }
       }

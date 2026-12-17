@@ -8,6 +8,7 @@ import { getWarningCount } from "../../core/warningSystem.js";
 import { getUserGameSummary, GAME_NAMES } from "../../core/gamestats.js";
 import { getLoanStatus } from "./loans.js";
 import { JOBS } from "./jobs.js";
+import { ensureAccount } from "../../lib/bank/bankCore.js";
 
 function formatRegistrationDate(ts) {
     if (!ts) return "اليوم";
@@ -46,11 +47,11 @@ async function handler(m, { conn, bot }) {
     const displayNickname = groupNickname || (user.name ? user.name : "");
     const registeredDate = formatRegistrationDate(sam.registeredAt || user.registeredAt);
 
-    const pushName =
-        target === m.sender
-            ? (m.pushName || user.name || target.split("@")[0])
-            : (user.name || user.samurai?.displayName || target.split("@")[0]);
-    const phoneNumber = target.split("@")[0];
+    const rawName = target === m.sender
+        ? (m.pushName || user.name || "")
+        : (user.name || user.samurai?.displayName || "");
+    const pushName = rawName && !/^[+\d][\d\s\-()•]*$/.test(String(rawName).trim()) ? rawName : "محارب";
+    const bankId = ensureAccount(global.db, target)?.bankId || "—";
 
     const xpProgress = nextLevelXp > 0 ? Math.min(100, Math.floor((xp / nextLevelXp) * 100)) : 100;
     const status = banned ? "🚫 محظور" : premium ? "👑 نخبة الساموراي" : "🟢 محارب نشط";
@@ -75,7 +76,7 @@ async function handler(m, { conn, bot }) {
         icon: "🪪",
         accent: "🟡",
         lines: [
-            `📱 الرقم: ${phoneNumber}`,
+            `🪪 Bank ID: ${bankId}`,
             `🏷️ الاسم: *${pushName}*`,
             groupNickname ? `🎭 لقب المجموعة: *${groupNickname}*` : null,
             `📝 الاسم المسجل: *${registeredName}*`,

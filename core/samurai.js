@@ -5,6 +5,7 @@
 import { withLock } from "./locks.js";
 import { recordTransaction } from "./transactions.js";
 import { normalizeArabic } from "./normalizeArabic.js";
+import { getBalance, setBalance } from "../lib/economy/currency.js";
 
 export const SAMURAI_RANKS = Object.freeze([
   { level: 0,  min: 0,     max: 99,       name: "⛩️ متدرب دوجو" },
@@ -289,7 +290,7 @@ export function grantReward(
 
   const prevLevel = Number(user.level || 0);
   if (grantXp > 0) user.xp = (Number(user.xp) || 0) + grantXp;
-  if (grantCookies > 0) user.cookies = (Number(user.cookies) || 0) + grantCookies;
+  if (grantCookies > 0) setBalance(user, getBalance(user) + grantCookies);
 
   if (grantCookies > 0) {
     recordTransaction(jid, {
@@ -340,7 +341,7 @@ export function formatRewardBadges(grant) {
   if (grant.xpBoostApplied) badges.push("🧪 ×2 XP");
   if (grant.vipBonusApplied) badges.push("👑 VIP +15%");
   if (grant.capped) badges.push("⚠️ حد XP اليومي");
-  if (grant.cookiesCapped) badges.push("⚠️ حد كوكيز الألعاب اليومي");
+  if (grant.cookiesCapped) badges.push("⚠️ حد مون الألعاب اليومي");
   return badges.length ? ` (${badges.join(" · ")})` : "";
 }
 
@@ -398,7 +399,7 @@ export async function createClan(
     const rank = syncUserRank(user);
     const level = rank.level;
     const wins = Number(user.samurai.wins || 0);
-    const balance = Number(user.cookies || 0);
+    const balance = getBalance(user);
     const lastCreatedAt = Number(user.samurai.lastClanCreatedAt || 0);
 
     if (!isOwner) {
@@ -419,7 +420,7 @@ export async function createClan(
         missing.push(`• انتصارات المبارزات المطلوبة: *${CLAN_MIN_WINS}* (انتصاراتك: ${wins})`);
       }
       if (balance < cost) {
-        missing.push(`• الرصيد المطلوب: *${cost}* كوكيز (رصيدك الحالي: ${balance})`);
+        missing.push(`• الرصيد المطلوب: *${cost}* مون (رصيدك الحالي: ${balance})`);
       }
       if (missing.length) {
         return {
@@ -448,7 +449,7 @@ export async function createClan(
     };
 
     if (!isOwner) {
-      user.cookies = balance - cost;
+      setBalance(user, balance - cost);
     }
     user.samurai.registered = true;
     user.samurai.clanId = id;
@@ -457,7 +458,7 @@ export async function createClan(
     unlockAchievement(leaderJid, "first_oath");
     unlockAchievement(leaderJid, "clan_founder");
     global.db?.touch?.();
-    return { ok: true, clan, remainingCookies: user.cookies || 0 };
+    return { ok: true, clan, remainingCookies: getBalance(user), remainingMon: getBalance(user) };
   });
 
   if (locked) return { ok: false, error: "⏳ هناك عملية عشيرة جارية، انتظر لحظة." };
@@ -629,7 +630,7 @@ export function getSamuraiProfile(jid) {
     level: rank.level,
     rankName: user.nameLevel || rank.name,
     nextXp: rank.nextXp,
-    cookies: Number(user.cookies || 0),
+    cookies: getBalance(user), mon: getBalance(user),
     clan,
     clanName: clan?.name || "بلا عشيرة",
     wins: Number(sam.wins || 0),
