@@ -25,8 +25,11 @@ if (require.main === module) {
     console.log(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
       ? '  Web Push مهيأ (VAPID) — إشعارات فصول جديدة للمفضلة'
       : '  [تنبيه] Web Push غير مهيأ: ولّد مفاتيح VAPID بـ npm run vapid');
-    if (process.env.NODE_ENV !== 'production' && !process.env.SMTP_HOST) {
-      console.log('  [dev] لا SMTP: رموز الاستعادة تظهر في رد /api/auth/forgot كـ devToken');
+    const mailer = require('./lib/mailer');
+    if (mailer.isDevFallback() && !mailer.smtpConfigured()) {
+      console.log('  [dev] لا SMTP كامل: رموز التحقق/الاستعادة تظهر في الرد (devCode/devToken) — development/test فقط');
+    } else if (!mailer.smtpConfigured()) {
+      console.log('  [تنبيه] SMTP غير مضبوط/ناقص (HOST+USER+PASS في بيئة البوت): رموز التحقق/الاستعادة لن تصل ولن تظهر في الرد');
     }
   });
 }

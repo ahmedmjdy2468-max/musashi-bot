@@ -356,26 +356,27 @@ function createApp(options) {
         now(), now() + verifyTtlMin() * 60 * 1000);
     return code;
   }
-  /* يرسل الرمز SMTP إن ضُبط؛ بديل التطوير يعيد devCode في غير
-   * الإنتاج فقط، وفي الإنتاج لا يُسرَّب الرمز في الرد أبدًا. */
+  /* يرسل الرمز SMTP إن اكتمل ضبطه؛ بديل التطوير يعيد devCode فقط
+   * عند NODE_ENV=development/test صراحةً — في الإنتاج أو غياب
+   * NODE_ENV لا يُسرَّب الرمز في الرد أبدًا. */
   async function deliverVerificationCode(user, code, out) {
     try {
       const sent = await mailer.sendVerificationEmail(
         user.email, code, verifyTtlMin());
       out.mailSent = !!sent.sent;
       if (!sent.sent) {
-        if (mailer.isProduction()) {
-          console.warn('[auth] SMTP غير مضبوط: لم يُرسل رمز تحقق ' +
-            '(لا يُسرَّب في الرد). اضبط SMTP قبل الإطلاق.');
-        } else {
+        if (mailer.isDevFallback()) {
           console.log('[auth][dev] رمز تحقق ' + user.email + ': ' + code);
           out.devCode = code;
+        } else {
+          console.warn('[auth] SMTP غير مضبوط/ناقص (HOST+USER+PASS): ' +
+            'لم يُرسل رمز تحقق (لا يُسرَّب في الرد). اضبط SMTP في بيئة البوت.');
         }
       }
     } catch (e) {
       console.warn('[auth] فشل إرسال بريد التحقق:', e.message);
       out.mailSent = false;
-      if (!mailer.isProduction()) out.devCode = code;
+      if (mailer.isDevFallback()) out.devCode = code;
     }
     return out;
   }
@@ -1003,17 +1004,17 @@ function createApp(options) {
       try {
         const sent = await mailer.sendResetEmail(email, token);
         if (!sent.sent) {
-          if (mailer.isProduction()) {
-            console.warn('[auth] SMTP غير مضبوط: لم يُرسل رمز استعادة (لا يُسرَّب في الرد).');
-          } else {
+          if (mailer.isDevFallback()) {
             console.log('[auth][dev] رمز استعادة ' + email + ': ' + token);
             out.devToken = token;
-            out.detail = 'وضع تطوير: لا SMTP مضبوط، الرمز في devToken (لا يظهر في الإنتاج).';
+            out.detail = 'وضع تطوير: لا SMTP مضبوط، الرمز في devToken (يظهر فقط عند NODE_ENV=development/test).';
+          } else {
+            console.warn('[auth] SMTP غير مضبوط/ناقص (HOST+USER+PASS): لم يُرسل رمز استعادة (لا يُسرَّب في الرد).');
           }
         }
       } catch (e) {
         console.warn('[auth] فشل إرسال بريد الاستعادة:', e.message);
-        if (!mailer.isProduction()) out.devToken = token;
+        if (mailer.isDevFallback()) out.devToken = token;
       }
     }
     res.json(out);

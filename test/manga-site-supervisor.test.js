@@ -4,6 +4,8 @@
  * MS2 سقوط الباكند لا يقتل البوت ويُعاد تشغيله تلقائيًا.
  * MS3 غياب الباكند: صفحة عربية «جارٍ التشغيل» للصفحة و503 JSON للـAPI (لا 502 خام).
  * MS4 باكند يدوي قائم يُتبنّى ولا تُولد نسخة ثانية.
+ * MS5 بيئة الابن: NODE_ENV=production افتراضيًا (لا رموز تحقق للزوار)
+ *     ما لم يُضبط صراحةً في opts.env أو بيئة البوت.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +19,7 @@ process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 process.env.SITE_PROXY = "0";
 process.env.NODE_ENV = "test"; // لا إقلاع تلقائي إلا بـ force داخل هذا الاختبار
 
-const { ensureMangaSite, stopMangaSite, mangaSiteStatus } = await import("../lib/mangaSiteSupervisor.js");
+const { ensureMangaSite, stopMangaSite, mangaSiteStatus, mangaSiteChildEnv } = await import("../lib/mangaSiteSupervisor.js");
 const { handleGamesWebRequest } = await import("../lib/gamesWeb.js");
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "manga-sup-"));
@@ -140,5 +142,52 @@ test("MS4) باكند يدوي قائم يُتبنّى بلا نسخة ثاني�
     stopMangaSite();
     manual.kill("SIGKILL");
     await sleep(200);
+  }
+});
+
+test("MS5) NODE_ENV للباكند production افتراضيًا والصريح يُحفظ", async () => {
+  const saved = process.env.NODE_ENV;
+  try {
+    delete process.env.NODE_ENV;
+    const def = mangaSiteChildEnv(8787, {});
+    assert.equal(def.NODE_ENV, "production", "غياب NODE_ENV لا يعني تطويرًا");
+    assert.equal(def.PORT, "8787");
+    assert.equal(def.HOST, "127.0.0.1");
+    assert.equal(mangaSiteChildEnv(8787, { NODE_ENV: "development" }).NODE_ENV,
+      "development", "opts.env الصريح يُحفظ");
+    process.env.NODE_ENV = "staging";
+    assert.equal(mangaSiteChildEnv(8787, {}).NODE_ENV, "staging",
+      "بيئة البوت الصريحة تُحفظ");
+    assert.equal(mangaSiteChildEnv(8787, { NODE_ENV: "test" }).NODE_ENV, "test",
+      "opts.env يتقدم على بيئة البوت");
+    process.env.NODE_ENV = "";
+    assert.equal(mangaSiteChildEnv(8787, {}).NODE_ENV, "production",
+      "قيمة فارغة = غير مضبوطة");
+
+    // تكامل: عملية ابن حقيقية بلا NODE_ENV في بيئة البوت ترى production
+    delete process.env.NODE_ENV;
+    const envEntry = path.join(tmp, "env-backend.cjs");
+    fs.writeFileSync(envEntry, `
+const http = require("node:http");
+http.createServer((req, res) => {
+  res.writeHead(200, {"Content-Type":"application/json"});
+  res.end(JSON.stringify({ ok: true, nodeEnv: process.env.NODE_ENV || null }));
+}).listen(Number(process.env.PORT), "127.0.0.1");
+`);
+    const port = await freePort();
+    await ensureMangaSite({ force: true, port, entry: envEntry, cwd: tmp, env: {} });
+    let seen = null;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 8000 && !seen) {
+      const r = await request(port, "/api/sources").catch(() => null);
+      if (r?.status === 200) seen = JSON.parse(r.body);
+      else await sleep(200);
+    }
+    assert.equal(seen?.nodeEnv, "production", "الابن الحقيقي يعمل كإنتاج");
+  } finally {
+    stopMangaSite();
+    if (saved === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = saved;
+    await sleep(300);
   }
 });
