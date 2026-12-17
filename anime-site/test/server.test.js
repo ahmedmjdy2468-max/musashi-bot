@@ -917,3 +917,11 @@ test('v2.4 team page payload + staff dedupe + warm public copy', async () => {
   assert.ok(js.includes("credentials: 'same-origin'"), 'fetch sends cookies explicitly');
   assert.ok(js.includes('Authorization'), 'bearer fallback wired');
 });
+
+test('حقول كلمة المرور في الأنمي لها عين بعيدة عن النقاط', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'public/styles.css'), 'utf8');
+  assert.ok(app.includes('enhancePasswords'));
+  assert.ok(css.includes('.pass-wrap input{direction:ltr;text-align:left;padding-left:58px!important'));
+  assert.ok(css.includes('.pass-toggle{position:absolute;left:4px;'));
+});
