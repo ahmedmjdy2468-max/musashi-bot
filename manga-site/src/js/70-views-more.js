@@ -463,7 +463,7 @@ function downloadsSizeText(){
 function vDownloads(){
  ensureWorks((S.downloads||[]).map(function(d){return d.workId;})
   .concat((S.deviceExports||[]).map(function(d){return d.workId;})));
- /* الأقسام الثلاثة (على الجهاز/مستوردة/داخل الموقع اختياري) في
+ /* التخزين عندي: المحفوظة أولًا، والتصدير ثانوي، في
     downloadsPageHTML بوحدة 95-plus */
  if(typeof downloadsPageHTML==='function')return downloadsPageHTML();
  return pageHead(t('downloads'));
@@ -505,7 +505,7 @@ function vStorage(){
  var snap=storageSnapshot();
  var cacheBytes=snap.sourceCacheBytes;
  var known=snap.downloadsKnown+snap.appBytes+snap.sourceCacheBytes+snap.fallbackImgBytes;
- var h=pageHead(t('storage'));
+ var h=pageHead(t('storage'))+'<div class="sub" style="line-height:1.8;margin-bottom:12px">'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</div>';
  h+=t('knownSpaceActuallyUsed_9100f')+esc(fmtBytes(known))+'</span></div>'+
   '<div class="progress" style="height:12px;margin:13px 0 8px"><i id="storageBar" style="width:0%"></i></div>'+
   t('calculatingBrowserEstimate_fbfbc')+

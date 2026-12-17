@@ -648,3 +648,20 @@ body.theme-light .dev-key{color:var(--blue)}
 .src-foot .status-ok,.src-foot .status-bad,.src-foot .status-warn{white-space:normal;flex:1 1 120px;min-width:0}
 .src-foot .icon-btn{flex:0 0 auto;width:40px;height:44px;min-width:40px;min-height:44px}
 .ping-btn{flex:0 1 auto;max-width:100%;min-height:44px}
+
+/* one-tap local chapter save */
+.save-local-note{margin:2px 0 8px;color:var(--muted)}
+.save-chapter-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 12px;border-radius:13px;background:var(--blue);color:var(--on-accent,#06263f);font-weight:900;font-size:13.5px;white-space:nowrap}
+.save-chapter-btn.saved{background:#123324;color:#5eeaa0;border:1px solid #1e5c3d}
+.save-chapter-btn.partial{background:#2a2410;color:#f5c542;border:1px solid #5c4d1e}
+.save-chapter-btn.saving{background:var(--card2);color:var(--blue);border:1px solid var(--line)}
+.saved-wrap{position:relative;flex:none;display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.saved-menu{position:static;min-width:168px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.saved-menu button{width:100%;display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;font-weight:800;text-align:start}
+.saved-menu button:active{background:var(--card2)}
+.saved-menu button.danger{color:var(--red)}
+.reader-save-float{position:absolute;z-index:5;inset-inline-end:14px;bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:min(320px,calc(100% - 28px));display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 7px;padding:11px 14px;border-radius:16px;background:var(--blue);color:var(--on-accent,#06263f);font-weight:900;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.reader-save-float small{flex-basis:100%;font-size:11.5px;font-weight:700;opacity:.85}
+.reader-save-float.saving{background:var(--card2);color:var(--blue);border:1px solid var(--line)}
+#reader.chrome-hidden .reader-save-float{display:none}
+@media(max-width:480px){.chapter-row{gap:8px}.save-chapter-btn{padding:8px 9px;font-size:12.5px}.saved-menu{min-width:150px}}

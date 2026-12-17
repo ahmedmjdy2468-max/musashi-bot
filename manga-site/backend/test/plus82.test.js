@@ -468,10 +468,9 @@ test('جهاز: كشف File System Access وخطة الرجوع لتنزيلات
   assert.equal(written['b.cbz'], 3);
 });
 
-test('جهاز: أقسام التنزيلات ونصوص التمييز وفتح المستورد', async () => {
+test('تخزين عندي: المحفوظة أولًا والتصدير ثانوي', async () => {
   const sb = loadFrontend();
   sb._dlStore = sb.createMemoryDownloadStore();
-  /* مستورد فعليًا ليظهر في قسمه قابلًا للفتح */
   const zipBlob = sb.makeZipBlob([
     { name: '001.jpg', data: new Uint8Array([1, 2]) }]);
   const imp = await sb.importChapterFile(
@@ -485,34 +484,97 @@ test('جهاز: أقسام التنزيلات ونصوص التمييز وفتح
     workId: 'w-dev', chapter: 2, title: 'عمل الجهاز',
     filename: 'عمل الجهاز - الفصل 2.cbz', sizeBytes: 4096,
     pages: 12, where: 'downloads' }));
-  const parts = sb.partitionDownloads(sb.S.downloads);
-  assert.equal(parts.imported.length, 1);
-  assert.equal(parts.site.length, 1);
   const page = sb.downloadsPageHTML();
-  for (const s of ['على الجهاز', 'مستوردة من ملفاتك',
-    'داخل الموقع دون إنترنت (اختياري)', 'مجلد التنزيلات (Downloads)',
-    'عمل الجهاز - الفصل 2.cbz', 'إعادة التنزيل',
-    'استيراد للقراءة هنا', 'فتح وقراءة', 'تنزيل إلى الجهاز',
-    'لا يستطيع الكتابة صامتًا في مجلد أندرويد عشوائي']) {
-    assert.ok(page.includes(s), 'صفحة التنزيلات تشمل: ' + s);
+  for (const s of ['التخزين عندي', 'الفصول المحفوظة على جهازك',
+    'يُحفظ على جهازك — لا يُرفع إلى السيرفر',
+    'المساحة المستخدمة تقريبًا', 'اقرأ', 'تصدير CBZ', 'حذف',
+    'استيراد فصل من ملفك (ZIP/CBZ)', 'تصدير CBZ (ثانوي)',
+    'عمل الجهاز - الفصل 2.cbz']) {
+    assert.ok(page.includes(s), 'التخزين عندي يشمل: ' + s);
   }
-  assert.ok(page.indexOf('إعادة التنزيل') <
-    page.indexOf('داخل الموقع دون إنترنت (اختياري)</h2>'),
-    'قسم الجهاز قبل قسم الموقع الاختياري');
-  /* ورقة الخيارات: الأساسي جهاز، الثانوي موقع اختياري صراحة */
-  const sheet = sb.downloadOptionsHTML('w-site', 5);
-  assert.ok(sheet.includes('data-action="download-device"'));
-  assert.ok(sheet.includes('تنزيل إلى الجهاز'));
-  assert.ok(sheet.includes('حفظ دون إنترنت داخل الموقع (اختياري)'));
-  assert.ok(sheet.indexOf('تنزيل إلى الجهاز') <
-    sheet.indexOf('حفظ دون إنترنت داخل الموقع'),
-    'زر الجهاز هو الأساسي الأول');
-  assert.ok(sheet.includes('لا يأخذ مساحة داخل الموقع'));
-  /* بلا دعم مجلد: نص صادق، ومع الدعم: زر اختيار المجلد */
-  assert.ok(!sheet.includes('اختر مجلد الحفظ'),
-    'بيئة الاختبار بلا showDirectoryPicker');
+  assert.ok(page.indexOf('الفصول المحفوظة على جهازك') <
+    page.indexOf('تصدير CBZ (ثانوي)'), 'المحفوظة قبل التصدير الثانوي');
+  const storage = sb.plusStorageHTML();
+  for (const s of ['التخزين عندي — الفصول المحفوظة',
+    'محفوظ ✓ — اقرأ بدون نت', 'اقرأ', 'تصدير CBZ', 'حذف']) {
+    assert.ok(storage.includes(s), 'تخزين يشمل: ' + s);
+  }
+  /* خيارات ما بعد الحفظ: قراءة ثم تصدير ثانوي، لا ورقة أول ضغط */
+  const sheet = sb.downloadOptionsHTML('w-site', 4);
+  assert.ok(sheet.includes('محفوظ ✓ — اقرأ بدون نت'));
+  assert.ok(sheet.indexOf('اقرأ') < sheet.indexOf('تصدير CBZ'));
+  assert.ok(sheet.includes('يُحفظ على جهازك — لا يُرفع إلى السيرفر'));
+  assert.ok(!sheet.includes('اختر مجلد الحفظ'));
   sb.window.showDirectoryPicker = () => Promise.resolve(null);
-  assert.ok(sb.downloadOptionsHTML('w-site', 5)
-    .includes('اختر مجلد الحفظ'));
+  assert.ok(sb.downloadOptionsHTML('w-site', 4).includes('اختر مجلد الحفظ'));
   delete sb.window.showDirectoryPicker;
+});
+
+test('حفظ بضغطة: زر واحد مباشر وحالة محفوظ وقائمة صغيرة', async () => {
+  const sb = loadFrontend();
+  sb._dlStore = sb.createMemoryDownloadStore();
+  const unsaved = sb.downloadButtonHTML('w-one', 1);
+  assert.ok(unsaved.includes('احفظ للقراءة'));
+  assert.ok(unsaved.includes('data-action="download"'));
+  assert.ok(!unsaved.includes('download-device'));
+  assert.ok(!unsaved.includes('تصدير CBZ'));
+  /* فعل الزر يحفظ مباشرة بلا openDownloadOptions */
+  const src = require('node:fs').readFileSync(
+    require('node:path').join(SITE_DIR, 'src/js/80-actions-reader.js'), 'utf8');
+  const action = src.slice(src.indexOf("'download':function"),
+    src.indexOf("'saved-menu':function"));
+  assert.ok(action.includes('startChapterDownload(id,ch)'));
+  assert.ok(!action.includes('openDownloadOptions'));
+  /* محرك IndexedDB نفسه: صفحات تُحفظ وتُقرأ محليًا */
+  const res = await sb.downloadChapter('w-one', 1, {
+    title: 'عمل واحد',
+    pages: [{ pageNumber: 1, url: '/p1.jpg' }],
+    fetchImpl: () => Promise.resolve({ ok: true,
+      blob: () => Promise.resolve(new Blob([new Uint8Array([7, 8, 9])],
+        { type: 'image/jpeg' })) }),
+  });
+  assert.equal(res.status, 'complete');
+  assert.equal(sb.downloadEntry('w-one', 1).status, 'complete');
+  const local = await sb.getDownloadedPages('w-one', 1);
+  assert.equal(local.length, 1);
+  assert.equal(local[0].size, 3);
+  const saved = sb.downloadButtonHTML('w-one', 1);
+  assert.ok(saved.includes('محفوظ ✓ — اقرأ بدون نت'));
+  assert.ok(saved.includes('data-action="saved-menu"'));
+  assert.ok(!saved.includes('saved-menu" role="menu"'),
+    'القائمة مخفية حتى الضغط');
+  sb.ui.savedMenuKey = sb.dlKey('w-one', 1);
+  const menu = sb.downloadButtonHTML('w-one', 1);
+  for (const s of ['اقرأ', 'تصدير CBZ', 'حذف',
+    'data-action="read"', 'data-action="export-chapter"',
+    'data-action="del-download"']) {
+    assert.ok(menu.includes(s), 'قائمة محفوظ تشمل: ' + s);
+  }
+  /* عائم القارئ: يظهر لغير المحفوظ فقط */
+  assert.equal(sb.readerSaveButtonHTML({ workId: 'w-one', chapter: 1 }), '');
+  const floating = sb.readerSaveButtonHTML({ workId: 'w-one', chapter: 2 });
+  assert.ok(floating.includes('احفظ هذا الفصل على جهازك'));
+  assert.ok(floating.includes('يُحفظ على جهازك — لا يُرفع إلى السيرفر'));
+  assert.ok(floating.includes('data-action="download"'));
+  /* إنجليزي */
+  sb.S.settings.lang = 'en';
+  assert.ok(sb.downloadButtonHTML('w-en', 1).includes('Save to read'));
+  assert.ok(sb.readerSaveButtonHTML({ workId: 'w-en', chapter: 1 })
+    .includes('Save this chapter on your device'));
+  assert.ok(sb.downloadsPageHTML().includes('My storage'));
+  assert.ok(sb.downloadsPageHTML()
+    .includes('Saved on your device — not uploaded to the server'));
+});
+
+test('لا endpoint رفع فصول مستخدم في الباكند', () => {
+  const fs2 = require('node:fs');
+  const path2 = require('node:path');
+  const app = fs2.readFileSync(
+    path2.join(SITE_DIR, 'backend/app.js'), 'utf8');
+  assert.ok(!/user[-_ ]?chapter|chapter[-_ ]?upload|upload[-_ ]?chapter/i.test(app),
+    'لا مسار رفع فصول مستخدم');
+  const src90 = fs2.readFileSync(
+    path2.join(SITE_DIR, 'src/js/90-features-init.js'), 'utf8');
+  assert.ok(src90.includes('downloadStore()'));
+  assert.ok(src90.includes('createIdbDownloadStore'));
 });
