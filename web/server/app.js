@@ -10,9 +10,9 @@ import {
 import { createHub } from "./hub.js";
 import { normPhone, maskPhone, cleanText, hasLink, hasBadWord, normalizeArabic, validAvatar } from "./util.js";
 import { BAD_WORDS } from "./badwords.js";
-import { aiStatus, aiChat, saveAiSettings, AiError } from "./ai.js";
-import { localAssistantReply } from "./assistantKb.js";
+import { aiStatus, aiChat, saveAiSettings, AiError, ASSISTANT_NAME } from "./ai.js";
 import { classifyError, sendClassifiedError, withTimeout, safeState, healthHandler, requestTimeoutMiddleware, logSafe } from "./resilience.js";
+import { canonicalAudioMime, validateAudioUpload, uniqueTrackOrders, nextTrackOrder, streamAudioFile } from "../../lib/musicCore.js";
 
 const DAY = 86_400_000;
 const OWNER_TTL = 30 * DAY;
@@ -204,41 +204,40 @@ export function createApp({ cfg, store, adapter }) {
     next();
   };
 
-  // ───────── المساعد الذكي ─────────
+  // ───────── المساعد موساشي ─────────
   const requireOwnerOrDev = (req, res, next) => {
     if (readSession(req, "dev")) { req.dev = {}; return next(); }
     return requireOwner(req, res, next);
   };
-  const aiFail = (res, e) => e instanceof AiError
-    ? bad(res, e.status, e.code, e.message)
-    : bad(res, 502, "AI", "حدث خطأ في المساعد الذكي — حاول مرة أخرى.");
+  // كل فشل يصل للمستخدم بسببه الحقيقي المصنّف؛ غير المصنّف يُسجَّل داخلياً
+  // ويُعرض كعطل خادم محدد الخطوة التالية، لا كرسالة مبهمة.
+  const aiFail = (res, e) => {
+    if (e instanceof AiError) return bad(res, e.status, e.code, e.message);
+    logSafe("ai", e);
+    return bad(res, 502, "AI_INTERNAL", "تعطّل المساعد موساشي داخل خادم البوت قبل إرسال الطلب — أعد تشغيل البوت، فإن تكرر فافحص سجل الخادم وقت المحاولة.");
+  };
   app.get("/api/ai/status", requireOwnerOrDev, (req, res) => res.json(aiStatus(store)));
   app.post("/api/ai/chat", requireOwnerOrDev, limit("ai-chat", 20, 60_000, (r) => r.owner?.phone || r.ip), async (req, res) => {
     try {
       const out = await aiChat(store, req.body?.messages);
-      audit("ai_chat", out.provider, "ok", out.model);
-      res.json({ ok: true, ...out });
+      audit("ai_chat", ASSISTANT_NAME, "ok", "");
+      res.json({ ok: true, name: ASSISTANT_NAME, reply: out.reply });
     } catch (e) {
-      // بلا مفتاح مزوّد: قاعدة معرفة محلية تجيب بدل رسالة خطأ (فكرة musashi-site القديمة)
-      if (e instanceof AiError && e.code === "AI_NOT_CONFIGURED") {
-        const last = [...(Array.isArray(req.body?.messages) ? req.body.messages : [])].reverse().find((m) => m?.role === "user");
-        audit("ai_chat", "local-kb", "ok", "kb");
-        return res.json({ ok: true, provider: "local-kb", model: "قاعدة معرفة محلية", reply: localAssistantReply(last?.content) });
-      }
-      audit("ai_chat", "", "fail", e?.code || ""); aiFail(res, e);
+      // لا رد محلي يخفي السبب: عدم التهيئة أو رفض المفتاح يظهران كما هما.
+      audit("ai_chat", ASSISTANT_NAME, "fail", e?.code || ""); aiFail(res, e);
     }
   });
   app.post("/api/ai/test", requireDev, limit("ai-test", 10, 60_000), async (req, res) => {
     try {
       const out = await aiChat(store, [{ role: "user", content: "قل: جاهز" }], { timeoutMs: 20_000 });
-      audit("ai_test", out.provider, "ok", out.model);
-      res.json({ ok: true, provider: out.provider, model: out.model, reply: out.reply.slice(0, 200) });
-    } catch (e) { audit("ai_test", "", "fail", e?.code || ""); aiFail(res, e); }
+      audit("ai_test", ASSISTANT_NAME, "ok", "");
+      res.json({ ok: true, name: ASSISTANT_NAME, reply: out.reply.slice(0, 200) });
+    } catch (e) { audit("ai_test", ASSISTANT_NAME, "fail", e?.code || ""); aiFail(res, e); }
   });
   app.patch("/api/dev/ai-settings", requireDev, (req, res) => {
     try {
-      const settings = saveAiSettings(store, req.body || {});
-      audit("ai_settings", settings.provider, "ok", settings.model || "(افتراضي)");
+      saveAiSettings(store, req.body || {});
+      audit("ai_settings", ASSISTANT_NAME, "ok", "");
       res.json({ ok: true, ...aiStatus(store) });
     } catch (e) { aiFail(res, e); }
   });
@@ -547,15 +546,21 @@ export function createApp({ cfg, store, adapter }) {
     st.tracks = st.tracks.map((t, i) => ({
       ...t,
       enabled: t.enabled !== false,
+      // MIME بديلة محفوظة قديمًا (audio/mp3, audio/x-m4a…) تُوحَّد عند كل قراءة
+      mime: t.file ? canonicalAudioMime(t.mime, t.file) : t.mime,
       sites: (() => { const v = Array.isArray(t.sites) ? t.sites.filter((x) => x === "all" || MUSIC_SITES.has(x)) : []; return v.length ? v : ["all"]; })(),
-      order: Number.isInteger(t.order) ? t.order : i,
+      order: Number.isInteger(t.order) ? t.order : i + 1,
     }));
+    // ترتيب فريد شامل الأساسي: تعارض order (رفع بعد حذف/إعادة ترتيب) كان
+    // يجعل ترتيب القائمة و«التالي» غير حتميين بين الصفحات.
+    const orders = uniqueTrackOrders([{ id: "built-in", order: st.builtinOrder }, ...st.tracks]);
+    st.builtinOrder = orders.get("built-in");
+    for (const t of st.tracks) t.order = orders.get(t.id);
     return st;
   };
   const BUILTIN_TRACK = { id: "built-in", name: "موسيقى موساشي الهادئة", url: "/images/musashi/pans-labyrinth-lullaby.mp3", builtIn: true };
-  const AUDIO_EXT = { "audio/mpeg": ".mp3", "audio/mp3": ".mp3", "audio/ogg": ".ogg", "audio/opus": ".ogg", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/mp4": ".m4a", "audio/m4a": ".m4a", "audio/x-m4a": ".m4a", "audio/aac": ".m4a", "audio/x-aac": ".m4a" };
   const publicMusicTrack = (t) => t.file
-    ? { id: t.id, name: t.name, url: `/api/music/${encodeURIComponent(t.id)}/audio`, mime: t.mime }
+    ? { id: t.id, name: t.name, url: `/api/music/${encodeURIComponent(t.id)}/audio`, mime: canonicalAudioMime(t.mime, t.file) }
     : { id: t.id, name: t.name, url: t.url, builtIn: true, mime: "audio/mpeg" };
   const trackFileExists = (t) => Boolean(t?.file && /^[a-f0-9]{24}\.(?:mp3|ogg|m4a|wav)$/i.test(t.file) && fs.existsSync(path.join(musicDir, t.file)));
   const adminMusicTrack = (t) => ({ ...publicMusicTrack(t), enabled: t.enabled !== false, sites: t.sites || ["all"], order: t.order || 0, size: t.size || 0, ...(t.file && !trackFileExists(t) ? { missing: true } : {}) });
@@ -563,34 +568,10 @@ export function createApp({ cfg, store, adapter }) {
   const writeAudioResponse = (req, res, track) => {
     if (!track?.file || !/^[a-f0-9]{24}\.(?:mp3|ogg|m4a|wav)$/i.test(track.file)) return bad(res, 404, "TRACK", "المقطع غير موجود.");
     const file = path.resolve(musicDir, track.file);
-    if (!file.startsWith(path.resolve(musicDir) + path.sep) || !fs.existsSync(file)) return bad(res, 404, "TRACK", "المقطع غير موجود.");
-    const size = fs.statSync(file).size;
-    const range = String(req.headers.range || "");
-    let start = 0; let end = size - 1; let status = 200;
-    if (range) {
-      const match = range.match(/^bytes=(\d*)-(\d*)$/);
-      if (!match || (!match[1] && !match[2])) { res.setHeader("Content-Range", `bytes */${size}`); return res.status(416).end(); }
-      if (!match[1]) { const suffix = Number(match[2]); start = Math.max(0, size - suffix); }
-      else start = Number(match[1]);
-      if (match[1] && match[2]) end = Math.min(size - 1, Number(match[2]));
-      if (start >= size || end < start) { res.setHeader("Content-Range", `bytes */${size}`); return res.status(416).end(); }
-      status = 206;
-    }
-    res.status(status);
-    res.setHeader("Content-Type", track.mime || "application/octet-stream");
-    res.setHeader("Accept-Ranges", "bytes");
-    res.setHeader("Content-Length", end - start + 1);
-    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-    if (status === 206) res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
-    if (req.method === "HEAD") return res.end();
-    fs.createReadStream(file, { start, end }).on("error", () => { if (!res.headersSent) res.status(500); res.end(); }).pipe(res);
-  };
-  const isAudioBuffer = (mime, data) => {
-    if (mime === "audio/ogg" || mime === "audio/opus") return data.subarray(0, 4).toString("ascii") === "OggS";
-    if (mime === "audio/aac" || mime === "audio/x-aac") return data[0] === 0xff && (data[1] & 0xf6) === 0xf0; // ADTS
-    if (mime === "audio/wav" || mime === "audio/x-wav") return data.subarray(0, 4).toString("ascii") === "RIFF" && data.subarray(8, 12).toString("ascii") === "WAVE";
-    if (mime === "audio/mp4" || mime === "audio/m4a") return data.subarray(4, 8).toString("ascii") === "ftyp";
-    return mime === "audio/mpeg" && (data.subarray(0, 3).toString("ascii") === "ID3" || (data[0] === 0xff && (data[1] & 0xe0) === 0xe0));
+    if (!file.startsWith(path.resolve(musicDir) + path.sep)) return bad(res, 404, "TRACK", "المقطع غير موجود.");
+    // Range/HEAD/ETag + تدمير التيار عند قطع العميل — بلا تجميد ولا تسريب مقابض
+    if (!streamAudioFile(req, res, file, { mime: track.mime, cacheControl: "public, max-age=31536000, immutable" }))
+      return bad(res, 404, "TRACK", "ملف المقطع مفقود من الخادم — احذفه من إدارة الموسيقى وأعد رفعه.");
   };
 
   app.get("/api/music", (req, res) => {
@@ -1049,7 +1030,6 @@ export function createApp({ cfg, store, adapter }) {
     const name = cleanText(req.body?.name, 60);
     if (name.length < 2) return bad(res, 400, "NAME", "اسم الأغنية بين 2 و60 حرفاً.");
     const mime = String(req.body?.mime || "").toLowerCase().split(";")[0].trim();
-    if (!AUDIO_EXT[mime]) return bad(res, 400, "MIME", "الصيغ المدعومة: MP3 وOGG/OPUS وM4A/AAC وWAV.");
     const raw = String(req.body?.data || "");
     const b64 = raw.includes(",") ? raw.slice(raw.indexOf(",") + 1) : raw;
     if (!b64 || b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) return bad(res, 400, "DATA", "ترميز المقطع غير صالح.");
@@ -1057,14 +1037,19 @@ export function createApp({ cfg, store, adapter }) {
     const size = data.length;
     if (size < 1024 || data.length !== size) return bad(res, 400, "DATA", "بيانات المقطع مفقودة أو غير صالحة.");
     if (size > MUSIC_MAX_BYTES) return bad(res, 413, "TOO_BIG", "حجم المقطع يجب ألا يتجاوز 10 ميغابايت.");
-    if (!isAudioBuffer(mime, data)) return bad(res, 400, "MIME", "محتوى الملف لا يطابق صيغة الصوت المحددة.");
+    // صيغ MIME البديلة (audio/mp3, audio/x-m4a, audio/x-wav…) تُقبل وتُوحَّد
+    // حسب بصمة المحتوى — كانت تُرفض رغم سلامة الملف فلا يُرفع المقطع أصلًا.
+    const audio = validateAudioUpload(mime, data);
+    if (!audio) return bad(res, 400, "MIME", "الصيغ المدعومة: MP3 وOGG/OPUS وM4A/AAC وWAV، ويجب أن يطابق محتوى الملف صيغته.");
     const st = musicState();
     if (st.tracks.length >= 20) return bad(res, 400, "LIMIT", "الحد الأقصى 20 أغنية في المكتبة.");
     const id = crypto.randomBytes(12).toString("hex");
-    const file = `${id}${AUDIO_EXT[mime]}`;
+    const file = `${id}${audio.ext}`;
     try { fs.writeFileSync(path.join(musicDir, file), data, { flag: "wx", mode: 0o600 }); }
     catch { return bad(res, 500, "IO", "تعذّر حفظ المقطع."); }
-    st.tracks.push({ id, name, file, mime, size, enabled: true, sites: ["all"], order: st.tracks.length });
+    // مفعّل فورًا وبترتيب بعد الأخير (شامل الأساسي) — لا order متعارض مع موجود
+    const order = nextTrackOrder([{ id: "built-in", order: st.builtinOrder }, ...st.tracks]);
+    st.tracks.push({ id, name, file, mime: audio.mime, size, enabled: true, sites: ["all"], order });
     if (!persistNow()) return bad(res, 503, "STORAGE", "رُفع الملف لكن تعذّر حفظ سجله على القرص — حرّر مساحة/صلاحيات ثم أعد الرفع.");
     audit("music_upload", name, "ok", `${Math.round(size / 1024)}KB`);
     res.json({ ok: true, track: adminMusicTrack(st.tracks[st.tracks.length - 1]) });

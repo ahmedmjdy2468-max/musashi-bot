@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ساحة موساشي الموحّدة · العشائر والغاتشا والأسلحة</title>
+<title>ساحة موساشي · العشائر والأسلحة</title>
 <style>
 /* ===== Musashi Clan Wars v2 — هوية ساموراي داكنة فاخرة (كل البصريات أصلية CSS/SVG) =====
    مبادئ: هرمية بالحجم والوزن قبل اللون، محايدات 90% ولمسة ذهبية واحدة،
@@ -272,13 +272,12 @@ footer .crest{width:34px;height:34px;opacity:.65;margin-bottom:4px}
     <svg class="crest" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#d4af37" stroke-width="2.5"/><circle cx="50" cy="50" r="38" fill="rgba(212,175,55,.07)" stroke="rgba(212,175,55,.45)" stroke-width="1"/><g stroke="#f0d27a" stroke-width="4" stroke-linecap="round"><path d="M28 74 L72 30"/><path d="M72 74 L28 30"/></g><g fill="#f0d27a"><path d="M72 30 l7-9-12 2z"/><path d="M28 30 l-7-9 12 2z"/></g><circle cx="50" cy="50" r="7" fill="#c8102e" stroke="#f0d27a" stroke-width="2"/></svg>
     <div class="kicker">MUSASHI · CLAN WARS</div>
     <h1>ساحة موساشي الموحّدة</h1>
-    <p class="sub"><b>قتالات العشائر</b> · <b>الغاتشا</b> · <b>الأسلحة</b> — ويب واحد، عملة واحدة: <b>المون</b></p>
+    <p class="sub"><b>قتالات العشائر</b> · <b>الأسلحة</b> — عملة واحدة: <b>المون</b> · الغاتشا في <b>بوابتها الرسمية</b> (.غاتشا)</p>
     <span class="season-pill"><span class="live-dot" aria-hidden="true"></span> موسم <span id="season">—</span></span>
   </header>
   <div class="me" id="me"></div>
   <nav class="tabs" role="tablist" aria-label="أقسام الساحة">
     <button id="tab-clans" class="on" role="tab" onclick="setTab('clans')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20 L17 7M17 7l3-3-1 5M20 20 L7 7M7 7L4 4l1 5"/></svg>قتالات العشائر</button>
-    <button id="tab-gacha" role="tab" onclick="setTab('gacha')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21V8M20 21V8M3 8h18M6 4h12M12 8v13"/></svg>الغاتشا</button>
     <button id="tab-weapons" role="tab" onclick="setTab('weapons')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19 L16 8M16 8l4-4-1 5-3 1M5 19l-1.5 1.5M8 16l-2.5 2.5"/></svg>الأسلحة</button>
   </nav>
   <main id="app"><div class="card empty">جارٍ تحميل ساحة الحرب…</div></main>
@@ -293,6 +292,12 @@ footer .crest{width:34px;height:34px;opacity:.65;margin-bottom:4px}
 "use strict";
 const token = new URLSearchParams(location.search).get("t") || "";
 let S = null, busy = false, TAB = (new URLSearchParams(location.search).get("tab")||"clans");
+if (TAB === "gacha") { // رابط قديم محفوظ: الغاتشا رسميًا في /games/gacha مع حفظ t/c/u/n
+  const q = new URLSearchParams(location.search), out = new URLSearchParams();
+  for (const k of ["c","u","n","t"]) if (q.get(k)) out.set(k, q.get(k));
+  location.replace("/games/gacha" + (out.toString() ? "?" + out.toString() : ""));
+}
+if (!["clans","weapons"].includes(TAB)) TAB = "clans";
 function setTab(t){ TAB=t; render(); window.scrollTo({top:0,behavior:"smooth"}); }
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -364,6 +369,9 @@ async function act(action, payload){
     const r = await fetch("/api/clanwars/action", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ token, action, payload, idempotencyKey: (crypto.randomUUID ? crypto.randomUUID() : Date.now()+"-"+Math.random()) }) });
     const data = await r.json();
+    if(data.redirect){ const q=new URLSearchParams(location.search),out=new URLSearchParams();
+      for(const k of ["c","u","n","t"]) if(q.get(k)) out.set(k,q.get(k));
+      location.href=data.redirect+(out.toString()?"?"+out.toString():""); return; }
     if(!data.ok) toast(data.error || "فشلت العملية");
     else if(data.pulls && data.pulls.length) showReveal(data.pulls);
     else if(data.event) toast(data.event.text);
@@ -375,7 +383,7 @@ async function act(action, payload){
 function fmtLeft(ms){ if(ms<=0) return "انتهى"; const s=Math.floor(ms/1000); const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60; return (h?h+"س ":"")+m+"د "+ss+"ث"; }
 function render(){
   $("season").textContent = S.season;
-  for(const t of ["clans","gacha","weapons"]){ const el=$("tab-"+t); if(el){ el.classList.toggle("on", TAB===t); el.setAttribute("aria-selected", TAB===t); } }
+  for(const t of ["clans","weapons"]){ const el=$("tab-"+t); if(el){ el.classList.toggle("on", TAB===t); el.setAttribute("aria-selected", TAB===t); } }
   if(TAB!=="clans"){ renderArsenal(); return; }
   const roleAr = {leader:"قائد", officer:"ضابط", member:"عضو"};
   $("me").innerHTML =
@@ -443,37 +451,12 @@ function rateRows(rates){
 function renderArsenal(){
   const A = S.arsenal;
   $("me").innerHTML = '<span class="chip">'+I.coin+'رصيدك <b>'+num(S.me.balance)+'</b> مون</span>' +
-    (A ? '<span class="chip">'+I.spark+'غبار النجوم <b>'+num(A.gacha.pity.starDust)+'</b></span><span class="chip">'+I.bolt+'قوة قتالك <b>'+num(A.combat.power)+'</b> · هجوم +'+num(A.combat.atk)+' · دفاع +'+num(A.combat.def)+'</span>' : '');
+    (A ? '<span class="chip">'+I.spark+'غبار النجوم <b>'+num(A.starDust)+'</b></span><span class="chip">'+I.bolt+'قوة قتالك <b>'+num(A.combat.power)+'</b> · هجوم +'+num(A.combat.atk)+' · دفاع +'+num(A.combat.def)+'</span>' : '');
   if(!A){ $("app").innerHTML='<div class="card empty">الترسانة غير متاحة حاليًا.</div>'; return; }
   let h = "";
-  if(TAB==="gacha"){
-    const p = A.gacha.pity;
-    h += '<section class="card"><div class="banner-hero">' +
-      '<svg class="gate" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#f0d27a" stroke-width="5" stroke-linecap="round"><path d="M14 88V34M86 88V34M8 34h84M20 16h60M50 34v54"/></g><circle cx="50" cy="50" r="7" fill="#c8102e"/></svg>' +
-      '<h3>بوابات <span class="g">السحب</span></h3><p>النسب معلنة بشفافية كاملة — والضمان يحميك من سوء الحظ</p>' +
-      (A.gacha.featured ? '<span class="feat">'+esc(A.gacha.featured.title||"البنر المميز")+': '+esc(A.gacha.featured.name)+' · '+esc(A.gacha.featured.rarity)+'</span>' : '') +
-      '</div>' +
-      pityBar("ضمان الأسطورية", p.legendPity, p.legendHardPity) +
-      pityBar("ضمان الملحمية فأعلى", p.epicPity, p.epicHardPity) +
-      '<p class="mut small">الضمان الناعم يبدأ عند '+num(p.legendSoftPity)+' ويرفع فرصة الأسطورية تدريجيًا، والأقصى مضمون عند '+num(p.legendHardPity)+' للبوابات المؤهلة. باقي '+num(p.pullsUntilHardPity)+' سحبة للضمان الأقصى.</p>' +
-      '<div class="grid" style="margin-top:16px">' + A.gacha.tiers.map(t =>
-        '<div class="item"><div class="nm">'+esc(t.label)+(t.pityEligible?' <span class="rarity r-legend">مؤهلة للضمان</span>':'')+'</div>' +
-        rateRows(t.rates) +
-        '<div class="pull-btns"><button class="primary" onclick="act(\'pull\',{tier:\''+esc(t.key)+'\',count:1})">سحب ×١<br>'+mon(t.cost)+'</button>' +
-        '<button onclick="act(\'pull\',{tier:\''+esc(t.key)+'\',count:10})">سحب ×١٠ · خصم ١٠٪<br>'+mon(t.multiCost)+'</button></div></div>').join("") + '</div></section>';
-    h += '<section class="card"><h2>'+I.users+'شخصياتي<span class="sp"></span><span class="mut small">'+num(A.gacha.characters.length)+' شخصية</span></h2>' +
-      (A.gacha.characters.length ? '<div class="grid">' + A.gacha.characters.map(c =>
-        '<div class="item rframe-'+rarityClass(c.badge)+(c.isFavorite?" mine":"")+'">'+(c.isFavorite?'<span class="ribbon">مقاتلك</span>':'') +
-        '<div class="nm">'+esc(c.name)+'</div><div style="margin-top:8px">'+rarityBadge(c.badge)+' <span class="mut small">'+esc(c.element)+' · مستوى '+num(c.level)+(c.awakening?' · يقظة '+num(c.awakening):'')+'</span></div>' +
-        '<div class="statgrid"><div>الهجوم<b>'+num(c.atk)+'</b></div><div>الدفاع<b>'+num(c.def)+'</b></div><div>القوة<b>'+num(c.power)+'</b></div><div>العنصر<b>'+esc(c.element)+'</b></div></div>' +
-        (c.isFavorite?'':'<button class="primary" onclick="act(\'favoriteChar\',{uid:\''+esc(c.uid)+'\'})">تجهيز كشخصية قتال العشائر</button>') +
-        '<button onclick="act(\'upgradeChar\',{uid:\''+esc(c.uid)+'\'})">ترقية مستوى</button></div>').join("") + '</div>'
-      : '<div class="empty">لا شخصيات بعد — اسحب من بوابة بالأعلى.</div>') + '</section>';
-    if(A.gacha.history.length) h += '<section class="card"><h2>'+I.scroll+'سجل السحوبات</h2><div class="log">' +
-      A.gacha.history.map(x=>'<div>'+rarityBadge(x.badge||x.rarity)+' <b>'+esc(x.name)+'</b> · بوابة '+esc(x.tier||"")+' · عند ضمان '+num(x.pityAtPull||0)+(x.isNew?' · جديد':'')+'</div>').join("") + '</div></section>';
-  } else {
+  if(TAB==="weapons"){
     const eq = A.weapons.inventory.find(w=>w.equipped);
-    const wp = A.gacha.weaponPull;
+    const wp = A.weaponPull;
     h += '<section class="card"><div class="banner-hero">' +
       '<svg class="gate" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#f0d27a" stroke-width="5" stroke-linecap="round" fill="none"><path d="M26 78 L68 36M68 36l14-14-3 17-11 3M26 78l-6 6M38 66l-9 9"/></g><circle cx="50" cy="50" r="6" fill="#c8102e"/></svg>' +
       '<h3>ترسانة <span class="g">الساموراي</span></h3><p>سلاحك المجهّز يدخل ضرر حرب العشائر فعليًا</p>' +

@@ -44,9 +44,8 @@ ${text}
   } catch (err) {
         console.error("[MUSASHI][plugins/ai/ErenAi.js] exception", err?.stack || err);
     await m.react?.("❌");
-    return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
+    return m.reply(/[\u0600-\u06FF]/.test(String(err?.message || "")) ? err.message :
+      "❌ تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — افحص اتصال الخادم بالإنترنت، وإن كانت الاستضافة تتطلب بروكسي فاضبط HTTPS_PROXY في ملف البيئة (.env) ثم أعد التشغيل.");
   }
 };
 

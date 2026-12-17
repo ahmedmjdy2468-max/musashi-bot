@@ -293,11 +293,9 @@ export function formatDownloadMessage(status, info = {}) {
 /**
  * Format an AI response message
  */
-export function formatAIMessage(response, provider = "pollinations") {
-    return formatMusashiMessage(MSG_TYPE.AI, "مساعد موساشي الذكي", [
+export function formatAIMessage(response) {
+    return formatMusashiMessage(MSG_TYPE.AI, "المساعد موساشي", [
         response,
-        "",
-        `🔌 المزود: ${provider}`,
     ], {
         accent: "🟣",
     });

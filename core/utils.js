@@ -94,50 +94,72 @@ async function uploadToCatbox(buffer) {
 /* =========== AI =========== */
 
 async function AiChat(options = {}) {
-  const provider =
-    options.provider || global.db?.settings?.aiProvider || process.env.AI_PROVIDER || "pollinations";
+  // المساعد موساشي: المزود/النموذج داخليان فقط. يعمل بأي اسم متغير مفتاح
+  // شائع موثّق، وبنموذج حالي مدعوم مع بديل، ويحترم بروكسي البيئة.
   const text = String(options.text || "").trim();
   const systemPrompt =
-    options.system || `أنت MUSASHI BOT، مساعد ذكي باللغة العربية، طورك موساشي (AHMED MAGDI).`;
-
-  if (provider === "openai" && process.env.OPENAI_API_KEY) {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY.trim()}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: text },
-        ],
-      }),
-      signal: AbortSignal.timeout(15000),
+    options.system || `أنت المساعد موساشي، مساعد ذكي باللغة العربية، طورك موساشي (AHMED MAGDI). لا تذكر اسم أي مزود أو نموذج أبداً.`;
+  const clean = (v) => String(v ?? "").trim().replace(/^["']|["']$/g, "").trim();
+  const proxy = clean(process.env.HTTPS_PROXY || process.env.https_proxy || process.env.ALL_PROXY || process.env.HTTP_PROXY);
+  let dispatcher;
+  if (proxy) {
+    try { dispatcher = new (await import("undici")).ProxyAgent(proxy); } catch { dispatcher = undefined; }
+  }
+  const post = async (url, headers, body) => {
+    const res = await fetch(url, {
+      method: "POST", headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(30000),
+      ...(dispatcher ? { dispatcher } : {}),
     });
-    const data = await res.json();
-    return data?.choices?.[0]?.message?.content?.trim() || "لم يتم الحصول على رد.";
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const e = new Error(`HTTP ${res.status}`);
+      e.status = res.status;
+      e.detail = `${data?.error?.status || ""} ${data?.error?.message || ""}`;
+      throw e;
+    }
+    return data;
+  };
+
+  const key = clean(process.env.GEMINI_API_KEY) || clean(process.env.GOOGLE_GENERATIVE_AI_API_KEY) || clean(process.env.GOOGLE_API_KEY);
+  if (key) {
+    const envModel = clean(process.env.GEMINI_MODEL).replace(/^models\//i, "");
+    const models = [envModel, "gemini-3.8-flash", "gemini-3.5-flash-lite"]
+      .filter((m, i, a) => m && !/^gemini-(1\.|2\.0|2\.5)/i.test(m) && a.indexOf(m) === i);
+    let last;
+    for (const model of models) {
+      try {
+        const data = await post(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          { "x-goog-api-key": key },
+          { systemInstruction: { parts: [{ text: systemPrompt }] }, contents: [{ role: "user", parts: [{ text }] }] }
+        );
+        const reply = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || "").join("").trim();
+        if (reply) return reply;
+        last = new Error("رد فارغ");
+      } catch (e) {
+        if (e?.status === 401 || e?.status === 403) throw e;
+        last = e;
+      }
+    }
+    throw last || new Error("رد فارغ");
   }
 
-  if (provider === "gemini" && process.env.GEMINI_API_KEY) {
-    const model = process.env.GEMINI_MODEL || "gemini-1.5-flash";
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY.trim())}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: `${systemPrompt}\n\n${text}` }] }],
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
-    const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "لم يتم الحصول على رد.";
+  if (clean(process.env.OPENAI_API_KEY)) {
+    const data = await post("https://api.openai.com/v1/chat/completions",
+      { Authorization: `Bearer ${clean(process.env.OPENAI_API_KEY)}` },
+      { model: clean(process.env.OPENAI_MODEL) || "gpt-4o-mini",
+        messages: [{ role: "system", content: systemPrompt }, { role: "user", content: text }] });
+    const reply = data?.choices?.[0]?.message?.content?.trim();
+    if (reply) return reply;
+    throw new Error("رد فارغ");
   }
 
   const encodedText = encodeURIComponent(options.system ? `${options.system}\n\n${text}` : text);
-  const url = `https://text.pollinations.ai/${encodedText}?model=${encodeURIComponent(options.model || "openai")}`;
-  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  const response = await fetch(`https://text.pollinations.ai/${encodedText}?model=openai`, {
+    signal: AbortSignal.timeout(30000), ...(dispatcher ? { dispatcher } : {}),
+  });
+  if (!response.ok) { const e = new Error(`HTTP ${response.status}`); e.status = response.status; throw e; }
   return (await response.text()).trim();
 }
 

@@ -171,6 +171,7 @@
       <button class="action-btn" id="undoBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5 4 9.5 8.5 14"/><path d="M4 9.5h9a6 6 0 0 1 0 12h-3"/></svg>تراجع</button>
       <button class="action-btn" id="flipBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v13"/><path d="m3.8 13.8 3.2 3.2 3.2-3.2"/><path d="M17 20V7"/><path d="m13.8 10.2 3.2-3.2 3.2 3.2"/></svg>قلب</button>
       <button class="action-btn" id="hintBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.1-1 2.1h-5c0-1-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg>تلميح</button>
+      <button class="action-btn" id="nextPuzzleBtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/><path d="M20 5v14"/></svg>التالي</button>
       <button class="action-btn" id="moreBtn" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>المزيد</button>
     </nav>
     <div class="more-sheet panel" id="moreSheet" hidden>
@@ -221,6 +222,7 @@
 <div class="outcome" id="outcome" hidden role="status" aria-live="polite">
   <span class="outcome-icon" id="outcomeIcon" aria-hidden="true">🏆</span>
   <span class="outcome-copy"><strong id="outcomeTitle"></strong><small id="outcomeDetail"></small></span>
+  <button class="primary-btn" id="outcomeNextBtn" type="button" hidden>اللغز التالي</button>
   <button class="ghost-btn" id="outcomeClose" type="button" aria-label="إخفاء">✕</button>
 </div>
 

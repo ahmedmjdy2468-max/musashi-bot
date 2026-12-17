@@ -1,6 +1,6 @@
 /**
  * 🔱 MUSASHI BOT · modules/documents/ppt.js
- * مولّد عروض PowerPoint بالذكاء الاصطناعي (Gemini + PptxGenJS) — منقول من Al-Jin.
+ * مولّد عروض PowerPoint عبر المساعد موساشي.
  *
  * الاستخدام:
  *   .ppt الطاقة الذرية
@@ -27,7 +27,7 @@ const handler = async (m, { text = "", conn }) => {
     );
   }
 
-  await m.reply("📊 جاري تصميم العرض التقديمي عبر Gemini AI...");
+  await m.reply("📊 جاري تصميم العرض التقديمي عبر المساعد موساشي...");
   try {
     const { buffer, title, slideCount } = await generatePPT(rawInput);
     const safeFilename =
@@ -47,10 +47,9 @@ const handler = async (m, { text = "", conn }) => {
       { quoted: m }
     );
   } catch (err) {
-    if (err?.message === "GEMINI_API_KEY_MISSING") {
-      return m.reply("⚠️ أضف مفتاح `GEMINI_API_KEY` في ملف `.env` لتفعيل إنشاء عروض PowerPoint.");
-    }
-    return m.reply(`❌ تعذّر إنشاء العرض التقديمي: ${err?.message || "تعذّر توليد الشرائح — جرّب موضوعًا أقصر أو أعد المحاولة بعد لحظات"}`);
+    const msg = String(err?.message || "");
+    return m.reply(/[\u0600-\u06FF]/.test(msg) ? `❌ ${msg}` :
+      "❌ تعذّر إنشاء العرض التقديمي: خدمة المساعد موساشي غير متاحة من الخادم الآن — افحص مفتاح المساعد واتصال الخادم بالإنترنت ثم حاول مجدداً.");
   }
 };
 

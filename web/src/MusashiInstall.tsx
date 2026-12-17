@@ -31,7 +31,7 @@ const destinations: { id: Destination; icon: string; label: string }[] = [
   { id: "complaints", icon: "📮", label: "الشكاوى" },
   { id: "developer", icon: "👨‍💻", label: "محادثة المطور" },
   { id: "channel", icon: "📢", label: "قناة البوت" },
-  { id: "assistant", icon: "🤖", label: "المساعد الذكي" },
+  { id: "assistant", icon: "🤖", label: "المساعد موساشي" },
   { id: "customize", icon: "🎨", label: "تخصيص الموقع" },
   { id: "devConsole", icon: "🔐", label: "لوحة المطور" },
 ];

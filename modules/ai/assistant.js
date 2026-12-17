@@ -11,6 +11,7 @@ import {
     MAX_MEMORY_PER_USER,
 } from "../../lib/aiMemory.js";
 import { findClosestCommand } from "../../core/normalizeArabic.js";
+import { assistantKey, assistantModels, proxyFor, dispatcherFor, assistantFailure } from "../../lib/ai.js";
 import { isFeatureEnabled, setFeatureEnabled } from "../../core/features.js";
 
 const AI_COMMAND_ERRORS = {
@@ -26,7 +27,9 @@ const AI_COMMAND_ERRORS = {
 
 function getSmartErrorMessage(error, context = "") {
     console.error(`[AI${context ? `:${context}` : ""}] ${error?.stack || error}`);
-    return "حدث خطأ، حاول لاحقاً";
+    const msg = String(error?.message || "");
+    // السبب المصنّف بالعربية يصل كما هو؛ غيره يُصنَّف ولا يُبتلع.
+    return /[\u0600-\u06FF]/.test(msg) ? msg : assistantFailure([error]);
 }
 
 function suggestSimilarCommand(input, availableCommands) {
@@ -42,28 +45,14 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
     const isAdmin = Boolean(m.isAdmin || m.isOwner);
     const hasOwner = Boolean(m.isOwner || isInstanceOwner(m.sender, { bot, conn }));
 
-    // 1. ".مزود_الذكاء" — Configure AI Provider (Owner Only)
+    // 1. ".مزود_الذكاء" — حالة المساعد موساشي فقط (المالك)، بلا أسماء داخلية
     if (["مزود_الذكاء", "ai_provider"].includes(command)) {
         if (!hasOwner) return m.reply("👑 هذا الإعداد خاص بمالك النسخة فقط.");
-
-        const chosen = args[0]?.toLowerCase();
-        const valid = ["pollinations", "openai", "gemini"];
-        if (!chosen || !valid.includes(chosen)) {
-            const current = global.db?.settings?.aiProvider || process.env.AI_PROVIDER || "pollinations";
-            return m.reply(
-                `🤖 *إعداد مزود الذكاء الاصطناعي*\n\n` +
-                `📌 المزود الحالي: *${current}*\n` +
-                `🔄 للتغيير اكتب:\n` +
-                `• *.مزود_الذكاء pollinations* (مجاني ومباشر)\n` +
-                `• *.مزود_الذكاء openai* (يتطلب OPENAI_API_KEY في .env)\n` +
-                `• *.مزود_الذكاء gemini* (يتطلب GEMINI_API_KEY في .env)`
-            );
-        }
-
-        if (!global.db) global.db = { settings: {} };
-        if (!global.db.settings) global.db.settings = {};
-        global.db.settings.aiProvider = chosen;
-        return m.reply(`✅ تم تغيير مزود الذكاء الاصطناعي إلى: *${chosen}*`);
+        const configured = Boolean(assistantKey() || process.env.GROQ_API_KEY?.trim() ||
+            process.env.OPENROUTER_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim());
+        return m.reply(configured
+            ? "🤖 *المساعد موساشي*\n\n✅ مهيأ ويعمل تلقائياً بالإعداد الحالي المدعوم، مع بدائل تلقائية عند الازدحام.\nلا حاجة لاختيار أي إعداد يدوياً."
+            : "🤖 *المساعد موساشي*\n\n⚠️ غير مهيأ بعد: أضف مفتاح المساعد في ملف البيئة (.env) كما هو موثّق في .env.example، ثم أعد تشغيل البوت.");
     }
 
     // 2. ".مسح_الذاكرة" — Clear AI conversation memory
@@ -136,9 +125,7 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
         } catch (err) {
         console.error("[MUSASHI][plugins/ai/assistant.js] exception", err?.stack || err);
             await m.react?.("❌");
-            return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
+            return m.reply(getSmartErrorMessage(err));
         }
     }
 
@@ -173,9 +160,7 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
         } catch (err) {
         console.error("[MUSASHI][plugins/ai/assistant.js] exception", err?.stack || err);
             await m.react?.("❌");
-            return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
+            return m.reply(getSmartErrorMessage(err));
         }
     }
 
@@ -199,9 +184,7 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
         } catch (err) {
         console.error("[MUSASHI][plugins/ai/assistant.js] exception", err?.stack || err);
             await m.react?.("❌");
-            return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
+            return m.reply(getSmartErrorMessage(err));
         }
     }
 
@@ -225,9 +208,7 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
         } catch (err) {
         console.error("[MUSASHI][plugins/ai/assistant.js] exception", err?.stack || err);
             await m.react?.("❌");
-            return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
+            return m.reply(getSmartErrorMessage(err));
         }
     }
 
@@ -250,33 +231,38 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
 
             const answer = await fetchWithRetry(
                 async () => {
-                    if (process.env.GEMINI_API_KEY?.trim()) {
-                        const key = process.env.GEMINI_API_KEY.trim();
-                        const model = process.env.GEMINI_MODEL || "gemini-1.5-flash";
-                        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
-                        const res = await fetch(url, {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                                contents: [
-                                    {
-                                        parts: [
-                                            { text: promptQuestion },
-                                            {
-                                                inline_data: {
-                                                    mime_type: mime || "image/jpeg",
-                                                    data: buffer.toString("base64"),
-                                                },
-                                            },
-                                        ],
-                                    },
-                                ],
-                            }),
-                            signal: AbortSignal.timeout(15000),
-                        });
-                        const data = await res.json();
-                        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                        if (reply) return reply;
+                    const key = assistantKey();
+                    if (key) {
+                        let lastVisionError;
+                        for (const model of assistantModels()) {
+                            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+                            const dispatcher = await dispatcherFor(proxyFor(url)).catch(() => undefined);
+                            const res = await fetch(url, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+                                body: JSON.stringify({
+                                    contents: [{ parts: [
+                                        { text: promptQuestion },
+                                        { inline_data: { mime_type: mime || "image/jpeg", data: buffer.toString("base64") } },
+                                    ] }],
+                                }),
+                                signal: AbortSignal.timeout(30000),
+                                ...(dispatcher ? { dispatcher } : {}),
+                            });
+                            const data = await res.json().catch(() => ({}));
+                            if (!res.ok) {
+                                lastVisionError = Object.assign(new Error(`HTTP ${res.status}`), {
+                                    status: res.status,
+                                    detail: `${data?.error?.status || ""} ${data?.error?.message || ""}`,
+                                });
+                                if (res.status === 401 || res.status === 403) throw lastVisionError;
+                                continue;
+                            }
+                            const reply = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || "").join("").trim();
+                            if (reply) return reply;
+                            lastVisionError = new Error("رد فارغ");
+                        }
+                        if (lastVisionError) throw lastVisionError;
                     }
 
                     const imageUrl = await uploadToCatbox(buffer);
@@ -313,7 +299,7 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
                             "أنت محلل صور ذكي باللغة العربية."
                         );
                     },
-                    errorMessage: "❌ تعذر تحليل الصورة حالياً، يرجى المحاولة لاحقاً.",
+                    errorMessage: "❌ تعذر تحليل الصورة: المساعد موساشي غير متاح من الخادم الآن — افحص مفتاح المساعد واتصال الخادم بالإنترنت ثم حاول مجدداً.",
                 }
             );
 
@@ -322,9 +308,7 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
         } catch (err) {
         console.error("[MUSASHI][plugins/ai/assistant.js] exception", err?.stack || err);
             await m.react?.("❌");
-            return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
+            return m.reply(getSmartErrorMessage(err));
         }
     }
 
@@ -333,14 +317,14 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
         if (!inputText) {
             const mem = getMemory(senderId);
             const memInfo = mem.length > 0 ? `\n\n🧠 لديك ${mem.length} رسالة في ذاكرة المحادثة. استخدم .مسح_الذاكرة لمسحها.` : "";
-            return m.reply(`💬 *اكتب سؤالك أو رسالتك للمساعد الذكي*\nمثال: *.بوت ما هي عاصمة اليابان؟*${memInfo}`);
+            return m.reply(`💬 *اكتب سؤالك أو رسالتك للمساعد موساشي*\nمثال: *.بوت ما هي عاصمة اليابان؟*${memInfo}`);
         }
 
         // Protect admin commands from being executed via AI
         const adminKeywords = ["حظر", "طرد", "مسح", "حذف", "تعديل_اللقب", "إلغاء_تسجيل", "تعيين_الجروب"];
         const lowerInput = inputText.toLowerCase();
         if (adminKeywords.some(kw => lowerInput.includes(kw)) && !hasOwner) {
-            return m.reply("🔒 لا يمكن تنفيذ أوامر الإدارة عبر المساعد الذكي. يرجى استخدام الأمر مباشرةً.");
+            return m.reply("🔒 لا يمكن تنفيذ أوامر الإدارة عبر المساعد موساشي. يرجى استخدام الأمر مباشرةً.");
         }
 
         try {
@@ -354,20 +338,18 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
 
             const res = await askAiWithFallback(
                 fullPrompt,
-                "أنت MUSASHI BOT، مساعد ذكي باللغة العربية، طورك موساشي (AHMED MAGDI). تتحدث بلغة محترمة ومهذبة، وتقدم إجابات دقيقة ومفيدة. إذا لم تعرف الإجابة، قل ذلك بوضوح."
+                "أنت المساعد موساشي، مساعد ذكي باللغة العربية، طورك موساشي (AHMED MAGDI). لا تذكر اسم أي مزود أو نموذج ذكاء اصطناعي أبداً؛ إن سُئلت فأنت «المساعد موساشي» فقط. تتحدث بلغة محترمة ومهذبة، وتقدم إجابات دقيقة ومفيدة. إذا لم تعرف الإجابة، قل ذلك بوضوح."
             );
             addToMemory(senderId, "assistant", res);
             await m.react?.("✅");
-            return m.reply(`🤖 *مساعد موساشي الذكي:*\n\n${res}\n\n> *${IDENTITY.signature}*`);
+            return m.reply(`🤖 *المساعد موساشي:*\n\n${res}\n\n> *${IDENTITY.signature}*`);
         } catch (err) {
         console.error("[MUSASHI][plugins/ai/assistant.js] exception", err?.stack || err);
             await m.react?.("❌");
             const suggestion = suggestSimilarCommand(inputText, [
                 "تلخيص", "ترجم", "برمجة", "تأليف", "حلل_صورة", "بوت", "مساعد", "موساشي", "إيرن", "إيتاتشي", "لوفي", "مارين", "ميكاسا", "بومني"
             ]);
-            return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
+            return m.reply(getSmartErrorMessage(err));
         }
     }
 };
@@ -378,5 +360,5 @@ handler.command = ["تلخيص", "لخص", "ترجم", "ترجمة", "برمجة
 
 export { getSmartErrorMessage };
 
-handler.desc = "تلخيص نص طويل";
+handler.desc = "المساعد موساشي: تلخيص وترجمة وبرمجة وتأليف وتحليل صور ومحادثة";
 export default handler;

@@ -2,13 +2,13 @@
  * 🔴 MUSASHI BOT · modules/ai/vision.js
  * .اشرح_صورة (aiimg) — ذكاء اصطناعي يفهم الصور: رد على أي صورة واكتب سؤالك ليتحللها ويتحدث عنها.
  * بدون صورة يعمل كشات عادي بذاكرة محادثة، و«مسح» يبدأ محادثة جديدة.
- * الفهم البصري عبر Pollinations المجاني (بلا توكن) من الطبقة الموحّدة lib/ai.js.
+ * الفهم البصري عبر طبقة المساعد موساشي الموحّدة lib/ai.js.
  */
 import { aiVision, aiChatWithMemory, clearHistory, pushHistory, aiLoadingBox, aiReplyBox, aiUsageBox, aiMiniBox } from "../../lib/ai.js";
 
 const PERSONA = "ai-vision";
 const SYSTEM =
-  "أنت «مساعد الرؤية» داخل بوت واتساب اسمه MUSASHI BOT من تطوير AHMED MAGDI. تحلل الصور بدقة وتصف ما تراه وتجيب على أسئلة المستخدم عنها بالعربية بوضوح وإيجاز. لا تذكر OpenAI ولا Google ولا أي شركة أو نموذج آخر أبدًا.";
+  "أنت «المساعد موساشي» داخل بوت واتساب اسمه MUSASHI BOT من تطوير AHMED MAGDI. تحلل الصور بدقة وتصف ما تراه وتجيب على أسئلة المستخدم عنها بالعربية بوضوح وإيجاز. لا تذكر OpenAI ولا Google ولا أي شركة أو نموذج آخر أبدًا.";
 
 const handler = async (m, { conn, text = "" }) => {
   if (!text.trim()) {
@@ -54,7 +54,7 @@ const handler = async (m, { conn, text = "" }) => {
     await m.react?.("❌");
     await conn
       .sendMessage(m.chat, {
-        text: aiReplyBox({ userText: text.trim(), answer: `❌ ${err?.message || "تعذّر تحليل الصورة. حاول مرة أخرى."}` }),
+        text: aiReplyBox({ userText: text.trim(), answer: `❌ ${err?.message || "تعذّر تحليل الصورة: المساعد موساشي غير متاح من الخادم الآن — افحص مفتاح المساعد واتصال الخادم بالإنترنت ثم حاول مجدداً."}` }),
         edit: loadingMsg?.key,
       })
       .catch(() => {});

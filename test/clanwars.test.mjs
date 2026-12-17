@@ -108,17 +108,28 @@ test("غاتشا: سحب عشري بخصم وضمان ملحمية+ وسجل", (
   assert.equal(ars.state(A).gacha.history.length, 10);
 });
 
-test("منع تكرار السحب عبر الخدمة الموحّدة: خصم واحد فقط", async () => {
+test("سحب الغاتشا عبر العشائر محجوب بتحويل للرسمية: لا خصم ولا سحب", async () => {
   const currency = wallet({ [A]: 50000 });
   const ars = new StandaloneArsenal({ currency });
   const eng = new ClanWarsEngine({ state: emptyState(), currency });
   const svc = createUnifiedService({ engine: eng, arsenal: ars });
-  const r1 = await svc.action(A, "pull", { tier: "برونزي", count: 1 }, "pull-1");
+  for (const action of ["pull", "favoriteChar", "upgradeChar"]) {
+    const r = await svc.action(A, action, { tier: "برونزي", count: 1, uid: "x" }, `old-${action}`);
+    assert.equal(r.ok, false, action);
+    assert.equal(r.code, "gacha_moved", action);
+    assert.equal(r.redirect, "/games/gacha", action);
+  }
+  assert.equal(currency.getBalance(A), 50000);
+  assert.equal(ars.user(A).gacha.totalPulls, 0);
+  // حالة الساحة بلا بيانات غاتشا، وسحب الأسلحة باقٍ بمنع تكراره
+  const st = svc.state(A);
+  assert.equal(st.arsenal.gacha, undefined);
+  assert.ok(st.arsenal.weaponPull, "سحب الأسلحة يبقى في تبويب الأسلحة");
+  const w1 = await svc.action(A, "weaponPull", { count: 1 }, "wp-1");
   const bal = currency.getBalance(A);
-  const r2 = await svc.action(A, "pull", { tier: "برونزي", count: 1 }, "pull-1");
-  assert.equal(r1.ok, true); assert.equal(r2.duplicate, true);
+  const w2 = await svc.action(A, "weaponPull", { count: 1 }, "wp-1");
+  assert.equal(w1.ok, true); assert.equal(w2.duplicate, true);
   assert.equal(currency.getBalance(A), bal);
-  assert.equal(ars.user(A).gacha.totalPulls, 1);
 });
 
 test("هجرة بلا فقد: سلاح قديم مفرد وشخصيات وعدادات تُحفظ", () => {

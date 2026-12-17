@@ -291,13 +291,14 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;
   pointer-events:none}
 .piece-svg{width:90%;height:90%;display:block;overflow:visible;
   filter:drop-shadow(0 3px 2.5px rgba(18,26,16,.38))}
-.piece-svg.w{--pf:#f8f3e3;--pl:#39412f;--pd:rgba(57,65,47,.5)}
-.piece-svg.b{--pf:#252b23;--pl:#0f130d;--pd:rgba(240,234,210,.72)}
-.piece-svg .b{fill:var(--pf);stroke:var(--pl);stroke-width:3;stroke-linejoin:round}
-.piece-svg .d{fill:none;stroke:var(--pd);stroke-width:3;stroke-linecap:round}
-.piece-svg .d.thick{stroke-width:5.5}
+.piece-svg.w{--pf:#faf5e4;--pl:#2e3626;--pd:rgba(46,54,38,.62);--ph:rgba(255,255,255,.85)}
+.piece-svg.b{--pf:#232a20;--pl:#0b0f09;--pd:rgba(240,234,210,.8);--ph:rgba(240,234,210,.34)}
+.piece-svg .b{fill:var(--pf);stroke:var(--pl);stroke-width:3.1;stroke-linejoin:round;stroke-linecap:round}
+.piece-svg .d{fill:none;stroke:var(--pd);stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+.piece-svg .d.thick{stroke-width:5}
 .piece-svg .a{fill:var(--pd)}
-.piece-svg .sh{fill:rgba(15,22,13,.22)}
+.piece-svg .h{fill:none;stroke:var(--ph);stroke-width:2.4;stroke-linecap:round}
+.piece-svg .sh{fill:rgba(15,22,13,.24)}
 .sq.is-last .piece,.sq.is-selected .piece{animation:pop .28s ease both}
 .sq.is-last::after,.sq.is-selected::after,.sq.is-premove::after{content:"";position:absolute;inset:0;pointer-events:none}
 .sq.is-last::after{background:linear-gradient(150deg,rgba(246,213,120,.42),rgba(238,196,96,.3))}
@@ -326,6 +327,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;
 .draw-banner{display:flex;align-items:center;gap:8px;margin-top:11px;padding:11px 13px;
   border:1px solid var(--gold-dim);border-radius:14px;background:rgba(201,164,92,.09);font-size:12.5px}
 .draw-banner span{flex:1;min-width:0}
+.action-row:has(#nextPuzzleBtn:not([hidden])){grid-template-columns:repeat(5,1fr)}
 .action-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:13px;padding:7px;
   border:1px solid var(--line);border-radius:17px;
   background:linear-gradient(180deg,rgba(244,241,228,.04),rgba(0,0,0,.14)),var(--surface);

@@ -117,7 +117,8 @@ test("الموسيقى على كل صفحة، والرفع مفعّل، والت
   assert.ok(read("lib/webgames/chess-unified/index.html").includes("musashi-ui.js"), "الشطرنج الموحّد بلا مشغّل موسيقى");
   const app = read("web/server/app.js");
   assert.match(app, /enabled: true, sites: \["all"\]/, "الرفع يفعّل فورًا في كل المواقع");
-  for (const mime of ["audio/opus","audio/aac","audio/x-m4a"]) assert.ok(app.includes(mime), mime);
+  const musicCore = read("lib/musicCore.js");
+  for (const mime of ["audio/opus","audio/aac","audio/x-m4a"]) assert.ok(musicCore.includes(mime), mime);
   const ui = read("lib/webgames/musashi-ui.js");
   for (const frag of ["firstGesture","NotAllowedError","يمنع التشغيل التلقائي","result.volume","clanwars","built-in"])
     assert.ok(ui.includes(frag), `musashi-ui ينقصه: ${frag}`);

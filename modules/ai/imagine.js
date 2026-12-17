@@ -2,7 +2,7 @@ import { generateImage, IMAGE_STYLES } from "../../lib/ai.js";
 import { IDENTITY, createAdReplyContext } from "../../core/theme.js";
 
 /**
- * 🎨 توليد الصور — Pollinations (مجاني، بلا مفتاح)
+ * 🎨 توليد الصور — المساعد موساشي
  * يدعم أنماطاً جاهزة وأبعاداً مختلفة داخل الأمر نفسه.
  */
 
@@ -131,9 +131,8 @@ const handler = async (m, { conn, command, text }) => {
   } catch (err) {
         console.error("[MUSASHI][plugins/ai/imagine.js] exception", err?.stack || err);
     await m.react?.("❌");
-    return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
+    return m.reply(/[\u0600-\u06FF]/.test(String(err?.message || "")) ? err.message :
+      "❌ تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — افحص اتصال الخادم بالإنترنت، وإن كانت الاستضافة تتطلب بروكسي فاضبط HTTPS_PROXY في ملف البيئة (.env) ثم أعد التشغيل.");
   }
 };
 

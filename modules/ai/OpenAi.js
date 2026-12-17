@@ -5,7 +5,7 @@ import { getSmartErrorMessage } from "./assistant.js";
 
 const handler = async (m, { text }) => {
   if (!text) return m.reply([
-    "╭─┈─┈─⟞ 🤖 الذكاء الاصطناعي ⟝─┈─┈─╮",
+    "╭─┈─┈─⟞ 🤖 المساعد موساشي ⟝─┈─┈─╮",
     "┃ اكتب سؤالك أو رسالتك بعد الأمر.",
     "┃ مثال: *.بوت كيف أتعلم البرمجة؟*",
     "╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯",
@@ -29,9 +29,8 @@ const handler = async (m, { text }) => {
   } catch (err) {
         console.error("[MUSASHI][plugins/ai/OpenAi.js] exception", err?.stack || err);
     await m.react?.("❌");
-    return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
+    return m.reply(/[\u0600-\u06FF]/.test(String(err?.message || "")) ? err.message :
+      "❌ تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — افحص اتصال الخادم بالإنترنت، وإن كانت الاستضافة تتطلب بروكسي فاضبط HTTPS_PROXY في ملف البيئة (.env) ثم أعد التشغيل.");
   }
 };
 
@@ -40,5 +39,5 @@ handler.category = "ai";
 handler.command = ["اوبن"];
 
 
-handler.desc = "محادثة ذكاء اصطناعي عامة";
+handler.desc = "محادثة مع المساعد موساشي";
 export default handler;

@@ -170,7 +170,7 @@
   #gates { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:9px; }
   .gate { min-height:50px; display:grid; place-content:center; gap:3px; font-family:inherit; font-size:13px; font-weight:700; line-height:1.5; border-radius:15px; }
   .gate.sel { transform:translateY(-2px); }
-  #actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+  #actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(118px,1fr)); gap:9px; }
   button.pull { min-width:0; padding:12px 10px; font-size:13px; border-radius:15px; }
   #status { min-height:36px; padding:8px 12px; border:1px solid rgba(168,85,247,.18); border-radius:12px; background:rgba(255,255,255,.035); color:#d8cced; line-height:1.6; }
   #stage { min-height:260px; border-radius:22px; background:radial-gradient(ellipse at center,rgba(124,58,237,.17),transparent 55%),linear-gradient(155deg,#1a1230,#0a0713); }
@@ -222,6 +222,22 @@
     .wishCard { width:calc((100% - 20px) / 3); min-width:85px; padding-inline:5px; }
     #collection .mini { flex-basis:140px; }
   }
+  /* النسب المعلنة + أشرطة الضمان + السجل (نُقلت من تبويب عشائر الغاتشا) */
+  #rates,#history { width:100%; max-width:none; border:1px solid rgba(168,85,247,.3); border-radius:18px; background:rgba(10,7,18,.58); padding:14px; }
+  #rates h2,#history h2 { font-size:14px; color:#e9d5ff; margin-bottom:10px; text-align:center; }
+  .rate-row { display:flex; align-items:center; gap:10px; font-size:12.5px; margin:6px 0; }
+  .rate-row .track { flex:1; height:9px; background:rgba(0,0,0,.45); border-radius:999px; overflow:hidden; border:1px solid rgba(255,255,255,.12); }
+  .rate-row .track i { display:block; height:100%; border-radius:999px; }
+  .rate-row b { min-width:52px; text-align:end; }
+  .pity-wrap { margin:12px 0 4px; }
+  .pity-wrap .lbl { display:flex; justify-content:space-between; font-size:12.5px; color:var(--dim); margin-bottom:6px; }
+  .pity-wrap .lbl b { color:var(--txt); }
+  .pity-bar { height:14px; background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.12); border-radius:999px; overflow:hidden; }
+  .pity-bar i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#8f6bff,var(--gold2)); transition:width .6s ease; }
+  #history { display:none; flex-direction:column; gap:7px; max-height:340px; overflow:auto; }
+  #history .hrow { background:rgba(0,0,0,.3); border:1px solid rgba(168,85,247,.22); border-radius:10px; padding:8px 12px; font-size:12.5px; line-height:1.7; }
+  .favbtn { margin-top:6px; border:1px solid rgba(245,197,66,.55); background:rgba(245,197,66,.12); color:var(--gold2); border-radius:10px; padding:6px 10px; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer; }
+  .favbtn:disabled { opacity:.55; cursor:default; }
 </style>
 </head>
 <body>
@@ -245,15 +261,18 @@
   <div class="chip">🃏 المجموعة <span id="collCount">0</span></div>
 </div>
 <div id="gates"></div>
+<div id="rates" role="region" aria-label="نسب السحب وضمان القدر"></div>
 <div id="actions">
   <button class="pull" id="pull1">🎴 سحب ×1</button>
   <button class="pull" id="pull10">✨ سحب ×10</button>
   <button class="pull" id="toggleColl" aria-expanded="false" style="background:linear-gradient(90deg,#334155,#475569);">📚 مجموعتي</button>
   <button class="pull" id="toggleDev" aria-expanded="false" style="background:linear-gradient(90deg,#6d28d9,#8b5cf6);">🛠️ تطويري</button>
+  <button class="pull" id="toggleHist" aria-expanded="false" style="background:linear-gradient(90deg,#334155,#475569);">📜 سجل السحوبات</button>
 </div>
 <div id="status" aria-live="polite"></div>
 <div id="stage" aria-label="نتائج السحب"><div id="stageHint" class="stage-hint"><span>✦</span><b>اختر بوابة وابدأ السحب</b><small>ستظهر شخصياتك هنا مع توضيح الندرة والضمان</small></div><div id="wish"></div></div>
 <div id="collection" role="region" aria-label="مخزون الشخصيات" aria-live="polite"></div>
+<div id="history" role="region" aria-label="سجل السحوبات"></div>
 <div id="dev" role="region" aria-label="تطوير الشخصيات والآثار">
   <h2>🛠️ مركز التطوير</h2>
   <div id="devMats" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div>
@@ -292,8 +311,11 @@
       $("collCount").textContent = data.collection.length;
       state.tiers = data.tiers;
       if (!state.tiers.some((tier) => tier.key === state.tier)) state.tier = state.tiers[0]?.key || "برونزي";
+      state.pity = data.pity;
       renderGates();
+      renderRates();
       renderCollection(data.collection);
+      renderHistory(data.history || []);
       renderDev(data);
     } catch { $("status").textContent = "تعذّر الاتصال بالبوت — أعد فتح رابط الغاتشا من واتساب."; }
   }
@@ -307,11 +329,38 @@
       b.className = "gate" + (t.key === state.tier ? " sel" : "");
       b.textContent = `${t.key} — ${t.cost}`;
       b.title = `${t.label} · ×10: ${t.multiCost}`;
-      b.onclick = () => { state.tier = t.key; renderGates(); };
+      b.onclick = () => { state.tier = t.key; renderGates(); renderRates(); };
       box.appendChild(b);
     });
   }
 
+  const RATE_COLOR = { "سرية":"linear-gradient(90deg,#f43f5e,#fb7185)", "أسطورية":"linear-gradient(90deg,#b45309,#f5c542)", "ملحمية":"linear-gradient(90deg,#7c3aed,#c084fc)", "نادرة":"linear-gradient(90deg,#2563eb,#38bdf8)", "عادية":"linear-gradient(90deg,#64748b,#94a3b8)" };
+  function pityBar(label, cur, hard) {
+    const pct = Math.min(100, hard ? (cur / hard) * 100 : 0);
+    return '<div class="pity-wrap"><div class="lbl"><span>' + label + '</span><b>' + cur + ' / ' + hard + '</b></div>' +
+      '<div class="pity-bar"><i style="width:' + pct + '%"></i></div></div>';
+  }
+  function renderRates() {
+    const t = state.tiers.find((x) => x.key === state.tier);
+    const p = state.pity || {};
+    if (!t) { $("rates").innerHTML = ""; return; }
+    $("rates").innerHTML = "<h2>📊 نسب بوابة " + esc(t.key) + (t.pityEligible ? " · مؤهلة لضمان القدر" : " · غير مؤهلة لضمان القدر") + "</h2>" +
+      (t.rates || []).map((r) =>
+        '<div class="rate-row"><span>' + esc(r.badge || r.rarity) + '</span><span class="track"><i style="width:' +
+        Math.min(100, r.pct) + '%;background:' + (RATE_COLOR[r.rarity] || RATE_COLOR["عادية"]) + '"></i></span><b>' + r.pct + '٪</b></div>').join("") +
+      pityBar("🎮 ضمان الأسطورية (القدر)", p.legendPity || 0, p.legendHardPity || 30) +
+      pityBar("🟣 ضمان الملحمية فأعلى", p.epicPity || 0, p.epicHardPity || 10) +
+      '<p style="font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.8">الضمان الناعم يبدأ عند ' + (p.legendSoftPity || 20) +
+      ' ويرفع فرصة الأسطورية تدريجيًا، والمضمون الأقصى عند ' + (p.legendHardPity || 30) + ' للبوابات المؤهلة — باقي ' +
+      (p.pullsUntilHardPity ?? "—") + ' سحبة. 50/50: ' + (p.guaranteedFeatured ? "الشخصية المميزة مضمونة ✅" : "قيد الحظ 🎲") + "</p>";
+  }
+  function renderHistory(rows) {
+    const box = $("history");
+    box.innerHTML = "<h2>📜 سجل السحوبات</h2>" + (rows.length
+      ? rows.map((h) => '<div class="hrow">' + esc(h.badge || h.rarity) + " <b>" + esc(h.name) + "</b> · بوابة " +
+          esc(h.tier || "") + " · عند ضمان " + (Number(h.pityAtPull) || 0) + (h.isNew ? " · 🆕 جديد" : "") + "</div>").join("")
+      : '<div class="hrow">لا سحوبات بعد — ابدأ من بوابة بالأعلى.</div>');
+  }
   function renderCollection(chars) {
     const box = $("collection");
     box.innerHTML = "";
@@ -320,7 +369,10 @@
       const d = document.createElement("div");
       d.className = "mini " + (RARITY_CLASS[c.rarity] || "");
       d.innerHTML = '<div class="inv-top"><b>' + esc(c.name) + (c.isFavorite ? " ⭐" : "") + '</b><span class="inv-rarity">' + esc(c.rarity) + '</span></div>' +
-        '<div class="inv-meta">' + esc(c.element || "عنصر غير محدد") + " · Lv." + (Number(c.level) || 1) + " · ⚡" + (Number(c.power) || 0) + "</div>";
+        '<div class="inv-meta">' + esc(c.element || "عنصر غير محدد") + " · Lv." + (Number(c.level) || 1) + " · ⚡" + (Number(c.power) || 0) + "</div>" +
+        (c.isFavorite
+          ? '<button class="favbtn" disabled>⭐ المفضلة · مقاتلة العشائر</button>'
+          : '<button class="favbtn" onclick="dev(\'favorite\',\'' + esc(c.uid || c.index) + '\')">⭐ تعيين كمفضلة</button>');
       box.appendChild(d);
     });
   }
@@ -356,7 +408,8 @@
       const r = await fetch(`/api/gacha/pull`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: TOKEN, tier: state.tier, count }),
+        body: JSON.stringify({ token: TOKEN, tier: state.tier, count,
+          idempotencyKey: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)) }),
       });
       const data = await r.json();
       if (!data.ok || !Array.isArray(data.pulls) || !data.pulls.length) { $("status").textContent = "❌ " + (data.error || "لم تصل نتائج سحب صالحة."); return; }
@@ -384,7 +437,8 @@
     $("devChars").innerHTML = (data.collection || []).map((c) =>
       '<div class="drow"><span class="info"><b>' + (c.index) + '. ' + esc(c.name) + '</b> \u00b7 ' + esc(c.rarity) +
       ' \u00b7 Lv.' + c.level + ' \u00b7 ⚡' + c.power + (c.isFavorite ? ' ⭐' : '') + '</span>' +
-      '<span class="dbtns"><button class="dbtn up" onclick="dev(\'upgrade\',' + c.index + ')">⬆️ تطوير</button>' +
+      '<span class="dbtns">' + (c.isFavorite ? '' : '<button class="dbtn" onclick="dev(\'favorite\',\'' + esc(c.uid || c.index) + '\')">⭐ مفضلة</button>') +
+      '<button class="dbtn up" onclick="dev(\'upgrade\',' + c.index + ')">⬆️ تطوير</button>' +
       '<button class="dbtn tr" onclick="dev(\'train\',' + c.index + ')">🤸 تدريب</button></span></div>').join("");
     $("devArts").innerHTML = (data.develop.artifacts || []).map((a) =>
       '<div class="drow"><span class="info"><b>' + a.icon + ' #' + a.index + ' ' + esc(a.badge) + '</b> \u00b7 ' + esc(a.slot) +
@@ -423,6 +477,12 @@
   };
   window.dev = dev;
 
+  $("toggleHist").onclick = () => {
+    const h = $("history");
+    const open = h.style.display !== "flex";
+    h.style.display = open ? "flex" : "none";
+    $("toggleHist").setAttribute("aria-expanded", String(open));
+  };
   $("pull1").onclick = () => doPull(1);
   $("pull10").onclick = () => doPull(10);
   $("toggleColl").onclick = () => {

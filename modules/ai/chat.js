@@ -63,9 +63,8 @@ const handler = async (m, { text }) => {
   } catch (err) {
         console.error("[MUSASHI][plugins/ai/chat.js] exception", err?.stack || err);
     await m.react?.("❌");
-    return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
+    return m.reply(/[\u0600-\u06FF]/.test(String(err?.message || "")) ? err.message :
+      "❌ تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — افحص اتصال الخادم بالإنترنت، وإن كانت الاستضافة تتطلب بروكسي فاضبط HTTPS_PROXY في ملف البيئة (.env) ثم أعد التشغيل.");
   }
 };
 
@@ -74,5 +73,5 @@ handler.category = "ai";
 handler.command = ["بوت"];
 
 
-handler.desc = "محادثة مع المساعد الذكي العام";
+handler.desc = "محادثة مع المساعد موساشي";
 export default handler;
