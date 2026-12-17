@@ -264,11 +264,12 @@ function bindCatalogSentinels(){
  },{rootMargin:'600px'});
  nodes.forEach(function(n){_catalogObserver.observe(n);});
 }
+function musashiLoaderHTML(){return '<div class="musashi-loader" aria-hidden="true"><span class="mon-coin">文</span><span class="katana"></span></div>';}
 function skeletonGridHTML(n){
  var cards='';
  for(var i=0;i<(n||6);i++)
   cards+='<div><div class="skeleton-card"></div><div class="skeleton-line"></div></div>';
- return t('text_0baf9')+cards+'</div>';
+ return musashiLoaderHTML()+t('text_0baf9')+cards+'</div>';
 }
 function skeletonRowsHTML(n){
  var rows='';
@@ -276,7 +277,7 @@ function skeletonRowsHTML(n){
   rows+='<div class="skeleton-row"><div class="skeleton-avatar"></div>'+
    '<div class="skeleton-lines"><div class="skeleton-line"></div>'+
    '<div class="skeleton-line"></div></div></div>';
- return t('text_290d8')+rows+'</div>';
+ return musashiLoaderHTML()+t('text_290d8')+rows+'</div>';
 }
 /* حالة قائمة كتالوج: تحميل/بلا باكند/خطأ+إعادة/فارغ — أو '' إن فيها أعمال */
 function catalogStateHTML(list,emptyBig,emptySmall){

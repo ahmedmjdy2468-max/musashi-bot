@@ -414,4 +414,13 @@ test('كلمة المرور: العين لا تتداخل مع النقاط وع
   assert.ok(html.includes('width:44px;height:44px'));
   assert.ok(html.includes('قوة كلمة المرور: {score} من 4'));
   assert.ok(!html.includes('"passwordCriteriaCount":"{score} من 4"'));
+test('أنيميشن تحميل موساشي: عملة مون وكاتانا وهياكل وتقليل حركة', () => {
+  assert.match(html, /musashi-loader/);
+  assert.match(html, /mon-coin/);
+  assert.match(html, /katanaSlash/);
+  assert.match(html, /prefers-reduced-motion:reduce\)\{\.musashi-loader/);
+  const ctx = loadFrontend();
+  assert.match(ctx.skeletonGridHTML(2), /musashi-loader/);
+  assert.match(ctx.skeletonRowsHTML(2), /musashi-loader/);
+  ctx.stopTimers();
 });
