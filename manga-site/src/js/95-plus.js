@@ -1104,7 +1104,8 @@ function sourcesPlusHTML(){
  var pinnedOpts=[['catalog',tt('كتالوج الموقع المرخّص','Licensed site catalog')]]
   .concat(S.sources.filter(function(s){return s.enabled;})
    .map(function(s){return[s.id,sourceDisplayName(s)];}));
- return '<div class="card" style="margin-bottom:14px"><b>'+
+ return (typeof sourceCatalogCardHTML==='function'?sourceCatalogCardHTML():'')+
+  '<div class="card" style="margin-bottom:14px"><b>'+
   tt('إدارة عرض المصادر','Source display management')+'</b>'+
   '<div class="field" style="margin-top:12px"><label for="homeSourceMode">'+
   tt('عرض الصفحة الرئيسية','Home page display')+'</label>'+
@@ -1140,6 +1141,47 @@ function homePinnedBlockHTML(){
   '<button class="btn ghost block" data-action="nav" data-id="sources">'+
   tt('إدارة المصادر','Manage sources')+'</button>';
 }
+/* كتالوج المصادر البعيد: حفظ رابط/تحديث/فحص صحة تعريف */
+ACTIONS['source-catalog-save']=function(){
+ var input=document.getElementById('sourceCatalogUrl');
+ var check=SourceCatalog.setUrl(input?input.value:'');
+ if(!check.ok){toast(check.error);return;}
+ toast(tt('حُفظ رابط كتالوج المصادر','Source catalog URL saved'));
+ SourceCatalog.refresh(false).then(function(st){
+  toast(tt('حُمّلت تعريفات المصادر: ','Source definitions loaded: ')+st.sources.length);
+  render(true);
+ }).catch(function(e){toast(e.message||String(e));render(true);});
+};
+ACTIONS['source-catalog-refresh']=function(){
+ var input=document.getElementById('sourceCatalogUrl');
+ if(input&&input.value.trim()){
+  var check=SourceCatalog.setUrl(input.value);
+  if(!check.ok){toast(check.error);return;}
+ }
+ toast(tt('جارٍ تحديث كتالوج المصادر…','Refreshing source catalog…'));
+ SourceCatalog.refresh(true).then(function(st){
+  toast(st.stale
+   ?tt('فشل التحديث — يُعرض آخر كاش محفوظ','Refresh failed — showing last saved cache')
+   :tt('حُدّث كتالوج المصادر: ','Source catalog updated: ')+st.sources.length);
+  render(true);
+ }).catch(function(e){toast(e.message||String(e));render(true);});
+};
+ACTIONS['source-catalog-health']=function(id){
+ var def=SourceCatalog.getSource(id);
+ if(!def){toast(tt('تعريف غير موجود','Definition not found'));return;}
+ if(!backendUrl()){
+  toast(tt('فحص الصحة الحقيقي يحتاج الباكند — الحالة المعروضة جزئي/غير مؤكدة، ولا يُجلب أي محتوى.',
+   'Real health check needs the backend — shown status is partial/unconfirmed, and no content is fetched.'));
+  return;
+ }
+ api('/api/sources/catalog/health',{method:'POST',
+  body:{url:SourceCatalog.getUrl(),id:id}}).then(function(res){
+  ui.sourceCatalogHealth=ui.sourceCatalogHealth||{};
+  ui.sourceCatalogHealth[id]=res;
+  toast(def.name+': '+(res.statusAr||SourceCatalog.statusLabel(res.status)));
+  render(true);
+ }).catch(function(e){toast(e.detail||e.message||String(e));});
+};
 var _autoSourcesDone=false;
 function autoUpdateSourcesOnOpen(force){
  ensurePlusState();
@@ -1430,7 +1472,8 @@ function plusSettingsHTML(){
    (badge?' <span class="badge blue">'+esc(badge)+'</span>':'')+
    '</div><div class="m">'+esc(desc)+'</div></div>'+ic('chevL')+'</button>';
  }
- return '<div class="section-head"><h2 style="color:var(--blue)">'+
+ return (typeof sourceCatalogCardHTML==='function'?sourceCatalogCardHTML():'')+
+  '<div class="section-head"><h2 style="color:var(--blue)">'+
   tt('النسخ والرسائل والتثبيت','Backup, messages & install')+'</h2></div><div class="card">'+
   row('backup','database',tt('النسخ الاحتياطي والاستعادة','Backup & restore'),
    tt('نسخة JSON لمكتبتك + نسخ تلقائي كل يومين (أحدث 3)','JSON backup of your library + auto backup every 2 days (latest 3)'),

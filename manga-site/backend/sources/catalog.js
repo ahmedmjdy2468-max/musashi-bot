@@ -90,6 +90,13 @@ function createCatalogAdapter(db) {
         }, LAYER_OPTS);
     },
 
+    /* واجهة المحلّل الموحدة فوق نفس الكتالوج المرخّص */
+    popular(page) { return adapter.search('', { page: page || 1, sort: 'chapters' }); },
+    latest(page) { return adapter.search('', { page: page || 1, sort: 'updated' }); },
+    details(idOrUrl) { return adapter.getManga(idOrUrl); },
+    chapters(idOrUrl) { return adapter.getChapters(idOrUrl); },
+    pageImage(chapterIdOrUrl) { return adapter.getPages(chapterIdOrUrl); },
+
     async healthCheck(force) {
       const res = await request(CATALOG_SOURCE_ID, 'catalog:health',
         async () => {
