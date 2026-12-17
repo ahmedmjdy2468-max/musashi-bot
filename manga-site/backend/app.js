@@ -655,6 +655,7 @@ function createApp(options) {
       res.json({ sources: out.sources, diagnostics: out.diagnostics,
         fetchedAt: out.fetchedAt, cached: !!out.cached,
         stale: !!out.stale, error: out.error || null,
+        isDefault: !!out.isDefault,
         ttlMs: sourceCatalog.DEFAULT_TTL_MS });
     } catch (e) {
       err(res, e.httpStatus || 502, e.code || 'catalog_fetch_failed',
