@@ -39,7 +39,8 @@ const cache = new Map(); // key -> {at, data}
 const CACHE_TTL = 5 * 60 * 1000;
 const hits = new Map(); // ip -> [timestamps] (global)
 const commentHits = new Map(); // ip -> [timestamps] (comment posts)
-const translateHits = new Map(); // ip -> [timestamps] (manual translate button)
+const translateHits = new Map(); // ip/user -> [timestamps] (manual translate button)
+const syncHits = new Map(); // user -> [timestamps] (library sync)
 
 function rateLimited(map, ip, limit) {
   const now = Date.now();
@@ -79,6 +80,15 @@ const cleanUrl = (s, n = 600) => {
 const clampInt = (v, min, max) => Math.max(min, Math.min(max, Math.floor(Number(v) || 0)));
 const isPlainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+/* Strict upstream ids: only al-<num>/jk-<num> (anime) and char-<num>/
+   jk-char-<num> (characters) ever reach an upstream URL, so a crafted id
+   like jk-../../… cannot traverse into another upstream path. */
+const ANIME_ID_RE = /^(?:al|jk)-[1-9]\d{0,9}$/;
+const CHARACTER_ID_RE = /^(?:char|jk-char)-[1-9]\d{0,9}$/;
+const parseAnimeId = id => {
+  const m = /^(al|jk)-([1-9]\d{0,9})$/.exec(String(id ?? ''));
+  return m ? { src: m[1], num: m[2] } : null;
+};
 const safeDecode = s => { try { return decodeURIComponent(s); } catch { return String(s ?? ''); } };
 const xmlEscape = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 const cleanTags = v => (Array.isArray(v) ? v : String(v || '').split(','))
@@ -125,7 +135,7 @@ function normalizeNotification(n) {
 function sanitizeListItem(it) {
   if (!isPlainObject(it)) return null;
   const id = clean(it.id, 80);
-  if (!id || BAD_KEYS.has(id)) return null;
+  if (!ANIME_ID_RE.test(id) && !/^[1-9]\d{0,9}$/.test(id)) return null;
   return { id, title: clean(it.title, 300), cover: cleanUrl(it.cover), addedAt: Number(it.addedAt) || Date.now() };
 }
 function normalizeCustomList(l) {
@@ -382,6 +392,16 @@ async function callTranslator(text) {
 }
 const translateInflight = new Map();
 const translateFailAt = new Map(); // hash -> ts (cooldown so a dead key is not hammered)
+/* Quota guard: uncached provider calls are budgeted globally (guests reading
+   details auto-translate too, so per-endpoint limits alone are not enough).
+   Cache hits/overrides never count. Env-tunable for the owner. */
+const translateCallAt = []; // timestamps of real provider jobs, last hour
+function translateBudgetOk() {
+  const max = Math.max(1, Number(envVal('TRANSLATE_MAX_PER_HOUR')) || 240);
+  const now = Date.now();
+  while (translateCallAt.length && now - translateCallAt[0] > 3600_000) translateCallAt.shift();
+  return translateCallAt.length < max;
+}
 /** -> { ar, status } status: original|cached|translated|unavailable|failed|empty */
 async function translateText(rawText, { force = false } = {}) {
   const text = clean(String(rawText || '').replace(/<[^>]+>/g, ' '), 6000);
@@ -391,8 +411,12 @@ async function translateText(rawText, { force = false } = {}) {
   const hit = translations.entries[hash];
   if (hit?.ar) return { ar: hit.ar, status: 'cached' };
   if (!translationConfigured()) return { ar: null, status: 'unavailable' };
-  if (!force && Date.now() - (translateFailAt.get(hash) || 0) < 10 * 60_000) return { ar: null, status: 'failed' };
+  // manual retry may shorten the failure cooldown, never remove it
+  const cooldown = force ? 60_000 : 10 * 60_000;
+  if (Date.now() - (translateFailAt.get(hash) || 0) < cooldown) return { ar: null, status: 'failed' };
   if (translateInflight.has(hash)) return translateInflight.get(hash);
+  if (translateInflight.size >= 4 || !translateBudgetOk()) return { ar: null, status: 'failed' };
+  translateCallAt.push(Date.now());
   const job = (async () => {
     try {
       const ar = await callTranslator(text);
@@ -576,6 +600,10 @@ function normJikan(a) {
   };
 }
 async function jikan(pathname) {
+  // defence in depth: internal callers only, single leading slash, no traversal
+  if (!/^\/[A-Za-z0-9]/.test(pathname) || pathname.includes('..') || pathname.includes('\\') || pathname.includes('//')) {
+    throw new Error('bad upstream path');
+  }
   try {
     const j = await fetchJson(`${JIKAN_URL}${pathname}`, { headers: { Accept: 'application/json' } });
     markSource('jikan', true);
@@ -826,7 +854,9 @@ function relatedNewsFor(item) {
     .sort((a, b) => b.createdAt - a.createdAt).slice(0, 6).map(lightNews);
 }
 async function getDetails(id, { forceTranslate = false } = {}) {
-  const [src, num] = String(id).split('-');
+  const parsed = parseAnimeId(id);
+  if (!parsed) { const e = new Error('هذا العمل غير موجود.'); e.status = 404; throw e; }
+  const { src, num } = parsed;
   const result = await cached('details:' + id, () => withFallback('details',
     async () => {
       if (src !== 'al') throw new Error('not anilist id');
@@ -920,9 +950,9 @@ async function getCharacters(q = '') {
 }
 async function getCharacter(id) {
   const raw = String(id || '');
+  if (!CHARACTER_ID_RE.test(raw)) { const e = new Error('الشخصية غير موجودة.'); e.status = 404; throw e; }
   const jk = raw.startsWith('jk-char-');
   const num = Number(raw.replace(/^(jk-)?char-/, ''));
-  if (!Number.isFinite(num) || num <= 0) { const e = new Error('الشخصية غير موجودة.'); e.status = 404; throw e; }
   const result = await cached('character:' + raw, () => withFallback('character',
     async () => {
       if (jk) throw new Error('not anilist character');
@@ -1089,19 +1119,30 @@ function authUser(req) {
 function sanitizeLibrary(lib) {
   const out = {};
   if (!isPlainObject(lib)) return out;
+  const now = Date.now();
   for (const [rawId, v] of Object.entries(lib).slice(0, 2000)) {
     const id = clean(rawId, 80);
-    if (!id || BAD_KEYS.has(id) || !isPlainObject(v)) continue;
+    // only real work ids (or a legacy bare numeric id) — no invented keys
+    if (!ANIME_ID_RE.test(id) && !/^[1-9]\d{0,9}$/.test(id)) continue;
+    if (!isPlainObject(v)) continue;
+    const status = ['watching','planned','completed','dropped'].includes(v.status) ? v.status : 'planned';
+    const episodes = clampInt(v.episodes, 0, 10000);     // total episodes, 0 = unknown
+    // progress can never exceed the declared total (when known)
+    let progress = clampInt(v.progress, 0, episodes > 0 ? episodes : 10000);
+    if (status === 'completed' && episodes > 0) progress = episodes;
+    const airingAt = Number(v.nextAiring?.airingAt) || 0;
     out[id] = {
-      status: ['watching','planned','completed','dropped'].includes(v.status) ? v.status : 'planned',
+      status,
       rating: Math.max(0, Math.min(5, Number(v.rating) || 0)), fav: !!v.fav,
       title: clean(v.title, 300), cover: cleanUrl(v.cover),
-      progress: clampInt(v.progress, 0, 10000),          // episodes watched
-      episodes: clampInt(v.episodes, 0, 10000),          // total episodes, 0 = unknown
+      progress, episodes,
       genres: (Array.isArray(v.genres) ? v.genres : []).map(g => clean(g, 40)).filter(Boolean).slice(0, 8),
-      duration: clampInt(v.duration, 0, 10000),          // minutes per episode
-      nextAiring: v.nextAiring && Number(v.nextAiring.airingAt) ? { episode: v.nextAiring.episode ?? null, airingAt: Number(v.nextAiring.airingAt) } : null,
-      addedAt: Number(v.addedAt) || Date.now(), updatedAt: Number(v.updatedAt) || Number(v.addedAt) || Date.now()
+      duration: clampInt(v.duration, 0, 600),            // minutes per episode
+      nextAiring: airingAt > now / 1000 - 7 * 86400 && airingAt < now / 1000 + 2 * 365 * 86400
+        ? { episode: v.nextAiring.episode == null ? null : clampInt(v.nextAiring.episode, 0, 10000), airingAt } : null,
+      // timestamps are never trusted into the future (merge-order abuse)
+      addedAt: Math.min(Number(v.addedAt) || now, now),
+      updatedAt: Math.min(Number(v.updatedAt) || Number(v.addedAt) || now, now)
     };
   }
   return out;
@@ -1134,6 +1175,7 @@ function mergeLibrary(serverLib, clientLib) {
       title: newer.title || older.title, cover: newer.cover || older.cover,
       nextAiring: newer.nextAiring || older.nextAiring || null,
       addedAt: Math.min(cur.addedAt || v.addedAt, v.addedAt || cur.addedAt) };
+    if (out[id].episodes > 0) out[id].progress = Math.min(out[id].progress, out[id].episodes);
   }
   return out;
 }
@@ -1412,15 +1454,19 @@ function purgeUserRefs(userId) {
 
 /* ---------------- HTTP ---------------- */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon' };
-/* CSP note: the current frontend uses inline onclick handlers and inline styles,
-   so script-src/style-src keep 'unsafe-inline' (a stricter policy would break it).
-   Everything else is locked down: no objects, no foreign frames except YouTube
-   trailer embeds, images/fonts only from https/data:/Google Fonts. */
+/* CSP: inline scripts/handlers are gone from the frontend (delegated
+   listeners + data attributes), so script-src is 'self' only. Residual:
+   templates still use inline style *attributes* (layout widths etc.), so
+   style-src-attr keeps 'unsafe-inline'; style *elements* are locked to
+   'self'/Google Fonts via style-src-elem. style-src stays as the fallback
+   for older browsers without -elem/-attr support. */
 const SECURITY_HEADERS = {
   'Content-Security-Policy': [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "style-src-elem 'self' https://fonts.googleapis.com",
+    "style-src-attr 'unsafe-inline'",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' https: data: blob:",
     "media-src 'self' https: data: blob:",
@@ -1448,6 +1494,58 @@ function requestOrigin(req) {
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
   if (!/^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(host)) return `http://localhost:${PORT}`;
   return `${proto === 'https' ? 'https' : 'http'}://${host}`;
+}
+/* CSRF: cookie-authenticated mutations must be same-origin. Bearer and
+   x-admin-token are custom headers a cross-site form/fetch cannot set
+   silently, so they are exempt (API clients keep working). Host comparison
+   uses x-forwarded-host first (the bot proxy rewrites Host to the internal
+   port but forwards the public host); scheme is not compared because TLS
+   may terminate upstream without x-forwarded-proto. Requests with no
+   Origin/Referer/Sec-Fetch-Site at all are non-browser clients and pass —
+   browsers always send at least one of them on a mutation. */
+function csrfOk(req) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return true;
+  if ((req.headers.authorization || '').startsWith('Bearer ')) return true;
+  if (req.headers['x-admin-token']) return true;
+  const sfs = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (sfs && sfs !== 'same-origin' && sfs !== 'none') return false;
+  const hosts = [req.headers['x-forwarded-host'], req.headers.host]
+    .map(h => String(h || '').split(',')[0].trim().toLowerCase()).filter(Boolean);
+  for (const raw of [req.headers.origin, req.headers.referer]) {
+    if (!raw) continue;
+    let host = '';
+    try { host = new URL(String(raw)).host.toLowerCase(); } catch { return false; }
+    if (!hosts.includes(host)) return false;
+    return true; // first present header decides
+  }
+  return true;
+}
+/* View/visit dedupe: one count per viewer per item per window, so refresh
+   loops cannot inflate news views or visit stats. Viewer = account when
+   logged in, else ip+UA hash. In-memory only (counts are approximate). */
+const viewSeen = new Map(); // key -> ts
+function countOnce(key, windowMs) {
+  const now = Date.now();
+  if (viewSeen.size > 20000) for (const [k, t] of viewSeen) if (now - t > windowMs) viewSeen.delete(k);
+  const last = viewSeen.get(key) || 0;
+  if (now - last < windowMs) return false;
+  viewSeen.set(key, now);
+  return true;
+}
+const viewerKey = (req, ip) => {
+  const u = authUser(req);
+  return u ? `u:${u.id}` : `g:${sha256(ip + '|' + (req.headers['user-agent'] || '')).slice(0, 16)}`;
+};
+/* Image uploads: trust magic bytes, never the declared type. */
+function sniffImage(buf) {
+  if (!buf || buf.length < 3) return null;
+  if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 &&
+      buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a) return 'image/png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  const gif = buf.length >= 6 ? buf.toString('ascii', 0, 6) : '';
+  if (gif === 'GIF87a' || gif === 'GIF89a') return 'image/gif';
+  return null;
 }
 /* ---------------- ICS calendar ---------------- */
 const icsEscape = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;')
@@ -1583,13 +1681,19 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p.startsWith('/api/')) {
+      if (!csrfOk(req)) return sendJson(res, 403, { error: 'bad_origin', message: 'تعذّر إتمام الطلب، حدّث الصفحة وحاول مجددًا.' });
       if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
 
       if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '2.4.0', anastasiaAdapter: !!ANASTASIA_BASE, adminConfigured: !!ADMIN_TOKEN, translationConfigured: translationConfigured(), sources: { anilist: sourceStatus('anilist'), jikan: sourceStatus('jikan') }, basePath: BASE_PATH, time: new Date().toISOString() });
       if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, sourcesPayload());
       const translateMatch = /^\/api\/anime\/(.+)\/translate$/.exec(p);
       if (translateMatch && req.method === 'POST') {
-        if (rateLimited(translateHits, ip, 30)) return sendJson(res, 429, { error: 'rate_limited', message: 'محاولات ترجمة كثيرة، انتظر قليلًا ثم حاول مجددًا.' });
+        // forced (uncached) translation spends real quota: members/admin only,
+        // tightly rate-limited per account. Guests still get cached Arabic.
+        const tu = authUser(req);
+        if ((!tu || tu.banned) && !isAdmin(req))
+          return sendJson(res, 401, { error: 'not_logged_in', message: 'سجّل الدخول لطلب الترجمة، أو انتظر ظهورها هنا قريبًا.' });
+        if (rateLimited(translateHits, tu ? `u:${tu.id}` : `ip:${ip}`, 10)) return sendJson(res, 429, { error: 'rate_limited', message: 'محاولات ترجمة كثيرة، انتظر قليلًا ثم حاول مجددًا.' });
         const r = await getDetails(safeDecode(translateMatch[1]), { forceTranslate: true });
         return sendJson(res, 200, r);
       }
@@ -1616,6 +1720,8 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/track' && req.method === 'POST') {
         const b = await readBody(req);
         const pathName = clean(b.path, 200) || '/';
+        if (!countOnce(`track:${viewerKey(req, ip)}:${pathName}`, 5 * 60_000))
+          return sendJson(res, 200, { ok: true, visits: store.visits, counted: false });
         store.visits += 1;
         if (!BAD_KEYS.has(pathName) && (store.pathVisits[pathName] !== undefined || Object.keys(store.pathVisits).length < 500)) {
           store.pathVisits[pathName] = (Number(store.pathVisits[pathName]) || 0) + 1;
@@ -1717,6 +1823,7 @@ const server = http.createServer(async (req, res) => {
         const user = authUser(req);
         if (!user || user.banned) return sendJson(res, 401, { error: 'not_logged_in', message: 'سجّل الدخول أولًا.' });
         if (p === '/api/me/sync' && req.method === 'POST') {
+          if (rateLimited(syncHits, `u:${user.id}`, 60)) return sendJson(res, 429, { error: 'rate_limited' });
           const b = await readBody(req, 2_000_000);
           if (b.mode === 'replace') { user.library = sanitizeLibrary(b.library); user.savedNews = sanitizeSaved(b.savedNews); }
           else { user.library = mergeLibrary(user.library, b.library); user.savedNews = mergeSaved(user.savedNews, b.savedNews); }
@@ -1865,6 +1972,7 @@ const server = http.createServer(async (req, res) => {
             if (!m) return sendJson(res, 400, { error: 'image_required', message: 'اختر صورة صحيحة.' });
             const buf = Buffer.from(m[2], 'base64');
             if (!buf.length || buf.length > 2 * 1024 * 1024) return sendJson(res, 413, { error: 'image_too_large', message: 'الصورة كبيرة جدًا.' });
+            if (sniffImage(buf) !== m[1]) return sendJson(res, 400, { error: 'image_required', message: 'اختر صورة صحيحة.' });
             fs.mkdirSync(MEDIA_DIR, { recursive: true });
             const file = `${field}-${user.id.slice(0, 8)}-${crypto.randomUUID().slice(0, 8)}${IMAGE_TYPES[m[1]]}`;
             fs.writeFileSync(path.join(MEDIA_DIR, file), buf);
@@ -2074,7 +2182,9 @@ const server = http.createServer(async (req, res) => {
           if (!item || (!isPublished(item) && !admin)) return sendJson(res, 404, { error: 'not_found' });
           if (isPublished(item)) {
             if (maybeNotifyNews(item)) saveStore(); // scheduled item just went live
-            item.views += 1; writeNews(list); // real server-side view count
+            if (!admin && countOnce(`news:${id}:${viewerKey(req, ip)}`, 30 * 60_000)) {
+              item.views += 1; writeNews(list); // one view per viewer per 30 min
+            }
           }
           const related = publishedNews(list).filter(n => n.id !== id && (
             n.category === item.category ||
@@ -2140,6 +2250,7 @@ const server = http.createServer(async (req, res) => {
           if (!m) return sendJson(res, 400, { error: 'image_dataUrl_required' });
           const buf = Buffer.from(m[2], 'base64');
           if (!buf.length || buf.length > MAX_UPLOAD_BYTES) return sendJson(res, 413, { error: 'image_too_large', maxBytes: MAX_UPLOAD_BYTES });
+          if (sniffImage(buf) !== m[1]) return sendJson(res, 400, { error: 'image_dataUrl_required', message: 'اختر صورة صحيحة.' });
           fs.mkdirSync(MEDIA_DIR, { recursive: true });
           const file = crypto.randomUUID() + IMAGE_TYPES[m[1]];
           fs.writeFileSync(path.join(MEDIA_DIR, file), buf);

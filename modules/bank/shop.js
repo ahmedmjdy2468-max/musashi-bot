@@ -14,8 +14,9 @@ import {
   getUserBag,
   buyShopItem,
   useShopItem,
-  transferMon,
 } from "../../core/shop.js";
+import { classicTransfer } from "../../lib/bankWeb.js";
+import { walletOf } from "../../lib/bank/bankCore.js";
 
 const handler = async (m, { conn, command, text = "" }) => {
   const gate = assertFeatureOrReply("bank", m);
@@ -48,7 +49,7 @@ const handler = async (m, { conn, command, text = "" }) => {
 
   // 2) .المتجر
   if (cmd === normalizeArabic("المتجر")) {
-    const balance = Number(global.db?.users?.[m.sender]?.mon || 0);
+    const balance = walletOf(global.db?.users?.[m.sender]); // mon+cookies القديم بلا ازدواج ولا إخفاء
     const catalog = getShopCatalog();
     const trendIcon = (t) => (t === "up" ? "📈" : t === "down" ? "📉" : "➖");
     const rows = catalog.map(
@@ -118,7 +119,8 @@ const handler = async (m, { conn, command, text = "" }) => {
         `💸 *تحويل المون الآمن* (ضريبة ${Math.round(TRANSFER_TAX_RATE * 100)}% لمنع التلاعب)\nالاستخدام: *.تحويل_مون @عضو <المبلغ>*\nمثال: *.تحويل_مون @أحمد 200*`
       );
     }
-    const res = await transferMon(m.sender, target, amountRaw);
+    // نفس التحويل الكلاسيكي الآمن: idempotency من معرّف الرسالة + حد يومي موحّد + مبلغ صارم
+    const res = await classicTransfer(m.sender, target, amountRaw, { idemKey: m.id ? `classic:transfer:${m.id}` : "" });
     if (!res.ok) return m.reply(`❌ ${res.error}`);
     return conn.sendMessage(
       m.chat,

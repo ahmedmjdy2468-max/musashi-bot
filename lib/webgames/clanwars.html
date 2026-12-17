@@ -430,7 +430,7 @@ function render(){
   h += '<section class="card"><h2>'+I.castle+'العشائر<span class="sp"></span><span class="mut small">'+num(S.clans.length)+' عشيرة</span></h2>' +
     (S.clans.length ? '<div class="grid">' + S.clans.map(c=>
       '<div class="item'+(S.clan&&c.id===S.clan.id?" mine":"")+'">'+(S.clan&&c.id===S.clan.id?'<span class="ribbon">عشيرتك</span>':'')+'<div class="nm">'+esc(c.name)+'</div>' +
-      '<div class="statgrid"><div>الأعضاء<b>'+num(c.members)+'</b></div><div>القوة<b>'+num(c.power)+'</b></div><div>التصنيف<b>'+num(c.rating)+'</b></div><div>فوز / خسارة<b>'+num(c.wins)+' / '+num(c.losses)+'</b></div><div>الخزنة<b>'+num(c.treasury)+' مون</b></div><div>نقاط الموسم<b>'+num(c.seasonPoints)+'</b></div></div>' +
+      '<div class="statgrid"><div>الأعضاء<b>'+num(c.members)+'</b></div><div>القوة<b>'+num(c.power)+'</b></div><div>التصنيف<b>'+num(c.rating)+'</b></div><div>فوز / خسارة<b>'+num(c.wins)+' / '+num(c.losses)+'</b></div>'+(c.treasury!=null?'<div>الخزنة<b>'+num(c.treasury)+' مون</b></div>':'')+'<div>نقاط الموسم<b>'+num(c.seasonPoints)+'</b></div></div>' +
       (S.clan && c.id!==S.clan.id ? '<button onclick="act(\'challenge\',{target:\''+esc(c.id)+'\'})">تحدّي هذه العشيرة</button>' : '') + '</div>').join("") + '</div>'
     : '<div class="empty">لا عشائر بعد — كن أول من يؤسس من واتساب: <code>.عشيرة انشاء &lt;اسم&gt;</code></div>') + '</section>';
   h += '<section class="card"><h2>'+I.trophy+'صدارة الموسم '+esc(S.season)+'</h2>' +

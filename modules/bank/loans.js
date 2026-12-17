@@ -33,9 +33,13 @@ export function getLoanStatus(jid) {
 }
 
 function parseAmount(raw) {
-  const s = String(raw || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,_]/g, "").trim();
+  // صارم: رقم/نص أرقام فقط — [100]/سالب/كسري تُرفض ولا تتحول ضمنياً
+  if (typeof raw === "number") return Number.isSafeInteger(raw) && raw > 0 ? raw : null;
+  if (typeof raw !== "string") return null;
+  const s = raw.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,_]/g, "").trim();
+  if (!/^[1-9]\d*$/.test(s)) return null;
   const n = Number(s);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
+  return Number.isSafeInteger(n) ? n : null;
 }
 
 export async function takeLoan(jid, rawAmount, { now = Date.now() } = {}) {

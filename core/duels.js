@@ -9,6 +9,7 @@
  * - دمج كامل لإحصائيات الأبراج (C1–C6) + القطع الأثرية (Artifacts 2pc/4pc) + الفريق والتناغم العنصري (Team Resonance).
  */
 import crypto from "node:crypto";
+import { getBalance, setBalance, addBalance } from "../lib/economy/currency.js";
 import { withLock } from "./locks.js";
 import { ensureUserRecord, syncUserRank, awardSamuraiXP, unlockAchievement } from "./samurai.js";
 import {
@@ -678,7 +679,7 @@ function executeSingleWeaponRoll({ jid, user, weapons, wg, banner, costPerPull, 
       existing.refinement = curRef + 1;
     }
     const refund = Math.round(costPerPull * (maxRefined ? 0.45 : 0.2));
-    user.cookies = (Number(user.cookies) || 0) + refund;
+    addBalance(user, refund);
     grantMaterials(jid, { essence: isFiveStar ? 3 : 1, spiritStone: isFiveStar ? 1 : 0 });
 
     return {
@@ -733,7 +734,7 @@ export async function pullWeapon(jid, { now = Date.now(), free = false, forceWea
     }
 
     const cost = free ? 0 : WEAPON_PULL_COST;
-    const balance = Number(user.cookies || 0);
+    const balance = getBalance(user);
     if (balance < cost) {
       return { ok: false, error: `🪙 رصيدك غير كافٍ لسحب سلاح!\nالتكلفة: *${cost}* مون · رصيدك: *${balance}* مون.` };
     }
@@ -745,7 +746,7 @@ export async function pullWeapon(jid, { now = Date.now(), free = false, forceWea
       wg.fatePoints = 0;
     }
 
-    user.cookies = balance - cost;
+    setBalance(user, balance - cost);
     if (!free) wg.lastPullAt = now;
 
     const roll = executeSingleWeaponRoll({
@@ -769,7 +770,7 @@ export async function pullWeapon(jid, { now = Date.now(), free = false, forceWea
       ...roll,
       pityCounter: wg.pityCounter,
       fatePoints: wg.fatePoints,
-      remainingCookies: user.cookies || 0,
+      remainingCookies: getBalance(user),
     };
   });
 
@@ -791,7 +792,7 @@ export async function pullMultiWeapons(jid, { count = 10, now = Date.now(), free
 
     const totalCost = free ? 0 : Math.round(WEAPON_PULL_COST * pullsCount * 0.9);
     const costPerPull = Math.round(totalCost / pullsCount);
-    const balance = Number(user.cookies || 0);
+    const balance = getBalance(user);
     if (balance < totalCost) {
       return {
         ok: false,
@@ -806,7 +807,7 @@ export async function pullMultiWeapons(jid, { count = 10, now = Date.now(), free
       wg.fatePoints = 0;
     }
 
-    user.cookies = balance - totalCost;
+    setBalance(user, balance - totalCost);
     if (!free) wg.lastPullAt = now;
 
     const results = [];
@@ -842,7 +843,7 @@ export async function pullMultiWeapons(jid, { count = 10, now = Date.now(), free
       best,
       pityCounter: wg.pityCounter,
       fatePoints: wg.fatePoints,
-      remainingCookies: user.cookies || 0,
+      remainingCookies: getBalance(user),
     };
   });
 
@@ -946,7 +947,7 @@ export async function buyWeapon(jid, selector) {
       };
     }
 
-    const balance = Number(user.cookies || 0);
+    const balance = getBalance(user);
     if (balance < tpl.price) {
       return {
         ok: false,
@@ -956,7 +957,7 @@ export async function buyWeapon(jid, selector) {
 
     const uid = `wpn_${crypto.randomBytes(3).toString("hex")}`;
     const entry = { uid, id: tpl.id, level: 1, refinement: 1, boughtAt: Date.now() };
-    user.cookies = balance - tpl.price;
+    setBalance(user, balance - tpl.price);
     weapons.push(entry);
 
     const currentEq = getWeaponInfo(jid);
@@ -973,7 +974,7 @@ export async function buyWeapon(jid, selector) {
       weapon: boughtStats,
       slot: weapons.length,
       autoEquipped,
-      remainingCookies: user.cookies || 0,
+      remainingCookies: getBalance(user),
     };
   });
 
@@ -1031,7 +1032,7 @@ export async function sellWeapon(jid, selector, { confirm = false } = {}) {
     }
 
     // 📒 الطبقة المالية الموحدة: تسجيل إلزامي في دفتر المعاملات.
-    user.cookies = (Number(user.cookies) || 0) + stats.sellValue;
+    addBalance(user, stats.sellValue);
     recordTransaction(jid, {
       type: "weapon_sell",
       direction: "in",
@@ -1039,7 +1040,7 @@ export async function sellWeapon(jid, selector, { confirm = false } = {}) {
       note: `بيع ${stats.name} (Lv.${stats.level})`,
     });
     global.db?.touch?.();
-    return { ok: true, sold: stats, gainedCookies: stats.sellValue, balance: user.cookies };
+    return { ok: true, sold: stats, gainedCookies: stats.sellValue, balance: getBalance(user) };
   });
 
   if (locked) return { ok: false, error: "⏳ جاري تنفيذ عملية البيع، انتظر لحظة." };
@@ -1080,18 +1081,18 @@ export async function upgradeWeapon(jid) {
     if (info.isMax) {
       return { ok: false, error: `✨ سلاحك *${info.name}* وصل إلى أقصى مستوى (Lv.${MAX_WEAPON_LEVEL})!` };
     }
-    const balance = Number(user.cookies || 0);
+    const balance = getBalance(user);
     if (balance < info.upgradeCost) {
       return {
         ok: false,
         error: `🪙 تحتاج *${info.upgradeCost}* مون لتطوير *${info.name}* إلى Lv.${info.level + 1} (رصيدك: ${balance}).`,
       };
     }
-    user.cookies = balance - info.upgradeCost;
+    setBalance(user, balance - info.upgradeCost);
     entry.level = info.level + 1;
     global.db?.touch?.();
     const updated = computeWeaponStats(entry);
-    return { ok: true, weapon: updated, cost: info.upgradeCost, remainingCookies: user.cookies || 0 };
+    return { ok: true, weapon: updated, cost: info.upgradeCost, remainingCookies: getBalance(user) };
   });
   if (locked) return { ok: false, error: "⏳ جاري تطوير سلاحك، انتظر لحظة." };
   return result;

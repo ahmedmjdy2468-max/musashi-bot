@@ -145,8 +145,9 @@ test("A1+A2+A3+A4) إقلاع، بروكسي وإعادة كتابة، health، 
     assert.ok(health.manga && typeof health.manga === "object", "manga ما زالت موجودة");
     assert.equal(health.anime.enabled, true);
     assert.equal(health.anime.healthy, true);
-    assert.equal(health.anime.port, port);
-    assert.equal(typeof health.anime.restarts, "number");
+    assert.equal(health.anime.port, undefined, "/health لا يكشف المنافذ الداخلية");
+    assert.equal(health.anime.restarts, undefined, "/health لا يكشف إعادات التشغيل");
+    assert.equal(health.pid, undefined, "/health لا يكشف pid");
 
     // A3) لا ابتلاع: /manga لمانجاها، /panel للوحته، و/api الجذر ليس أنمي
     const manga = await request(rp, "/manga");

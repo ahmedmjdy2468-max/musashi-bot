@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<!-- CSP: 'unsafe-inline' ضروري حاليًا لأن الملف الواحد يحتوي script/style داخليين؛
-     مع ذلك تُحظر السكربتات الخارجية وobject/embed. connect-src يسمح بفحص المصادر
-     والباكند المحلي/الخارجي، وimg-src يسمح بصور data/blob (صور الملف من IndexedDB)
-     وأغلفة https مستقبلًا. frame-ancestors لا يعمل عبر meta فيحتاج ترويسة خادم. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- CSP: السكربت والستايل الداخليان الوحيدان مسموحان ببصمة sha256
+     لمحتواهما بالضبط (يحقنها tools/build.mjs)،
+     فلا 'unsafe-inline' للسكربتات وأي حقن لاحق يُحظر. المتبقي:
+     style-src-attr 'unsafe-inline' لسمات style= المولّدة في القوالب
+     (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
+     خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
+     frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' __CSP_SCRIPT_HASH__; style-src 'self' __CSP_STYLE_HASH__; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">

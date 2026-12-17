@@ -236,7 +236,7 @@ export function createGameRoom(game, { jid, name = "", aliases = [], chessTc = "
   return { ok: true, roomId: id, code: room.code, room: publicRoom(room, who, aliases) };
 }
 
-export function joinGameRoom(roomId, { jid, name = "", aliases = [], reclaim = false } = {}, { now = Date.now() } = {}) {
+export function joinGameRoom(roomId, { jid, name = "", aliases = [], reclaim = false, reclaimVerified = false } = {}, { now = Date.now() } = {}) {
   pruneRooms(now);
   const room = roomsRoot().get(String(roomId || ""));
   if (!room) return { ok: false, error: "الغرفة غير موجودة أو انتهت صلاحيتها." };
@@ -252,7 +252,10 @@ export function joinGameRoom(roomId, { jid, name = "", aliases = [], reclaim = f
   if (room.players.length >= meta.maxPlayers) {
     // استعادة المقعد: عاد اللاعب بمعرّف مكافئ جديد (LID مقابل رقم الهاتف) بعد فقدان جلسته —
     // نطابق الاسم المعروض حرفياً لنعيد له مقعده بدل تركه متفرجاً معطَّل الأزرار.
-    if (reclaim) {
+    // أمان: الاسم وحده لا يكفي أبداً (علني) — يلزم reclaimVerified الذي لا يضعه
+    // إلا مستدعٍ خادمي تحقق من سر المقعد (بوابة gamesWeb)، فالاستدعاء المباشر
+    // بـreclaim فقط لا يسرق مقعداً.
+    if (reclaim && reclaimVerified === true) {
       const want = cleanText(name, 24);
       const seat = room.players.find((p) => p.name && p.name === want);
       if (seat) {

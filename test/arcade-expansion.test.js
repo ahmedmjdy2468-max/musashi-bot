@@ -276,7 +276,7 @@ test("A9 · غاتشا الويب: التسجيل في WEB_GAMES + صفحة + AP
   assert.equal(WEB_GAMES.gacha.file, "gacha.html");
 
   await registerSamurai(SENDER, "أحمد");
-  global.db.users[SENDER].cookies = 20000;
+  global.db.users[SENDER].mon = 20000; delete global.db.users[SENDER].cookies;
 
   const server = await startTestServer();
   try {
