@@ -1,0 +1,187 @@
+[
+  {
+    "id": "musashi-catalog",
+    "name": "كتالوج موساشي المرخّص",
+    "baseUrl": "https://example.com",
+    "sExt": "Licensed",
+    "headers": {},
+    "sorts": [
+      "الأحدث",
+      "الأكثر قراءة"
+    ],
+    "sortUrls": [
+      "",
+      ""
+    ],
+    "listUrl": "",
+    "tagPrefix": "",
+    "genre": [],
+    "genreUrls": [],
+    "olds": []
+  },
+  {
+    "id": "teamx",
+    "name": "Team X",
+    "baseUrl": "https://fareeqx.com",
+    "sExt": "Unknown",
+    "headers": {},
+    "sorts": [
+      "الأحدث",
+      "الأكثر قراءة"
+    ],
+    "sortUrls": [
+      "",
+      ""
+    ],
+    "listUrl": "",
+    "tagPrefix": "",
+    "genre": [],
+    "genreUrls": [],
+    "olds": []
+  },
+  {
+    "id": "swat",
+    "name": "MangaSwat",
+    "baseUrl": "https://meshmanga.com",
+    "sExt": "Unknown",
+    "headers": {},
+    "sorts": [
+      "الأحدث",
+      "الأكثر قراءة"
+    ],
+    "sortUrls": [
+      "",
+      ""
+    ],
+    "listUrl": "",
+    "tagPrefix": "",
+    "genre": [],
+    "genreUrls": [],
+    "olds": []
+  },
+  {
+    "id": "tek",
+    "name": "MangaTek",
+    "baseUrl": "https://mangatek.com",
+    "sExt": "Unknown",
+    "headers": {},
+    "sorts": [
+      "الأحدث",
+      "الأكثر قراءة"
+    ],
+    "sortUrls": [
+      "",
+      ""
+    ],
+    "listUrl": "",
+    "tagPrefix": "",
+    "genre": [],
+    "genreUrls": [],
+    "olds": []
+  },
+  {
+    "id": "lek",
+    "name": "مانجا ليك",
+    "baseUrl": "https://mangaleknet.com",
+    "sExt": "MAD",
+    "headers": {},
+    "sorts": [
+      "الأحدث",
+      "الأكثر قراءة"
+    ],
+    "sortUrls": [
+      "",
+      ""
+    ],
+    "listUrl": "",
+    "tagPrefix": "",
+    "genre": [],
+    "genreUrls": [],
+    "olds": [
+      "https://lekmanga.online",
+      "https://like-manga.net",
+      "https://lekmanga.site",
+      "https://manga-leko.site"
+    ]
+  },
+  {
+    "id": "starz",
+    "name": "Manga Starz",
+    "baseUrl": "https://starzmanga.org",
+    "sExt": "Unknown",
+    "headers": {},
+    "sorts": [
+      "الأحدث",
+      "الأكثر قراءة"
+    ],
+    "sortUrls": [
+      "",
+      ""
+    ],
+    "listUrl": "",
+    "tagPrefix": "",
+    "genre": [],
+    "genreUrls": [],
+    "olds": []
+  },
+  {
+    "id": "azora",
+    "name": "Azora",
+    "baseUrl": "https://azorafly.com",
+    "sExt": "Unknown",
+    "headers": {},
+    "sorts": [
+      "الأحدث",
+      "الأكثر قراءة"
+    ],
+    "sortUrls": [
+      "",
+      ""
+    ],
+    "listUrl": "",
+    "tagPrefix": "",
+    "genre": [],
+    "genreUrls": [],
+    "olds": []
+  },
+  {
+    "id": "asq",
+    "name": "مانجا العاشق",
+    "baseUrl": "https://3asq.online",
+    "sExt": "MAD",
+    "headers": {},
+    "sorts": [
+      "الأحدث",
+      "الأكثر قراءة"
+    ],
+    "sortUrls": [
+      "",
+      ""
+    ],
+    "listUrl": "",
+    "tagPrefix": "",
+    "genre": [],
+    "genreUrls": [],
+    "olds": []
+  },
+  {
+    "id": "dar",
+    "name": "MangaDar",
+    "baseUrl": "https://mangadar.com",
+    "sExt": "Unknown",
+    "headers": {},
+    "sorts": [
+      "الأحدث",
+      "الأكثر قراءة"
+    ],
+    "sortUrls": [
+      "",
+      ""
+    ],
+    "listUrl": "",
+    "tagPrefix": "",
+    "genre": [],
+    "genreUrls": [],
+    "olds": []
+  }
+]

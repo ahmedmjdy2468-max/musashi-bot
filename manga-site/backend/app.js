@@ -37,6 +37,7 @@ const pushLib = require('./lib/push');
 const readingLib = require('./lib/reading');
 const { createCatalogAdapter, invalidateCatalogCache } =
   require('./sources/catalog');
+const sourceCatalog = require('./sources/source-catalog');
 
 /* المرحلة أ — اسم المستخدم: 3-32، أحرف إنجليزية صغيرة وأرقام
  * و(. _ -) فقط. الأسماء القائمة قبلها كانت [a-z0-9]{3,32} وهي
@@ -401,6 +402,9 @@ function createApp(options) {
       ok: true, service: 'manga-site-backend', version: '8.2.0',
       endpoints: [
         'GET /api/sources', 'GET /api/sources/:id/health',
+        'GET /api/sources/catalog?url=&force=1 (تعريفات JSON من raw.githubusercontent.com فقط)',
+        'POST /api/sources/catalog/health (فحص صحة تعريف فقط)',
+        'GET /api/sources/:id/popular|latest|details/:id|chapters/:id|page-image/:id (مرخّص فقط)',
         'GET /api/usernames/:name/check', 'POST /api/usernames/claim',
         'POST /api/auth/register', 'POST /api/auth/login',
         'POST /api/auth/logout', 'GET /api/auth/me',
@@ -620,6 +624,81 @@ function createApp(options) {
   });
 
   app.get('/api/sources', (req, res) => res.json({ sources: listSources() }));
+
+  /* ----- كتالوج مصادر بعيد (تعريفات JSON فقط) -----
+   * الجلب الخادمي مسموح فقط من raw.githubusercontent.com (HTTPS)،
+   * مع كاش TTL وإعادة محاولة واحتياط آخر كاش وحد معدل لكل IP.
+   * لا توجد نقطة بروكسي عامة: أي رابط/ترويسات من العميل لا تُمرَّر
+   * لأي موقع مانجا، وفحص الصحة لجذر baseUrl المعرّف في الكتالوج
+   * فقط مع حظر العناوين الخاصة والتحويلات إليها. */
+  const remoteCatalog = sourceCatalog.createRemoteCatalog(
+    (options && options.sourceCatalog) || {});
+  const catalogRate = new Map();
+  function catalogRateLimited(ip) {
+    const limit = Math.max(1,
+      Number(process.env.SOURCE_CATALOG_RATE_PER_MIN) || 30);
+    const nowMs = Date.now();
+    const hits = (catalogRate.get(ip) || [])
+      .filter((t) => nowMs - t < 60000);
+    hits.push(nowMs);
+    catalogRate.set(ip, hits);
+    return hits.length > limit;
+  }
+  app.get('/api/sources/catalog', async (req, res) => {
+    if (catalogRateLimited(req.ip)) {
+      return err(res, 429, 'rate_limited', 'طلبات كتالوج كثيرة، انتظر قليلًا.');
+    }
+    const url = req.query.url || process.env.SOURCE_CATALOG_URL || '';
+    try {
+      const out = await remoteCatalog.refresh(url, req.query.force === '1');
+      res.json({ sources: out.sources, diagnostics: out.diagnostics,
+        fetchedAt: out.fetchedAt, cached: !!out.cached,
+        stale: !!out.stale, error: out.error || null,
+        ttlMs: sourceCatalog.DEFAULT_TTL_MS });
+    } catch (e) {
+      err(res, e.httpStatus || 502, e.code || 'catalog_fetch_failed',
+        e.message || 'تعذّر جلب كتالوج المصادر.');
+    }
+  });
+  app.get('/api/sources/catalog/state', (req, res) => {
+    res.json(remoteCatalog.state());
+  });
+  app.post('/api/sources/catalog/health', async (req, res) => {
+    if (catalogRateLimited(req.ip)) {
+      return err(res, 429, 'rate_limited', 'طلبات فحص كثيرة، انتظر قليلًا.');
+    }
+    const body = req.body || {};
+    const url = body.url || process.env.SOURCE_CATALOG_URL || '';
+    try {
+      const out = await remoteCatalog.refresh(url, !!body.force);
+      const def = out.sources.find((x) => x.id === body.id);
+      if (!def) {
+        return err(res, 404, 'unknown_source',
+          'لا يوجد تعريف بهذا المعرّف في كتالوج المصادر.');
+      }
+      /* فحص صحة فقط لجذر baseUrl المعرّف — بلا ترويسات من التعريف
+         أو العميل، وبلا قراءة/تحليل أي محتوى. */
+      const health = await sourceCatalog.probeHealth(def,
+        (options && options.sourceCatalog) || {});
+      res.json({ ...health,
+        statusAr: sourceCatalog.STATUS_AR[health.status] || health.status });
+    } catch (e) {
+      if (e && e.retryable) {
+        return res.json({ id: body.id || null, ok: false, status: 'down',
+          statusAr: sourceCatalog.STATUS_AR.down, httpStatus: e.httpStatus || null,
+          detail: 'تعذّر الاتصال بالمصدر: ' + e.message,
+          reason: sourceCatalog.UNLICENSED_MSG });
+      }
+      err(res, e.httpStatus || 502, e.code || 'catalog_health_failed',
+        e.message || 'تعذّر فحص صحة المصدر.');
+    }
+  });
+  /* لا بروكسي عام أبدًا — رفض صريح لأي محاولة تمرير رابط/ترويسات */
+  app.all(['/api/proxy', '/api/proxy/*', '/api/sources/proxy',
+    '/api/sources/proxy/*'], (req, res) => {
+    err(res, 403, 'proxy_forbidden',
+      'لا توجد نقطة بروكسي: لا يُجلب محتوى من مواقع مانجا خارجية.');
+  });
 
   app.get('/api/sources/:id/health', async (req, res) => {
     const adapter = REGISTRY[req.params.id];
@@ -1936,6 +2015,41 @@ function createApp(options) {
         res.json({ pages: await adapter.getPages(req.params.chapterId) });
       } catch (e) { adapterError(res, e, next); }
     });
+
+  /* واجهة المحلّل الموحدة: popular/latest/details/chapters/pageImage
+   * — المرخّص (catalog) يعمل، وMAD/Them/غيره يرد 501 بسبب عربي. */
+  app.get('/api/sources/:id/popular', async (req, res, next) => {
+    const adapter = REGISTRY[req.params.id];
+    if (!adapter) return err(res, 404, 'unknown_source', 'مصدر غير معروف.');
+    try { res.json(await adapter.popular(req.query.page)); }
+    catch (e) { adapterError(res, e, next); }
+  });
+  app.get('/api/sources/:id/latest', async (req, res, next) => {
+    const adapter = REGISTRY[req.params.id];
+    if (!adapter) return err(res, 404, 'unknown_source', 'مصدر غير معروف.');
+    try { res.json(await adapter.latest(req.query.page)); }
+    catch (e) { adapterError(res, e, next); }
+  });
+  app.get('/api/sources/:id/details/:mangaId', async (req, res, next) => {
+    const adapter = REGISTRY[req.params.id];
+    if (!adapter) return err(res, 404, 'unknown_source', 'مصدر غير معروف.');
+    try { res.json({ work: await adapter.details(req.params.mangaId) }); }
+    catch (e) { adapterError(res, e, next); }
+  });
+  app.get('/api/sources/:id/chapters/:mangaId', async (req, res, next) => {
+    const adapter = REGISTRY[req.params.id];
+    if (!adapter) return err(res, 404, 'unknown_source', 'مصدر غير معروف.');
+    try {
+      res.json({ chapters: await adapter.chapters(req.params.mangaId) });
+    } catch (e) { adapterError(res, e, next); }
+  });
+  app.get('/api/sources/:id/page-image/:chapterId', async (req, res, next) => {
+    const adapter = REGISTRY[req.params.id];
+    if (!adapter) return err(res, 404, 'unknown_source', 'مصدر غير معروف.');
+    try {
+      res.json({ pages: await adapter.pageImage(req.params.chapterId) });
+    } catch (e) { adapterError(res, e, next); }
+  });
 
   /* ----- بلاغ صفحة معطوبة: ضيف أو مسجّل، بحد معدل -----
    * اختيار موثّق: نقبل الضيف (الصفحة المعطوبة يراها الجميع) بحد

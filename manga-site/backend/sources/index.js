@@ -164,10 +164,24 @@ function createAdapter(src) {
     detail: src.detail,
     lastChecked: null,
 
-    search(query) { return licensedCall(src.id, 'search', [query]); },
+    search(query, opts) { return licensedCall(src.id, 'search', [query, opts]); },
     getManga(id) { return licensedCall(src.id, 'getManga', [id]); },
     getChapters(mangaId) { return licensedCall(src.id, 'getChapters', [mangaId]); },
     getPages(chapterId) { return licensedCall(src.id, 'getPages', [chapterId]); },
+    /* واجهة المحلّل: MAD/Them/غير المرخّص يرفض كلها بنفس السبب */
+    popular(page) {
+      const impl = LICENSED_ADAPTERS[src.id];
+      if (impl && typeof impl.popular === 'function') return impl.popular(page);
+      return licensedCall(src.id, 'search', ['', { page: page || 1, sort: 'chapters' }]);
+    },
+    latest(page) {
+      const impl = LICENSED_ADAPTERS[src.id];
+      if (impl && typeof impl.latest === 'function') return impl.latest(page);
+      return licensedCall(src.id, 'search', ['', { page: page || 1, sort: 'updated' }]);
+    },
+    details(idOrUrl) { return licensedCall(src.id, 'getManga', [idOrUrl]); },
+    chapters(idOrUrl) { return licensedCall(src.id, 'getChapters', [idOrUrl]); },
+    pageImage(chapterIdOrUrl) { return licensedCall(src.id, 'getPages', [chapterIdOrUrl]); },
 
     async healthCheck(force) {
       const impl = LICENSED_ADAPTERS[src.id];
