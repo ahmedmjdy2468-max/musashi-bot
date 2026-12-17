@@ -1,6 +1,7 @@
 /**
- * ⚔️🎴 MUSASHI BOT · modules/clanwars/clanwars.js
- * أوامر الويب الموحّد (قتالات العشائر + الغاتشا + الأسلحة) — إضافية بالكامل:
+ * ⚔️ MUSASHI BOT · modules/clanwars/clanwars.js
+ * أوامر ساحة العشائر (قتالات العشائر + الأسلحة) — إضافية بالكامل.
+ * الغاتشا رسميًا في /games/gacha وحدها: .غاتشا_ويب يفتحها مباشرة.
  *   .عشيرة ويب                 → رابط موقّع للصفحة الموحّدة (في الخاص بالمجموعات)
  *   .عشيرة انشاء <اسم>         → تأسيس (عبر core/samurai.js القائم بشروطه)
  *   .عشيرة انضمام <اسم>        → انضمام (عبر samurai)
@@ -12,13 +13,15 @@
  *   .عشيرة ترقية <مبنى>        → راية/حصن/خزنة/معبد من الخزنة
  *   .عشيرة ضابط @عضو          → ترقية ضابط (القائد)
  *   .عشيرة صدارة               → صدارة الموسم
- *   .ترسانة | .غاتشا_ويب       → نفس الويب الموحّد على تبويب الغاتشا/الأسلحة
+ *   .ترسانة                    → ساحة العشائر على تبويب الأسلحة
+ *   .غاتشا_ويب                 → بوابة الغاتشا الرسمية /games/gacha
  */
 import { createClan, joinClan } from "../../core/samurai.js";
 import { formatBox, IDENTITY } from "../../core/theme.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { clanWarsLink } from "../../lib/clanWarsWeb.js";
+import { gameLink } from "../../lib/gamesWeb.js";
 import { getClanWarsEngine } from "../../lib/clanwars/botStore.js";
 import { SKILLS, BUILDINGS } from "../../lib/clanwars/engine.js";
 
@@ -26,34 +29,44 @@ const SKILL_ALIASES = { "كاتانا": "slash", "سيف": "slash", "سهام": 
 const BUILDING_ALIASES = { "راية": "banner", "حصن": "fort", "خزنة": "vault", "معبد": "temple" };
 
 async function sendWebCard(m, conn, tab = "clans") {
-  let url = clanWarsLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
-  if (url && tab !== "clans") url += `&tab=${tab}`;
-  const body = [
-    "⚔️🎴 *ساحة موساشي الموحّدة*",
+  // الغاتشا لها صفحة رسمية واحدة — لا تبويب غاتشا داخل ساحة العشائر بعد الآن
+  const isGacha = tab === "gacha";
+  let url = isGacha
+    ? gameLink("gacha", m.chat, m.sender, m.pushName || m.sender.split("@")[0])
+    : clanWarsLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
+  if (url && !isGacha && tab !== "clans") url += `&tab=${tab}`;
+  const body = isGacha ? [
+    "🎴 *بوابة الغاتشا الرسمية*",
+    "> 🎴 سحب بنسب معلنة · أشرطة ضمان pity · سجل سحوبات · تعيين المفضلة",
+    "> 🛠️ تطوير وأبراج وآثار — كل الغاتشا في صفحة واحدة",
+    url ? "> ♾️ رابطك الموقّع جاهز" : "> ⚙️ خدمة الويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
+  ].join("\n") : [
+    "⚔️ *ساحة موساشي — العشائر والأسلحة*",
     "> 🏯 قتالات عشائر حية: تحديات · حروب · خزنة · صدارة موسم",
-    "> 🎴 غاتشا: سحب بنسب معلنة وضمان pity وسجل سحوبات",
     "> 🗡️ أسلحة: مخزون · تجهيز · ترقية · تفكيك — والمجهّز يرفع ضررك في حرب العشائر",
+    "> 🎴 الغاتشا في بوابتها الرسمية: اكتب .غاتشا",
     url ? "> ♾️ رابطك الموقّع جاهز" : "> ⚙️ خدمة الويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
   ].join("\n");
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const target = isGroup ? m.sender : m.chat; // لا روابط موقّعة في المجموعات
-  const fallbackText = url ? webCtaFallback(body, ".عشيرة ويب") : body;
+  const fallbackText = url ? webCtaFallback(body, isGacha ? ".غاتشا_ويب" : ".عشيرة ويب") : body;
   try {
     await sendInteractiveCard(conn, target, {
-      title: "⚔️🎴 العشائر والغاتشا والأسلحة",
+      title: isGacha ? "🎴 بوابة الغاتشا الرسمية" : "⚔️ العشائر والأسلحة",
       body, fallbackBody: fallbackText, footer: IDENTITY.signature,
-      buttons: url ? [openWebviewButton("⚔️ افتح الساحة", url), ctaUrlButton("🌐 فتح في المتصفح", url)] : [],
+      buttons: url ? [openWebviewButton(isGacha ? "🎴 افتح الغاتشا" : "⚔️ افتح الساحة", url), ctaUrlButton("🌐 فتح في المتصفح", url)] : [],
     }, isGroup ? null : m);
   } catch {
     if (!isGroup) return m.reply(fallbackText);
     await conn.sendMessage(m.sender, { text: fallbackText }).catch(() => {});
   }
-  if (isGroup) return m.reply("📩 أرسلت لك رابط الساحة الموحّدة في الخاص ⚔️🎴");
+  if (isGroup) return m.reply(isGacha ? "📩 أرسلت لك رابط بوابة الغاتشا الرسمية في الخاص 🎴" : "📩 أرسلت لك رابط ساحة العشائر والأسلحة في الخاص ⚔️");
 }
 
 const handler = async (m, { conn, args = [], command }) => {
   const cmd = normalizeArabic(command || "");
-  if (cmd === normalizeArabic("ترسانة") || cmd === normalizeArabic("غاتشا_ويب")) return sendWebCard(m, conn, "gacha");
+  if (cmd === normalizeArabic("غاتشا_ويب")) return sendWebCard(m, conn, "gacha");
+  if (cmd === normalizeArabic("ترسانة")) return sendWebCard(m, conn, "weapons");
   if (cmd === normalizeArabic("اسلحة_ويب")) return sendWebCard(m, conn, "weapons");
 
   const sub = normalizeArabic(args[0] || "");
@@ -148,11 +161,11 @@ const handler = async (m, { conn, args = [], command }) => {
       board.map((e, i) => `${["🥇", "🥈", "🥉"][i] || `${i + 1}.`} *${e.name}* — ⭐${e.seasonPoints} · 🏅${e.rating} · 🏆${e.wins}/${e.losses}`), "🏆"));
   }
   return m.reply([
-    "⚔️🎴 *أوامر العشائر والترسانة*",
-    "`.عشيرة ويب` — الساحة الموحّدة (عشائر+غاتشا+أسلحة)",
+    "⚔️ *أوامر العشائر والترسانة*",
+    "`.عشيرة ويب` — ساحة العشائر والأسلحة · `.غاتشا_ويب` — بوابة الغاتشا الرسمية",
     "`.عشيرة انشاء/انضمام <اسم>` · `.عشيرة تحدي <اسم> [ساعات]`",
     "`.عشيرة قبول/رفض` · `.عشيرة حرب` · `.عشيرة هجوم [مهارة]`",
-    "`.عشيرة خزنة/تبرع/ترقية/ضابط/صدارة` · `.ترسانة` للغاتشا والأسلحة",
+    "`.عشيرة خزنة/تبرع/ترقية/ضابط/صدارة` · `.ترسانة` للأسلحة",
     `المهارات: ${Object.values(SKILLS).map((s) => `${s.icon}${s.name}`).join(" · ")}`,
   ].join("\n"));
 };
@@ -160,5 +173,5 @@ const handler = async (m, { conn, args = [], command }) => {
 handler.command = ["عشيرة", "ترسانة", "غاتشا_ويب", "اسلحة_ويب"];
 handler.usage = [".عشيرة ويب", ".عشيرة تحدي <اسم>", ".عشيرة هجوم", ".ترسانة"];
 handler.category = "samurai";
-handler.desc = "الويب الموحّد: قتالات عشائر حية + غاتشا بنسب معلنة وضمان + أسلحة تؤثر في ضرر الحرب.";
+handler.desc = "ساحة العشائر والأسلحة: قتالات عشائر حية + أسلحة تؤثر في ضرر الحرب. الغاتشا في بوابتها الرسمية (.غاتشا_ويب).";
 export default handler;

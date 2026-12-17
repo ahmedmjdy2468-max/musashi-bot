@@ -92,14 +92,22 @@ test("M4: رفع أغنية من لوحة المطور + بثها + حذفها",
     const bytes = Buffer.alloc(2048, 7);
     bytes.write("ID3", 0, "ascii");
     const data = bytes.toString("base64");
-    const up = await c.post("/api/dev/music", { name: "أغنية تجريبية", mime: "audio/mpeg", data });
+    // MIME بديلة (audio/mp3) تُقبل وتُوحَّد — كانت تُرفض رغم سلامة الملف
+    const up = await c.post("/api/dev/music", { name: "أغنية تجريبية", mime: "audio/mp3", data });
     assert.equal(up.status, 200);
     assert.ok(up.json.track.id);
+    assert.equal(up.json.track.mime, "audio/mpeg");
     assert.match(up.json.track.url, /\/api\/music\/.+\/audio$/);
     const track = up.json.track;
-    // المقطع الجديد خاص بالمعاينة ولا يظهر للزوار حتى نشره
+    // الرفع = تفعيل فوري (قرار منتج موثّق في واجهة الإدارة): يظهر للزوار مباشرة
     const pub = await t.client().get("/api/music");
-    assert.ok(!pub.json.tracks.some((x) => x.id === track.id));
+    assert.ok(pub.json.tracks.some((x) => x.id === track.id));
+    // ترتيب فريد شامل الأساسي — لا order متعارض يجعل «التالي» غير حتمي
+    const orders = pub.json.tracks.map((x) => x.order);
+    assert.equal(new Set(orders).size, orders.length);
+    // التعطيل يخفيه، وإعادة التفعيل تُظهره
+    await c.patch(`/api/dev/music/${track.id}`, { enabled: false });
+    assert.ok(!(await t.client().get("/api/music")).json.tracks.some((x) => x.id === track.id));
     const publish = await c.patch(`/api/dev/music/${track.id}`, { enabled: true, sites: ["all"] });
     assert.equal(publish.status, 200);
     const pubEnabled = await t.client().get("/api/music");
@@ -110,6 +118,11 @@ test("M4: رفع أغنية من لوحة المطور + بثها + حذفها",
     assert.match(audio.headers.get("content-type") || "", /audio\//);
     const buf = Buffer.from(await audio.arrayBuffer());
     assert.equal(buf.length, 2048);
+    assert.equal(audio.headers.get("content-type"), "audio/mpeg");
+    const ranged = await fetch(t.base + track.url, { headers: { range: "bytes=0-9" } });
+    assert.equal(ranged.status, 206);
+    assert.equal(ranged.headers.get("content-range"), "bytes 0-9/2048");
+    assert.equal(Buffer.from(await ranged.arrayBuffer()).length, 10);
     // الملف على القرص داخل مجلد music بجانب قاعدة البيانات
     assert.ok(fs.existsSync(path.join(t.dir, "music")), "مجلد music بجانب db.json");
     // حذف

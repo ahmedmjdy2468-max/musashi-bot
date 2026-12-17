@@ -8,10 +8,12 @@
 const { createApp } = require('./app');
 
 const PORT = Number(process.env.PORT) || 8787;
+// HOST=127.0.0.1 عند تشغيله من مشرف البوت (داخلي فقط، العام عبر /manga)
+const HOST = process.env.HOST || undefined;
 const app = createApp();
 
 if (require.main === module) {
-  app.listen(PORT, () => {
+  app.listen(PORT, HOST, () => {
     console.log('manga-site backend يعمل على http://localhost:' + PORT);
     console.log('  GET  /api/sources · /api/sources/:id/health');
     console.log('  POST /api/auth/register · /api/auth/login · /api/auth/logout');

@@ -5,7 +5,7 @@
  *   .كلود   — هادئ ومحلّل (شروحات، أفكار، نصوص طويلة)
  *   .نوتراك — سريع ومباشر بلا مقدمات
  * وأمر «مسح» يبدأ محادثة جديدة:  .جيمي مسح
- * يعمل عبر الطبقة الموحّدة lib/ai.js (Pollinations مجانًا بلا مفتاح، أو Groq/Gemini/OpenAI/OpenRouter بمفتاح).
+ * يعمل عبر طبقة المساعد موساشي الموحّدة lib/ai.js.
  */
 import { aiChatWithMemory, clearHistory, aiLoadingBox, aiReplyBox, aiUsageBox, aiMiniBox } from "../../lib/ai.js";
 
@@ -68,7 +68,7 @@ const handler = async (m, { conn, text = "", command }) => {
     await m.react?.("❌");
     await conn
       .sendMessage(m.chat, {
-        text: aiReplyBox({ userText: text.trim(), answer: `❌ ${err?.message || "تعذّر تنفيذ الأمر. حاول مرة أخرى."}` }),
+        text: aiReplyBox({ userText: text.trim(), answer: `❌ ${err?.message || "تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — افحص اتصال الخادم بالإنترنت ثم حاول مجدداً."}` }),
         edit: loadingMsg?.key,
       })
       .catch(() => {});

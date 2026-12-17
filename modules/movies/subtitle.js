@@ -75,7 +75,7 @@ const handler = async (m, { text = "", conn }) => {
   const providers = configuredProviders();
   if (!providers.length) {
     return m.reply(
-      "⚠️ يلزم إضافة أحد مفاتيح التفريغ الصوتي في `.env`: `GROQ_API_KEY` (مجاني) أو `GEMINI_API_KEY` أو `OPENAI_API_KEY`."
+      "⚠️ التفريغ الصوتي غير مهيأ بعد: أضف مفتاح المساعد في ملف البيئة (.env) كما هو موثّق في .env.example، ثم أعد تشغيل البوت."
     );
   }
 
@@ -180,7 +180,8 @@ const handler = async (m, { text = "", conn }) => {
       { quoted: m }
     );
   } catch (err) {
-    return m.reply(`❌ تعذّرت معالجة الترجمة: ${err?.message || "تعذّر جلب الترجمة — تأكد من اسم الفيلم وسنته ثم أعد المحاولة"}`);
+    const msg = String(err?.message || "");
+    return m.reply(/[\u0600-\u06FF]/.test(msg) ? `❌ ${msg}` : "❌ تعذّرت معالجة الترجمة: خدمة التفريغ غير متاحة من الخادم الآن — افحص مفتاح المساعد واتصال الخادم بالإنترنت ثم حاول مجدداً.");
   } finally {
     try {
       fs.rmSync(workDir, { recursive: true, force: true });

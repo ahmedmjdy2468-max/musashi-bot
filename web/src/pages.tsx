@@ -1148,7 +1148,7 @@ function GroupsManager({ toast, bots = null, fixedBase = "" }: { toast: (m: stri
   );
 }
 
-/* ───────────── المساعد الذكي ───────────── */
+/* ───────────── المساعد موساشي ───────────── */
 export function AssistantPage({ owner, goTo, toast }: Common) {
   const [status, setStatus] = useState<J | null>(null);
   const [msgs, setMsgs] = useState<{ role: string; content: string }[]>([]);
@@ -1171,21 +1171,20 @@ export function AssistantPage({ owner, goTo, toast }: Common) {
   };
   if (!authed) return (
     <section className="mu-page">
-      <Head eyebrow="ذكاء اصطناعي" title="المساعد الذكي" text="اسأل مساعد موساشي عن الإعدادات والأوامر وحل المشاكل." />
-      <div className="mu-panel mu-panel-inner"><Empty symbol="🤖" title="تحتاج الدخول أولاً" text="المساعد متاح لأصحاب البوتات بعد دخول لوحة التحكم، حتى لا تُستهلك مفاتيح الذكاء الاصطناعي من الزوار." />
+      <Head eyebrow="ذكاء اصطناعي" title="المساعد موساشي" text="اسأل المساعد موساشي عن الإعدادات والأوامر وحل المشاكل." />
+      <div className="mu-panel mu-panel-inner"><Empty symbol="🤖" title="تحتاج الدخول أولاً" text="المساعد موساشي متاح لأصحاب البوتات بعد دخول لوحة التحكم، حتى لا تُستهلك حصة المساعد من الزوار." />
         <div className="mu-actions-row" style={{ justifyContent: "center" }}><button className="mu-btn-primary" type="button" onClick={() => goTo("dashboard")}>دخول اللوحة</button></div></div>
     </section>
   );
   return (
     <section className="mu-page">
-      <Head eyebrow="ذكاء اصطناعي" title="المساعد الذكي" text="محادثة مباشرة مع نموذج الذكاء الاصطناعي المهيأ في خادم البوت." />
+      <Head eyebrow="ذكاء اصطناعي" title="المساعد موساشي" text="محادثة مباشرة مع المساعد موساشي داخل خادم البوت." />
       {status && !status.configured && (
         <div className="mu-error-box" role="alert">
-          المساعد غير مهيأ بعد: المزود الحالي «{status.providers.find((p: J) => p.id === status.settings.provider)?.label}» بلا مفتاح.
-          أضف {status.providers.find((p: J) => p.id === status.settings.provider)?.envNames?.[0]} إلى ملف البيئة (.env) ثم أعد تشغيل البوت، أو بدّل المزود من لوحة المطور ← إعدادات المطور.
+          المساعد موساشي غير مهيأ بعد: أضف مفتاح المساعد في ملف البيئة (.env) كما هو موثّق في .env.example، ثم أعد تشغيل البوت.
         </div>
       )}
-      {status?.configured && <p className="mu-small-print">المزود: {status.providers.find((p: J) => p.id === status.settings.provider)?.label} · النموذج: {status.settings.model || status.providers.find((p: J) => p.id === status.settings.provider)?.defaultModel}</p>}
+      {status?.configured && <p className="mu-small-print">✅ المساعد موساشي جاهز</p>}
       <div className="mu-panel mu-panel-inner">
         <div className="mu-ai-log" role="log" aria-live="polite">
           {msgs.length === 0 && <Empty symbol="🤖" title="ابدأ المحادثة" text="مثال: كيف أفعّل حماية المجموعة؟ أو اشرح لي أمر الشطرنج." />}
@@ -1194,7 +1193,7 @@ export function AssistantPage({ owner, goTo, toast }: Common) {
         </div>
         <Err text={err} />
         <form className="mu-ai-form" onSubmit={send}>
-          <textarea value={text} maxLength={4000} onChange={(e) => setText(e.currentTarget.value)} placeholder="اكتب سؤالك للمساعد…" aria-label="رسالة للمساعد الذكي"
+          <textarea value={text} maxLength={4000} onChange={(e) => setText(e.currentTarget.value)} placeholder="اكتب سؤالك للمساعد موساشي…" aria-label="رسالة للمساعد موساشي"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
           <button className="mu-btn-primary" type="submit" disabled={busy || !text.trim()}>{busy ? "جارٍ الإرسال…" : "إرسال"}</button>
         </form>
@@ -1210,33 +1209,25 @@ function DevAiSettings({ toast }: { toast: (m: string) => void }) {
   const [busy, setBusy] = useState(false);
   const load = () => get("/api/ai/status").then(setSt).catch((e) => setErr(errMsg(e)));
   useEffect(() => { void load(); }, []);
-  if (!st) return <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}><h2>🤖 المساعد الذكي</h2><Err text={err || "جارٍ التحميل…"} /></div>;
+  if (!st) return <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}><h2>🤖 المساعد موساشي</h2><Err text={err || "جارٍ التحميل…"} /></div>;
   const save = async (patchBody: J) => {
     setBusy(true); setErr("");
-    try { setSt(await patch("/api/dev/ai-settings", patchBody)); toast("حُفظت إعدادات المساعد وتبقى بعد إعادة التشغيل."); }
+    try { setSt(await patch("/api/dev/ai-settings", patchBody)); toast("حُفظت إعدادات المساعد موساشي وتبقى بعد إعادة التشغيل."); }
     catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
   };
   const test = async () => {
     setBusy(true); setErr("");
-    try { const r = await post("/api/ai/test"); toast(`اتصال ناجح: ${r.provider} / ${r.model} — «${r.reply}»`); }
+    try { const r = await post("/api/ai/test"); toast(`المساعد موساشي يعمل — «${r.reply}»`); }
     catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
   };
   return (
     <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}>
-      <div className="mu-panel-title"><h2>🤖 المساعد الذكي</h2><button className="mu-btn-secondary" type="button" disabled={busy} onClick={() => void test()}>اختبار الاتصال</button></div>
-      <p className="mu-small-print">المفاتيح تُقرأ من ملف البيئة فقط ولا تُعرض هنا. الحالة: {st.configured ? "✅ مهيأ" : "⚠️ المزود الحالي بلا مفتاح"}</p>
-      <label className="mu-field-label" htmlFor="mu-ai-provider">المزود</label>
-      <select id="mu-ai-provider" className="mu-phone-input" value={st.settings.provider} disabled={busy}
-        onChange={(e) => void save({ provider: e.currentTarget.value })}>
-        {st.providers.map((p: J) => <option key={p.id} value={p.id}>{p.label}{p.configured ? " ✅" : ` — أضف ${p.envNames[0]}`}</option>)}
-      </select>
-      <label className="mu-field-label" htmlFor="mu-ai-model">النموذج (فارغ = الافتراضي)</label>
-      <input id="mu-ai-model" className="mu-phone-input" dir="ltr" defaultValue={st.settings.model} placeholder={st.providers.find((p: J) => p.id === st.settings.provider)?.defaultModel}
-        onBlur={(e) => { if (e.currentTarget.value.trim() !== st.settings.model) void save({ model: e.currentTarget.value.trim() }); }} />
+      <div className="mu-panel-title"><h2>🤖 المساعد موساشي</h2><button className="mu-btn-secondary" type="button" disabled={busy} onClick={() => void test()}>اختبار الاتصال</button></div>
+      <p className="mu-small-print">مفتاح المساعد يُقرأ من ملف البيئة (.env) فقط ولا يُعرض هنا. الحالة: {st.configured ? "✅ مهيأ" : "⚠️ غير مهيأ — أضف المفتاح كما في .env.example ثم أعد تشغيل البوت"}</p>
       <label className="mu-field-label" htmlFor="mu-ai-temp">الحرارة (الإبداع): {st.settings.temperature}</label>
       <input id="mu-ai-temp" type="range" min="0" max="2" step="0.1" defaultValue={st.settings.temperature}
         onChange={(e) => void save({ temperature: Number(e.currentTarget.value) })} />
-      <label className="mu-field-label" htmlFor="mu-ai-system">تعليمات المساعد</label>
+      <label className="mu-field-label" htmlFor="mu-ai-system">تعليمات المساعد موساشي</label>
       <textarea id="mu-ai-system" className="mu-phone-input" rows={3} defaultValue={st.settings.systemPrompt}
         onBlur={(e) => { if (e.currentTarget.value !== st.settings.systemPrompt) void save({ systemPrompt: e.currentTarget.value }); }} />
       <Err text={err} />

@@ -29,7 +29,7 @@ export const CATEGORIES = [
   { id: 2,  key: "stealth",   icon: "👻", name: "الشبح والمراقبة",       aliases: ["stealth", "ghost", "peek", "lurk"] },
   { id: 3,  key: "downloads", icon: "📥", name: "التحميلات والوسائط",    aliases: ["downloads", "download", "media"] },
   { id: 4,  key: "movies",    icon: "🎬", name: "الأفلام والترجمة",      aliases: ["movies", "movie", "subtitle"] },
-  { id: 5,  key: "ai",        icon: "🤖", name: "الذكاء الاصطناعي",      aliases: ["ai", "gpt", "gemini"] },
+  { id: 5,  key: "ai",        icon: "🤖", name: "الذكاء الاصطناعي",      aliases: ["ai"] },
   { id: 6,  key: "documents", icon: "📊", name: "المستندات والعروض",     aliases: ["documents", "docs", "ppt", "pdf"] },
   { id: 7,  key: "tools",     icon: "🛠️", name: "الأدوات والخدمات",      aliases: ["tools", "tool", "utility"] },
   { id: 8,  key: "sticker",   icon: "🎨", name: "الملصقات والشعارات",    aliases: ["sticker", "stickers", "logos"] },
