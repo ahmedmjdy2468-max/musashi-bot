@@ -391,10 +391,117 @@ function toggleFav(a, ev) {
   document.querySelectorAll(`[data-fav="${CSS.escape(String(a.id))}"]`).forEach(b => {
     b.classList.toggle('on', cur.fav); b.setAttribute('aria-pressed', String(cur.fav));
     if (b.classList.contains('card-fav') || b.classList.contains('nc-fav')) b.innerHTML = cur.fav ? heartFill() : icon('heart');
+    if (cur.fav) popEl(b);
   });
   toast(cur.fav ? t().favOn : t().favOff);
 }
 window.__toggleFav = (id, ev) => { const a = window.__items[id]; if (a) toggleFav(a, ev); };
+
+/* ---------- Liquid glass motion: tabs / stars / save-fav / comment dock ---------- */
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function popEl(el) {
+  if (!el || reducedMotion()) return;
+  el.classList.remove('glass-pop'); void el.offsetWidth; el.classList.add('glass-pop');
+  setTimeout(() => el.classList.remove('glass-pop'), 540);
+}
+function enhanceLiquidTabs(tabs) {
+  if (tabs.dataset.liquid) return; tabs.dataset.liquid = '1';
+  const glide = document.createElement('span');
+  glide.className = 'tab-glide'; glide.setAttribute('aria-hidden', 'true');
+  tabs.prepend(glide);
+  const key = 'man-glide:' + (tabs.dataset.glideKey || 'tabs');
+  const btns = () => [...tabs.querySelectorAll(':scope > button')];
+  const active = () => tabs.querySelector(':scope > button.on') || btns()[0];
+  const place = (btn, animate = true) => {
+    if (!btn) return;
+    btns().forEach(b => b.classList.toggle('glide-hover', b === btn));
+    glide.style.transition = (animate && !reducedMotion()) ? '' : 'none';
+    glide.style.width = btn.offsetWidth + 'px';
+    glide.style.height = btn.offsetHeight + 'px';
+    glide.style.transform = `translate(${btn.offsetLeft - tabs.clientLeft}px,${btn.offsetTop - tabs.clientTop}px)`;
+    glide.classList.add('ready');
+    try { sessionStorage.setItem(key, JSON.stringify({ x: btn.offsetLeft - tabs.clientLeft, y: btn.offsetTop - tabs.clientTop, w: btn.offsetWidth, h: btn.offsetHeight })); } catch {}
+  };
+  const act = active();
+  let prev = null;
+  try { prev = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch {}
+  if (prev && act && !reducedMotion() && (prev.x !== act.offsetLeft - tabs.clientLeft || prev.y !== act.offsetTop - tabs.clientTop)) {
+    glide.style.transition = 'none';
+    glide.style.width = prev.w + 'px'; glide.style.height = prev.h + 'px';
+    glide.style.transform = `translate(${prev.x}px,${prev.y}px)`;
+    glide.classList.add('ready');
+    requestAnimationFrame(() => requestAnimationFrame(() => place(act)));
+  } else place(act, false);
+  btns().forEach(b => {
+    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') place(b); });
+    b.addEventListener('focus', () => place(b));
+    b.addEventListener('click', () => place(b));
+  });
+  tabs.addEventListener('pointerleave', () => place(active()));
+  tabs.addEventListener('focusout', e => { if (!tabs.contains(e.relatedTarget)) place(active()); });
+  tabs.addEventListener('keydown', e => {
+    const list = btns(), i = list.indexOf(document.activeElement);
+    if (i < 0) return;
+    const rtl = document.documentElement.dir === 'rtl';
+    let n = null;
+    if (e.key === 'ArrowRight') n = i + (rtl ? -1 : 1);
+    else if (e.key === 'ArrowLeft') n = i + (rtl ? 1 : -1);
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = list.length - 1;
+    else return;
+    e.preventDefault();
+    list[(n + list.length) % list.length].focus();
+  });
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (tabs.isConnected) place(active(), false); }, 120); });
+}
+function enhanceStars(box) {
+  if (!box || box.dataset.liquid) return; box.dataset.liquid = '1';
+  const set = n => { if (n) box.dataset.preview = n; else delete box.dataset.preview; };
+  box.querySelectorAll('[data-star]').forEach(b => {
+    b.addEventListener('pointerenter', () => set(b.dataset.star));
+    b.addEventListener('pointerdown', () => set(b.dataset.star));
+    b.addEventListener('focus', () => set(b.dataset.star));
+    b.addEventListener('click', () => popEl(b));
+  });
+  box.addEventListener('pointerleave', () => set(0));
+  box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) set(0); });
+}
+function enhanceGlass() {
+  document.querySelectorAll('.liquid-tabs').forEach(enhanceLiquidTabs);
+  document.querySelectorAll('.stars').forEach(enhanceStars);
+}
+let glassQueued = false;
+new MutationObserver(() => {
+  if (glassQueued) return; glassQueued = true;
+  requestAnimationFrame(() => { glassQueued = false; enhanceGlass(); });
+}).observe(document.documentElement, { childList: true, subtree: true });
+requestAnimationFrame(enhanceGlass);
+/* light magnetic pull for save / favorite buttons (fine pointers only) */
+const MAGNET_SEL = '.card-fav,.nc-fav,.hero-fav,#favBtn,#saveBtn';
+let magnetEl = null, magnetRaf = 0;
+const magnetOff = el => { el.classList.remove('magnet-on'); el.style.removeProperty('--mx'); el.style.removeProperty('--my'); if (magnetEl === el) magnetEl = null; };
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || reducedMotion()) return;
+  const el = e.target.closest?.(MAGNET_SEL);
+  if (magnetEl && magnetEl !== el) magnetOff(magnetEl);
+  if (!el) return;
+  magnetEl = el;
+  const r = el.getBoundingClientRect();
+  const dx = (e.clientX - (r.left + r.width / 2)) / Math.max(r.width, 1);
+  const dy = (e.clientY - (r.top + r.height / 2)) / Math.max(r.height, 1);
+  cancelAnimationFrame(magnetRaf);
+  magnetRaf = requestAnimationFrame(() => {
+    el.style.setProperty('--mx', (dx * 6).toFixed(1) + 'px');
+    el.style.setProperty('--my', (dy * 5).toFixed(1) + 'px');
+    el.classList.add('magnet-on');
+  });
+}, { passive: true });
+document.addEventListener('pointerout', e => {
+  const el = e.target.closest?.(MAGNET_SEL);
+  if (el && !el.contains(e.relatedTarget)) magnetOff(el);
+}, { passive: true });
+
 /* episode progress controls (details / library / profile) */
 function progressHtml(id, v, big = false) {
   const total = Math.floor(num(v?.episodes)), prog = Math.max(0, Math.floor(num(v?.progress)));
@@ -590,7 +697,7 @@ function toggleSaveNews(n) {
   if (savedNews[n.id]) { delete savedNews[n.id]; toast(t().removedToast); }
   else { savedNews[n.id] = { title: n.title, image: n.image, category: n.category, type: n.type, savedAt: Date.now() }; toast(t().savedItem); }
   store.set('savedNews', savedNews); syncLists();
-  document.querySelectorAll(`[data-save-news="${CSS.escape(String(n.id))}"]`).forEach(b => b.classList.toggle('on', !!savedNews[n.id]));
+  document.querySelectorAll(`[data-save-news="${CSS.escape(String(n.id))}"]`).forEach(b => { b.classList.toggle('on', !!savedNews[n.id]); b.setAttribute('aria-pressed', String(!!savedNews[n.id])); if (savedNews[n.id]) popEl(b); });
 }
 const skeleton = n => `<div class="skel-grid">${'<div class="skel"></div>'.repeat(n || 12)}</div>`;
 const skeletonLines = () => `<div class="skel-lines">${'<div class="skel-line" style="width:' + '70%"></div>'.repeat(1)}<div class="skel-line" style="width:92%"></div><div class="skel-line" style="width:84%"></div><div class="skel-line" style="width:60%"></div></div>`;
@@ -632,7 +739,7 @@ async function mountComments(targetType, targetId) {
         <div class="comment-acts">
           <button type="button" class="c-act ${c.likedByMe ? 'on' : ''}" data-like="${esc(c.id)}" aria-pressed="${!!c.likedByMe}"
             aria-label="${ar ? 'إعجاب' : 'Like'}">${c.likedByMe ? heartFill() : icon('heart')}<span>${num(c.likeCount)}</span></button>
-          <button type="button" class="c-act" data-reply="${esc(c.id)}">${icon('reply')}<span>${ar ? 'رد' : 'Reply'}</span></button>
+          <button type="button" class="c-act" data-reply="${esc(c.id)}" aria-expanded="false">${icon('reply')}<span>${ar ? 'رد' : 'Reply'}</span></button>
           <button type="button" class="c-act" data-report="${esc(c.id)}">${icon('flag')}<span>${ar ? 'إبلاغ' : 'Report'}</span></button>
         </div>
         <div class="reply-slot" data-reply-slot="${esc(c.id)}"></div>
@@ -663,18 +770,20 @@ async function mountComments(targetType, targetId) {
         const c = items.find(x => String(x.id) === b.dataset.like);
         if (c) { c.likedByMe = !!j.liked; c.likeCount = num(j.likeCount); }
         draw();
+        if (c?.likedByMe) popEl(list.querySelector(`[data-like="${CSS.escape(b.dataset.like)}"]`));
       } catch (e) { toast(e.message); b.disabled = false; }
     });
     list.querySelectorAll('[data-reply]').forEach(b => b.onclick = () => {
       if (!me) return needLogin(ar ? 'سجّل الدخول للرد على التعليقات' : 'Log in to reply');
       const slot = list.querySelector(`[data-reply-slot="${CSS.escape(b.dataset.reply)}"]`);
-      if (!slot || slot.innerHTML) { if (slot) slot.innerHTML = ''; return; }
+      if (!slot || slot.innerHTML) { if (slot) slot.innerHTML = ''; b.setAttribute('aria-expanded', 'false'); return; }
+      b.setAttribute('aria-expanded', 'true');
       slot.innerHTML = `<form class="reply-form form">
         <label>${ar ? 'ردّك' : 'Your reply'}<textarea name="body" rows="2" maxlength="1000" required></textarea></label>
         <div style="display:flex;gap:8px"><button class="btn sm" type="submit">${icon('send')} ${ar ? 'نشر الرد' : 'Post reply'}</button>
         <button class="btn plain sm" type="button" data-cancel-reply>${t().cancel}</button></div></form>`;
       slot.querySelector('textarea').focus();
-      slot.querySelector('[data-cancel-reply]').onclick = () => slot.innerHTML = '';
+      slot.querySelector('[data-cancel-reply]').onclick = () => { slot.innerHTML = ''; b.setAttribute('aria-expanded', 'false'); b.focus(); };
       slot.querySelector('form').onsubmit = async e => {
         e.preventDefault();
         const text = new FormData(e.currentTarget).get('body');
@@ -1482,8 +1591,8 @@ function viewLibrary(app, p) {
       <div class="stat"><b>${epsWatched.toLocaleString()}</b><span>${ar ? 'حلقة شاهدتها' : 'Episodes watched'}</span></div>
       <div class="stat"><b>${hours.toLocaleString()}</b><span>${ar ? 'ساعة مشاهدة تقديرية' : 'Est. watch hours'}</span></div>
     </div>
-    <div class="tabs" style="margin:24px 0 28px">${tabs.map(([k, v]) =>
-      `<button type="button" class="${filter === k ? 'on' : ''}" data-go-hash="#/library?f=${k}">${v}</button>`).join('')}</div>
+    <div class="tabs liquid-tabs lib-tabs" data-glide-key="library" role="tablist" aria-label="${t().libraryTitle}" style="margin:24px 0 28px">${tabs.map(([k, v]) =>
+      `<button type="button" role="tab" aria-selected="${filter === k}" class="${filter === k ? 'on' : ''}" data-go-hash="#/library?f=${k}">${v}</button>`).join('')}</div>
     ${me ? '' : `<div class="invite-card" style="margin-bottom:24px"><div><h2>${ar ? 'احفظ أعمالك على كل أجهزتك' : 'Keep your anime on every device'}</h2>
       <p>${ar ? 'أعمالك هنا محفوظة على هذا الجهاز. سجّل الدخول لتراها في ملفك وتتزامن أينما فتحت موساشي أنمي.' : 'Your titles are on this device. Log in to sync them to your profile everywhere.'}</p></div>
       <span class="invite-acts"><a class="btn" href="#/login">${icon('user')} ${ar ? 'تسجيل الدخول' : 'Log in'}</a>
@@ -1787,7 +1896,7 @@ async function viewProfile(app, p) {
       <div class="lib-stats" style="margin-top:22px">${stats.map(([n, l], i) =>
         `<div class="stat ${i === 0 ? 'hot' : ''}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
     </section>
-    <div class="tabs profile-tabs" role="tablist">${tabs.map(([k, v]) =>
+    <div class="tabs liquid-tabs profile-tabs" data-glide-key="profile" role="tablist">${tabs.map(([k, v]) =>
       `<button type="button" role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-go-hash="#/profile?tab=${k}">${v}</button>`).join('')}</div>
     <div id="profileTab"></div>`;
   window.scrollTo({ top: 0 });
