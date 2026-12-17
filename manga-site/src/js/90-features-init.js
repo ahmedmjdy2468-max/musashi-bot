@@ -1393,10 +1393,10 @@ document.addEventListener('submit',function(e){
 /* ============ المرحلة 4: PWA + تحميل دون إنترنت + Push + مشاركة ============
    - تثبيت التطبيق (beforeinstallprompt) وتسجيل Service Worker في
      سياق آمن فقط، مع تدهور رشيق على file:// أو بلا دعم.
-   - التنزيل الأساسي للجهاز أولًا (95-plus): ملف CBZ في مجلد
-     تنزيلات المتصفح. الحفظ داخل الموقع هنا اختياري ثانوي فقط:
-     صور الصفحات Blob في IndexedDB للقراءة دون إنترنت داخل الموقع
-     (الحجم من البايتات الفعلية، حذف/استئناف لكل صفحة).
+   - الحفظ الأساسي بضغطة واحدة: صور الصفحات Blob في IndexedDB
+     عند المستخدم فقط للقراءة داخل الموقع دون نت (الحجم من
+     البايتات الفعلية، حذف/استئناف لكل صفحة). تصدير CBZ واختيار
+     مجلد (95-plus) خياران ثانويان بعد الحفظ أو في التخزين.
    - إشعارات فصول جديدة: Web Push عبر الباكند إن هُيئت مفاتيح VAPID،
      وفحص دوري داخل التطبيق (عند الفتح وكل 15 دقيقة وعند العودة
      للواجهة) ينشئ إشعارًا داخليًا حقيقيًا — بديل موثّق فعلي. */
@@ -1741,8 +1741,8 @@ function startChapterDownload(workId,chapter){
  if(ui.downloadsActive[key]){toast(t('downloadAlreadyInProgress'));return null;}
  var entry=downloadEntry(workId,chapter);
  if(entry&&entry.status==='complete'){
-  toast(tt('هذا الفصل محفوظ داخل الموقع دون إنترنت أصلًا — تجده في قسم «داخل الموقع» بالتنزيلات.','This chapter is already saved inside the site for offline reading — see the in-site section in Downloads.'));
-  go('downloads');return null;
+  toast(tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline'));
+  return null;
  }
  var controller=(typeof AbortController!=='undefined')
   ?new AbortController():null;
@@ -1765,7 +1765,7 @@ function startChapterDownload(workId,chapter){
  }).then(function(res){
   delete ui.downloadsActive[key];
   if(res.status==='complete')
-   toast(tt('حُفظ الفصل ','Saved chapter ')+chapter+tt(' داخل الموقع دون إنترنت (',' inside the site for offline reading (')+fmtBytes(res.sizeBytes)+')');
+   toast(tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+' ('+fmtBytes(res.sizeBytes)+') · '+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server'));
   else if(res.cancelled)
    toast(res.done
     ?t('downloadCancelledSaved_1b1cf')+res.done+t('pagesYouCanResumeTheRest_f2f35')
@@ -1773,7 +1773,7 @@ function startChapterDownload(workId,chapter){
   else
    toast(t('downloadStoppedAt_56d50')+res.done+t('from_5b41f')+res.total+
     t('pageTapResumeDownloadToTry_aa90e'));
-  if(view!=='reader')render(true);
+  render(true);
   return res;
  }).catch(function(e){
   delete ui.downloadsActive[key];
@@ -1781,7 +1781,7 @@ function startChapterDownload(workId,chapter){
   else if(!backendUrl())
    toast(t('downloadingNeedsTheBackendConnectedTo_fdd5e'));
   else toast(t('couldNotDownloadTheChapterCheck_20d26'));
-  if(view!=='reader')render(true);
+  render(true);
   return null;
  });
 }
@@ -1810,41 +1810,41 @@ function downloadProgressHTML(workId,chapter){
    '<i style="width:'+ppct+'%"></i></div>'+
    t('incompleteDownload_950c1')+num(entry.pageCount)+t('from_5b41f')+
    num(entry.totalPages)+t('page_f72ec')+fmtBytes(num(entry.sizeBytes))+'</span>'+
-   '<button class="count-blue" data-action="download-site" data-id="'+
+   '<button class="count-blue" data-action="download" data-id="'+
    esc(workId)+'" data-ch="'+esc(chapter)+'">'+
-   tt('استئناف الحفظ داخل الموقع','Resume in-site saving')+'</button>';
+   tt('استئناف الحفظ','Resume saving')+'</button>';
  }
  return '';
 }
+function savedChapterMenuHTML(workId,chapter){
+ if(ui.savedMenuKey!==dlKey(workId,chapter))return '';
+ return '<div class="saved-menu" role="menu">'+
+  '<button data-action="read" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('play','sm')+tt('اقرأ','Read')+'</button>'+
+  '<button data-action="export-chapter" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('download','sm')+tt('تصدير CBZ','Export CBZ')+'</button>'+
+  '<button class="danger" data-action="del-download" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('trash','sm')+tt('حذف','Delete')+'</button></div>';
+}
 function downloadButtonHTML(workId,chapter,cls){
- /* الأساسي: تنزيل ملف CBZ إلى الجهاز. الحفظ داخل الموقع خيار
-    ثانوي داخل ورقة الخيارات (زر التنزيل يفتحها). */
+ /* زر واحد افتراضي: ضغطة واحدة تحفظ في IndexedDB مباشرة،
+    بلا ورقة خيارات. التصدير/المجلد ثانويان بعد الحفظ. */
  var active=ui.downloadsActive[dlKey(workId,chapter)];
- var devActive=typeof ui!=='undefined'&&ui.deviceActive&&
-  ui.deviceActive[dlKey(workId,chapter)];
  var entry=downloadEntry(workId,chapter);
- var exported=(typeof deviceExportEntry==='function')
-  ?deviceExportEntry(workId,chapter):null;
- if(active||devActive)
-  return '<button class="'+(cls||'icon-btn')+'" data-action="'+
-   (devActive?'cancel-device-download':'cancel-download')+
-   '" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+
-   '" aria-label="'+tt('إلغاء التنزيل','Cancel download')+
-   '" style="color:var(--blue)">'+ic('x')+'</button>';
- if(exported)
-  return '<button class="'+(cls||'icon-btn')+'" data-action="download"'+
-   ' data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+
-   '" aria-label="'+tt('على الجهاز — إعادة التنزيل إلى الجهاز','On device — download to device again')+
-   '" style="color:var(--green)">'+ic('check')+'</button>';
+ var base='save-chapter-btn '+(cls||'');
+ if(active)
+  return '<button class="'+base+'saving" data-action="cancel-download" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'" aria-label="'+tt('إلغاء الحفظ','Cancel saving')+'">'+ic('x','sm')+tt('جارٍ الحفظ…','Saving…')+'</button>';
+ if(entry&&entry.status==='complete')
+  return '<span class="saved-wrap"><button class="'+base+'saved" data-action="saved-menu" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'" aria-haspopup="menu" aria-expanded="'+(ui.savedMenuKey===dlKey(workId,chapter))+'">'+tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+'</button>'+savedChapterMenuHTML(workId,chapter)+'</span>';
  if(entry&&(entry.status==='partial'||entry.status==='legacy'))
-  return '<button class="'+(cls||'icon-btn')+'" data-action="download"'+
-   ' data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+
-   '" aria-label="'+tt('تنزيل إلى الجهاز','Download to device')+
-   '" style="color:var(--gold)">'+ic('download')+'</button>';
- return '<button class="'+(cls||'icon-btn')+'" data-action="download"'+
-  ' data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+
-  '" aria-label="'+tt('تنزيل إلى الجهاز','Download to device')+
-  '" style="color:var(--muted)">'+ic('download')+'</button>';
+  return '<button class="'+base+'partial" data-action="download" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('download','sm')+tt('استئناف الحفظ','Resume saving')+'</button>';
+ return '<button class="'+base+'" data-action="download" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('download','sm')+tt('احفظ للقراءة','Save to read')+'</button>';
+}
+function readerSaveButtonHTML(r){
+ if(!r)return '';
+ var entry=downloadEntry(r.workId,r.chapter);
+ if(entry&&entry.status==='complete')return '';
+ var active=ui.downloadsActive[dlKey(r.workId,r.chapter)];
+ if(active)
+  return '<button class="reader-save-float saving" data-action="cancel-download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'">'+ic('x','sm')+tt('جارٍ الحفظ…','Saving…')+'</button>';
+ return '<button class="reader-save-float" data-action="download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'">'+ic('download','sm')+tt('احفظ هذا الفصل على جهازك','Save this chapter on your device')+'<small>'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</small></button>';
 }
 
 /* --- PWA: تسجيل SW + تثبيت + تحديث آمن (المرحلة د) ---
