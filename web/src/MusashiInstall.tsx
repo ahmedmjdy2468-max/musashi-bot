@@ -149,6 +149,12 @@ export function MusashiInstall() {
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>(initialRoute.current.dashboardTab);
   const owner = useOwner();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [drawerOpen]);
   const [phone, setPhone] = useState("");
   const [showSteps, setShowSteps] = useState(false);
   const [initialPrefs] = useState<Prefs>(readPrefs);
