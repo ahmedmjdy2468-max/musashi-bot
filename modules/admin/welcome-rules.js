@@ -11,8 +11,12 @@
  * - .رابط الدعوة / .رابط الاستقبال / .رابط الرئيسية / .رابط الشخصيات
  * - .تعيين عنوان الدعوة / .تعيين مقدمة الدعوة / .تعيين تحذير الدعوة / .اعادة قالب الدعوة
  * - .رابط_القوانين / .مسح_رابط_القوانين / .تعيين_قوانين / .حذف_قوانين / .تعيين_ترحيب / .حذف_ترحيب
+ * - .قوانين في الخاص (أو .قوانين قانوني) → بطاقة الصفحات القانونية
+ *   (خصوصية/شروط/حقوق) من modules/system/legal.js، وفي المجموعة تُرفق
+ *   البطاقة بعد قوانين المجموعة دون تغييرها؛ .القوانين وحدها بلا بطاقة.
  */
 import { normalizeCommandKey } from "../../core/normalizeArabic.js";
+import { sendLegalCard } from "../system/legal.js";
 import { getScopedGroup, isUnscopedSubBot } from "../../core/botScope.js";
 import {
   addGroupRule,
@@ -57,13 +61,22 @@ async function getGroupSubject(conn, chatId, fallback = "") {
   return "";
 }
 
+const LEGAL_ARGS = new Set(["قانوني", "الخصوصيه", "خصوصيه", "الشروط", "شروط", "الحقوق", "حقوق"]);
+
 const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
+  const cmd = normalizeCommandKey(command || "");
+  const raw = String(text || args.join(" ") || "").trim();
+
+  // 0) البطاقة القانونية (خصوصية/شروط/حقوق): .قوانين في الخاص بلا وسيط،
+  // أو .قوانين قانوني في أي سياق — لا بيانات مجموعة فيها، فتعمل حتى للبوت الفرعي.
+  if (cmd === "قوانين" && (LEGAL_ARGS.has(normalizeCommandKey(raw)) || (!m.isGroup && !raw))) {
+    return sendLegalCard(conn, m);
+  }
+
   if (isUnscopedSubBot(bot)) {
     return m.reply("⛔ تعذّر تحديد هوية البوت الفرعي المعزول لإدارة القوانين.");
   }
 
-  const cmd = normalizeCommandKey(command || "");
-  const raw = String(text || args.join(" ") || "").trim();
   const perm = checkRulesAdminPermission(m, { bot, conn });
   const isAuthorized = Boolean(perm.allowed);
 
@@ -133,7 +146,10 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
 
     const link = await resolveEffectiveRulesLink(targetInfo.chatId, conn, { scope: bot });
     const formatted = formatGroupRulesMessage(targetInfo.chatId, { groupName, inviteLink: link, scope: bot });
-    return m.reply(formatted.text);
+    await m.reply(formatted.text);
+    // .قوانين (لا .القوانين) يُرفق بطاقة الصفحات القانونية بعد قوانين المجموعة كما هي.
+    if (cmd === "قوانين") await sendLegalCard(conn, m);
+    return;
   }
 
   // 3) إرسال القوانين إلى المجموعة أو إلى عضو محدد (.إرسال القوانين)
@@ -396,6 +412,7 @@ handler.command = [
   "حذف_ترحيب",
 ];
 handler.usage = [
+  "قوانين",
   "القوانين",
   "قائمة_القوانين",
   "اضافة_قانون <نص القانون>",
@@ -440,6 +457,6 @@ handler.adminUsage = [
   "ترحيب",
   "حذف_ترحيب",
 ];
-handler.desc = "نظام قوانين المجموعات المستقلة وإرفاقها تلقائياً مع روابط الدعوة وتخصيص رسالة الدعوة والترحيب";
+handler.desc = "نظام قوانين المجموعات المستقلة وإرفاقها تلقائياً مع روابط الدعوة وتخصيص رسالة الدعوة والترحيب؛ و.قوانين في الخاص يرسل بطاقة الصفحات القانونية (خصوصية/شروط/حقوق) وفي المجموعة يرفقها بعد قوانين المجموعة";
 
 export default handler;

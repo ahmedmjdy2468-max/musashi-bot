@@ -496,6 +496,7 @@ function createApp(options) {
         'GET /api/usernames/:name/check', 'POST /api/usernames/claim',
         'POST /api/auth/register', 'POST /api/auth/login',
         'POST /api/auth/logout', 'GET /api/auth/me',
+        'POST /api/auth/delete-account (حذف نهائي بكلمة المرور)',
         'POST /api/auth/forgot', 'POST /api/auth/reset',
         'POST /api/auth/verify-email', 'POST /api/auth/resend-verification',
         'PATCH /api/me/profile',
@@ -1122,6 +1123,57 @@ function createApp(options) {
 
   app.get('/api/auth/me', requireAuth, (req, res) => {
     res.json({ user: publicUser(req.user) });
+  });
+
+  /* حذف الحساب نهائيًا (الصفحات القانونية): مصادقة + تأكيد كلمة
+   * المرور. أغلب الجداول المرتبطة ON DELETE CASCADE (جلسات، رموز
+   * تحقق/استرداد، مزامنة/قوائم، تعليقات وإعجاباتها وبلاغاتها،
+   * توصيات وأصواتها، Push، قراءة/إكمال، اشتراكات أعمال، إشعاراته).
+   * ما لا cascade له يُنظَّف صراحة داخل نفس المعاملة قبل حذف
+   * المستخدم: حجز اسم المستخدم (يتحرر)، عدّاد قفل الدخول، إشعارات
+   * الآخرين عن تفاعله (فيها اسمه)، مرجع بلاغات الصفحات، ونسبة
+   * أعمال الكتالوج (المحتوى المرخّص نفسه يبقى بلا منشئ). ردود
+   * الآخرين على تعليقاته تُحذف معها بطبيعة FK التعليقات. */
+  app.post('/api/auth/delete-account', requireAuth, async (req, res) => {
+    const user = req.user;
+    const password = String((req.body && req.body.password) || '');
+    if (!password) {
+      return err(res, 400, 'password_required',
+        'أدخل كلمة مرور حسابك لتأكيد الحذف.');
+    }
+    const lockKeys = ['acct:' + user.id];
+    const retryAfterSec = loginLockState(lockKeys);
+    if (retryAfterSec > 0) {
+      return res.status(429).json({
+        error: 'login_locked', retryAfterSec,
+        detail: 'محاولات فاشلة كثيرة. حاول بعد ' + retryAfterSec + ' ثانية.',
+      });
+    }
+    const ok = await verifyPassword(password, user.password_hash);
+    if (!ok) {
+      noteLoginFailure(lockKeys);
+      return err(res, 401, 'invalid_password',
+        'كلمة المرور غير صحيحة. لم يُحذف حسابك.');
+    }
+    db.exec('BEGIN');
+    try {
+      db.prepare('DELETE FROM username_claims WHERE owner_id = ?')
+        .run(user.id);
+      db.prepare('DELETE FROM login_failures WHERE key = ?')
+        .run('acct:' + user.id);
+      db.prepare('DELETE FROM notifications WHERE actor_id = ?')
+        .run(user.id);
+      db.prepare("UPDATE page_reports SET reporter_key = 'deleted-user' " +
+        'WHERE reporter_user_id = ?').run(user.id);
+      db.prepare('UPDATE catalog_works SET created_by = NULL ' +
+        'WHERE created_by = ?').run(user.id);
+      db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
+      db.exec('COMMIT');
+    } catch (e) {
+      try { db.exec('ROLLBACK'); } catch (_) { /* لا معاملة */ }
+      throw e;
+    }
+    res.json({ ok: true, detail: 'حُذف حسابك وبياناتك المرتبطة به نهائيًا.' });
   });
 
   app.post('/api/auth/forgot', async (req, res) => {
