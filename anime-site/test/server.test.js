@@ -929,4 +929,11 @@ test('حقول كلمة المرور في الأنمي لها عين بعيدة 
   assert.ok(app.includes('enhancePasswords'));
   assert.ok(css.includes('.pass-wrap input{direction:ltr;text-align:left;padding-left:58px!important'));
   assert.ok(css.includes('.pass-toggle{position:absolute;left:4px;'));
+test('أنيميشن تحميل موساشي في الواجهة والأنماط', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+  assert.match(app, /musashiLoader/);
+  assert.match(css, /\.musashi-loader \.mon-coin/);
+  assert.match(css, /katanaSlash/);
+  assert.match(css, /prefers-reduced-motion:reduce\)\{\.musashi-loader/);
 });
