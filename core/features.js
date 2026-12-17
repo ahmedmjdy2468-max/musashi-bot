@@ -492,7 +492,7 @@ export const FEATURE_REGISTRY = Object.freeze([
     scope: "group",
     defaultEnabled: true,
     description: "يعرض صور الأنمي وتصنيفات التوب أنمي ومانجا.",
-    commands: ["انمي", "أنمي", "توب_انمي", "توب_مانجا"],
+    commands: ["صورة_انمي", "صورة_أنمي", "توب_انمي", "توب_مانجا"],
     aliases: ["صور الانمي", "صور الأنمي"],
     toggleCommands: [],
   },

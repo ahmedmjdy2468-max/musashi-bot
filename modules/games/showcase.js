@@ -206,7 +206,7 @@ const handler = async (m, { conn, bot, text, command, args }) => {
   }
 
   // —— صورة أنمي ——
-  if (["انمي", "أنمي", "waifu", "anime"].includes(cmd)) {
+  if (["صورة_انمي", "صورة_أنمي", "waifu", "anime"].includes(cmd)) {
     const endpoints = [
       "https://api.waifu.pics/sfw/waifu",
       "https://api.waifu.pics/sfw/neko",
@@ -353,7 +353,7 @@ const handler = async (m, { conn, bot, text, command, args }) => {
         "*.نصيحة* — نصيحة سريعة",
         "*.طقس مدينة* — طقس مجاني",
         "*.حظ* — حظك اليوم",
-        "*.انمي* — صورة أنمي SFW",
+        "*.صورة_انمي* — صورة أنمي SFW",
         "*.عملة 10 USD EUR* — تحويل",
         "*.نكتة* — نكتة خفيفة",
         "*.بطاقة* — بطاقة رتبة",
@@ -362,8 +362,8 @@ const handler = async (m, { conn, bot, text, command, args }) => {
   );
 };
 
-handler.command = ["اقتباس", "كوت", "نصيحة", "نصيحه", "حظ", "حظي", "انمي", "أنمي", "تحويل", "نكت", "بطاقة", "رتبتي", "متعة"];
-handler.usage = ["اقتباس", "نصيحة", "حظ", "انمي", "بطاقة"];
+handler.command = ["اقتباس", "كوت", "نصيحة", "نصيحه", "حظ", "حظي", "صورة_انمي", "صورة_أنمي", "تحويل", "نكت", "بطاقة", "رتبتي", "متعة"];
+handler.usage = ["اقتباس", "نصيحة", "حظ", "صورة_انمي", "بطاقة"];
 handler.category = "games";
 handler.desc = "أوامر متعة وتصميم بطاقات بدون مفاتيح مدفوعة";
 

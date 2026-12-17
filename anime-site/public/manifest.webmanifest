@@ -1,0 +1,62 @@
+{
+  "background_color": "#08070d",
+  "categories": [
+    "entertainment",
+    "news"
+  ],
+  "description": "أخبار ومقالات الأنمي، الموسم الحالي، جدول البث، Top 10، ومكتبتك الشخصية.",
+  "dir": "rtl",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any maskable",
+      "sizes": "any",
+      "src": "/anime/icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "ar",
+  "name": "MUSASHI ANIME — أخبار أنمي موساشي",
+  "scope": "/anime/",
+  "short_name": "Musashi Anime",
+  "start_url": "/anime/#/home",
+  "theme_color": "#08070d",
+  "shortcuts": [
+    {
+      "name": "جدول البث",
+      "short_name": "الجدول",
+      "url": "/anime/#/schedule",
+      "icons": [
+        {
+          "src": "/anime/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "مكتبتي",
+      "short_name": "مكتبتي",
+      "url": "/anime/#/library",
+      "icons": [
+        {
+          "src": "/anime/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "الإشعارات",
+      "short_name": "الإشعارات",
+      "url": "/anime/#/notifications",
+      "icons": [
+        {
+          "src": "/anime/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}

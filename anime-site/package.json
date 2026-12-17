@@ -1,0 +1,14 @@
+{
+  "name": "musashi-anime-news",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "description": "MUSASHI ANIME — Arabic anime news platform (AniList API)",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/server.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

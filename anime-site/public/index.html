@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MUSASHI ANIME | أخبار أنمي موساشي</title>
+<meta name="description" content="أخبار الأنمي والمقالات والموسم الحالي وجدول البث والتريند وTop 10 ومكتبتك الشخصية — MUSASHI ANIME">
+<meta name="theme-color" content="#08070d">
+<meta property="og:title" content="MUSASHI ANIME — أخبار أنمي موساشي">
+<meta property="og:description" content="أخبار ومقالات الأنمي، الموسم الحالي، جدول البث، Top 10، ومكتبتك — في مكان واحد.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/anime/hero-art.webp">
+<meta property="og:site_name" content="MUSASHI ANIME">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MUSASHI ANIME — أخبار أنمي موساشي">
+<meta name="twitter:description" content="أخبار ومقالات الأنمي، الموسم الحالي، جدول البث، Top 10، ومكتبتك — في مكان واحد.">
+<meta name="twitter:image" content="/anime/hero-art.webp">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="/anime/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/anime/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/anime/styles.css">
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#/home" aria-label="MUSASHI ANIME">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20V6.5C4 5.1 5.1 4 6.5 4H20v13.5c0 1.4-1.1 2.5-2.5 2.5H4Z" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 16.5v-7l3.5 4.5 3.5-4.5v7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-text"><strong>MUSASHI <em>ANIME</em></strong><small data-i18n="brand">أخبار أنمي موساشي</small></span>
+    </a>
+    <nav class="mainnav" id="mainNav" aria-label="الأقسام">
+      <a href="#/home" data-route="home" data-i18n="navHome">الرئيسية</a>
+      <a href="#/news" data-route="news" data-i18n="navNews">الأخبار</a>
+      <a href="#/articles" data-route="articles" data-i18n="navArticles">المقالات</a>
+      <a href="#/season" data-route="season" data-i18n="navSeason">الموسم</a>
+      <a href="#/schedule" data-route="schedule" data-i18n="navSchedule">جدول البث</a>
+      <a href="#/top" data-route="top" data-i18n="navTop">Top 10</a>
+      <a href="#/library" data-route="library" data-i18n="navLibrary">مكتبتي</a>
+    </nav>
+    <div class="top-actions">
+      <button id="searchToggle" class="icon-btn only-mobile" aria-label="بحث"></button>
+      <button id="bellBtn" class="icon-btn" aria-label="الإشعارات"><span id="bellBadge" class="badge" hidden>0</span></button>
+      <button id="langBtn" class="icon-btn lang-btn" aria-label="اللغة">EN</button>
+      <button id="themeBtn" class="icon-btn" aria-label="المظهر"></button>
+      <span id="authArea"></span>
+    </div>
+  </div>
+  <div class="searchrow" id="searchRow">
+    <div class="searchbox">
+      <span class="search-ico" id="searchIco" aria-hidden="true"></span>
+      <input id="globalSearch" type="search" autocomplete="off" aria-label="ابحث عن أنمي أو خبر أو شخصية أو استوديو" enterkeyhint="search" placeholder="ابحث عن أنمي أو خبر أو شخصية أو استوديو…">
+      <kbd class="search-kbd">/</kbd>
+      <div id="searchSuggest" class="suggest" hidden role="listbox" aria-label="اقتراحات البحث"></div>
+    </div>
+  </div>
+</header>
+<div id="ticker" class="ticker" hidden></div>
+<main id="app" aria-live="polite"></main>
+<footer class="footer">
+  <div class="footer-in">
+    <div class="footer-brand">
+      <strong>MUSASHI <em>ANIME</em></strong>
+      <p data-i18n="footerNote">تصميم وكود أصليان بهوية موساشي. بيانات الأنمي من AniList API الرسمي (وJikan احتياطيًا)، والصور والعناوين لأصحابها.</p>
+    </div>
+    <nav class="footer-nav" aria-label="روابط">
+      <a href="#/news" data-i18n="navNews">الأخبار</a>
+      <a href="#/articles" data-i18n="navArticles">المقالات</a>
+      <a href="#/season" data-i18n="navSeason">الموسم</a>
+      <a href="#/schedule" data-i18n="navSchedule">جدول البث</a>
+      <a href="#/top" data-i18n="navTop">Top 10</a>
+      <a href="#/library" data-i18n="navLibrary">مكتبتي</a>
+      <a href="#/profile" data-i18n="navProfile">ملفي</a>
+      <a href="#/admin" data-i18n="navAdmin">الإدارة</a>
+    </nav>
+  </div>
+  <div class="footer-base"><span>© <span id="year"></span> MUSASHI ANIME</span><span data-i18n="footerRights">كل المحتوى التحريري بحقوق موساشي.</span></div>
+</footer>
+<nav class="bottomnav" id="bottomNav" aria-label="التنقل"></nav>
+<div id="modalRoot"></div>
+<div id="toast" class="toast" hidden role="status"></div>
+<script src="/anime/app.js" defer></script>
+</body>
+</html>
