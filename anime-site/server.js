@@ -10,6 +10,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { createForum } from './forum.js';
 
@@ -668,6 +669,7 @@ function sourcesPayload() {
         noteAr: 'لا توجد واجهة API عامة موثقة لأنستازيا أنمي، ولا نستخدم أي نقاط مخفية أو سحب محتوى. المحوّل معطّل افتراضيًا ولا يعمل إلا بنقطة وصول رسمية ومفتاح وإذن يحصل عليه مالك الموقع من أنستازيا نفسها. بيانات هذا الموقع ليست من مصادر أنستازيا الداخلية.',
         noteEn: 'Anastasia Anime has no documented public API; we use no hidden endpoints and no scraping. The adapter is disabled by default and only works with an official endpoint, key and permission obtained from Anastasia itself. This site\'s data is not from Anastasia\'s internal sources.' }
     ],
+    mail: mailHealth(),
     translation: {
       lastError: lastTranslateError.message || null, lastErrorAt: lastTranslateError.at || null,
       configured: translationConfigured(),
@@ -1271,6 +1273,30 @@ function mailLog(stage, replyLine) {
   lastMailResult = { at: Date.now(), ok: stage === 'sent', stage, code };
   console.warn(`[anime-mail] ${stage}${code ? ' smtp=' + code : ''} host=${SMTP.host || '-'} port=${SMTP.port} secure=${SMTP.secure}`);
 }
+/* Admin-facing SMTP health: configured/host/port/secure + last outcome.
+   Never credentials or full addresses. */
+function mailHealth() {
+  return { configured: smtpConfigured(), host: SMTP.host || null, port: SMTP.port,
+    secure: SMTP.secure, fromSet: !!SMTP.from, last: lastMailResult };
+}
+/* Pending (unverified) registrations must not squat an email forever:
+   an expired-code pending account can be replaced by a fresh registration,
+   and pending accounts older than 7 days are cleaned automatically. */
+const PENDING_MAX_MS = 7 * 86400e3;
+function pendingExpired(u, now = Date.now()) {
+  return u && u.emailVerified === false && (!u.verify || !u.verify.exp || u.verify.exp < now);
+}
+function cleanupStalePending(now = Date.now()) {
+  const stale = store.users.filter(u => u.emailVerified === false
+    && (Number(u.createdAt) || 0) < now - PENDING_MAX_MS);
+  for (const u of stale) { deleteMediaFile(u.avatar); deleteMediaFile(u.cover); purgeUserRefs(u.id); }
+  if (stale.length) {
+    const ids = new Set(stale.map(u => u.id));
+    store.users = store.users.filter(u => !ids.has(u.id));
+    saveStore();
+  }
+  return stale.length;
+}
 const authHits = new Map();
 function authRate(ip, email) {
   const key = ip + '|' + email, now = Date.now();
@@ -1373,9 +1399,9 @@ function sessionCookie(req, token, clear = false) {
   return `man_session=${clear ? '' : token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${clear ? 0 : 30 * 86400}${secure ? '; Secure' : ''}`;
 }
 function sendJsonCookie(res, code, obj, cookie) {
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
-    ...SECURITY_HEADERS, ...(cookie ? { 'Set-Cookie': cookie } : {}) });
-  res.end(JSON.stringify(obj));
+  sendBody(res, code, Buffer.from(JSON.stringify(obj)),
+    { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
+      ...(cookie ? { 'Set-Cookie': cookie } : {}) });
 }
 function authUser(req) {
   let token = '';
@@ -1804,13 +1830,35 @@ const SECURITY_HEADERS = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   'Cross-Origin-Opener-Policy': 'same-origin'
 };
-function sendJson(res, code, obj) {
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
-  res.end(JSON.stringify(obj));
+/* gzip for JSON/text payloads (home was ~290KB uncompressed = slow on
+   mobile). Only when the client accepts it and the body is worth it. */
+function sendBody(res, code, buf, headers) {
+  const req = res.__req;
+  const accept = String(req?.headers?.['accept-encoding'] || '');
+  const headOnly = req?.method === 'HEAD';
+  if (!headOnly && buf.length > 1024 && /\bgzip\b/.test(accept)) {
+    const gz = zlib.gzipSync(buf, { level: 6 });
+    if (gz.length < buf.length) {
+      res.writeHead(code, { ...headers, ...SECURITY_HEADERS,
+        'Content-Encoding': 'gzip', 'Content-Length': gz.length, Vary: 'Accept-Encoding' });
+      return res.end(gz);
+    }
+  }
+  res.writeHead(code, { ...headers, ...SECURITY_HEADERS,
+    'Content-Length': buf.length, Vary: 'Accept-Encoding' });
+  return res.end(headOnly ? undefined : buf);
+}
+/* opts.publicCache (seconds): short shared cache for public catalog GETs
+   only. Everything else (auth/admin/user data) stays no-store. */
+function sendJson(res, code, obj, opts = {}) {
+  const cache = opts.publicCache && code === 200
+    ? `public, max-age=${opts.publicCache}, stale-while-revalidate=300`
+    : 'no-store';
+  sendBody(res, code, Buffer.from(JSON.stringify(obj)),
+    { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache });
 }
 function sendText(res, code, body, contentType, extra = {}) {
-  res.writeHead(code, { 'Content-Type': contentType, ...SECURITY_HEADERS, ...extra });
-  res.end(body);
+  sendBody(res, code, Buffer.from(String(body)), { 'Content-Type': contentType, ...extra });
 }
 function requestOrigin(req) {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
@@ -1954,6 +2002,7 @@ function b64AssetBuffer(b64File) {
 }
 
 const server = http.createServer(async (req, res) => {
+  res.__req = req;
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname === BASE_PATH ? '/'
     : url.pathname.startsWith(BASE_PATH + '/') ? url.pathname.slice(BASE_PATH.length)
@@ -2021,26 +2070,26 @@ const server = http.createServer(async (req, res) => {
         const r = await getDetails(safeDecode(translateMatch[1]), { forceTranslate: true });
         return sendJson(res, 200, r);
       }
-      if (p === '/api/home') return sendJson(res, 200, await getHome());
+      if (p === '/api/home') return sendJson(res, 200, await getHome(), { publicCache: 60 });
       if (p === '/api/search/all') {
         const q = clean(url.searchParams.get('q'), 100);
         if (!q) return sendJson(res, 400, { error: 'q_required' });
-        return sendJson(res, 200, await getSearchAll(q));
+        return sendJson(res, 200, await getSearchAll(q), { publicCache: 60 });
       }
-      if (p === '/api/search') { const r = await getSearch(url.searchParams); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }); }
-      if (p === '/api/top') { const r = await getTop(url.searchParams); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }); }
-      if (p === '/api/season') { const r = await getSeason(url.searchParams.get('which') === 'upcoming' ? 'upcoming' : 'current'); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }); }
-      if (p === '/api/schedule') { const r = await getSchedule(); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }); }
+      if (p === '/api/search') { const r = await getSearch(url.searchParams); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
+      if (p === '/api/top') { const r = await getTop(url.searchParams); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
+      if (p === '/api/season') { const r = await getSeason(url.searchParams.get('which') === 'upcoming' ? 'upcoming' : 'current'); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
+      if (p === '/api/schedule') { const r = await getSchedule(); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
       if (p === '/api/characters' && req.method === 'GET')
-        return sendJson(res, 200, await getCharacters(clean(url.searchParams.get('q'), 100)));
+        return sendJson(res, 200, await getCharacters(clean(url.searchParams.get('q'), 100)), { publicCache: 60 });
       if (p.startsWith('/api/staff/') && req.method === 'GET')
-        return sendJson(res, 200, await getStaff(safeDecode(p.slice('/api/staff/'.length))));
+        return sendJson(res, 200, await getStaff(safeDecode(p.slice('/api/staff/'.length))), { publicCache: 300 });
       if (p.startsWith('/api/character/') && req.method === 'GET')
-        return sendJson(res, 200, await getCharacter(safeDecode(p.slice(15))));
-      if (p === '/api/team' && req.method === 'GET') return sendJson(res, 200, teamPayload());
-      if (p.startsWith('/api/anime/')) return sendJson(res, 200, await getDetails(safeDecode(p.slice(11))));
+        return sendJson(res, 200, await getCharacter(safeDecode(p.slice(15))), { publicCache: 300 });
+      if (p === '/api/team' && req.method === 'GET') return sendJson(res, 200, teamPayload(), { publicCache: 60 });
+      if (p.startsWith('/api/anime/')) return sendJson(res, 200, await getDetails(safeDecode(p.slice(11))), { publicCache: 300 });
       if (p === '/api/anastasia/news') return sendJson(res, 200, await anastasiaNews());
-      if (p === '/api/site-config' && req.method === 'GET') return sendJson(res, 200, siteConfig());
+      if (p === '/api/site-config' && req.method === 'GET') return sendJson(res, 200, siteConfig(), { publicCache: 60 });
 
       /* visit tracking */
       if (p === '/api/track' && req.method === 'POST') {
@@ -2068,9 +2117,19 @@ const server = http.createServer(async (req, res) => {
         if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'bad_email', message: 'اكتب بريدًا إلكترونيًا صحيحًا.' });
         if (!passwordOk(b.password)) return sendJson(res, 400, { error: 'weak_password', message: 'كلمة المرور: 8 أحرف على الأقل وتضم حرفًا ورقمًا.' });
         if (b.confirm !== undefined && b.confirm !== b.password) return sendJson(res, 400, { error: 'password_mismatch', message: 'كلمتا المرور غير متطابقتين.' });
-        const existing = store.users.find(u => (u.email || '').toLowerCase() === email);
+        cleanupStalePending();
+        let existing = store.users.find(u => (u.email || '').toLowerCase() === email);
+        if (existing && pendingExpired(existing)) {
+          // Old pending registration with an expired code: replace it so the
+          // email owner can register fresh and get a new code.
+          deleteMediaFile(existing.avatar); deleteMediaFile(existing.cover);
+          purgeUserRefs(existing.id);
+          store.users = store.users.filter(u => u.id !== existing.id);
+          existing = null; saveStore();
+        }
         if (existing && existing.emailVerified === false)
-          return sendJson(res, 409, { error: 'email_unverified', message: 'هذا البريد مسجل لكنه غير مؤكد بعد. أدخل رمز التأكيد أو اطلب رمزًا جديدًا.' });
+          return sendJson(res, 409, { error: 'email_unverified', needsVerification: true, email,
+            message: 'هذا البريد مسجل لكنه غير مؤكد بعد. أدخل رمز التأكيد أو اطلب رمزًا جديدًا.' });
         if (existing)
           return sendJson(res, 409, { error: 'email_taken', message: 'هذا البريد مسجل مسبقًا، سجّل الدخول بدلًا من إنشاء حساب.' });
         const { salt, hash } = hashPassword(b.password);
@@ -2679,10 +2738,15 @@ const server = http.createServer(async (req, res) => {
         }
         if (p === '/api/admin/users' && req.method === 'GET') {
           const q = (url.searchParams.get('q') || '').toLowerCase();
-          let items = store.users.map(u => ({ ...publicUser(u), email: u.email,
+          let items = store.users.map(u => ({ ...publicUser(u), email: u.email, emailVerified: u.emailVerified !== false,
             libraryCount: Object.keys(u.library || {}).length, savedCount: Object.keys(u.savedNews || {}).length }));
           if (q) items = items.filter(u => `${u.name} ${u.email} ${u.username}`.toLowerCase().includes(q));
           return sendJson(res, 200, { items: items.sort((a, b) => b.createdAt - a.createdAt) });
+        }
+        if (p === '/api/admin/users/cleanup-pending' && req.method === 'POST') {
+          const removed = cleanupStalePending();
+          return sendJson(res, 200, { ok: true, removed,
+            message: removed ? `حُذف ${removed} حساب غير مؤكد أقدم من 7 أيام.` : 'لا حسابات غير مؤكدة قديمة.' });
         }
         if (p.startsWith('/api/admin/users/')) {
           const id = safeDecode(p.slice('/api/admin/users/'.length));
@@ -2833,9 +2897,8 @@ const server = http.createServer(async (req, res) => {
       // ملف مفقود بامتداد = 404 صادق؛ مسار بلا امتداد = رابط SPA عميق
       if (/\.[a-z0-9]{2,5}$/i.test(decoded)) return sendJson(res, 404, { error: 'not_found' });
       const idx = path.join(PUB, 'index.html');
-      res.writeHead(200, { 'Content-Type': MIME['.html'], ...NO_STORE, ...SECURITY_HEADERS });
-      return res.end(req.method === 'HEAD' ? undefined
-        : injectBuild(fs.readFileSync(idx, 'utf8')));
+      return sendBody(res, 200, Buffer.from(injectBuild(fs.readFileSync(idx, 'utf8'))),
+        { 'Content-Type': MIME['.html'], ...NO_STORE });
     }
     const stat = fs.statSync(full);
     const ext = path.extname(full).toLowerCase();
@@ -2848,7 +2911,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(304, { ETag: etag, ...SECURITY_HEADERS });
       return res.end();
     }
-    res.writeHead(200, {
+    const staticHeaders = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       ...(isSw || isHtml ? NO_STORE
         : isCode ? { 'Cache-Control': 'no-cache, must-revalidate',
@@ -2857,13 +2920,13 @@ const server = http.createServer(async (req, res) => {
         : { 'Cache-Control': 'public, max-age=86400' }),
       ETag: etag,
       'Last-Modified': stat.mtime.toUTCString(),
-      ...(isSw ? { 'Service-Worker-Allowed': `${BASE_PATH}/` } : {}),
-      ...SECURITY_HEADERS
-    });
+      ...(isSw ? { 'Service-Worker-Allowed': `${BASE_PATH}/` } : {})
+    };
+    if (isHtml || isCode)
+      return sendBody(res, 200, Buffer.from(injectBuild(fs.readFileSync(full, 'utf8'))), staticHeaders);
+    res.writeHead(200, { ...staticHeaders, ...SECURITY_HEADERS });
     if (req.method === 'HEAD') return res.end();
-    return res.end(isHtml || isCode
-      ? injectBuild(fs.readFileSync(full, 'utf8'))
-      : fs.readFileSync(full));
+    return res.end(fs.readFileSync(full));
   } catch (e) {
     if (!e.status || e.status >= 500) console.error(e);
     sendJson(res, e.status || 500, { error: e.status && e.status < 500 ? 'bad_request' : 'upstream_or_server_error',
@@ -2874,7 +2937,8 @@ if (process.env.NODE_ENV !== 'test') {
   server.listen(PORT, HOST, () => console.log(`Musashi Anime on http://${HOST}:${PORT}${BASE_PATH}/`));
   console.log(`[anime-mail] SMTP configured: ${smtpConfigured() ? 'yes' : 'NO'} (host=${SMTP.host || '-'} port=${SMTP.port} secure=${SMTP.secure})`);
   // Scheduled news goes live by the clock even with no readers.
-  const sweepTimer = setInterval(() => { try { sweepScheduledNews(); } catch (e) { console.warn('[anime] scheduled sweep failed', e?.message); } }, 60_000);
+  try { cleanupStalePending(); } catch {}
+  const sweepTimer = setInterval(() => { try { cleanupStalePending(); } catch {} try { sweepScheduledNews(); } catch (e) { console.warn('[anime] scheduled sweep failed', e?.message); } }, 60_000);
   sweepTimer.unref?.();
 }
 export { server, currentSeason, nextSeason, normAniList, normJikan, translateText, translationConfigured, sourcesPayload };
