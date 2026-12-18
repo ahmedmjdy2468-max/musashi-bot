@@ -1,5 +1,10 @@
 import { spawnSync } from "node:child_process";
 
+// Pin the bot timezone for every child suite: daily/weekly boundary tests
+// must not depend on the runner clock (CI is UTC, the bot/user are +04).
+// This lives here, not only in the workflow, so local and CI runs match.
+process.env.TZ = process.env.TZ || "Asia/Dubai";
+
 const tasks = [
   ["فحص الصياغة", ["scripts/check-syntax.js"]],
   ["فحص الأوامر والتكرارات", ["scripts/check-commands.js"]],
