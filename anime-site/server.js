@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { createForum } from './forum.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUB = path.join(ROOT, 'public');
@@ -191,6 +192,12 @@ function saveStore() {
   fs.renameSync(tmp, STORE_FILE);
 }
 loadStore();
+/* Forum (anime-site/forum.js): same accounts/roles/notifications, own
+   data/forum.json in the preserved data dir. Deps are hoisted function
+   declarations below, resolved when a forum request actually arrives. */
+const forum = createForum({ dataDir: DATA_DIR, users: () => store.users,
+  notify: (...a) => notify(...a), saveStore, authUser: req => authUser(req),
+  isAdmin: req => isAdmin(req), readBody, sendJson, clean, safeDecode });
 
 /* ---------------- local news/articles (data/news.json, preserved) ---------------- */
 const NEWS_CATEGORIES = ['breaking', 'official', 'season', 'delay', 'movie', 'studio', 'manga', 'general'];
@@ -489,11 +496,9 @@ async function translateText(rawText, { force = false } = {}) {
     try {
       const ar = await callTranslator(text);
       translations.entries[hash] = { ar, updatedAt: Date.now() };
-      const keys = Object.keys(translations.entries);
-      if (keys.length > 5000) { // bound growth: drop oldest
-        keys.sort((a, b) => (translations.entries[a].updatedAt || 0) - (translations.entries[b].updatedAt || 0))
-          .slice(0, keys.length - 5000).forEach(k => delete translations.entries[k]);
-      }
+      // Permanent cache: never evict a finished translation, so the same
+      // text is never translated (or paid for) twice. Entries are short
+      // strings keyed by sha256; growth is bounded by distinct source texts.
       saveTranslations();
       translateFailAt.delete(hash);
       return { ar, status: 'translated' };
@@ -992,6 +997,7 @@ async function getDetails(id, { forceTranslate = false } = {}) {
         role: e.role, name: e.node?.name?.full || '', native: e.node?.name?.native || '',
         image: e.node?.image?.large || '', favourites: e.node?.favourites || 0,
         description: (e.node?.description || '').replace(/<[^>]+>/g, ''),
+        voices: (e.voiceActors || []).map(v => ({ id: v.id ? `staff-${v.id}` : null, name: v.name?.full || '', image: v.image?.large || '' })).filter(v => v.name),
         voice: e.voiceActors?.[0] ? { id: e.voiceActors[0].id ? `staff-${e.voiceActors[0].id}` : null, name: e.voiceActors[0].name?.full || '', image: e.voiceActors[0].image?.large || '' } : null
       }));
       const seenStaff = new Set();
@@ -1180,10 +1186,19 @@ function teamPayload() {
 
 /* ---------------- accounts (real users, scrypt, server sessions) ---------------- */
 const SMTP = { host: process.env.SMTP_HOST || '', port: Number(process.env.SMTP_PORT || 587),
-  secure: process.env.SMTP_SECURE === '1' || process.env.SMTP_SECURE === 'true',
+  secure: process.env.SMTP_SECURE === '1' || process.env.SMTP_SECURE === 'true'
+    || Number(process.env.SMTP_PORT || 587) === 465,
   user: process.env.SMTP_USER || '', pass: process.env.SMTP_PASS || '',
   from: process.env.MAIL_FROM || process.env.SMTP_USER || '' };
 const smtpConfigured = () => !!(SMTP.host && SMTP.user && SMTP.pass);
+/* Last delivery outcome for the admin health indicator. Reply codes only —
+   never credentials, addresses in full, or message content/codes. */
+let lastMailResult = { at: 0, ok: null, stage: 'never', code: '' };
+function mailLog(stage, replyLine) {
+  const code = /^\d{3}/.test(String(replyLine || '')) ? String(replyLine).slice(0, 3) : '';
+  lastMailResult = { at: Date.now(), ok: stage === 'sent', stage, code };
+  console.warn(`[anime-mail] ${stage}${code ? ' smtp=' + code : ''} host=${SMTP.host || '-'} port=${SMTP.port} secure=${SMTP.secure}`);
+}
 const authHits = new Map();
 function authRate(ip, email) {
   const key = ip + '|' + email, now = Date.now();
@@ -1300,7 +1315,7 @@ function authUser(req) {
   }
   if (!token) return null;
   const th = sha256(token), now = Date.now();
-  return store.users.find(u => u.emailVerified !== false && (u.sessions || []).some(s => s.tokenHash === th && s.exp > now)) || null;
+  return promoteOwner(store.users.find(u => u.emailVerified !== false && (u.sessions || []).some(s => s.tokenHash === th && s.exp > now)) || null);
 }
 function sanitizeLibrary(lib) {
   const out = {};
@@ -1371,7 +1386,7 @@ function mergeSaved(a, b) {
   return out;
 }
 async function sendMail(to, subject, text) {
-  if (!smtpConfigured()) return false;
+  if (!smtpConfigured()) { mailLog('not-configured', ''); return false; }
   const net = await import('node:net'); const tls = await import('node:tls');
   const fromAddr = (/<([^>]+)>/.exec(SMTP.from) || [])[1] || SMTP.user;
   let sock = SMTP.secure
@@ -1387,11 +1402,14 @@ async function sendMail(to, subject, text) {
     waiters.push(l => { clearTimeout(t); r(l); }); });
   const cmd = async c => { sock.write(c + '\r\n'); return reply(); };
   const ok = l => /^[23]/.test(l);
+  const step = async (stage, c) => { const r = await cmd(c); if (!ok(r)) mailLog(stage, r); return r; };
   try {
-    if (!ok(await reply())) return false;
+    const greet = await reply();
+    if (!ok(greet)) { mailLog('greeting', greet); return false; }
     let ehlo = await cmd('EHLO musashi-anime');
     if (!SMTP.secure) {
       const r = await cmd('STARTTLS');
+      if (!ok(r)) { mailLog('starttls', r); return false; } // never AUTH in plaintext
       if (ok(r)) {
         const plain = sock; plain.removeAllListeners('data'); buf = '';
         sock = tls.connect({ socket: plain, servername: SMTP.host });
@@ -1399,17 +1417,27 @@ async function sendMail(to, subject, text) {
         attach(sock); ehlo = await cmd('EHLO musashi-anime');
       }
     }
-    if (!ok(await cmd('AUTH LOGIN'))) return false;
-    if (!ok(await cmd(Buffer.from(SMTP.user).toString('base64')))) return false;
-    if (!ok(await cmd(Buffer.from(SMTP.pass).toString('base64')))) return false;
-    if (!ok(await cmd(`MAIL FROM:<${fromAddr}>`))) return false;
-    if (!ok(await cmd(`RCPT TO:<${to}>`))) return false;
-    if (!/^3/.test(await cmd('DATA'))) return false;
-    const msg = `From: ${SMTP.from}\r\nTo: ${to}\r\nSubject: =?UTF-8?B?${Buffer.from(subject).toString('base64')}?=` +
-      `\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n${text}\r\n.`;
-    if (!ok(await cmd(msg))) return false;
+    if (!ok(await step('auth', 'AUTH LOGIN'))) return false;
+    if (!ok(await step('auth-user', Buffer.from(SMTP.user).toString('base64')))) return false;
+    if (!ok(await step('auth-pass', Buffer.from(SMTP.pass).toString('base64')))) return false;
+    if (!ok(await step('mail-from', `MAIL FROM:<${fromAddr}>`))) return false;
+    if (!ok(await step('rcpt', `RCPT TO:<${to}>`))) return false;
+    const dataR = await cmd('DATA');
+    if (!/^3/.test(dataR)) { mailLog('data', dataR); return false; }
+    const fromName = (SMTP.from.replace(/<[^>]*>/, '').trim() || 'Musashi');
+    const fromHeader = /^\x20-\x7e*$/.test(fromName) ? `${fromName} <${fromAddr}>`
+      : `=?UTF-8?B?${Buffer.from(fromName).toString('base64')}?= <${fromAddr}>`;
+    const msgId = `<${crypto.randomBytes(12).toString('hex')}@${(fromAddr.split('@')[1] || 'musashi.local')}>`;
+    const body64 = Buffer.from(String(text), 'utf8').toString('base64').replace(/(.{76})/g, '$1\r\n');
+    const msg = `From: ${fromHeader}\r\nTo: ${to}\r\nSubject: =?UTF-8?B?${Buffer.from(subject).toString('base64')}?=` +
+      `\r\nDate: ${new Date().toUTCString()}\r\nMessage-ID: ${msgId}\r\nMIME-Version: 1.0` +
+      `\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${body64}\r\n.`;
+    const sentR = await cmd(msg);
+    if (!ok(sentR)) { mailLog('send', sentR); return false; }
+    mailLog('sent', sentR);
     await cmd('QUIT'); return true;
-  } catch { return false; } finally { try { sock.destroy(); } catch {} }
+  } catch (e) { mailLog('error:' + (e?.code || 'unknown'), ''); return false; }
+  finally { try { sock.destroy(); } catch {} }
 }
 const VERIFY_TTL = 30 * 60_000, VERIFY_RESEND_MS = 60_000;
 async function issueVerifyCode(user) {
@@ -1442,6 +1470,18 @@ function requireAdmin(req, res) {
   if (!ADMIN_TOKEN) { sendJson(res, 503, { error: 'admin_not_configured' }); return false; }
   if (!isAdmin(req)) { sendJson(res, 401, { error: 'unauthorized' }); return false; }
   return true;
+}
+/* Owner bootstrap: the account whose email matches ANIME_ADMIN_EMAIL (set in
+   hosting .env only) is promoted to admin on login/session use, so the owner
+   can appoint editors from the UI. No email is hard-coded. */
+const ANIME_ADMIN_EMAIL = String(process.env.ANIME_ADMIN_EMAIL || '').trim().toLowerCase();
+function promoteOwner(u) {
+  if (u && ANIME_ADMIN_EMAIL && String(u.email || '').toLowerCase() === ANIME_ADMIN_EMAIL
+      && u.emailVerified !== false && u.role !== 'admin') {
+    u.role = 'admin'; saveStore();
+    console.log('[anime-admin] owner account promoted to admin via ANIME_ADMIN_EMAIL');
+  }
+  return u;
 }
 /* Publishing: owner token, or a verified editor/admin account. Members cannot. */
 function publisher(req) {
@@ -1543,6 +1583,8 @@ function adminOverview() {
       reportedComments: reported.length,
       hiddenComments: store.comments.filter(c => c.hidden).length
     },
+    mail: { configured: smtpConfigured(), host: SMTP.host || null, port: SMTP.port, secure: SMTP.secure,
+      fromSet: !!SMTP.from, last: lastMailResult },
     collections: Object.fromEntries(Object.keys(COLLECTIONS).map(k => [k, store[k].length]))
   };
 }
@@ -1892,6 +1934,7 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/api/')) {
       if (!csrfOk(req)) return sendJson(res, 403, { error: 'bad_origin', message: 'تعذّر إتمام الطلب، حدّث الصفحة وحاول مجددًا.' });
       if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
+      if (await forum.handle(req, res, { p, url, ip })) return; // forum API (forum.js)
 
       if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '2.5.0', anastasiaAdapter: !!ANASTASIA_BASE, adminConfigured: !!ADMIN_TOKEN, translationConfigured: translationConfigured(), sources: { anilist: sourceStatus('anilist'), jikan: sourceStatus('jikan'), kitsu: sourceStatus('kitsu') }, basePath: BASE_PATH, time: new Date().toISOString() });
       if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, sourcesPayload());
@@ -2648,38 +2691,118 @@ const server = http.createServer(async (req, res) => {
 
       return sendJson(res, 404, { error: 'not_found' });
     }
-    // static
+    // static — ترويسات كاش + حقن رقم بناء واحد (مصدره package.json +
+    // بصمة محتوى ملفات الهيكل، فلا مزامنة يدوية لرقم الإصدار في 4 أماكن
+    // وأي إصلاح ساخن يغيّر ?v= واسم كاش SW تلقائيًا).
     const decoded = safeDecode(p);
     if (decoded.endsWith('.b64')) return sendJson(res, 404, { error: 'not_found' });
+    const buildInfo = (() => {
+      const files = ['index.html', 'app.js', 'styles.css', 'sw.js', 'forum.js', 'forum.css'];
+      const key = files.map(f => {
+        try { const st = fs.statSync(path.join(PUB, f)); return `${f}:${st.size}:${Math.trunc(st.mtimeMs)}`; }
+        catch { return `${f}:missing`; }
+      }).join('|');
+      const cache = globalThis.__musashiAnimeBuild;
+      if (cache && cache.key === key) return cache;
+      let version = '0.0.0';
+      try { version = String(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version || version); } catch {}
+      const hash = crypto.createHash('sha256');
+      for (const f of files) {
+        try { hash.update(fs.readFileSync(path.join(PUB, f))); } catch { hash.update(f); }
+        hash.update('\0');
+      }
+      const info = { key, version, build: `${version}-${hash.digest('hex').slice(0, 10)}` };
+      globalThis.__musashiAnimeBuild = info;
+      return info;
+    })();
+    const injectBuild = (text) => String(text)
+      .replace(/\?v=\d+\.\d+\.\d+/g, `?v=${buildInfo.build}`)
+      .replace(/(musashi-anime-v\d+-)\d+\.\d+\.\d+/g, `$1${buildInfo.build}`);
+    const NO_STORE = {
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      'CDN-Cache-Control': 'no-store',
+      'Cloudflare-CDN-Cache-Control': 'no-store',
+    };
+    if (decoded === '/version.json' && (req.method === 'GET' || req.method === 'HEAD')) {
+      return sendJson(res, 200, { version: buildInfo.version, build: buildInfo.build, service: 'musashi-anime-news' });
+    }
+    if (decoded === '/favicon.ico') {
+      res.writeHead(302, { Location: `${BASE_PATH}/logo.webp?v=${buildInfo.build}`, ...NO_STORE });
+      return res.end();
+    }
+    if (['/login', '/register', '/forgot'].includes(decoded)) {
+      res.writeHead(302, { Location: `${BASE_PATH}/#${decoded}`, ...NO_STORE });
+      return res.end();
+    }
     let file = decoded === '/' ? '/index.html' : decoded;
     const full = path.normalize(path.join(PUB, file));
-    /* الصور الثنائية محفوظة في المستودع نصًا (.webp.b64 — رفع GitHub النصي
-       لا يمرّر الثنائيات، نمط lib/mangaApp للـAPK): تُفكّ مرة وتُخزَّن بالذاكرة. */
-    if ((full === PUB || full.startsWith(PUB + path.sep)) && !fs.existsSync(full)
+    const insidePub = full === PUB || full.startsWith(PUB + path.sep);
+    /* الصور الثنائية محفوظة في المستودع نصًا (.webp.b64): تُفكّ مرة وتُخزَّن.
+       Last-Modified/ETag من ملف .b64 الفعلي — لا «الآن» عند كل طلب. */
+    if (insidePub && !fs.existsSync(full)
         && path.extname(full).toLowerCase() === '.webp') {
       const buf = b64AssetBuffer(full + '.b64');
       if (buf) {
+        let mtime = null;
+        try { mtime = fs.statSync(full + '.b64').mtime; } catch {}
+        const etag = `W/"${buf.length}-${mtime ? Math.trunc(mtime.getTime()) : 0}"`;
+        if (req.headers['if-none-match'] === etag) {
+          res.writeHead(304, { ETag: etag, 'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS });
+          return res.end();
+        }
         res.writeHead(200, { 'Content-Type': MIME['.webp'],
-          'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS });
+          'Cache-Control': 'public, max-age=86400', ETag: etag,
+          ...(mtime ? { 'Last-Modified': mtime.toUTCString() } : {}),
+          ...SECURITY_HEADERS });
         return res.end(req.method === 'HEAD' ? undefined : buf);
       }
     }
-    if (!(full === PUB || full.startsWith(PUB + path.sep)) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+    if (!insidePub || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+      // ملف مفقود بامتداد = 404 صادق؛ مسار بلا امتداد = رابط SPA عميق
+      if (/\.[a-z0-9]{2,5}$/i.test(decoded)) return sendJson(res, 404, { error: 'not_found' });
       const idx = path.join(PUB, 'index.html');
-      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache', ...SECURITY_HEADERS });
-      return res.end(fs.readFileSync(idx));
+      res.writeHead(200, { 'Content-Type': MIME['.html'], ...NO_STORE, ...SECURITY_HEADERS });
+      return res.end(req.method === 'HEAD' ? undefined
+        : injectBuild(fs.readFileSync(idx, 'utf8')));
+    }
+    const stat = fs.statSync(full);
+    const ext = path.extname(full).toLowerCase();
+    const isSw = file === '/sw.js';
+    const isHtml = ext === '.html';
+    const isCode = ['.js', '.css', '.webmanifest'].includes(ext);
+    const etag = `W/"${stat.size}-${Math.trunc(stat.mtimeMs)}-${buildInfo.build}"`;
+    // إعادة تحقق شرطية للأصول القابلة للتخزين؛ SW/HTML دائمًا 200 جديد
+    if (!isSw && !isHtml && req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { ETag: etag, ...SECURITY_HEADERS });
+      return res.end();
     }
     res.writeHead(200, {
-      'Content-Type': MIME[path.extname(full).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': ['/index.html', '/sw.js', '/app.js', '/styles.css'].includes(file) ? 'no-cache' : 'public, max-age=86400',
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      ...(isSw || isHtml ? NO_STORE
+        : isCode ? { 'Cache-Control': 'no-cache, must-revalidate',
+            'CDN-Cache-Control': 'no-store',
+            'Cloudflare-CDN-Cache-Control': 'no-store' }
+        : { 'Cache-Control': 'public, max-age=86400' }),
+      ETag: etag,
+      'Last-Modified': stat.mtime.toUTCString(),
+      ...(isSw ? { 'Service-Worker-Allowed': `${BASE_PATH}/` } : {}),
       ...SECURITY_HEADERS
     });
-    res.end(fs.readFileSync(full));
+    if (req.method === 'HEAD') return res.end();
+    return res.end(isHtml || isCode
+      ? injectBuild(fs.readFileSync(full, 'utf8'))
+      : fs.readFileSync(full));
   } catch (e) {
     if (!e.status || e.status >= 500) console.error(e);
     sendJson(res, e.status || 500, { error: e.status && e.status < 500 ? 'bad_request' : 'upstream_or_server_error',
       message: e.status === 503 ? 'تعذّر جلب البيانات من المصدر الآن، حاول بعد قليل.' : e.status && e.status < 500 ? e.message : 'حدث خطأ في الخادم، حاول لاحقًا.' });
   }
 });
-if (process.env.NODE_ENV !== 'test') server.listen(PORT, HOST, () => console.log(`Musashi Anime on http://${HOST}:${PORT}${BASE_PATH}/`));
+if (process.env.NODE_ENV !== 'test') {
+  server.listen(PORT, HOST, () => console.log(`Musashi Anime on http://${HOST}:${PORT}${BASE_PATH}/`));
+  console.log(`[anime-mail] SMTP configured: ${smtpConfigured() ? 'yes' : 'NO'} (host=${SMTP.host || '-'} port=${SMTP.port} secure=${SMTP.secure})`);
+  // Scheduled news goes live by the clock even with no readers.
+  const sweepTimer = setInterval(() => { try { sweepScheduledNews(); } catch (e) { console.warn('[anime] scheduled sweep failed', e?.message); } }, 60_000);
+  sweepTimer.unref?.();
+}
 export { server, currentSeason, nextSeason, normAniList, normJikan, translateText, translationConfigured, sourcesPayload };
