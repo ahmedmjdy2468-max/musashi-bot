@@ -93,6 +93,14 @@ function absUrl(origin, href) {
   }
 }
 
+/** صفحة فحص بوت ترد 200 HTML («One moment, please...») — ليست محتوى. */
+export function isChallengeHtml(html) {
+  const head = String(html || "").slice(0, 4000).toLowerCase();
+  return ["one moment, please", "attention required", "cf-chl",
+    "challenge-platform", "just a moment", "verify you are human"]
+    .some((m) => head.includes(m));
+}
+
 async function httpGet(origin, pathOrUrl, { accept = "text/html,*/*" } = {}) {
   await respectInterval(origin);
   const url = pathOrUrl.startsWith("http") ? pathOrUrl : origin + pathOrUrl;
@@ -111,6 +119,7 @@ async function httpGet(origin, pathOrUrl, { accept = "text/html,*/*" } = {}) {
     });
     if (res.status === 403 || res.status === 503) throw new Error("SOURCE_CHALLENGE");
     if (!res.ok) throw new Error(`MADARA_HTTP_${res.status}`);
+    try { if (isChallengeHtml(await res.clone().text())) throw new Error("SOURCE_CHALLENGE"); } catch (e) { if (e.message === "SOURCE_CHALLENGE") throw e; }
     return res;
   } finally {
     clearTimeout(timer);
@@ -138,6 +147,7 @@ async function httpPostForm(origin, path, fields) {
     });
     if (res.status === 403 || res.status === 503) throw new Error("SOURCE_CHALLENGE");
     if (!res.ok) throw new Error(`MADARA_HTTP_${res.status}`);
+    try { if (isChallengeHtml(await res.clone().text())) throw new Error("SOURCE_CHALLENGE"); } catch (e) { if (e.message === "SOURCE_CHALLENGE") throw e; }
     return res;
   } finally {
     clearTimeout(timer);

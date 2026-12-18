@@ -115,4 +115,48 @@ async function fetchStatus(url, timeoutMs = 8000) {
   }
 }
 
-module.exports = { request, cacheGet, cacheSet, cacheClear, withRetry, enqueue, fetchStatus, sleep };
+/*
+ * فحص API فعلي: لا يكفي رمز 200 — صفحات فحص البوت (Cloudflare
+ * «One moment, please...») ترد 200 HTML فتبدو API شغالة وهي محجوبة.
+ * نقرأ أول جزء من الجسم ونتحقق أنه JSON فعلي، ونكشف علامات التحدي.
+ * لا تجاوز حماية هنا: التحدي يُبلَّغ protected كما هو.
+ */
+const CHALLENGE_MARKERS = [
+  'one moment, please', 'attention required', 'cf-chl', 'challenge-platform',
+  'just a moment', 'verify you are human',
+];
+
+function looksLikeChallenge(text) {
+  const head = String(text || '').slice(0, 4000).toLowerCase();
+  return CHALLENGE_MARKERS.some((m) => head.includes(m));
+}
+
+async function fetchApiProbe(url, timeoutMs = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      redirect: 'follow',
+      signal: ctrl.signal,
+      headers: { 'user-agent': 'MusashiMangaHealthCheck/1.0', accept: 'application/json' },
+    });
+    const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+    let text = '';
+    try { text = (await res.text()).slice(0, 8192); } catch (_) { /* جسم غير مقروء */ }
+    let isJson = contentType.includes('json');
+    if (!isJson && text) {
+      try { JSON.parse(text); isJson = true; } catch (_) { isJson = false; }
+    }
+    return {
+      status: res.status,
+      contentType,
+      isJson,
+      challenge: looksLikeChallenge(text),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+module.exports = { request, cacheGet, cacheSet, cacheClear, withRetry, enqueue, fetchStatus, fetchApiProbe, looksLikeChallenge, sleep };
