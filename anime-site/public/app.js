@@ -53,6 +53,7 @@ const P = {
   trophy:'M7.5 4h9v5a4.5 4.5 0 0 1-9 0Z|M7.5 5.5H4.8a2.7 2.7 0 0 0 2.9 4M16.5 5.5h2.7a2.7 2.7 0 0 1-2.9 4|M12 13.5V17M8.5 20.5h7M10 17h4l.6 3.5H9.4Z',
   heart:'M12 20.5S4 15.3 4 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.9-8 10.9Z',
   bell:'M6 16.5v-5a6 6 0 0 1 12 0v5l1.5 3h-15Z|M10 21a2.2 2.2 0 0 0 4 0',
+  mail:'M3.5 6h17v12h-17Z|M4 7l8 6 8-6',
   search:'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z|M15.5 15.5 20.5 20.5',
   sun:'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z|M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19',
   moon:'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z',
@@ -2434,7 +2435,19 @@ function sourcesHtml(j) {
     </article>`;
   }).join('');
   const tr = j?.translation || {};
-  return `<div class="sources-grid">${rows}</div>
+  const mail = j?.mail || {};
+  const lastMail = mail.last || {};
+  const mailSection = `<section class="panel" style="margin-top:22px">
+      <h2>${icon('mail')} ${ar ? 'بريد التأكيد (SMTP)' : 'Verification email (SMTP)'}</h2>
+      <p class="source-meta">${ar ? 'الحالة' : 'Status'}: <strong>${mail.configured
+        ? (ar ? 'مهيأ على الخادم' : 'Configured on the server')
+        : (ar ? 'غير مهيأ — أضف SMTP_HOST وSMTP_USER وSMTP_PASS في بيئة البوت الرئيسية وأعد التشغيل، فلن يصل أي رمز قبلها' : 'Not configured — set SMTP_HOST/USER/PASS in the main bot env and restart')}</strong>
+        ${mail.host ? `· ${esc(mail.host)}:${Number(mail.port || 587)}${mail.secure ? ' (TLS)' : ''}` : ''}
+        · ${ar ? 'آخر إرسال' : 'Last send'}: <strong>${lastMail.at
+          ? `${lastMail.ok ? (ar ? 'نجح' : 'OK') : (ar ? 'فشل' : 'Failed')} (${esc(lastMail.stage || '')}${lastMail.code ? ' ' + esc(lastMail.code) : ''}) · ${fmtDate(lastMail.at, true)}`
+          : (ar ? 'لا محاولة بعد' : 'No attempt yet')}</strong></p>
+    </section>`;
+  return `<div class="sources-grid">${rows}</div>${mailSection}
     <section class="panel" style="margin-top:22px">
       <h2>${icon('globe')} ${ar ? 'تعريب القصص' : 'Arabic synopses'}</h2>
       <p class="hint">${esc(ar ? tr.noteAr : tr.noteEn)}</p>
@@ -3247,8 +3260,14 @@ async function adminComments(box) {
 async function adminUsers(box) {
   const ar = lang === 'ar';
   box.innerHTML = `<h2>${t().adminUsers}</h2><p class="hint">${ar ? 'حسابات حقيقية مسجلة بالبريد. غيّر دور أي مستخدم من القائمة جنب اسمه: «محرر» يقدر ينشر الأخبار باسمه، «مشرف عام» يدير كل شيء، «عضو» يتابع ويعلّق فقط.' : 'Change any user role: editors publish, admins manage everything, members follow and comment.'}</p>
-    <div class="filters"><input type="search" id="userSearch" placeholder="${ar ? 'ابحث بالاسم أو البريد أو اسم المستخدم…' : 'Search name, email, username…'}"></div>
+    <div class="filters"><input type="search" id="userSearch" placeholder="${ar ? 'ابحث بالاسم أو البريد أو اسم المستخدم…' : 'Search name, email, username…'}">
+    <button class="mini-btn danger" id="cleanupPending">${ar ? 'حذف غير المؤكدة القديمة (7+ أيام)' : 'Delete stale unverified (7+ days)'}</button></div>
     <div id="usersList">${skeletonLines()}</div>`;
+  $('#cleanupPending').onclick = async () => {
+    if (!confirm(ar ? 'حذف كل الحسابات غير المؤكدة الأقدم من 7 أيام؟' : 'Delete all unverified accounts older than 7 days?')) return;
+    try { const r = await adminApi('/api/admin/users/cleanup-pending', { method: 'POST', body: '{}' });
+      toast(r.message || t().done); draw(); } catch (e) { toast(e.message); }
+  };
   const draw = async () => {
     const q = $('#userSearch')?.value.trim() || '';
     try {
@@ -3256,7 +3275,7 @@ async function adminUsers(box) {
       const items = arr(j.items);
       $('#usersList').innerHTML = items.length ? `<div class="table-wrap"><table><tbody>${items.map(u => `<tr>
         <td>${avatarHtml(u)}</td>
-        <td><span class="cell-t">${esc(u.name)}${teamBadge(u.role)} ${u.banned ? `<span class="breaking-tag">${ar ? 'محظور' : 'Banned'}</span>` : ''}</span>
+        <td><span class="cell-t">${esc(u.name)}${teamBadge(u.role)} ${u.banned ? `<span class="breaking-tag">${ar ? 'محظور' : 'Banned'}</span>` : ''}${u.emailVerified === false ? ` <span class="breaking-tag">${ar ? 'غير مؤكد' : 'Unverified'}</span>` : ''}</span>
         <span class="cell-s" dir="ltr">${esc(u.email)}${u.username ? ' · @' + esc(u.username) : ''}</span>
         <span class="cell-s">${ar ? 'انضم' : 'Joined'} ${fmtDate(u.createdAt)} · ${u.libraryCount ?? 0} ${ar ? 'في قوائمه' : 'listed'} · ${u.savedCount ?? 0} ${ar ? 'خبر محفوظ' : 'saved'}</span></td>
         <td><div class="row-acts">
