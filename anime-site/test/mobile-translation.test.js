@@ -297,3 +297,39 @@ test('publish extras: linked anime, source, hashtags, @mention notification, sch
     'معاينة قبل النشر', 'الأنمي المرتبط بالخبر', 'متى يُنشر؟', 'renderBody', 'linked-anime'])
     assert.ok(js.includes(marker), marker);
 });
+
+test('optional anime link, comment mentions, author on cards', async () => {
+  const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  assert.ok(js.includes('الأنمي المرتبط بالخبر (اختياري)'), 'optional label');
+  assert.ok(js.includes('الربط اختياري تمامًا'), 'optional hint');
+  assert.ok(js.includes('attachMentionAutocomplete'), 'mention autocomplete helper');
+  assert.ok(js.includes("form.querySelector('.mention-box')"), 'comment mention box');
+  assert.ok(js.includes("slot.querySelector('.mention-box')"), 'reply mention box');
+  assert.ok(js.includes('news-author'), 'author photo+name on news cards');
+  // publish WITHOUT linked anime works, author name present
+  const ed = await registerVerified('كاتب بلا ربط', 'nolink@example.com');
+  const found = await (await fetch(APP + '/api/admin/users?q=nolink@example.com',
+    { headers: { 'x-admin-token': 'test-token' } })).json();
+  await fetch(APP + '/api/admin/users/' + found.items[0].id, { method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': 'test-token' },
+    body: JSON.stringify({ role: 'editor' }) });
+  const created = await authPost('/api/news',
+    { title: 'خبر بلا أنمي مرتبط', body: 'نص الخبر' }, ed.token);
+  assert.equal(created.status, 201, 'publish without anime link');
+  const item = (await created.json()).item;
+  assert.equal(item.animeId || '', '');
+  assert.equal(item.author, 'كاتب بلا ربط', 'author name on news');
+  assert.equal(item.authorRole, 'editor', 'purple star role');
+  // comment @mention notifies mentioned user (friend_musashi from earlier test)
+  const commenter = await registerVerified('معلّق منشن', 'commenter@example.com');
+  const c = await authPost('/api/comments',
+    { targetType: 'news', targetId: item.id, text: 'شوف هذا يا @friend_musashi' }, commenter.token);
+  assert.equal(c.status, 201);
+  const friend = await (await fetch(APP + '/api/users/search?q=friend_musashi')).json();
+  assert.ok(friend.items.length, 'mentioned user exists');
+  // reply @mention also accepted
+  const cid = (await c.json()).item.id;
+  const r = await authPost('/api/comments',
+    { targetType: 'news', targetId: item.id, parentId: cid, text: 'رد مع @friend_musashi' }, commenter.token);
+  assert.equal(r.status, 201, 'reply with mention');
+});

@@ -693,7 +693,7 @@ function rankItem(a, i) {
 function newsMeta(n) {
   return `<div class="news-meta">${n.breaking ? `<span class="breaking-tag">${t().breaking}</span>` : ''}
     ${n.category ? `<span class="cat-tag">${esc(catLabel(n.category))}</span>` : ''}
-    ${n.author ? `<span>${t().by} ${esc(n.author)}${teamBadge(n.authorRole)}</span>` : ''}
+    ${n.author ? `<span class="news-author"><span class="avatar sm">${n.authorAvatar ? `<img loading="lazy" src="${esc(n.authorAvatar)}" alt="">` : esc(n.author.trim().charAt(0))}</span>${t().by} ${esc(n.author)}${teamBadge(n.authorRole)}</span>` : ''}
     ${n.createdAt ? `<span>${icon('clock')} ${fmtDate(n.createdAt)}</span>` : ''}
     ${n.views != null ? `<span>${icon('eye')} ${Number(n.views).toLocaleString()} ${t().views}</span>` : ''}</div>`;
 }
@@ -730,13 +730,41 @@ function adSlot(position) {
   return `<aside class="ad-slot"><span class="ad-label">${t().adLabel}</span>
     ${a.link || a.url ? `<a href="${esc(a.link || a.url)}" target="_blank" rel="sponsored noopener">${inner}</a>` : inner}</aside>`;
 }
+
+/* @mention autocomplete for any textarea (publish body, comments, replies) */
+function attachMentionAutocomplete(textarea, box) {
+  if (!textarea || !box) return;
+  let deb;
+  textarea.addEventListener('input', () => {
+    const upto = textarea.value.slice(0, textarea.selectionStart ?? textarea.value.length);
+    const m = /@([A-Za-z0-9_.-]{1,30})$/.exec(upto);
+    if (!m) { box.innerHTML = ''; return; }
+    clearTimeout(deb);
+    deb = setTimeout(async () => {
+      try {
+        const j = await api('/api/users/search?q=' + encodeURIComponent(m[1]));
+        box.innerHTML = arr(j.items).map(u =>
+          `<button type="button" class="pick-row" data-mention="${esc(u.username)}">${avatarHtml(u)}
+            <span>${esc(u.name)}${teamBadge(u.role)} <small dir="ltr">@${esc(u.username)}</small></span></button>`).join('');
+        box.querySelectorAll('[data-mention]').forEach(b => b.onclick = () => {
+          const pos = textarea.selectionStart ?? textarea.value.length;
+          const before = textarea.value.slice(0, pos).replace(/@([A-Za-z0-9_.-]{1,30})$/, '@' + b.dataset.mention + ' ');
+          textarea.value = before + textarea.value.slice(pos);
+          box.innerHTML = ''; textarea.focus();
+          textarea.selectionStart = textarea.selectionEnd = before.length;
+        });
+      } catch { box.innerHTML = ''; }
+    }, 250);
+  });
+}
 /* Comments — like / nested reply (one visual level) / report; admin sees hidden+reports */
 function commentsHtml(targetType, targetId) {
   return `<section class="comments" id="commentsBox"><h2>${t().comments}</h2><div id="commentsList">${skeletonLines()}</div>
     <form class="comment-form" id="commentForm"><h3>${t().postComment}</h3><div class="form">
       ${me ? `<div class="comment-as">${avatarHtml(me)}<span>${lang === 'ar' ? 'تعلّق باسم' : 'Commenting as'} <b>${esc(me.name)}${teamBadge(me.role)}</b></span></div>`
         : `<label>${t().yourName}<input name="name" maxlength="60" required value="${esc(profile?.name || '')}"></label>`}
-      <label>${t().yourComment}<textarea name="body" rows="3" maxlength="1000" required></textarea></label>
+      <label>${t().yourComment}<textarea name="body" rows="3" maxlength="1000" required placeholder="${lang === 'ar' ? 'اكتب تعليقك… وتقدر تذكر أي مستخدم بـ @' : 'Write… mention anyone with @'}"></textarea></label>
+      <div class="mention-box"></div>
       <div><button class="btn sm" type="submit">${icon('send')} ${t().postComment}</button></div>
     </div></form></section>`;
 }
@@ -754,7 +782,7 @@ async function mountComments(targetType, targetId) {
         ${c.createdAt ? `<time>${fmtDate(c.createdAt, true)}</time>` : ''}
         ${c.hidden ? `<span class="breaking-tag">${ar ? 'مخفي' : 'Hidden'}</span>` : ''}
         ${num(c.reportCount) ? `<span class="report-tag">${icon('flag')} ${num(c.reportCount)} ${ar ? 'بلاغ' : 'reports'}</span>` : ''}
-        <p>${esc(c.body || c.text || '')}</p>
+        <div class="comment-body">${renderBody(c.body || c.text || '')}</div>
         <div class="comment-acts">
           <button type="button" class="c-act ${c.likedByMe ? 'on' : ''}" data-like="${esc(c.id)}" aria-pressed="${!!c.likedByMe}"
             aria-label="${ar ? 'إعجاب' : 'Like'}">${c.likedByMe ? heartFill() : icon('heart')}<span>${num(c.likeCount)}</span></button>
@@ -798,9 +826,11 @@ async function mountComments(targetType, targetId) {
       if (!slot || slot.innerHTML) { if (slot) slot.innerHTML = ''; b.setAttribute('aria-expanded', 'false'); return; }
       b.setAttribute('aria-expanded', 'true');
       slot.innerHTML = `<form class="reply-form form">
-        <label>${ar ? 'ردّك' : 'Your reply'}<textarea name="body" rows="2" maxlength="1000" required></textarea></label>
+        <label>${ar ? 'ردّك' : 'Your reply'}<textarea name="body" rows="2" maxlength="1000" required placeholder="${ar ? 'اكتب ردّك… وتقدر تذكر أي مستخدم بـ @' : 'Reply… mention with @'}"></textarea></label>
+        <div class="mention-box"></div>
         <div style="display:flex;gap:8px"><button class="btn sm" type="submit">${icon('send')} ${ar ? 'نشر الرد' : 'Post reply'}</button>
         <button class="btn plain sm" type="button" data-cancel-reply>${t().cancel}</button></div></form>`;
+      attachMentionAutocomplete(slot.querySelector('textarea'), slot.querySelector('.mention-box'));
       slot.querySelector('textarea').focus();
       slot.querySelector('[data-cancel-reply]').onclick = () => { slot.innerHTML = ''; b.setAttribute('aria-expanded', 'false'); b.focus(); };
       slot.querySelector('form').onsubmit = async e => {
@@ -840,6 +870,7 @@ async function mountComments(targetType, targetId) {
   } catch { items = []; }
   draw();
   const form = $('#commentForm');
+  if (form) attachMentionAutocomplete(form.querySelector('textarea[name="body"]'), form.querySelector('.mention-box'));
   if (form) form.onsubmit = async e => {
     e.preventDefault();
     const fd = new FormData(form);
@@ -2602,6 +2633,7 @@ async function viewPublish(app) {
       <div id="publishPreview"></div>
       <label>${ar ? 'الأنمي المرتبط بالخبر (اختياري)' : 'Linked anime (optional)'}
         <input type="search" id="animePickQ" placeholder="${ar ? 'ابحث عن الأنمي واختره…' : 'Search anime…'}"></label>
+      <p class="hint">${ar ? 'الربط اختياري تمامًا: اربط الخبر بأنمي إذا حبيت، أو اتركه فاضي وانشر عادي.' : 'Linking is fully optional: link an anime or leave it empty and publish as usual.'}</p>
       <div id="animePickResults"></div><div id="animePickSelected"></div>
       <input type="hidden" name="animeId" value=""><input type="hidden" name="animeTitle" value=""><input type="hidden" name="animeCover" value="">
       <label>${ar ? 'التصنيف' : 'Category'}<select name="category">${cats.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
@@ -2718,30 +2750,7 @@ async function viewPublish(app) {
       } catch (ex) { $('#animePickResults').innerHTML = errorBox(ex); }
     }, 350);
   });
-  // @mention autocomplete in body
-  let mentionDeb;
-  bodyEl.addEventListener('input', () => {
-    const upto = bodyEl.value.slice(0, bodyEl.selectionStart ?? bodyEl.value.length);
-    const m = /@([A-Za-z0-9_.-]{1,30})$/.exec(upto);
-    const box = $('#mentionBox');
-    if (!m) { box.innerHTML = ''; return; }
-    clearTimeout(mentionDeb);
-    mentionDeb = setTimeout(async () => {
-      try {
-        const j = await api('/api/users/search?q=' + encodeURIComponent(m[1]));
-        box.innerHTML = arr(j.items).map(u =>
-          `<button type="button" class="pick-row" data-mention="${esc(u.username)}">${avatarHtml(u)}
-            <span>${esc(u.name)}${teamBadge(u.role)} <small dir="ltr">@${esc(u.username)}</small></span></button>`).join('');
-        box.querySelectorAll('[data-mention]').forEach(b => b.onclick = () => {
-          const pos = bodyEl.selectionStart ?? bodyEl.value.length;
-          const before = bodyEl.value.slice(0, pos).replace(/@([A-Za-z0-9_.-]{1,30})$/, '@' + b.dataset.mention + ' ');
-          bodyEl.value = before + bodyEl.value.slice(pos);
-          box.innerHTML = ''; bodyEl.focus();
-          bodyEl.selectionStart = bodyEl.selectionEnd = before.length;
-        });
-      } catch { box.innerHTML = ''; }
-    }, 250);
-  });
+  attachMentionAutocomplete(bodyEl, $('#mentionBox'));
   // timing radios
   form.querySelectorAll('[name="timing"]').forEach(r => r.onchange = () => {
     $('#scheduleWrap').hidden = form.timing.value !== 'schedule';

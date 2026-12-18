@@ -2365,6 +2365,14 @@ const server = http.createServer(async (req, res) => {
         if (parent?.userId && parent.userId !== cu.id) {
           notify(parent.userId, 'reply', 'رد جديد على تعليقك', `${cu.name}: ${text.slice(0, 120)}`, commentHref(comment));
         }
+        // @username mentions in comments/replies: notify mentioned users (deduped, not self/parent twice)
+        const mentionedNames = new Set([...text.matchAll(/@([A-Za-z0-9_.-]{3,30})/g)].map(m => m[1].toLowerCase()));
+        for (const uname of mentionedNames) {
+          const mu = (store.users || []).find(x => (x.username || '').toLowerCase() === uname && !x.banned);
+          if (mu && mu.id !== cu?.id && mu.id !== parent?.userId)
+            notify(mu.id, 'mention', 'ذُكرت في تعليق', `${name} ذكرك: ${text.slice(0, 120)}`,
+              commentHref(comment), `mention-comment:${comment.id}:${mu.id}`);
+        }
         saveStore();
         return sendJson(res, 201, { item: publicComment(comment, cu) });
       }
