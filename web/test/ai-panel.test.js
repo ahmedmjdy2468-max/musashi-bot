@@ -62,7 +62,7 @@ test("assistant: success via local HTTP simulation, current model, quoted key cl
     assert.equal(out.reply, "أهلاً بك");
     assert.equal(out.name, ASSISTANT_NAME);
     assert.deepEqual(Object.keys(out).sort(), ["name", "reply"]);
-    assert.match(urls[0], /gemini-3\.8-flash:generateContent/);
+    assert.match(urls[0], /gemini-2.5-flash:generateContent/);
     assert.equal(seen[0].key, "k-123");
   } finally { server.close(); }
 });
@@ -76,7 +76,7 @@ test("assistant: deprecated stored/env model and unconfigured selection do not b
     fetchImpl: async (url) => { urls.push(String(url)); return okJson(); },
   });
   assert.equal(out.reply, "جاهز");
-  assert.match(urls[0], /gemini-3\.8-flash/);
+  assert.match(urls[0], /gemini-2.5-flash/);
 });
 
 test("assistant: 404 and 429 on primary fall back to the next supported model", async () => {

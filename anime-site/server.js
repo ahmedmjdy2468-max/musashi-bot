@@ -570,19 +570,62 @@ async function applyArabic(item, { translate = false, force = false } = {}) {
       out.translationStatus = translationConfigured() ? 'pending' : 'unavailable';
     }
   }
-  // description first: synopsis quota is spent before short titles
+  // description first: synopsis quota is spent before short titles.
+  // Cached titles are attached even on the non-blocking list path.
   if (ov?.titleAr) out.titleAr = ov.titleAr;
-  else if (translate) {
+  else {
     const rawTitle = clean(out.title?.english || out.title?.romaji || (typeof out.title === 'string' ? out.title : ''), 300);
     if (rawTitle && !isArabicText(rawTitle)) {
       const hitT = translations.entries[crypto.createHash('sha256').update(rawTitle).digest('hex')];
       if (hitT?.ar) out.titleAr = hitT.ar;
-      else { const rt = await translateText(rawTitle, { force }); if (rt.ar) out.titleAr = rt.ar; }
+      else if (translate) { const rt = await translateText(rawTitle, { force }); if (rt.ar) out.titleAr = rt.ar; }
     } else if (rawTitle) out.titleAr = rawTitle;
   }
   return out;
 }
-const applyArabicList = items => Promise.all((items || []).map(i => applyArabic(i, { translate: true })));
+/* List pages must never wait on translation: a home payload carries ~100
+   synopses+titles and provider calls take seconds each (serialised free
+   quota, multi-provider fallbacks), which blew past the 30s proxy timeout
+   and showed «تعذّر جلب البيانات» while /health stayed green. Lists now
+   return cached/manual Arabic instantly with translationStatus 'pending',
+   and a small background queue warms the persistent cache (descriptions
+   before titles, deduped by text hash) so the next load is Arabic. */
+const warmQueue = [];
+const warmQueued = new Set();
+let warmRunning = 0;
+function pumpWarmQueue() {
+  while (warmRunning < 2 && warmQueue.length) {
+    const job = warmQueue.shift();
+    warmRunning++;
+    translateText(job.text).catch(() => {}).finally(() => {
+      warmRunning--; warmQueued.delete(job.hash); pumpWarmQueue();
+    });
+  }
+}
+function scheduleArabicWarm(items) {
+  if (!translationConfigured()) return;
+  const texts = [];
+  for (const item of items || []) {
+    if (!item || typeof item !== 'object' || overrideFor(item)?.descriptionAr) continue;
+    const desc = clean(String(item.description || '').replace(/<[^>]+>/g, ' '), 6000);
+    if (desc && !isArabicText(desc)) texts.push(desc);
+  }
+  for (const item of items || []) {
+    if (!item || typeof item !== 'object' || overrideFor(item)?.titleAr) continue;
+    const title = clean(item.title?.english || item.title?.romaji || (typeof item.title === 'string' ? item.title : ''), 300);
+    if (title && !isArabicText(title)) texts.push(title);
+  }
+  for (const text of texts) {
+    const hash = crypto.createHash('sha256').update(text).digest('hex');
+    if (translations.entries[hash]?.ar || warmQueued.has(hash) || warmQueue.length >= 400) continue;
+    warmQueued.add(hash); warmQueue.push({ hash, text });
+  }
+  pumpWarmQueue();
+}
+const applyArabicList = items => {
+  scheduleArabicWarm(items);
+  return Promise.all((items || []).map(i => applyArabic(i, { translate: false })));
+};
 
 /* ---------------- data sources: real last-known health ---------------- */
 const sourceHealth = {
@@ -850,10 +893,9 @@ async function getHome() {
     }));
   // featured pins are local/admin state: apply fresh on every request, not cached
   const out = applyFeatured({ ...home });
-  // Hero synopses are translated (then served from the persistent cache);
-  // every other list gets cached/manual Arabic only, never a burst of calls.
-  out.featured = await Promise.all((out.featured || []).map((item, i) =>
-    applyArabic(item, { translate: i < 5 })));
+  // Hero + lists: cached/manual Arabic instantly, background warming fills
+  // the persistent cache. Awaiting translation here timed /api/home out.
+  out.featured = await applyArabicList(out.featured || []);
   for (const k of ['trending', 'latest', 'updated', 'currentSeason', 'season', 'upcoming', 'popular', 'topRated', 'newest', 'manga']) {
     if (Array.isArray(out[k])) out[k] = await applyArabicList(out[k]);
   }

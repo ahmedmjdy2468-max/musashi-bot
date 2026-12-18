@@ -8,11 +8,11 @@ test("المساعد موساشي: current supported model first, deprecated env
   const prev = process.env.GEMINI_MODEL;
   try {
     delete process.env.GEMINI_MODEL;
-    assert.deepEqual(assistantModels(), ["gemini-3.8-flash", "gemini-3.5-flash-lite"]);
+    assert.deepEqual(assistantModels(), ["gemini-2.5-flash", "gemini-2.5-flash-lite"]);
     process.env.GEMINI_MODEL = "models/gemini-2.0-flash";
-    assert.deepEqual(assistantModels(), ["gemini-3.8-flash", "gemini-3.5-flash-lite"]);
-    process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
-    assert.deepEqual(assistantModels(), ["gemini-3.5-flash-lite", "gemini-3.8-flash"]);
+    assert.deepEqual(assistantModels(), ["gemini-2.5-flash", "gemini-2.5-flash-lite"]);
+    process.env.GEMINI_MODEL = "gemini-2.5-flash-lite";
+    assert.deepEqual(assistantModels(), ["gemini-2.5-flash-lite", "gemini-2.5-flash"]);
   } finally {
     if (prev === undefined) delete process.env.GEMINI_MODEL; else process.env.GEMINI_MODEL = prev;
   }

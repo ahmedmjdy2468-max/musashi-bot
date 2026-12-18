@@ -35,6 +35,8 @@ test('Kitsu official fallback wired with health', () => {
   assert.match(server, /normKitsu/);
   assert.match(server, /id: 'kitsu'/);
 });
-test('lists auto-translate with persistent cache', () => {
-  assert.match(server, /applyArabicList = items => Promise\.all\(\(items \|\| \[\]\)\.map\(i => applyArabic\(i, \{ translate: true \}\)\)\)/);
+test('lists never block on translation: cached/pending + background warm', () => {
+  assert.match(server, /scheduleArabicWarm\(items\)/);
+  assert.match(server, /applyArabic\(i, \{ translate: false \}\)/);
+  assert.doesNotMatch(server, /applyArabicList = items => Promise\.all\(\(items \|\| \[\]\)\.map\(i => applyArabic\(i, \{ translate: true \}\)\)\)/);
 });

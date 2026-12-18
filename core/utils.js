@@ -124,7 +124,7 @@ async function AiChat(options = {}) {
   const key = clean(process.env.GEMINI_API_KEY) || clean(process.env.GOOGLE_GENERATIVE_AI_API_KEY) || clean(process.env.GOOGLE_API_KEY);
   if (key) {
     const envModel = clean(process.env.GEMINI_MODEL).replace(/^models\//i, "");
-    const models = [envModel, "gemini-3.8-flash", "gemini-3.5-flash-lite"]
+    const models = [envModel, "gemini-2.5-flash", "gemini-2.5-flash-lite"]
       .filter((m, i, a) => m && !/^gemini-(1\.|2\.0|2\.5)/i.test(m) && a.indexOf(m) === i);
     let last;
     for (const model of models) {
