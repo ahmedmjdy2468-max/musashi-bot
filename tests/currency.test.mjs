@@ -36,7 +36,10 @@ test("تنسيق عربي: مفرد/مثنى/جمع وتجميع آلاف", () =
 test("قراءة رصيد: جديد/قديم/مختلط/فارغ", () => {
   assert.equal(getBalance({ mon: 700 }), 700);
   assert.equal(getBalance({ cookies: 700 }), 700);
-  assert.equal(getBalance({ mon: 700, cookies: 700 }), 700); // تكرار لا يُضاعف
+  // جمع دائمًا ولو تساوت القيمتان: المفتاحان كُتبا مستقلًا (بنك/متجر في mon،
+  // غاتشا/مبارزات في القديم) فالتساوي ليس نسخة مكررة — حذفه يبتلع نصف الرصيد.
+  assert.equal(getBalance({ mon: 700, cookies: 700 }), 1400);
+  assert.equal(getBalance({ mon: 100, cookies: -50 }), 100); // مكوّن سالب تالف لا يبتلع السليم
   assert.equal(getBalance({ mon: 700, cookies: 300 }), 1000); // مختلفان يُجمعان
   assert.equal(getBalance({}), 0);
   assert.equal(getBalance(null), 0);
@@ -64,11 +67,11 @@ test("هجرة مستخدم جديد فقط: لا تغيير", () => {
   assert.deepEqual(u, { mon: 42, samurai: { dailyBonusMon: 3 } });
 });
 
-test("هجرة مختلط متساوٍ: حذف التكرار بلا مضاعفة", () => {
+test("هجرة مختلط متساوٍ: جمع دائمًا بلا فقد (لا حذف تكرار)", () => {
   const u = { mon: 800, cookies: 800 };
   const r = migrateUser(u);
-  assert.equal(r.wallet.action, "duplicate-removed");
-  assert.deepEqual(u, { mon: 800 });
+  assert.equal(r.wallet.action, "merged-sum");
+  assert.deepEqual(u, { mon: 1600 });
 });
 
 test("هجرة مختلط مختلف: جمع بلا فقد + توثيق تعارض", () => {
@@ -123,7 +126,7 @@ test("قيم تالفة وكسرية تُوثَّق ولا تكسر الهجرة
   const r = migrateDb(db);
   assert.equal(db.users["x@s.whatsapp.net"].mon, 0);
   assert.equal(db.users["y@s.whatsapp.net"].mon, 99);
-  assert.equal(db.users["z@s.whatsapp.net"].mon, -50); // السالب يُحفظ كما هو
+  assert.equal(db.users["z@s.whatsapp.net"].mon, 0); // السالب التالف يُقصّ عند الصفر — لا رصيد سالب قابل للصرف/الاستغلال
   assert.equal(r.invalid.length, 1);
   assert.ok(Math.abs(r.fractionalDropped - 0.9) < 1e-9);
 });

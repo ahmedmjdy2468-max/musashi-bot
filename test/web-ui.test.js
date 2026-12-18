@@ -81,8 +81,8 @@ test("WU3) خطافات الفوز/الخسارة موجودة ومحميّة ب
   const expect = {
     "xo.html": ["MusashiUI.victory()", "MusashiUI.sfx.lose()"],
     "memory.html": ["MusashiUI.victory()"],
-    "snake.html": ["MusashiUI.sfx.lose()", "MusashiUI.sfx.coin()"],
-    "sonic.html": ["MusashiUI.sfx.lose()"],
+    "snake.html": ['sfx("lose")', 'sfx("coin")'],
+    "sonic.html": ['sfx("lose")'],
     "doom.html": ["MusashiUI.sfx.lose()", "MusashiUI.sfx.levelup()"],
     "mines.html": ["MusashiUI.sfx.lose()", "MusashiUI.victory()"],
     "roulette.html": ["MusashiUI.victory()"],
@@ -95,9 +95,17 @@ test("WU3) خطافات الفوز/الخسارة موجودة ومحميّة ب
     for (const hook of hooks) {
       assert.ok(html.includes(hook), `${page} ينقصه الخطاف ${hook}`);
     }
-    const calls = html.match(/MusashiUI\.\S+\(/g) || [];
-    const guards = html.match(/typeof MusashiUI !== "undefined"/g) || [];
-    assert.equal(calls.length, guards.length, `${page}: استدعاء MusashiUI غير محميّ بفحص typeof`);
+    // كل سطر يستدعي MusashiUI مباشرة يجب أن يحمل حارس typeof في السطر نفسه
+    // (يشمل مساعد sfx المحلي، وboom+lose المتشاركين حارسًا واحدًا في mines).
+    for (const line of html.split("\n")) {
+      if (/MusashiUI\.[A-Za-z]/.test(line) && /MusashiUI\.[^ (]*\(/.test(line)) {
+        assert.ok(line.includes('typeof MusashiUI !== "undefined"'),
+          `${page}: استدعاء MusashiUI غير محميّ بفحص typeof: ${line.trim().slice(0, 90)}`);
+      }
+    }
+    if (/const sfx = n =>/.test(html)) {
+      assert.match(html, /const sfx = n => \{ try \{ if \(typeof MusashiUI !== "undefined" && MusashiUI\.sfx && MusashiUI\.sfx\[n\]\) MusashiUI\.sfx\[n\]\(\); \} catch \(e\) \{\} \};/, `${page}: مساعد sfx غير محميّ`);
+    }
   }
 });
 

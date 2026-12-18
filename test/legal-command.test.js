@@ -43,11 +43,14 @@ test("البطاقة القانونية: 3 أزرار CTA لصفحات #/privacy
       assert.equal(b.name, "cta_url");
       return JSON.parse(b.buttonParamsJson);
     });
-    assert.deepEqual(urls.map((p) => p.url), [
-      "https://musashi.example/manga#/privacy",
-      "https://musashi.example/manga#/terms",
-      "https://musashi.example/manga#/copyright",
-    ]);
+    // رابط قانوني مرقّم النسخة: /manga/?v=<build>#/… (الهاش بعد الاستعلام يعمل)
+    assert.deepEqual(
+      urls.map((p) => p.url.replace(/\?v=[^#]+/, "?v=BUILD")),
+      [
+        "https://musashi.example/manga/?v=BUILD#/privacy",
+        "https://musashi.example/manga/?v=BUILD#/terms",
+        "https://musashi.example/manga/?v=BUILD#/copyright",
+      ]);
     assert.match(urls[0].display_text, /الخصوصية/);
     assert.match(urls[1].display_text, /شروط الاستخدام/);
     assert.match(urls[2].display_text, /حقوق النشر/);

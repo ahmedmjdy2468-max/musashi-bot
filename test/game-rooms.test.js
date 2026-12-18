@@ -253,7 +253,7 @@ test("GR5) تكامل handleGamesWebRequest — صفحات الألعاب الج
       assert.equal(res.statusCode, 200, `صفحة ${g} لم تُقدَّم`);
       const html = String(res.body);
       assert.ok(html.includes('lang="ar" dir="rtl"'), `${g}: ليست عربية RTL`);
-      assert.ok(html.includes('<script src="/ui/musashi-ui.js" defer></script>'), `${g}: الواجهة الموحدة مفقودة`);
+      assert.match(html, /<script src="\/ui\/musashi-ui\.js(\?v=[^"]+)?" defer><\/script>/, `${g}: الواجهة الموحدة مفقودة`);
       assert.ok(html.includes("typeof MusashiUI"), `${g}: خطافات MusashiUI غير محمية`);
       const filePath = path.join(WEBGAMES_DIR, WEB_GAMES[g].file);
       assert.ok(fs.existsSync(filePath), `ملف ${g} مفقود على القرص`);
