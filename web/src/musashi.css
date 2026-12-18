@@ -710,3 +710,15 @@ select.mu-phone-input, .mu-mini-select { appearance:auto; color:var(--ink); back
 .mu-brand{gap:9px}
 .mu-brand-mark{width:38px;height:38px}
 .mu-brand-title{font-size:14px;letter-spacing:.03em}
+
+/* الجوال: الطيّ المحفوظ من الشاشات الكبيرة لا يخفي نصوص القائمة هنا —
+   كان يخفي التسميات والفوتر والقوائم الفرعية فتبدو عناصر اختفت. */
+@media (max-width:760px){
+  .mu-sidebar{ touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+  .mu-sidebar.collapsed .mu-brand-text,.mu-sidebar.collapsed .mu-brand-version,
+  .mu-sidebar.collapsed .mu-nav-label,.mu-sidebar.collapsed .mu-nav-text,
+  .mu-sidebar.collapsed .mu-nav-current,.mu-sidebar.collapsed .mu-nav-chevron,
+  .mu-sidebar.collapsed .mu-submenu,.mu-sidebar.collapsed .mu-sidebar-foot{display:revert}
+  .mu-sidebar.collapsed .mu-nav{margin-top:0}
+  .mu-sidebar.collapsed .mu-nav-item{justify-content:flex-start}
+}

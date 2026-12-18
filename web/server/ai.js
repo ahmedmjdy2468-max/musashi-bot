@@ -10,7 +10,7 @@ const AI_PROVIDERS = {
     env: ["GEMINI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY", "GOOGLE_API_KEY"],
     modelEnv: "GEMINI_MODEL",
     // النموذج الافتراضي القديم أُوقف؛ الحالي المدعوم أولاً ثم بديل احتياطي.
-    models: ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
+    models: ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
     url: (model) => `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
   },
   groq: {
@@ -33,7 +33,7 @@ const PROVIDER_ORDER = ["gemini", "groq", "openrouter", "openai"];
 
 // نماذج متقادمة/موقوفة: إن وُجدت في إعداد محفوظ أو متغير بيئة تُستبدل تلقائياً
 // بالحالي المدعوم بدل أن يفشل المساعد رغم سلامة المفتاح.
-const DEPRECATED_MODEL = /^gemini-(1\.|2\.0|2\.5)/i;
+const DEPRECATED_MODEL = /^gemini-(1\.|2\.0|3\.)/i;
 
 export const AI_DEFAULTS = {
   provider: "gemini", model: "", temperature: 0.7,
