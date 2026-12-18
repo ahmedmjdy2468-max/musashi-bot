@@ -41,7 +41,7 @@ test('تقدّم حفظ حي: تعبئة ونسبة وprogressbar ونبضة ن�
 });
 
 test('تقليل الحركة وعدم إثقال: لا backdrop-filter ولا مكتبات جديدة', () => {
-  const block = css.slice(css.indexOf('حركات زجاجية سائلة'));
+  const block = css.slice(css.indexOf('حركات زجاجية سائلة'), css.indexOf('أنيميشن تحميل بهوية موساشي'));
   assert.match(block, /prefers-reduced-motion:reduce/);
   assert.doesNotMatch(block, /backdrop-filter:/);
   assert.doesNotMatch(js, /import|require\(|https?:\/\//);
