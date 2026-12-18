@@ -27,7 +27,7 @@
  * يُسجَّل من app.js عند الإقلاع لأنه يحتاج قاعدة البيانات.
  */
 
-const { request, fetchStatus } = require('./request-layer');
+const { request, fetchStatus, fetchApiProbe } = require('./request-layer');
 
 const LICENSED_REQUIRED_MSG =
   'غير مربوط: يحتاج مصدرًا بإذن أو API رسمي موثّق. ' +
@@ -40,8 +40,8 @@ const SOURCES = [
     detail: 'الصفحة الرئيسية ترد 200، و/wp-json/ يرد 404؛ لا API عام مكشوف.' },
   { id: 'tek',    name: 'MangaTek',    url: 'https://mangatek.com',   apiPath: null,       documentedStatus: 'protected',
     detail: 'الصفحة الرئيسية و/wp-json/ يردان 403 (Cloudflare Attention Required) من بيئة الفحص.' },
-  { id: 'lek',    name: 'مانجا ليك',   url: 'https://mangaleknet.com', apiPath: '/wp-json/', documentedStatus: 'working',
-    detail: '/wp-json/ يرد 200 JSON وفيه wp/v2، وCORS يعكس Origin.' },
+  { id: 'lek',    name: 'مانجا ليك',   url: 'https://mangaleknet.com', apiPath: '/wp-json/', documentedStatus: 'protected',
+    detail: 'كان /wp-json/ يرد JSON، ومن 2026-12-18 كل نطاقاته ترد صفحة فحص بوت HTML — API محجوب حاليًا، فحص صحة فقط دون تجاوز.' },
   { id: 'starz',  name: 'Manga Starz', url: 'https://starzmanga.org', apiPath: null,       documentedStatus: 'protected',
     detail: 'الردود متذبذبة بين 403 وصفحة تحقق «One moment»؛ لا API مؤكد.' },
   { id: 'azora',  name: 'Azora',       url: 'https://azorafly.com',   apiPath: null,       documentedStatus: 'partial',
@@ -115,10 +115,17 @@ async function probeHealth(src) {
   });
 
   if (src.apiPath) {
-    const code = await fetchStatus(src.url.replace(/\/+$/, '') + src.apiPath, 8000);
-    if (code >= 200 && code < 300) {
+    const probe = await fetchApiProbe(src.url.replace(/\/+$/, '') + src.apiPath, 8000);
+    const code = probe.status;
+    if (code >= 200 && code < 300 && probe.isJson && !probe.challenge) {
       return finish({ ok: true, status: 'working', via: 'api', httpStatus: code,
-        detail: 'API العام يرد ' + code + '.' });
+        detail: 'API العام يرد ' + code + ' JSON.' });
+    }
+    if (code >= 200 && code < 300) {
+      /* 200 بلا JSON = صفحة فحص بوت غالبًا (مانجا ليك 2026-12-18:
+         كل نطاقاته ترد «One moment» HTML) — محمي، لا «شغال» كذبًا. */
+      return finish({ ok: false, status: 'protected', via: 'api', httpStatus: code,
+        detail: 'المصدر يرد ' + code + ' بصفحة فحص/HTML لا JSON — API محجوب حاليًا ولا يُتجاوز الحجب.' });
     }
     if (code >= 500) {
       const err = new Error('http ' + code);

@@ -183,14 +183,18 @@ const tasks = [
       "manga-site/backend/test/security-manga.test.js",
       "manga-site/backend/test/smtp-guard.test.js",
       "manga-site/backend/test/source-catalog.test.js",
+      "manga-site/backend/test/source-health-challenge.test.js",
     ],
   ],
   [
     "اختبارات موقع الأنمي (anime-site)",
     [
       "--test",
+      // ملفات الأنمي تتشارك مجلد بيانات/منافذ مؤقتة — التوازي يكسرها في CI
+      "--test-concurrency=1",
       "anime-site/test/animated-icons.test.js",
       "anime-site/test/glass-motion.test.js",
+      "anime-site/test/home-async-translation.test.js",
       "anime-site/test/mobile-translation.test.js",
       "anime-site/test/otp-motion.test.js",
       "anime-site/test/security-anime.test.js",
