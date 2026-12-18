@@ -593,7 +593,9 @@ function createApp(options) {
   function frontendHeaders(res) {
     /* الهيكل بلا كاش HTTP خادع: المتصفح يعيد التحقق دائمًا فيصل
        التحديث، وSW وحده يدير نسخته دون إنترنت. */
-    res.setHeader('cache-control', 'no-cache');
+    res.setHeader('cache-control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('cdn-cache-control', 'no-store');
+    res.setHeader('cloudflare-cdn-cache-control', 'no-store');
     res.setHeader('content-security-policy', frontendCsp());
     res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
     res.setHeader('permissions-policy',
@@ -626,7 +628,8 @@ function createApp(options) {
   });
   app.get('/manifest.webmanifest', (req, res) =>
     sendFrontendFile(res, 'manifest.webmanifest',
-      'application/manifest+json; charset=utf-8', 'no-cache'));
+      'application/manifest+json; charset=utf-8',
+      'no-cache, must-revalidate'));
   /* المرحلة د: فحص الإصدار داخل التطبيق. version.json مولّد من
    * releases.json وpackage.json عند البناء ويُقدَّم بلا أي كاش حتى
    * لا يرى الفحص رقمًا قديمًا؛ releases.json سجل الإصدارات نفسه. */
@@ -639,10 +642,19 @@ function createApp(options) {
       'application/json; charset=utf-8',
       'no-cache, no-store, must-revalidate'));
   app.get('/sw.js', (req, res) => {
+    // النطاق القانوني داخل البوت /manga/ (يُطلب /manga/sw.js فيُجرَّد هنا)؛
+    // Service-Worker-Allowed يبقي التشغيل المستقل من الجذر ممكنًا.
+    // no-store صريح: قواعد كاش وسيطة كانت تفرض max-age=14400 على sw.js.
     res.setHeader('service-worker-allowed', '/');
+    res.setHeader('cdn-cache-control', 'no-store');
+    res.setHeader('cloudflare-cdn-cache-control', 'no-store');
     sendFrontendFile(res, 'sw.js',
-      'text/javascript; charset=utf-8', 'no-cache');
+      'text/javascript; charset=utf-8',
+      'no-store, no-cache, must-revalidate');
   });
+  app.get('/favicon.ico', (req, res) =>
+    sendFrontendFile(res, path.join('icons', 'favicon-32.png'),
+      'image/png', 'public, max-age=86400'));
   const ICON_NAME_RE = /^[a-z0-9][a-z0-9-]*\.png$/i;
   app.get('/icons/:name', (req, res) => {
     if (!ICON_NAME_RE.test(req.params.name)) {

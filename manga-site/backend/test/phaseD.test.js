@@ -368,14 +368,10 @@ test('تطبيق تحديث SW: SKIP_WAITING وإعادة تحميل مرة وا
     },
   });
   await tick();
-  assert.equal(ctx.ui._swWaiting, true, 'كُشف SW منتظر');
-  assert.ok(bannerOf(ctx), 'شريط التحديث الجاهز ظاهر');
-  /* controllerchange بلا طلب مستخدم لا يعيد التحميل */
-  swHandlers.controllerchange();
-  assert.equal(ctx.location.reloads, 0);
-  ctx.document.querySelector('#updateNowBtn').click();
-  assert.deepEqual(posted, [{ type: 'SKIP_WAITING' }]);
-  assert.equal(bannerOf(ctx), null);
+  /* تحديث فوري مقصود: SW المنتظر يُطبَّق تلقائيًا بلا بانر (ما لم نموذج متسخ) */
+  assert.deepEqual(posted, [{ type: 'SKIP_WAITING' }],
+    'SKIP_WAITING أُرسل تلقائيًا عند كشف المنتظر');
+  assert.equal(bannerOf(ctx), null, 'لا شريط تحديث عند التطبيق التلقائي');
   swHandlers.controllerchange();
   swHandlers.controllerchange();
   assert.equal(ctx.location.reloads, 1, 'إعادة تحميل مرة واحدة فقط');
@@ -717,7 +713,8 @@ test('باكند: version.json/releases.json بلا كاش وهيكل no-cache',
 
   const appRes = await fetch(base + '/app');
   assert.equal(appRes.status, 200);
-  assert.equal(appRes.headers.get('cache-control'), 'no-cache');
+  assert.equal(appRes.headers.get('cache-control'),
+    'no-store, no-cache, must-revalidate');
   await appRes.text();
 
   const health = await (await fetch(base + '/')).json();
