@@ -1413,8 +1413,9 @@ function personHtml(c, sub, extra = '') {
   const inner = `${img ? `<img class="char-img" loading="lazy" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
     <strong dir="auto">${esc(name)}</strong><small>${esc(sub || '')}</small>${extra}`;
   const isStaff = /^(jk-)?staff-/.test(String(c.id || ''));
-  return c.id ? `<a class="person person-link" href="#/${isStaff ? 'staff' : 'character'}/${encodeURIComponent(c.id)}" aria-label="${esc(name)}">${inner}<span class="person-open">${lang === 'ar' ? 'افتح الصفحة' : 'Open page'}</span></a>`
-              : `<div class="person">${inner}</div>`;
+  const href = c.id ? `#/${isStaff ? 'staff' : 'character'}/${encodeURIComponent(c.id)}`
+                    : `#/characters?q=${encodeURIComponent(name)}`;
+  return `<a class="person person-link" href="${href}" aria-label="${esc(name)}">${inner}<span class="person-open">${lang === 'ar' ? 'افتح الصفحة' : 'Open page'}</span></a>`;
 }
 function charCircle(c) {
   const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
@@ -1422,8 +1423,8 @@ function charCircle(c) {
   const inner = `${img ? `<img class="char-img" loading="lazy" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
     <h3 dir="auto">${esc(name)}</h3>${from ? `<p dir="auto">${esc(from)}</p>` : ''}
     ${c.favourites ? `<p class="fav-count">${icon('heart')} ${Number(c.favourites).toLocaleString()}</p>` : ''}`;
-  return c.id ? `<a class="person-circle person-link" href="#/character/${encodeURIComponent(c.id)}">${inner}</a>`
-              : `<div class="person-circle">${inner}</div>`;
+  const href = c.id ? `#/character/${encodeURIComponent(c.id)}` : `#/characters?q=${encodeURIComponent(name)}`;
+  return `<a class="person-circle person-link" href="${href}">${inner}</a>`;
 }
 function storyHtml(a, chars = []) {
   const ar = lang === 'ar';
@@ -1433,7 +1434,7 @@ function storyHtml(a, chars = []) {
   const charsMissing = arr(chars).some(c => c.description && !c.descriptionAr);
   const needsTranslate = (!a.descriptionAr && original) || charsMissing;
   const statusNote = a.translationStatus === 'manual' ? 'قصة عربية بإشراف إدارة موساشي.'
-    : a.translationStatus === 'unavailable' ? 'الترجمة العربية غير مهيأة على الخادم بعد — أضف مفتاح الذكاء في ملف بيئة البوت الرئيسي ثم أعد التشغيل، وستظهر القصة بالعربية تلقائيًا.'
+    : a.translationStatus === 'unavailable' ? 'الترجمة العربية تُجهَّز الآن، وستظهر القصة بالعربية تلقائيًا قريبًا.'
     : a.translationStatus === 'failed' ? 'تعذّرت الترجمة العربية الآن، جرّب زر «ترجم للعربية» مجددًا بعد قليل.'
     : '';
   return `<h2>${t().story}</h2>
@@ -1445,6 +1446,13 @@ function storyHtml(a, chars = []) {
       ${original ? `<button type="button" class="btn plain sm" id="originalBtn" aria-expanded="false">عرض النص الأصلي</button>` : ''}
     </div>
     ${original ? `<p class="story story-original" id="storyOriginal" dir="auto" hidden>${esc(original)}</p>` : ''}`;
+}
+function voicesHtml(c) {
+  const vs = arr(c.voices).length ? arr(c.voices) : (c.voice ? [c.voice] : []);
+  if (!vs.length) return '';
+  return `<span class="voice-links"><small>${t().voice}:</small> ${vs.map(v => v.id
+    ? `<a href="#/staff/${encodeURIComponent(v.id)}" dir="auto">${esc(v.name)}</a>`
+    : `<a href="#/characters?q=${encodeURIComponent(v.name || '')}" dir="auto">${esc(v.name)}</a>`).join(' · ')}</span>`;
 }
 function charDescHtml(c) {
   if (lang !== 'ar') return c.description ? `<p class="person-desc" dir="auto">${esc(c.description)}</p>` : '';
@@ -1516,7 +1524,7 @@ async function viewDetails(app, id) {
         ${storyHtml(a, chars)}
         ${trailer}
         ${chars.length ? `<h2>${t().chars}</h2><div class="people-grid">${chars.slice(0, 18).map(c =>
-          personHtml(c, [roleLabel(c.role), c.voice ? `${t().voice}: ${c.voice.name || c.voice}` : ''].filter(Boolean).join(' · '), charDescHtml(c))).join('')}</div>` : ''}
+          personHtml(c, roleLabel(c.role), charDescHtml(c) + voicesHtml(c))).join('')}</div>` : ''}
         ${staff.length ? `<h2>${t().staff}</h2><div class="people-grid">${staff.slice(0, 12).map(s => personHtml(s, roleLabel(s.role))).join('')}</div>` : ''}
         ${relations.length ? `<h2>${t().relations}</h2><div class="rel-rail">${relations.slice(0, 14).map(r =>
           `<div class="rel-item">${r.relation ? `<span class="genre rel-tag">${esc(relationLabel(r.relation))}</span>` : ''}${card(r)}</div>`).join('')}</div>` : ''}
@@ -1534,6 +1542,15 @@ async function viewDetails(app, id) {
       </aside>
     </div>`;
     window.scrollTo({ top: 0 });
+    if (lang === 'ar' && !a.descriptionAr && (a.descriptionOriginal || a.description)) {
+      const hashAtLoad = location.hash;
+      setTimeout(async () => {
+        if (location.hash !== hashAtLoad) return;
+        try { const r = await api('/api/anime/' + encodeURIComponent(a.id));
+          if ((r.item || r).descriptionAr && location.hash === hashAtLoad) render();
+        } catch {}
+      }, 5000);
+    }
     setMeta(titleOf(a) + ' | MUSASHI ANIME', (descOf(a) || a.description || titleOf(a)).slice(0, 200), a.banner || a.cover || BASE + '/hero-art.webp');
     const origBtn = $('#originalBtn');
     if (origBtn) origBtn.onclick = () => {
@@ -2103,9 +2120,10 @@ async function viewProfile(app, p) {
   const tab = p?.get('tab') || 'fav';
   const all = Object.entries(library);
   const saved = Object.entries(savedNews).sort((a, b) => (b[1].savedAt || 0) - (a[1].savedAt || 0));
-  const tabs = [['fav', ar ? 'المفضلة' : 'Favorites'], ['watching', t().stWatching], ['completed', t().stCompleted],
+  const tabs = [['fav', ar ? 'المفضلة' : 'Favorites'], ['stats', ar ? 'إحصائياتي' : 'My stats'],
+    ['watching', t().stWatching], ['completed', t().stCompleted],
     ['planned', t().stPlanned], ['dropped', ar ? 'أوقفتها' : 'Dropped'], ['lists', ar ? 'قوائمي المخصصة' : 'My lists'],
-    ['stats', ar ? 'إحصائياتي' : 'My stats'], ['saved', ar ? 'أخبار محفوظة' : 'Saved news'],
+    ['saved', ar ? 'أخبار محفوظة' : 'Saved news'],
     ['ratings', ar ? 'تقييماتي' : 'My ratings'], ['comments', ar ? 'تعليقاتي' : 'My comments'], ['settings', ar ? 'الإعدادات' : 'Settings']];
   const stats = [[all.length, t().statTotal], [all.filter(([, v]) => v.fav).length, t().statFav],
     [all.filter(([, v]) => v.status === 'watching').length, t().statWatching],
@@ -2133,13 +2151,15 @@ async function viewProfile(app, p) {
           <button type="button" class="btn plain sm" id="logoutBtn">${icon('logout')} ${t().logout}</button></span>
       </div>
       <div class="lib-stats" style="margin-top:22px">${stats.map(([n, l], i) =>
-        `<div class="stat ${i === 0 ? 'hot' : ''}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
+        `<a class="stat stat-link ${i === 0 ? 'hot' : ''}" href="#/profile?tab=stats" aria-label="${ar ? 'إحصائياتي' : 'My stats'}"><b>${n}</b><span>${l}</span></a>`).join('')}</div>
     </section>
     <div class="tabs liquid-tabs profile-tabs" data-glide-key="profile" role="tablist">${tabs.map(([k, v]) =>
       `<button type="button" role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-go-hash="#/profile?tab=${k}">${v}</button>`).join('')}</div>
     <div id="profileTab"></div>`;
   window.scrollTo({ top: 0 });
   $('#logoutBtn').onclick = doLogout;
+  requestAnimationFrame(() => document.querySelector('.profile-tabs button.on')
+    ?.scrollIntoView({ block: 'nearest', inline: 'center' }));
   const upload = async (input, field, w, h) => {
     const f = input.files[0]; if (!f) return;
     try {
@@ -2563,8 +2583,8 @@ async function viewCharacter(app, id) {
              : (ar && c.description ? `<h2>عن الشخصية</h2><p class="story">وصف الشخصية بالعربية يجهّز الآن، وسيظهر هنا قريبًا.</p>` : '')}
       ${media.length ? `<h2>${ar ? 'أعمالها' : 'Works'}</h2><div class="grid">${media.map(m => m.id
         ? card({ id: m.id, title: m.title, cover: m.cover, format: m.format, status: m.status, score: m.score, genres: [] })
-        : `<article class="card"><div class="card-poster">${imgTag(m.cover, m.title)}</div><h3 dir="auto">${esc(m.title)}</h3>
-           <div class="card-sub"><span>${esc(formatLabel(m.format))}</span>${m.role ? `<span>${esc(roleLabel(m.role))}</span>` : ''}</div></article>`).join('')}</div>` : ''}
+        : `<a class="card" href="#/browse?q=${encodeURIComponent(m.title || '')}"><div class="card-poster">${imgTag(m.cover, m.title)}</div><h3 dir="auto">${esc(m.title)}</h3>
+           <div class="card-sub"><span>${esc(formatLabel(m.format))}</span>${m.role ? `<span>${esc(roleLabel(m.role))}</span>` : ''}</div></a>`).join('')}</div>` : ''}
       ${arr(c.voiceActors).length ? `<h2>${ar ? 'المؤدّون' : 'Voice actors'}</h2>
         <div class="people-grid">${arr(c.voiceActors).map(v => personHtml(v, ar ? 'مؤدّي صوت' : 'Voice actor')).join('')}</div>` : ''}`;
     window.scrollTo({ top: 0 });
@@ -2595,8 +2615,8 @@ async function viewStaff(app, id) {
         <div class="people-grid">${arr(c.characters).map(ch => personHtml(ch, roleLabel(ch.role))).join('')}</div>` : ''}
       ${media.length ? `<h2>${ar ? 'أعماله' : 'Works'}</h2><div class="grid">${media.map(m => m.id
         ? card({ id: m.id, title: m.title, cover: m.cover, format: m.format, status: m.status, score: m.score, genres: [] })
-        : `<article class="card"><div class="card-poster">${imgTag(m.cover, m.title)}</div><h3 dir="auto">${esc(m.title)}</h3>
-           <div class="card-sub"><span>${esc(formatLabel(m.format))}</span>${m.role ? `<span>${esc(roleLabel(m.role))}</span>` : ''}</div></article>`).join('')}</div>` : ''}`;
+        : `<a class="card" href="#/browse?q=${encodeURIComponent(m.title || '')}"><div class="card-poster">${imgTag(m.cover, m.title)}</div><h3 dir="auto">${esc(m.title)}</h3>
+           <div class="card-sub"><span>${esc(formatLabel(m.format))}</span>${m.role ? `<span>${esc(roleLabel(m.role))}</span>` : ''}</div></a>`).join('')}</div>` : ''}`;
     window.scrollTo({ top: 0 });
     setMeta(c.name + ' | MUSASHI ANIME', (desc || c.name).slice(0, 200), c.image || BASE + '/hero-art.webp');
     track('staff', c.id);
@@ -3407,7 +3427,7 @@ function applyShell() {
   updateBell();
 }
 function markActive(path) {
-  const alias = { browse: 'home', anime: 'home', articles: 'articles', login: 'profile', register: 'profile', forgot: 'profile', user: 'profile', notifications: 'profile' };
+  const alias = { browse: 'home', anime: 'home', articles: 'articles', login: 'profile', register: 'profile', forgot: 'profile', user: 'profile', notifications: 'profile', topic: 'forum' };
   const target = alias[path] || path;
   document.querySelectorAll('#mainNav a, #bottomNav a').forEach(a => {
     const on = a.dataset.route === target;
@@ -3457,6 +3477,9 @@ function render() {
   else if (path.startsWith('character/')) viewCharacter(app, decodeURIComponent(path.slice(10)));
   else if (path.startsWith('staff/')) viewStaff(app, decodeURIComponent(path.slice(6)));
   else if (path === 'team') viewTeam(app);
+  else if (path === 'forum') window.viewForum ? viewForum(app) : viewHome(app);
+  else if (path.startsWith('forum/')) window.viewForumSection ? viewForumSection(app, decodeURIComponent(path.slice(6))) : viewHome(app);
+  else if (path.startsWith('topic/')) window.viewTopic ? viewTopic(app, decodeURIComponent(path.slice(6))) : viewHome(app);
   else if (path === 'notifications') viewNotifications(app);
   else if (path.startsWith('user/')) viewUser(app, decodeURIComponent(path.slice(5)));
   else if (path.startsWith('anime/')) viewDetails(app, decodeURIComponent(path.slice(6)));
@@ -3681,21 +3704,54 @@ window.addEventListener('offline', () => toast(lang === 'ar' ? 'انقطع ال�
 window.addEventListener('online', () => toast(lang === 'ar' ? 'عاد الاتصال' : 'Back online'));
 if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
-  let updateShown = false;
+  let updateHandled = false;
+  // وسط نموذج؟ حقل مركّز فيه نص أو أي textarea/كلمة مرور/بريد ممتلئ
+  const formDirty = () => {
+    try {
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return true;
+      if (ae && ae.tagName === 'INPUT' && ae.value &&
+          /^(text|email|password|tel|url)$/.test(ae.type || 'text')) return true;
+      return [...document.querySelectorAll('textarea,input[type="password"],input[type="email"]')]
+        .some(el => el.value);
+    } catch { return false; }
+  };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController || updateShown) return;
-    updateShown = true;
+    if (!hadController || updateHandled) return;
+    updateHandled = true;
+    // تحديث فوري: إعادة تحميل مرة واحدة — إلا وسط نموذج، فشريط ثابت
+    // بلا زر إخفاء حتى لا يعلق المستخدم على نسخة قديمة.
+    if (!formDirty()) { location.reload(); return; }
     const ar = lang === 'ar';
     const bar = document.createElement('div');
     bar.className = 'install-chip update-chip'; bar.setAttribute('role', 'status');
     bar.innerHTML = `<span class="install-ic">${icon('refresh')}</span>
       <span style="min-width:0"><strong>${ar ? 'يتوفر إصدار جديد' : 'A new version is available'}</strong>
-      <small>${ar ? 'حدّث الصفحة للحصول على آخر الميزات' : 'Reload to get the latest features'}</small></span>
-      <button type="button" class="btn sm" id="updateReload">${ar ? 'تحديث الآن' : 'Reload'}</button>
-      <button type="button" class="modal-close" id="updateDismiss" aria-label="${ar ? 'لاحقًا' : 'Later'}">${icon('x')}</button>`;
+      <small>${ar ? 'أنهِ ما تكتبه ثم حدّث الصفحة' : 'Finish what you are writing, then reload'}</small></span>
+      <button type="button" class="btn sm" id="updateReload">${ar ? 'تحديث الآن' : 'Reload'}</button>`;
     document.body.appendChild(bar);
     $('#updateReload').onclick = () => location.reload();
-    $('#updateDismiss').onclick = () => bar.remove();
   });
-  navigator.serviceWorker.register(BASE + '/sw.js').catch(() => {});
+  navigator.serviceWorker.register(BASE + '/sw.js', {
+    scope: BASE + '/', updateViaCache: 'none',
+  }).then(reg => {
+    const checkUpdate = () => { reg.update().catch(() => {}); };
+    checkUpdate();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkUpdate();
+    });
+    setInterval(checkUpdate, 60 * 60 * 1000);
+    if (reg.waiting && navigator.serviceWorker.controller) {
+      reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+    reg.addEventListener('updatefound', () => {
+      const worker = reg.installing;
+      if (!worker) return;
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+          worker.postMessage({ type: 'SKIP_WAITING' });
+        }
+      });
+    });
+  }).catch(() => {});
 }
