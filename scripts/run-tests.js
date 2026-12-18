@@ -190,6 +190,8 @@ const tasks = [
     "اختبارات موقع الأنمي (anime-site)",
     [
       "--test",
+      // ملفات الأنمي تتشارك مجلد بيانات/منافذ مؤقتة — التوازي يكسرها في CI
+      "--test-concurrency=1",
       "anime-site/test/animated-icons.test.js",
       "anime-site/test/glass-motion.test.js",
       "anime-site/test/home-async-translation.test.js",
