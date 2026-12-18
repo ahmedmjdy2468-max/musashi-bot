@@ -401,8 +401,13 @@ function mmChunks(text) {
   if (cur.trim()) chunks.push(cur);
   return chunks.map(c => c.trim()).filter(Boolean);
 }
+const translateContactEmail = () => {
+  const raw = envVal('TRANSLATE_CONTACT_EMAIL', 'ADMIN_EMAIL', 'MAIL_FROM', 'SMTP_USER');
+  const m = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.exec(raw || '');
+  return m ? m[0] : '';
+};
 async function translateViaMyMemory(text) {
-  const email = envVal('TRANSLATE_CONTACT_EMAIL');
+  const email = translateContactEmail();
   const today = new Date().toISOString().slice(0, 10);
   if (mmDay !== today) { mmDay = today; mmChars = 0; }
   const cap = Math.max(500, Number(envVal('TRANSLATE_FREE_DAILY_CHARS')) || (email ? 45000 : 4500));
@@ -410,6 +415,9 @@ async function translateViaMyMemory(text) {
   const run = async () => {
     const out = [];
     for (const chunk of mmChunks(text)) {
+      const chunkHash = 'chunk:' + crypto.createHash('sha256').update(chunk).digest('hex');
+      const cachedChunk = translations.entries[chunkHash]?.ar;
+      if (cachedChunk) { out.push(cachedChunk); continue; }
       const wait = Math.max(0, 350 - (Date.now() - mmLastAt));
       if (wait) await new Promise(r => setTimeout(r, wait));
       mmLastAt = Date.now(); mmChars += chunk.length;
@@ -418,8 +426,13 @@ async function translateViaMyMemory(text) {
       if (email) u.searchParams.set('de', email);
       const j = await fetchJson(u.toString(), { headers: { Accept: 'application/json' } }, 20000);
       const t = String(j?.responseData?.translatedText || '').trim();
-      if (!t || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID EMAIL/i.test(t)
+      if (/MYMEMORY WARNING|USED ALL AVAILABLE/i.test(t) || Number(j?.responseStatus) === 429) {
+        const e = new Error('free translation daily quota exhausted'); e.quota = true; throw e;
+      }
+      if (!t || /QUERY LENGTH LIMIT|INVALID EMAIL/i.test(t)
         || Number(j?.responseStatus) >= 400) throw new Error('free translation unavailable');
+      translations.entries[chunkHash] = { ar: t, updatedAt: Date.now() };
+      saveTranslations();
       out.push(t);
     }
     return out.join(' ').replace(/\s+/g, ' ').trim();
@@ -447,6 +460,17 @@ async function callTranslator(text) {
   if (c.openrouter) attempts.push(() => translateViaOpenAiCompatible('https://openrouter.ai/api/v1', c.openrouter, envVal('OPENROUTER_MODEL') || 'openai/gpt-4o-mini', text));
   if (c.openai) attempts.push(() => translateViaOpenAiCompatible('https://api.openai.com/v1', c.openai, envVal('OPENAI_MODEL') || 'gpt-4o-mini', text));
   if (c.generic) attempts.push(() => translateViaOpenAiCompatible(c.base || 'https://api.openai.com/v1', c.generic, c.model || 'gpt-4o-mini', text));
+  const ltUrl = envVal('LIBRETRANSLATE_URL');
+  if (ltUrl) attempts.push(async () => {
+    const j = await fetchJson(ltUrl.replace(/\/$/, '') + '/translate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: text, source: 'en', target: 'ar', format: 'text',
+        ...(envVal('LIBRETRANSLATE_API_KEY') ? { api_key: envVal('LIBRETRANSLATE_API_KEY') } : {}) })
+    }, 30000);
+    const out = j?.translatedText;
+    if (!out || !String(out).trim()) throw new Error('empty translation');
+    return String(out).trim();
+  });
   if (freeTranslateEnabled()) attempts.push(() => translateViaMyMemory(text));
   let last;
   for (const run of attempts) {
@@ -459,7 +483,8 @@ async function callTranslator(text) {
   throw last || new Error('translation_not_configured');
 }
 const translateInflight = new Map();
-const translateFailAt = new Map(); // hash -> ts (cooldown so a dead key is not hammered)
+const translateFailAt = new Map();
+let lastTranslateError = { at: 0, message: '' }; // hash -> ts (cooldown so a dead key is not hammered)
 /* Quota guard: uncached provider calls are budgeted globally (guests reading
    details auto-translate too, so per-endpoint limits alone are not enough).
    Cache hits/overrides never count. Env-tunable for the owner. */
@@ -497,9 +522,12 @@ async function translateText(rawText, { force = false } = {}) {
       saveTranslations();
       translateFailAt.delete(hash);
       return { ar, status: 'translated' };
-    } catch {
-      translateFailAt.set(hash, Date.now());
-      return { ar: null, status: 'failed' };
+    } catch (e) {
+      lastTranslateError = { at: Date.now(), message: String(e?.message || e).slice(0, 200) };
+      // quota exhaustion will not heal in a minute: back off for hours
+      // instead of burning every request against a dead allowance
+      translateFailAt.set(hash, Date.now() + (e?.quota ? Math.max(0, Number(envVal('TRANSLATE_QUOTA_COOLDOWN_MS')) || 1800_000) - cooldown : 0));
+      return { ar: null, status: e?.quota ? 'pending' : 'failed' };
     } finally { translateInflight.delete(hash); }
   })();
   translateInflight.set(hash, job);
@@ -516,15 +544,6 @@ async function applyArabic(item, { translate = false, force = false } = {}) {
   if (!item || typeof item !== 'object') return item;
   const out = { ...item };
   const ov = overrideFor(out);
-  if (ov?.titleAr) out.titleAr = ov.titleAr;
-  else if (translate) {
-    const rawTitle = clean(out.title?.english || out.title?.romaji || (typeof out.title === 'string' ? out.title : ''), 300);
-    if (rawTitle && !isArabicText(rawTitle)) {
-      const hitT = translations.entries[crypto.createHash('sha256').update(rawTitle).digest('hex')];
-      if (hitT?.ar) out.titleAr = hitT.ar;
-      else { const rt = await translateText(rawTitle, { force }); if (rt.ar) out.titleAr = rt.ar; }
-    } else if (rawTitle) out.titleAr = rawTitle;
-  }
   const original = clean(String(out.description || '').replace(/<[^>]+>/g, ' '), 6000);
   out.descriptionOriginal = original || '';
   if (ov?.descriptionAr) {
@@ -545,6 +564,16 @@ async function applyArabic(item, { translate = false, force = false } = {}) {
       out.descriptionAr = null;
       out.translationStatus = translationConfigured() ? 'pending' : 'unavailable';
     }
+  }
+  // description first: synopsis quota is spent before short titles
+  if (ov?.titleAr) out.titleAr = ov.titleAr;
+  else if (translate) {
+    const rawTitle = clean(out.title?.english || out.title?.romaji || (typeof out.title === 'string' ? out.title : ''), 300);
+    if (rawTitle && !isArabicText(rawTitle)) {
+      const hitT = translations.entries[crypto.createHash('sha256').update(rawTitle).digest('hex')];
+      if (hitT?.ar) out.titleAr = hitT.ar;
+      else { const rt = await translateText(rawTitle, { force }); if (rt.ar) out.titleAr = rt.ar; }
+    } else if (rawTitle) out.titleAr = rawTitle;
   }
   return out;
 }
@@ -592,6 +621,7 @@ function sourcesPayload() {
         noteEn: 'Anastasia Anime has no documented public API; we use no hidden endpoints and no scraping. The adapter is disabled by default and only works with an official endpoint, key and permission obtained from Anastasia itself. This site\'s data is not from Anastasia\'s internal sources.' }
     ],
     translation: {
+      lastError: lastTranslateError.message || null, lastErrorAt: lastTranslateError.at || null,
       configured: translationConfigured(),
       cached: Object.keys(translations.entries).length,
       overrides: Object.keys(translations.overrides).length,
