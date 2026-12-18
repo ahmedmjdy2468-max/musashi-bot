@@ -24,6 +24,7 @@ before(async () => {
         mmCalls++;
         if (mmFail) return send({ responseStatus: 403, responseData: { translatedText: 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY' } });
         const q = new URL(req.url, 'http://x').searchParams.get('q') || '';
+        if (new URL(req.url, 'http://x').searchParams.get('de') !== 'owner@example.com') return send({ responseStatus: 403, responseData: { translatedText: 'INVALID EMAIL' } });
         return send({ responseStatus: 200, responseData: { translatedText: 'ترجمة عربية كاملة وواضحة لهذا النص الطويل عن الأبطال والمغامرات.' } });
       }
       if (body.includes('Staff(id')) return send({ data: { Staff: { id: 21,
@@ -53,7 +54,8 @@ before(async () => {
   app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv,
     NODE_ENV: 'development', PORT: '18990', ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir,
     ANILIST_API_URL: 'http://127.0.0.1:18989/graphql', JIKAN_API_URL: 'http://127.0.0.1:9',
-    MYMEMORY_API_URL: 'http://127.0.0.1:18989/mymemory', TRANSLATE_FAIL_COOLDOWN_MS: '1000' } });
+    MYMEMORY_API_URL: 'http://127.0.0.1:18989/mymemory', TRANSLATE_FAIL_COOLDOWN_MS: '1000',
+    TRANSLATE_QUOTA_COOLDOWN_MS: '1000', ADMIN_EMAIL: 'owner@example.com' } });
   for (let i = 0; i < 40; i++) {
     try { const r = await fetch(APP + '/api/health'); if (r.ok) break; } catch {}
     await new Promise(r => setTimeout(r, 200));
