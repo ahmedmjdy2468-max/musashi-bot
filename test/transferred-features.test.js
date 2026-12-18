@@ -91,7 +91,7 @@ test("gif reactions: without mention or quote → usage message, no media sent",
   assert.match(m.replies[0], /\.ابتسامة @شخص/u);
 });
 
-test("gif reactions: live end-to-end — fetch real GIF, convert with ffmpeg, send gifPlayback video with mentions", { timeout: 120000 }, async () => {
+test("gif reactions: live end-to-end — fetch real GIF, convert with ffmpeg, send gifPlayback video with mentions", { timeout: 120000 , skip: process.env.CI ? 'live network test — skipped in CI' : false}, async () => {
   const url = await fetchReactionGifUrl("smile");
   assert.match(url, /^https:\/\/cdn\.otakugifs\.xyz\//u);
 
@@ -215,7 +215,7 @@ test("plugin store: non-developer is denied and recorded in the security log", {
   cleanDynamic();
 });
 
-test("plugin store: ffmpeg helper keeps tmp workspace clean", { timeout: 60000 }, async () => {
+test("plugin store: ffmpeg helper keeps tmp workspace clean", { timeout: 60000 , skip: process.env.CI ? 'live network test — skipped in CI' : false}, async () => {
   const url = await fetchReactionGifUrl("wave");
   const gifRes = await fetch(url);
   const before = fs.readdirSync(os.tmpdir()).filter((d) => d.startsWith("musashi-react-"));

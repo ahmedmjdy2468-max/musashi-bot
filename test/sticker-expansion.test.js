@@ -63,7 +63,7 @@ test("sticker expansion: emoji rejection and command docs", async () => {
   assert.ok(getCommandDoc("استيك").length > 20);
 });
 
-test("sticker expansion: live search via Giphy returns sticker url", { timeout: 45000 }, async () => {
+test("sticker expansion: live search via Giphy returns sticker url", { timeout: 45000 , skip: process.env.CI ? 'live network test — skipped in CI' : false}, async () => {
   const mod = await import("../modules/sticker/search_sticker.js");
   assert.ok(mod.default.command.includes("استيك"));
   const res = await fetch(
@@ -76,7 +76,7 @@ test("sticker expansion: live search via Giphy returns sticker url", { timeout: 
   assert.ok(data.data[0]?.images?.original?.url);
 });
 
-test("sticker expansion: emoji -> webp sticker end to end", { timeout: 45000 }, async () => {
+test("sticker expansion: emoji -> webp sticker end to end", { timeout: 45000 , skip: process.env.CI ? 'live network test — skipped in CI' : false}, async () => {
   const { createSticker } = await import("../core/utils.js");
   const { IDENTITY } = await import("../core/theme.js");
   const sharp = (await import("sharp")).default;
