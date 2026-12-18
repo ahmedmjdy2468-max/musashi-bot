@@ -612,6 +612,7 @@ async function markNotifRead(n) {
     const read = guestReadNotifs(); if (!read.includes(n.id)) { read.push(n.id); store.set('readNotifs', read.slice(-200)); }
   }
   updateBell();
+  if (typeof currentRoute === 'string' && currentRoute) markActive(currentRoute.split('/')[0]);
 }
 async function markAllNotifsRead() {
   guestEpisodeNotifs().forEach(n => { const read = guestReadNotifs();
@@ -1350,7 +1351,7 @@ async function viewSchedule(app, p) {
 /* ---------- Anime details ---------- */
 function personHtml(c, sub, extra = '') {
   const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
-  const inner = `${img ? `<img loading="lazy" src="${esc(img)}" alt="">` : `<span class="ph">${icon('user')}</span>`}
+  const inner = `${img ? `<img class="char-img" loading="lazy" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
     <strong dir="auto">${esc(name)}</strong><small>${esc(sub || '')}</small>${extra}`;
   return c.id ? `<a class="person person-link" href="#/character/${encodeURIComponent(c.id)}" aria-label="${esc(name)}">${inner}<span class="person-open">${lang === 'ar' ? 'افتح الشخصية' : 'Open character'}</span></a>`
               : `<div class="person">${inner}</div>`;
@@ -1358,7 +1359,7 @@ function personHtml(c, sub, extra = '') {
 function charCircle(c) {
   const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
   const from = c.animeTitle || c.mediaTitle || c.from || '';
-  const inner = `${img ? `<img loading="lazy" src="${esc(img)}" alt="">` : `<span class="ph">${icon('user')}</span>`}
+  const inner = `${img ? `<img class="char-img" loading="lazy" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
     <h3 dir="auto">${esc(name)}</h3>${from ? `<p dir="auto">${esc(from)}</p>` : ''}
     ${c.favourites ? `<p class="fav-count">${icon('heart')} ${Number(c.favourites).toLocaleString()}</p>` : ''}`;
   return c.id ? `<a class="person-circle person-link" href="#/character/${encodeURIComponent(c.id)}">${inner}</a>`
@@ -2475,7 +2476,7 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><span class="ph">${icon('spark')}</span>
+      <article class="person team-card"><img class="team-logo" src="${BASE}/icon.svg" alt="">
         <strong dir="auto">${esc(j.founder?.name || 'Musashi')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
@@ -3004,9 +3005,12 @@ function applyShell() {
 }
 function markActive(path) {
   const alias = { browse: 'home', anime: 'home', articles: 'articles', login: 'profile', register: 'profile', forgot: 'profile', user: 'profile', notifications: 'profile' };
-  document.querySelectorAll('#mainNav a, #bottomNav a').forEach(a =>
-    a.classList.toggle('active', a.dataset.route === path || a.dataset.route === alias[path] ||
-      (path === 'news' && a.dataset.route === 'news')));
+  const target = alias[path] || path;
+  document.querySelectorAll('#mainNav a, #bottomNav a').forEach(a => {
+    const on = a.dataset.route === target;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
 }
 
 /* ---------- Router ---------- */
@@ -3059,6 +3063,10 @@ window.render = render;
 /* clickable cards (data-go) + keyboard */
 document.addEventListener('error', e => {
   const img = e.target;
+  if (img?.tagName === 'IMG' && img.classList.contains('char-img')) {
+    const ph = document.createElement('span'); ph.className = 'ph'; ph.textContent = img.dataset.initial || 'M';
+    img.replaceWith(ph); return;
+  }
   if (img?.tagName === 'IMG' && img.dataset.fallback && img.src !== img.dataset.fallback) {
     img.src = img.dataset.fallback; delete img.dataset.fallback;
   }

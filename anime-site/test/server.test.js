@@ -35,9 +35,9 @@ before(async () => {
       if (query.includes('Character(id')) {
         res.end(JSON.stringify({ data: { Character: { id: 11, name: { full: 'Hero', native: '主人公', alternative: ['The Brave'] },
           image: { large: 'https://example.com/h.jpg' }, favourites: 99, description: 'A brave hero.',
-          media: { edges: [{ characterRole: 'MAIN', node: { id: 1, title: { romaji: 'Test Anime', english: 'Test Anime' },
-            coverImage: { large: 'https://example.com/c.jpg' }, format: 'TV', status: 'RELEASING', averageScore: 87, season: 'FALL', seasonYear: 2026 } }] },
-          voiceActors: [{ name: { full: 'VA One' }, image: { large: '' } }] } } }));
+          media: { edges: [{ characterRole: 'MAIN', voiceActorRoles: [{ voiceActor: { name: { full: 'VA One' }, image: { large: '' } } }],
+            node: { id: 1, title: { romaji: 'Test Anime', english: 'Test Anime' },
+            coverImage: { large: 'https://example.com/c.jpg' }, format: 'TV', status: 'RELEASING', averageScore: 87, season: 'FALL', seasonYear: 2026 } }] } } } }));
       } else if ((query.includes('characters(sort:FAVOURITES_DESC)') && !query.includes('trending:')) || (query.includes('characters(search') && !query.includes('studios(search') && !query.includes('trending:'))) {
         res.end(JSON.stringify({ data: { Page: { characters: [
           { id: 11, name: { full: 'Hero', native: '主人公' }, image: { large: 'https://example.com/h.jpg' }, favourites: 99 },
