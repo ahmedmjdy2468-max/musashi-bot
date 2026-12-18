@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
 
 // Pin the bot timezone for every child suite: daily/weekly boundary tests
 // must not depend on the runner clock (CI is UTC, the bot/user are +04).
@@ -200,9 +201,24 @@ const tasks = [
 ];
 
 let failed = false;
+const failureLines = [];
 for (const [label, args] of tasks) {
   console.log(`\n=== ${label} ===`);
-  const r = spawnSync(process.execPath, args, { stdio: "inherit", shell: false });
+  const r = spawnSync(process.execPath, args, { shell: false, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (r.stdout) process.stdout.write(r.stdout);
+  if (r.stderr) process.stderr.write(r.stderr);
+  for (const line of String(r.stdout || "").split("\n")) {
+    if (/^not ok \d+ - /.test(line) || /^✖ /.test(line)) failureLines.push(`[${label}] ${line.trim()}`);
+  }
   if (r.error || r.status !== 0) failed = true;
+}
+if (failed && failureLines.length) {
+  const unique = [...new Set(failureLines)].slice(0, 40);
+  console.log("\n=== الفاشلة ===\n" + unique.join("\n"));
+  // Surface names as CI annotations + step summary (logs need admin access).
+  for (const line of unique) console.log(`::error title=اختبار فاشل::${line.replace(/%/g, "%25")}`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    try { appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## اختبارات فاشلة\n\n" + unique.map((l) => "- " + l).join("\n") + "\n"); } catch {}
+  }
 }
 process.exitCode = failed ? 1 : 0;
