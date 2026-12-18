@@ -64,7 +64,7 @@ before(async () => {
     ANILIST_API_URL: 'http://127.0.0.1:18992/graphql',
     JIKAN_API_URL: 'http://127.0.0.1:18992/jikan',
     TRANSLATE_API_URL: 'http://127.0.0.1:18992/translate',
-    TRANSLATE_MAX_PER_HOUR: '3' } });
+    TRANSLATE_FREE_FALLBACK: '0', TRANSLATE_MAX_PER_HOUR: '6' } });
   for (let i = 0; i < 40; i++) {
     try { const r = await fetch(APP + '/api/health'); if (r.ok) break; } catch {}
     await new Promise(r => setTimeout(r, 200));
@@ -73,8 +73,14 @@ before(async () => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: 'أمني', email: 'sec@example.com', password: 'pass1234', confirm: 'pass1234' }) });
   assert.equal(reg.status, 201);
-  cookie = (reg.headers.get('set-cookie') || '').split(';')[0];
-  bearer = (await reg.json()).sessionToken;
+  const regJ = await reg.json();
+  assert.equal(regJ.needsVerification, true); assert.ok(!regJ.sessionToken);
+  const ver = await fetch(APP + '/api/auth/verify', { method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'sec@example.com', code: regJ.devCode }) });
+  assert.equal(ver.status, 200);
+  cookie = (ver.headers.get('set-cookie') || '').split(';')[0];
+  bearer = (await ver.json()).sessionToken;
   assert.ok(cookie.includes('man_session=') && bearer);
 });
 after(() => { app?.kill(); stub?.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -157,16 +163,16 @@ test('translation: members only, cached, hourly quota budget, rate limit', async
   const first = await mine();
   assert.equal(first.status, 200);
   assert.ok((await first.json()).item.descriptionAr);
-  assert.equal(translateCalls, 1);
+  assert.equal(translateCalls, 2); // title + synopsis
   assert.equal((await mine()).status, 200);
-  assert.equal(translateCalls, 1); // served from the persistent cache
-  // guest auto-translation on details is bounded by the same hourly budget (3)
+  assert.equal(translateCalls, 2); // served from the persistent cache
+  // guest auto-translation on details is bounded by the same hourly budget (6)
   assert.ok((await (await fetch(APP + '/api/anime/al-2')).json()).item.descriptionAr);
   assert.ok((await (await fetch(APP + '/api/anime/al-3')).json()).item.descriptionAr);
-  assert.equal(translateCalls, 3);
+  assert.equal(translateCalls, 6);
   const over = await (await fetch(APP + '/api/anime/al-4')).json();
   assert.equal(over.item.descriptionAr, null); // budget exhausted: no provider call
-  assert.equal(translateCalls, 3);
+  assert.equal(translateCalls, 6);
   // per-account rate limit on the forced endpoint (10/min)
   let limited = false;
   for (let i = 0; i < 12; i++) if ((await mine()).status === 429) { limited = true; break; }

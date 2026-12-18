@@ -1,7 +1,7 @@
 /* MUSASHI ANIME — service worker v4: app shell + offline page, network-first, API bypass */
-const CACHE = 'musashi-anime-v6';
+const CACHE = 'musashi-anime-v7-2.5.0';
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, ''); // '/anime' داخل البوت
-const SHELL = ['/', '/index.html', '/offline.html', '/offline.css', '/offline.js', '/styles.css', '/app.js', '/icon.svg', '/manifest.webmanifest'].map(x => BASE + x);
+const SHELL = ['/', '/index.html', '/offline.html', '/offline.css', '/offline.js', '/styles.css?v=2.5.0', '/app.js?v=2.5.0', '/icon.svg', '/logo.webp', '/manifest.webmanifest'].map(x => BASE + x);
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

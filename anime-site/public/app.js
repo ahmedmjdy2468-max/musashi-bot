@@ -37,7 +37,7 @@ const PALETTES = [
 let library = store.get('library', {});          // id -> {status, rating, fav, title, cover, nextAiring, addedAt}
 let savedNews = store.get('savedNews', {});      // id -> {title, image, category, savedAt}
 let profile = store.get('profile', null);        // legacy guest profile
-let me = null;                                   // logged-in account (server)
+let me = null, meLoaded = false;                                   // logged-in account (server)
 let siteConfig = null, heroTimer = null, tickTimer = null, currentRoute = 'home';
 let serverNotifs = { items: [], unread: 0 };   // logged-in notifications (server)
 let myLists = null;                            // cached custom lists (logged-in)
@@ -101,6 +101,11 @@ const P = {
 };
 const icon = (n, cls = 'ic') => `<svg class="${cls}" data-icon="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(P[n] || '').split('|').map(d => `<path pathLength="1" d="${d}"/>`).join('')}</svg>`;
 const starFill = (cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8Z"/></svg>`;
+/* Purple star seal for Musashi team (admin/editor), original SVG. */
+let badgeSeq = 0;
+const teamBadge = role => (role === 'admin' || role === 'editor' || role === 'founder')
+  ? `<span class="team-badge" role="img" title="${lang === 'ar' ? 'فريق موساشي' : 'Musashi team'}" aria-label="${lang === 'ar' ? 'فريق موساشي' : 'Musashi team'}"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="tbg${++badgeSeq}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><path fill="url(#tbg${badgeSeq})" d="M12 1.8l2.5 2 3.2-.4 1 3.1 3 1.3-1.2 3 1.2 3-3 1.3-1 3.1-3.2-.4-2.5 2-2.5-2-3.2.4-1-3.1-3-1.3 1.2-3-1.2-3 3-1.3 1-3.1 3.2.4z"/><path fill="#fff" d="M12 6.2l1.7 3.6 3.9.5-2.9 2.7.8 3.9L12 15l-3.5 1.9.8-3.9-2.9-2.7 3.9-.5z"/></svg></span>`
+  : '';
 const heartFill = () => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5S4 15.3 4 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.9-8 10.9Z"/></svg>`;
 
 /* ---------- i18n ---------- */
@@ -216,7 +221,7 @@ const RELATION_AR = { ADAPTATION:'اقتباس', PREQUEL:'جزء سابق', SEQU
   'Sequel':'جزء لاحق', 'Prequel':'جزء سابق', 'Side Story':'قصة جانبية', 'Spin-off':'عمل فرعي',
   'Alternative Version':'نسخة بديلة', 'Alternative Setting':'عالم بديل', 'Full Story':'القصة الكاملة',
   'Parent Story':'القصة الأصلية', 'Summary':'ملخص', 'Character':'شخصية مشتركة', 'Other':'ذو صلة',
-  'Adaptation':'اقتباس' };
+  'Adaptation':'اقتباس', 'Voice Actor':'مؤدّي صوت', 'Main':'رئيسي', 'Supporting':'مساند' };
 const ROLE_AR = { MAIN:'رئيسي', SUPPORTING:'مساند', BACKGROUND:'خلفية', Main:'رئيسي', Supporting:'مساند', Director:'المخرج',
   'Original Creator':'المؤلف الأصلي', 'Character Design':'تصميم الشخصيات', 'Series Composition':'تكوين السلسلة',
   'Music':'الموسيقى', 'Script':'السيناريو', 'Storyboard':'لوحة القصة', 'Episode Director':'مخرج الحلقة',
@@ -242,7 +247,7 @@ async function api(path, opts = {}) {
   const r = await fetch(localUrl(path), { credentials: 'same-origin', ...opts,
     headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(opts.headers || {}) } });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.message || j.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error(j.message || j.error || ('HTTP ' + r.status)); e.status = r.status; e.code = j.error || ''; e.needsVerification = !!j.needsVerification; e.email = j.email || ''; throw e; }
   return prefixMedia(j);
 }
 const apiSafe = (path, fallback) => api(path).catch(() => fallback);
@@ -307,9 +312,9 @@ function normNews(n) {
   return { ...n, id: n.id, title: n.title || '', body,
     excerpt: n.excerpt || n.summary || body.replace(/<[^>]+>/g, '').slice(0, 220),
     image: n.image || n.cover || n.thumbnail || '', category: n.category || n.tag || '',
-    type: n.type === 'article' ? 'article' : 'news', author: n.author || n.authorName || '',
+    type: n.type === 'article' ? 'article' : 'news', author: n.author || n.authorName || '', authorAvatar: n.authorAvatar || '', authorRole: n.authorRole || '',
     createdAt: n.createdAt || n.publishedAt || n.date || null, views: n.views ?? n.viewCount ?? null,
-    breaking: !!(n.breaking || n.isBreaking), tags: nameList(n.tags) };
+    breaking: !!(n.breaking || n.isBreaking), tags: nameList(n.tags), sourceUrl: n.sourceUrl || '', animeId: n.animeId || '', animeTitle: n.animeTitle || '', animeCover: n.animeCover || '' };
 }
 const normNewsList = v => arr(v).map(normNews).filter(x => x && x.id != null && x.title);
 function normHome(h) {
@@ -688,7 +693,7 @@ function rankItem(a, i) {
 function newsMeta(n) {
   return `<div class="news-meta">${n.breaking ? `<span class="breaking-tag">${t().breaking}</span>` : ''}
     ${n.category ? `<span class="cat-tag">${esc(catLabel(n.category))}</span>` : ''}
-    ${n.author ? `<span>${t().by} ${esc(n.author)}</span>` : ''}
+    ${n.author ? `<span>${t().by} ${esc(n.author)}${teamBadge(n.authorRole)}</span>` : ''}
     ${n.createdAt ? `<span>${icon('clock')} ${fmtDate(n.createdAt)}</span>` : ''}
     ${n.views != null ? `<span>${icon('eye')} ${Number(n.views).toLocaleString()} ${t().views}</span>` : ''}</div>`;
 }
@@ -729,7 +734,7 @@ function adSlot(position) {
 function commentsHtml(targetType, targetId) {
   return `<section class="comments" id="commentsBox"><h2>${t().comments}</h2><div id="commentsList">${skeletonLines()}</div>
     <form class="comment-form" id="commentForm"><h3>${t().postComment}</h3><div class="form">
-      ${me ? `<div class="comment-as">${avatarHtml(me)}<span>${lang === 'ar' ? 'تعلّق باسم' : 'Commenting as'} <b>${esc(me.name)}</b></span></div>`
+      ${me ? `<div class="comment-as">${avatarHtml(me)}<span>${lang === 'ar' ? 'تعلّق باسم' : 'Commenting as'} <b>${esc(me.name)}${teamBadge(me.role)}</b></span></div>`
         : `<label>${t().yourName}<input name="name" maxlength="60" required value="${esc(profile?.name || '')}"></label>`}
       <label>${t().yourComment}<textarea name="body" rows="3" maxlength="1000" required></textarea></label>
       <div><button class="btn sm" type="submit">${icon('send')} ${t().postComment}</button></div>
@@ -745,7 +750,7 @@ async function mountComments(targetType, targetId) {
       ${c.avatar ? `<span class="avatar"><img loading="lazy" src="${esc(c.avatar)}" alt=""></span>`
         : `<span class="avatar">${esc(String(name).trim().charAt(0) || 'م')}</span>`}
       <div style="min-width:0;flex:1">
-        <b>${c.username ? `<a href="#/user/${encodeURIComponent(c.username)}">${esc(name)}</a>` : esc(name)}</b>
+        <b>${c.username ? `<a href="#/user/${encodeURIComponent(c.username)}">${esc(name)}</a>` : esc(name)}${teamBadge(c.authorRole)}</b>
         ${c.createdAt ? `<time>${fmtDate(c.createdAt, true)}</time>` : ''}
         ${c.hidden ? `<span class="breaking-tag">${ar ? 'مخفي' : 'Hidden'}</span>` : ''}
         ${num(c.reportCount) ? `<span class="report-tag">${icon('flag')} ${num(c.reportCount)} ${ar ? 'بلاغ' : 'reports'}</span>` : ''}
@@ -1111,7 +1116,7 @@ async function viewNewsList(app, p, type) {
     let items = normNewsList(j.items || j).filter(n => n.type === type);
     if (cat) items = items.filter(n => n.category === cat);
     if (breaking) items = items.filter(n => n.breaking);
-    if (q) items = items.filter(n => (n.title + n.excerpt).toLowerCase().includes(q.toLowerCase()));
+    if (q) items = items.filter(n => (n.title + ' ' + n.excerpt + ' ' + n.body + ' ' + n.tags.join(' ')).toLowerCase().includes(q.replace(/^#/, '').toLowerCase()));
     const cats = [...new Set([...arr(cfg?.categories).map(c => typeof c === 'string' ? c : c.name).filter(Boolean),
       ...items.map(n => n.category).filter(Boolean)])];
     const catBox = $('#newsCats');
@@ -1132,6 +1137,23 @@ async function viewNewsList(app, p, type) {
 }
 
 /* ---------- Article reading ---------- */
+/* Safe mini-markup for news bodies: [text](https://…), ![alt](image),
+   @username mentions, #hashtags. Everything is escaped first; only https
+   links and same-origin/https images survive. */
+function renderBody(text) {
+  const paras = String(text || '').split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
+  const inline = raw => esc(raw)
+    .replace(/!\[([^\]]*)\]\((https:\/\/[^\s)]+|\/(?:anime\/)?media\/[^\s)]+)\)/g,
+      (m, alt, url) => `<img class="article-img" src="${url}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer">`)
+    .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,
+      (m, label, url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`)
+    .replace(/(^|\s)@([A-Za-z0-9_.-]{3,30})/g,
+      (m, pre, name) => `${pre}<a class="mention" href="#/user/${encodeURIComponent(name)}">@${name}</a>`)
+    .replace(/(^|\s)#([\p{L}\p{N}_]{2,40})/gu,
+      (m, pre, tag) => `${pre}<a class="hashtag" href="#/news?q=${encodeURIComponent(tag)}">#${tag}</a>`)
+    .replace(/\n/g, '<br>');
+  return paras.map(x => `<p>${inline(x)}</p>`).join('');
+}
 async function viewNewsDetail(app, id) {
   app.innerHTML = skeletonLines();
   try {
@@ -1154,8 +1176,8 @@ async function viewNewsDetail(app, id) {
       <h1>${esc(item.title)}</h1>
       ${item.excerpt && item.excerpt !== item.body.slice(0, 220) ? `<p class="standfirst">${esc(item.excerpt)}</p>` : ''}
       <div class="byline">
-        <span class="avatar">${esc((item.author || 'M').trim().charAt(0))}</span>
-        <span><b>${esc(item.author || 'MUSASHI ANIME')}</b><span>${fmtDate(item.createdAt, true)}${item.views != null ? ` · ${Number(item.views).toLocaleString()} ${t().views}` : ''}</span></span>
+        <span class="avatar">${item.authorAvatar ? `<img src="${esc(item.authorAvatar)}" alt="">` : esc((item.author || 'M').trim().charAt(0))}</span>
+        <span><b>${esc(item.author || 'MUSASHI ANIME')}${teamBadge(item.authorRole || 'admin')}</b><span>${fmtDate(item.createdAt, true)}${item.views != null ? ` · ${Number(item.views).toLocaleString()} ${t().views}` : ''}</span></span>
         <span class="acts">
           <button class="act-btn" id="shareBtn">${icon('share')} ${t().share}</button>
           <button class="act-btn" id="copyBtn">${icon('copy')} ${t().copyLink}</button>
@@ -1163,8 +1185,14 @@ async function viewNewsDetail(app, id) {
         </span>
       </div>
       ${item.image ? `<figure>${imgTag(item.image, item.id)}<figcaption>${esc(item.title)}</figcaption></figure>` : ''}
-      <div class="article-body">${paras.length ? paras.map(s => `<p>${esc(s).replace(/\n/g, '<br>')}</p>`).join('') : `<p>${esc(item.excerpt)}</p>`}</div>
-      ${item.tags.length ? `<div class="article-tags">${item.tags.map(tag => `<a class="chip" href="#/news?q=${encodeURIComponent(tag)}">${icon('tag')} ${esc(tag)}</a>`).join('')}</div>` : ''}
+      <div class="article-body">${item.body ? renderBody(item.body) : `<p>${esc(item.excerpt)}</p>`}</div>
+      ${item.animeId ? `<a class="linked-anime" href="#/anime/${encodeURIComponent(item.animeId)}">
+        ${item.animeCover ? imgTag(item.animeCover, item.animeId) : ''}
+        <span><small>${lang === 'ar' ? 'الأنمي المرتبط بالخبر' : 'Linked anime'}</small>
+        <strong dir="auto">${esc(item.animeTitle || item.animeId)}</strong></span>${icon('chev')}</a>` : ''}
+      ${item.sourceUrl ? `<p class="article-source">${icon('link')} ${lang === 'ar' ? 'المصدر:' : 'Source:'}
+        <a href="${esc(item.sourceUrl)}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(item.sourceUrl)}</a></p>` : ''}
+      ${item.tags.length ? `<div class="article-tags">${item.tags.map(tag => `<a class="chip" href="#/news?q=${encodeURIComponent(tag)}">${icon('tag')} #${esc(tag)}</a>`).join('')}</div>` : ''}
     </article>
     ${commentsHtml(item.type, item.id)}
     ${related.length ? `<section class="section" style="max-width:820px;margin-inline:auto">${sectionHead(t().related, item.type === 'article' ? '#/articles' : '#/news')}
@@ -1353,7 +1381,8 @@ function personHtml(c, sub, extra = '') {
   const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
   const inner = `${img ? `<img class="char-img" loading="lazy" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
     <strong dir="auto">${esc(name)}</strong><small>${esc(sub || '')}</small>${extra}`;
-  return c.id ? `<a class="person person-link" href="#/character/${encodeURIComponent(c.id)}" aria-label="${esc(name)}">${inner}<span class="person-open">${lang === 'ar' ? 'افتح الشخصية' : 'Open character'}</span></a>`
+  const isStaff = /^(jk-)?staff-/.test(String(c.id || ''));
+  return c.id ? `<a class="person person-link" href="#/${isStaff ? 'staff' : 'character'}/${encodeURIComponent(c.id)}" aria-label="${esc(name)}">${inner}<span class="person-open">${lang === 'ar' ? 'افتح الصفحة' : 'Open page'}</span></a>`
               : `<div class="person">${inner}</div>`;
 }
 function charCircle(c) {
@@ -1629,6 +1658,7 @@ async function loadMe() {
     store.set('library', library); store.set('savedNews', savedNews);
     profile = { name: me.name, email: me.email, id: me.id }; store.set('profile', profile);
   } catch { me = null; memorySessionToken = ''; }
+  meLoaded = true;
   applyShell(); updateBell(); refreshNotifications();
 }
 async function afterAuth(user, token) {
@@ -1645,7 +1675,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><strong>MUSASHI <em>ANIME</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=2.5.0" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -1767,7 +1797,11 @@ function viewAuth(app, mode) {
       <span>${ar ? 'أوافق على' : 'I agree to the'}</span></label>
       <a href="#/terms">${ar ? 'شروط الاستخدام' : 'Terms of Use'}</a><span>${ar ? 'و' : 'and'}</span>
       <a href="#/privacy">${ar ? 'سياسة الخصوصية' : 'Privacy Policy'}</a></div>
-    ${err}<button class="btn auth-submit" type="submit">${icon('user')} ${ar ? 'إنشاء الحساب' : 'Create account'}</button>
+    <div id="verifyFields" hidden>
+      <div class="otp-field"><span class="otp-label" id="resetCodeLabel">${ar ? 'رمز تأكيد البريد (6 أرقام)' : 'Email verification code (6 digits)'}</span>${otpBoxesHTML(ar)}<input type="hidden" name="code" value=""><p class="otp-status" id="otpStatus" role="status" aria-live="polite"></p></div>
+      <p class="auth-alt"><button type="button" class="link-btn" id="resendVerify">${ar ? 'إعادة إرسال الرمز' : 'Resend code'}</button></p>
+    </div>
+    ${err}<p class="form-ok" id="authOk" hidden></p><button class="btn auth-submit" type="submit" id="authSubmit">${icon('user')} ${ar ? 'إنشاء الحساب' : 'Create account'}</button>
     <p class="auth-alt">${ar ? 'عندك حساب؟' : 'Already have an account?'} <a href="#/login">${ar ? 'سجّل الدخول' : 'Log in'}</a></p></form>`;
   else if (mode === 'forgot') inner = `<form class="form" id="authForm">
     <label>${t().email}<input name="email" type="email" required maxlength="200" autocomplete="email" dir="ltr" style="text-align:start"></label>
@@ -1781,36 +1815,76 @@ function viewAuth(app, mode) {
   else inner = `<form class="form" id="authForm">
     <label>${t().email}<input name="email" type="email" required maxlength="200" autocomplete="email" dir="ltr" style="text-align:start" placeholder="name@mail.com"></label>
     <label>${ar ? 'كلمة المرور' : 'Password'}<input name="password" type="password" required autocomplete="current-password"></label>
-    ${err}<button class="btn auth-submit" type="submit">${icon('check')} ${ar ? 'تسجيل الدخول' : 'Log in'}</button>
+    <div id="verifyFields" hidden>
+      <div class="otp-field"><span class="otp-label" id="resetCodeLabel">${ar ? 'رمز تأكيد البريد (6 أرقام)' : 'Email verification code (6 digits)'}</span>${otpBoxesHTML(ar)}<input type="hidden" name="code" value=""><p class="otp-status" id="otpStatus" role="status" aria-live="polite"></p></div>
+      <p class="auth-alt"><button type="button" class="link-btn" id="resendVerify">${ar ? 'إعادة إرسال الرمز' : 'Resend code'}</button></p>
+    </div>
+    ${err}<p class="form-ok" id="authOk" hidden></p><button class="btn auth-submit" type="submit" id="authSubmit">${icon('check')} ${ar ? 'تسجيل الدخول' : 'Log in'}</button>
     <p class="auth-alt"><a href="#/forgot">${ar ? 'نسيت كلمة المرور؟' : 'Forgot password?'}</a></p>
     <p class="auth-alt">${ar ? 'جديد هنا؟' : 'New here?'} <a href="#/register">${ar ? 'أنشئ حسابًا' : 'Create an account'}</a></p></form>`;
   const titles = { login: ar ? 'مرحبًا بعودتك' : 'Welcome back', register: ar ? 'أنشئ حسابك' : 'Create your account', forgot: ar ? 'استعادة كلمة المرور' : 'Reset password' };
   const subs = { login: ar ? 'سجّل بالبريد الإلكتروني وكلمة المرور.' : 'Log in with your email and password.',
-    register: ar ? 'بالاسم والبريد وكلمة مرور — وتُدمج قوائمك الحالية على هذا الجهاز تلقائيًا.' : 'Name, email and password — your lists on this device merge automatically.',
+    register: ar ? 'بالاسم والبريد وكلمة مرور، ثم رمز تأكيد يصلك على بريدك لتفعيل الحساب — وتُدمج قوائمك الحالية تلقائيًا.' : 'Name, email and password — your lists on this device merge automatically.',
     forgot: ar ? 'يصلك رمز من 6 أرقام على بريدك.' : 'A 6-digit code will be emailed to you.' };
   app.innerHTML = authShell(titles[mode], subs[mode], inner);
   window.scrollTo({ top: 0 });
   const form = $('#authForm'), errBox = $('#authErr');
-  const otp = mode === 'forgot' ? wireOtp(form, ar) : null;
-  let resetStage = false;
+  const otp = wireOtp(form, ar);
+  let resetStage = false, verifyStage = false, verifyEmail = '';
+  const showVerify = (email, message, devCode) => {
+    verifyStage = true; verifyEmail = email || verifyEmail;
+    const vf = $('#verifyFields'); if (vf) vf.hidden = false;
+    if (otp) otp.morph();
+    const sb = $('#authSubmit'); if (sb) sb.innerHTML = `${icon('check')} ${ar ? 'تأكيد البريد وتفعيل الحساب' : 'Verify email & activate'}`;
+    const ok = $('#authOk'); if (ok) { ok.hidden = false;
+      ok.textContent = (message || '') + (devCode ? ` (${ar ? 'رمز التطوير' : 'dev code'}: ${devCode})` : ''); }
+  };
+  const resendBtn = $('#resendVerify');
+  if (resendBtn) resendBtn.onclick = async () => {
+    resendBtn.disabled = true;
+    try {
+      const j = await api('/api/auth/resend-verify', { method: 'POST', body: JSON.stringify({ email: verifyEmail || form.querySelector('[name=email]')?.value || '' }) });
+      showVerify(verifyEmail, j.message, j.devCode); toast(ar ? 'أُرسل رمز جديد' : 'New code sent');
+    } catch (ex) { errBox.textContent = ex.message; errBox.hidden = false; }
+    setTimeout(() => { resendBtn.disabled = false; }, 60_000);
+  };
   form.onsubmit = async e => {
     e.preventDefault(); errBox.hidden = true;
     const fd = new FormData(form);
     const data = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, String(v).trim()]));
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
     try {
-      if (mode === 'register') {
+      if (verifyStage && mode !== 'forgot') {
+        if (!/^\d{6}$/.test(data.code || '')) {
+          const msg = ar ? 'أدخل رمز التأكيد المكوّن من 6 أرقام' : 'Enter the 6-digit verification code';
+          if (otp) { otp.shake(msg); otp.focus((data.code || '').length); }
+          throw new Error(msg);
+        }
+        const j = await api('/api/auth/verify', { method: 'POST', body: JSON.stringify({ email: verifyEmail || data.email, code: data.code, library, savedNews }) });
+        if (otp) await otp.success();
+        await afterAuth(j.user, j.sessionToken); toast(ar ? 'تم تأكيد بريدك، أهلًا بك في موساشي أنمي' : 'Email verified, welcome');
+        location.hash = '#/profile';
+      } else if (mode === 'register') {
         if (!form.querySelector('[name=consent]')?.checked)
           throw new Error(ar ? 'لازم توافق على شروط الاستخدام وسياسة الخصوصية أولًا.' : 'Please agree to the Terms of Use and Privacy Policy first.');
-        delete data.consent;
+        delete data.consent; delete data.code;
         if (data.password !== data.confirm) throw new Error(ar ? 'كلمتا المرور غير متطابقتين.' : 'Passwords do not match.');
-        const j = await api('/api/auth/register', { method: 'POST', body: JSON.stringify({ ...data, library, savedNews }) });
-        await afterAuth(j.user, j.sessionToken); toast(ar ? 'أهلًا بك في موساشي أنمي' : 'Welcome to Musashi Anime');
-        location.hash = '#/profile';
+        try {
+          const j = await api('/api/auth/register', { method: 'POST', body: JSON.stringify({ ...data, library, savedNews }) });
+          showVerify(j.email || data.email, j.message, j.devCode);
+        } catch (ex) {
+          if (ex.code === 'email_unverified') { showVerify(data.email, ex.message); }
+          else throw ex;
+        }
       } else if (mode === 'login') {
-        const j = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ ...data, library, savedNews }) });
-        await afterAuth(j.user, j.sessionToken); toast(ar ? 'تم تسجيل الدخول' : 'Logged in');
-        location.hash = '#/profile';
+        try {
+          const j = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ ...data, library, savedNews }) });
+          await afterAuth(j.user, j.sessionToken); toast(ar ? 'تم تسجيل الدخول' : 'Logged in');
+          location.hash = '#/profile';
+        } catch (ex) {
+          if (ex.needsVerification || ex.code === 'email_unverified') showVerify(ex.email || data.email, ex.message);
+          else throw ex;
+        }
       } else if (!resetStage) {
         const j = await api('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ email: data.email }) });
         resetStage = true; $('#resetFields').hidden = false;
@@ -1835,7 +1909,7 @@ function viewAuth(app, mode) {
         ? (ar ? 'تعذّر الاتصال بالموقع — تحقق من الإنترنت وحاول مجددًا.' : 'Could not reach the site — check your connection and retry.')
         : ex.message;
       errBox.hidden = false;
-      if (otp && resetStage) otp.shake(errBox.textContent);
+      if (otp && (resetStage || verifyStage)) otp.shake(errBox.textContent);
     }
     btn.disabled = false;
   };
@@ -2013,7 +2087,7 @@ async function viewProfile(app, p) {
       <div class="profile-head2">
         <span class="avatar-wrap">${avatarHtml(me, 'avatar big')}
           <label class="avatar-edit" title="${ar ? 'تغيير الصورة' : 'Change photo'}">${icon('edit')}<input type="file" id="avatarFile" accept="image/*" hidden></label></span>
-        <div style="min-width:0"><h1>${esc(me.name)}</h1>
+        <div style="min-width:0"><h1>${esc(me.name)}${teamBadge(me.role)}</h1>
           <p>${me.username ? `<span dir="ltr">@${esc(me.username)}</span> · ` : ''}<span dir="ltr">${esc(me.email)}</span></p>
           ${me.bio ? `<p class="profile-bio">${esc(me.bio)}</p>` : ''}
           <p class="profile-since">${ar ? 'انضم في' : 'Joined'} ${fmtDate(me.createdAt)}
@@ -2024,6 +2098,7 @@ async function viewProfile(app, p) {
           <a class="btn plain sm" href="#/notifications">${icon('bell')} ${ar ? 'الإشعارات' : 'Notifications'}${notifBadgeCount() ? ` (${notifBadgeCount()})` : ''}</a>
           <a class="btn plain sm" href="${BASE}/api/me/calendar.ics" download>${icon('calendar')} ${ar ? 'تقويم الحلقات ICS' : 'Episodes calendar (ICS)'}</a>
           ${me.avatar ? `<button type="button" class="btn plain sm" id="avatarDel">${icon('trash')} ${ar ? 'حذف الصورة' : 'Remove photo'}</button>` : ''}
+          ${canPublishUi() ? `<a class="btn sm" href="#/publish">${icon('edit')} ${ar ? 'انشر خبر' : 'Publish news'}</a>` : ''}
           <button type="button" class="btn plain sm" id="logoutBtn">${icon('logout')} ${t().logout}</button></span>
       </div>
       <div class="lib-stats" style="margin-top:22px">${stats.map(([n, l], i) =>
@@ -2228,7 +2303,7 @@ async function viewUser(app, username) {
       <div class="profile-cover-shade"></div></div>
     <div class="profile-head2">
       <span class="avatar-wrap">${avatarHtml(u, 'avatar big')}</span>
-      <div style="min-width:0"><h1>${esc(u.name || username)}</h1>
+      <div style="min-width:0"><h1>${esc(u.name || username)}${teamBadge(u.role)}</h1>
         <p><span dir="ltr">@${esc(u.username || username)}</span></p>
         ${u.bio ? `<p class="profile-bio">${esc(u.bio)}</p>` : ''}
         <p class="profile-since">${ar ? 'انضم في' : 'Joined'} ${fmtDate(u.createdAt)}
@@ -2466,6 +2541,279 @@ async function viewCharacter(app, id) {
     track('character', c.id);
   } catch (e) { app.innerHTML = errorBox(e); }
 }
+async function viewStaff(app, id) {
+  const ar = lang === 'ar';
+  app.innerHTML = skeletonLines();
+  try {
+    const j = await api('/api/staff/' + encodeURIComponent(id));
+    const c = j.item || {};
+    const desc = ar ? (c.descriptionAr || '') : (c.description || '');
+    const media = arr(c.media);
+    remember(media.filter(m => m.id).map(m => ({ id: m.id, title: m.title, cover: m.cover, format: m.format, status: m.status, score: m.score })));
+    app.innerHTML = `<section class="char-hero">
+      <div class="char-photo">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<span class="ph">${icon('user')}</span>`}</div>
+      <div style="min-width:0"><span class="hero-kicker">${icon('spark')} ${ar ? 'مؤدّي صوت / طاقم عمل' : 'Voice actor / staff'}</span>
+        <h1 dir="auto">${esc(c.name)}</h1>
+        ${c.native ? `<p class="char-native" dir="auto">${esc(c.native)}</p>` : ''}
+        ${arr(c.occupations).length ? `<p class="char-alt">${arr(c.occupations).map(o => esc(roleLabel(o))).join(' · ')}</p>` : ''}
+        ${c.favourites ? `<p class="fav-count big">${icon('heart')} ${Number(c.favourites).toLocaleString()} ${ar ? 'معجب حول العالم' : 'fans worldwide'}</p>` : ''}
+      </div></section>
+      ${desc ? `<h2>${ar ? 'نبذة' : 'About'}</h2><p class="story" dir="auto">${esc(desc)}</p>`
+             : (ar && c.description ? `<h2>نبذة</h2><p class="story">النبذة بالعربية تجهّز الآن، وستظهر هنا قريبًا.</p>` : '')}
+      ${arr(c.characters).length ? `<h2>${ar ? 'شخصيات أدّاها' : 'Characters voiced'}</h2>
+        <div class="people-grid">${arr(c.characters).map(ch => personHtml(ch, roleLabel(ch.role))).join('')}</div>` : ''}
+      ${media.length ? `<h2>${ar ? 'أعماله' : 'Works'}</h2><div class="grid">${media.map(m => m.id
+        ? card({ id: m.id, title: m.title, cover: m.cover, format: m.format, status: m.status, score: m.score, genres: [] })
+        : `<article class="card"><div class="card-poster">${imgTag(m.cover, m.title)}</div><h3 dir="auto">${esc(m.title)}</h3>
+           <div class="card-sub"><span>${esc(formatLabel(m.format))}</span>${m.role ? `<span>${esc(roleLabel(m.role))}</span>` : ''}</div></article>`).join('')}</div>` : ''}`;
+    window.scrollTo({ top: 0 });
+    setMeta(c.name + ' | MUSASHI ANIME', (desc || c.name).slice(0, 200), c.image || BASE + '/hero-art.webp');
+    track('staff', c.id);
+  } catch (e) { app.innerHTML = errorBox(e); }
+}
+const ROLE_LABEL = r => lang === 'ar'
+  ? ({ admin: 'مشرف عام', editor: 'محرر', member: 'عضو' }[r] || 'عضو')
+  : ({ admin: 'Admin', editor: 'Editor', member: 'Member' }[r] || 'Member');
+const canPublishUi = () => !!me && ['editor', 'admin'].includes(me.role);
+async function viewPublish(app) {
+  const ar = lang === 'ar';
+  if (!me && !meLoaded) { app.innerHTML = skeletonLines(); return; }
+  if (!me) { location.hash = '#/login'; return; }
+  if (!canPublishUi()) {
+    app.innerHTML = `<div class="page-head"><h1>${ar ? 'النشر في موساشي أنمي' : 'Publishing'}</h1></div>
+      <section class="panel"><h2>${ar ? 'النشر للمحرّرين' : 'Editors publish here'}</h2>
+      <p class="hint">${ar ? 'حسابك الحالي عضو. إذا تريد تنشر أخبارًا، اطلب من المشرف العام يعيّنك «محرر» من صفحة الفريق أو إدارة المستخدمين، وبعدها يظهر لك زر «انشر خبر» هنا وفي ملفك.'
+        : 'Your account is a member. Ask the admin to make you an editor, then the Publish button appears.'}</p>
+      <p><a class="btn" href="#/team">${ar ? 'شوف فريق موساشي' : 'See the team'}</a></p></section>`;
+    return;
+  }
+  const cats = [['general', ar ? 'عام' : 'General'], ['season', ar ? 'مواسم جديدة' : 'New seasons'],
+    ['official', ar ? 'رسمي' : 'Official'], ['delay', ar ? 'تأجيل' : 'Delays'],
+    ['movie', ar ? 'أفلام' : 'Movies'], ['studio', ar ? 'استوديوهات' : 'Studios'],
+    ['manga', ar ? 'مانغا' : 'Manga'], ['breaking', ar ? 'عاجل' : 'Breaking']];
+  app.innerHTML = `<div class="page-head"><h1>${ar ? 'انشر خبر' : 'Publish news'}</h1>
+    <p>${ar ? `أهلًا ${esc(me.name)} (${ROLE_LABEL(me.role)}). اكتب الخبر، اختر صورته وتصنيفه، وانشره أو احفظه مسودة أو جدولْه — يظهر باسمك وصورتك.`
+      : 'Write, add an image and category, then publish, draft or schedule.'}</p></div>
+    <section class="panel"><form class="form" id="publishForm">
+      <label>${ar ? 'عنوان الخبر' : 'Title'}<input name="title" required maxlength="300" placeholder="${ar ? 'عنوان واضح يجذب القارئ' : 'Clear title'}"></label>
+      <label>${ar ? 'صورة غلاف الخبر (من جهازك)' : 'Cover image (from device)'}<input type="file" id="publishImage" accept="image/*"></label>
+      <label>${ar ? 'أو رابط صورة الغلاف' : 'Or cover image URL'}<input type="url" id="publishImageUrl" dir="ltr" placeholder="https://…" style="text-align:start"></label>
+      <input type="hidden" name="image" value="">
+      <div id="publishPreview"></div>
+      <label>${ar ? 'الأنمي المرتبط بالخبر (اختياري)' : 'Linked anime (optional)'}
+        <input type="search" id="animePickQ" placeholder="${ar ? 'ابحث عن الأنمي واختره…' : 'Search anime…'}"></label>
+      <div id="animePickResults"></div><div id="animePickSelected"></div>
+      <input type="hidden" name="animeId" value=""><input type="hidden" name="animeTitle" value=""><input type="hidden" name="animeCover" value="">
+      <label>${ar ? 'التصنيف' : 'Category'}<select name="category">${cats.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
+      <label>${ar ? 'النوع' : 'Type'}<select name="type"><option value="news">${ar ? 'خبر' : 'News'}</option><option value="article">${ar ? 'مقال' : 'Article'}</option></select></label>
+      <label>${ar ? 'ملخص قصير' : 'Summary'}<textarea name="summary" rows="2" maxlength="600"></textarea></label>
+      <div class="editor-tools">
+        <button type="button" class="btn plain sm" id="insertLinkBtn">${icon('link')} ${ar ? 'إدراج رابط' : 'Insert link'}</button>
+        <button type="button" class="btn plain sm" id="insertImageBtn">${icon('image')} ${ar ? 'إدراج صورة داخل النص' : 'Insert image'}</button>
+        <input type="file" id="bodyImageFile" accept="image/*" hidden>
+        <span class="hint">${ar ? 'اكتب @ لذكر مستخدم، و# لهاشتاغ داخل النص' : 'Type @ to mention, # for hashtag'}</span>
+      </div>
+      <label>${ar ? 'نص الخبر' : 'Body'}<textarea name="body" id="publishBody" rows="9" required maxlength="20000"></textarea></label>
+      <div id="mentionBox"></div>
+      <label>${ar ? 'هاشتاغات (اكتب واضغط Enter)' : 'Hashtags (Enter to add)'}
+        <input type="text" id="tagInput" placeholder="${ar ? 'مثال: موسم_جديد' : 'e.g. new_season'}"></label>
+      <div id="tagChips" class="tag-chips"></div>
+      <label>${ar ? 'رابط المصدر (اختياري)' : 'Source link (optional)'}
+        <input type="url" name="sourceUrl" dir="ltr" placeholder="https://…" style="text-align:start"></label>
+      <fieldset class="timing-box"><legend>${ar ? 'متى يُنشر؟' : 'When to publish?'}</legend>
+        <label><input type="radio" name="timing" value="now" checked> ${ar ? 'انشر الآن' : 'Publish now'}</label>
+        <label><input type="radio" name="timing" value="draft"> ${ar ? 'احفظ مسودة' : 'Save draft'}</label>
+        <label><input type="radio" name="timing" value="schedule"> ${ar ? 'جدول لوقت محدد' : 'Schedule'}</label>
+        <label id="scheduleWrap" hidden>${ar ? 'تاريخ ووقت النشر' : 'Publish date & time'}
+          <input type="datetime-local" name="publishAt"></label>
+      </fieldset>
+      <div><button type="button" class="btn plain" id="previewBtn">${icon('eye')} ${ar ? 'معاينة قبل النشر' : 'Preview'}</button></div>
+      <div id="publishLivePreview"></div>
+      <p class="form-err" id="publishErr" hidden></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit" id="publishSubmit">${icon('send')} ${ar ? 'انشر' : 'Publish'}</button>
+      <a class="btn plain" href="#/news">${ar ? 'شوف الأخبار' : 'See news'}</a></div>
+    </form></section>
+    <section class="panel" style="margin-top:20px"><h2>${ar ? 'أخباري' : 'My news'}</h2><div id="myNews">${skeletonLines()}</div></section>`;
+  window.scrollTo({ top: 0 });
+  const form = $('#publishForm');
+  $('#publishImage').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const dataUrl = await cropImageFile(f, 1200, 675);
+      const j = await api('/api/media/upload', { method: 'POST', body: JSON.stringify({ dataUrl, name: f.name }) });
+      form.image.value = j.item.url;
+      $('#publishPreview').innerHTML = `<img src="${esc(j.item.url)}" alt="" style="width:100%;border-radius:16px">`;
+      toast(ar ? 'تم رفع الصورة' : 'Image uploaded');
+    } catch (ex) { toast(ex.message); }
+  };
+  const bodyEl = $('#publishBody');
+  const insertAtCursor = text => {
+    const start = bodyEl.selectionStart ?? bodyEl.value.length;
+    bodyEl.value = bodyEl.value.slice(0, start) + text + bodyEl.value.slice(bodyEl.selectionEnd ?? start);
+    bodyEl.focus();
+    bodyEl.selectionStart = bodyEl.selectionEnd = start + text.length;
+  };
+  $('#publishImageUrl').oninput = e => {
+    const url = e.target.value.trim();
+    form.image.value = url;
+    $('#publishPreview').innerHTML = /^https:\/\//.test(url)
+      ? `<img src="${esc(url)}" alt="" style="width:100%;border-radius:16px" referrerpolicy="no-referrer">` : '';
+  };
+  $('#insertLinkBtn').onclick = () => {
+    const label = prompt(ar ? 'نص الرابط:' : 'Link text:'); if (!label) return;
+    const url = prompt(ar ? 'الرابط (يبدأ بـ https://):' : 'URL (https://):'); if (!url) return;
+    if (!/^https:\/\/[^\s)]+$/.test(url.trim())) { toast(ar ? 'الرابط لازم يبدأ بـ https://' : 'URL must start with https://'); return; }
+    insertAtCursor(`[${label.trim()}](${url.trim()})`);
+  };
+  $('#insertImageBtn').onclick = () => $('#bodyImageFile').click();
+  $('#bodyImageFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const dataUrl = await cropImageFile(f, 1200, 900);
+      const j = await api('/api/media/upload', { method: 'POST', body: JSON.stringify({ dataUrl, name: f.name }) });
+      insertAtCursor(`\n\n![${ar ? 'صورة' : 'image'}](${j.item.url})\n\n`);
+      toast(ar ? 'أُدرجت الصورة داخل النص' : 'Image inserted');
+    } catch (ex) { toast(ex.message); }
+    e.target.value = '';
+  };
+  // hashtags chips
+  const tags = [];
+  const drawTags = () => {
+    $('#tagChips').innerHTML = tags.map((tag, i) =>
+      `<span class="chip on">#${esc(tag)} <button type="button" data-tag-del="${i}" aria-label="${ar ? 'حذف' : 'Remove'}">×</button></span>`).join('');
+    document.querySelectorAll('[data-tag-del]').forEach(b => b.onclick = () => { tags.splice(Number(b.dataset.tagDel), 1); drawTags(); });
+  };
+  $('#tagInput').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ',') return;
+    e.preventDefault();
+    const tag = e.target.value.trim().replace(/^#+/, '').replace(/\s+/g, '_').slice(0, 40);
+    if (tag && !tags.includes(tag) && tags.length < 12) tags.push(tag);
+    e.target.value = ''; drawTags();
+  });
+  // linked anime picker
+  let pickDeb;
+  $('#animePickQ').addEventListener('input', e => {
+    clearTimeout(pickDeb);
+    const q = e.target.value.trim();
+    if (q.length < 2) { $('#animePickResults').innerHTML = ''; return; }
+    pickDeb = setTimeout(async () => {
+      try {
+        const j = await api('/api/search?q=' + encodeURIComponent(q));
+        const items = normList(j.items).slice(0, 6);
+        $('#animePickResults').innerHTML = items.map(a =>
+          `<button type="button" class="pick-row" data-pick="${esc(a.id)}">${imgTag(a.cover, a.id)}
+            <span dir="auto">${esc(titleOf(a))}</span></button>`).join('')
+          || `<p class="hint">${ar ? 'لا نتائج' : 'No results'}</p>`;
+        document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+          const a = items.find(x => String(x.id) === b.dataset.pick); if (!a) return;
+          form.animeId.value = a.id; form.animeTitle.value = titleOf(a); form.animeCover.value = a.cover || '';
+          $('#animePickResults').innerHTML = '';
+          $('#animePickSelected').innerHTML = `<span class="chip on">${icon('check')} ${esc(titleOf(a))}
+            <button type="button" id="animePickClear" aria-label="${ar ? 'إلغاء الربط' : 'Unlink'}">×</button></span>`;
+          $('#animePickClear').onclick = () => {
+            form.animeId.value = form.animeTitle.value = form.animeCover.value = '';
+            $('#animePickSelected').innerHTML = '';
+          };
+        });
+      } catch (ex) { $('#animePickResults').innerHTML = errorBox(ex); }
+    }, 350);
+  });
+  // @mention autocomplete in body
+  let mentionDeb;
+  bodyEl.addEventListener('input', () => {
+    const upto = bodyEl.value.slice(0, bodyEl.selectionStart ?? bodyEl.value.length);
+    const m = /@([A-Za-z0-9_.-]{1,30})$/.exec(upto);
+    const box = $('#mentionBox');
+    if (!m) { box.innerHTML = ''; return; }
+    clearTimeout(mentionDeb);
+    mentionDeb = setTimeout(async () => {
+      try {
+        const j = await api('/api/users/search?q=' + encodeURIComponent(m[1]));
+        box.innerHTML = arr(j.items).map(u =>
+          `<button type="button" class="pick-row" data-mention="${esc(u.username)}">${avatarHtml(u)}
+            <span>${esc(u.name)}${teamBadge(u.role)} <small dir="ltr">@${esc(u.username)}</small></span></button>`).join('');
+        box.querySelectorAll('[data-mention]').forEach(b => b.onclick = () => {
+          const pos = bodyEl.selectionStart ?? bodyEl.value.length;
+          const before = bodyEl.value.slice(0, pos).replace(/@([A-Za-z0-9_.-]{1,30})$/, '@' + b.dataset.mention + ' ');
+          bodyEl.value = before + bodyEl.value.slice(pos);
+          box.innerHTML = ''; bodyEl.focus();
+          bodyEl.selectionStart = bodyEl.selectionEnd = before.length;
+        });
+      } catch { box.innerHTML = ''; }
+    }, 250);
+  });
+  // timing radios
+  form.querySelectorAll('[name="timing"]').forEach(r => r.onchange = () => {
+    $('#scheduleWrap').hidden = form.timing.value !== 'schedule';
+  });
+  // live preview
+  $('#previewBtn').onclick = () => {
+    const fd = new FormData(form);
+    const get = k => String(fd.get(k) || '').trim();
+    $('#publishLivePreview').innerHTML = `<article class="article preview-article">
+      <span class="cat-tag">${ar ? 'معاينة' : 'Preview'}</span>
+      <h1 dir="auto">${esc(get('title') || (ar ? 'عنوان الخبر' : 'Title'))}</h1>
+      ${get('summary') ? `<p class="standfirst">${esc(get('summary'))}</p>` : ''}
+      <div class="byline"><span class="avatar">${me.avatar ? `<img src="${esc(me.avatar)}" alt="">` : esc(me.name.trim().charAt(0))}</span>
+      <span><b>${esc(me.name)}${teamBadge(me.role)}</b><span>${fmtDate(Date.now(), true)}</span></span></div>
+      ${get('image') ? `<figure><img src="${esc(get('image'))}" alt="" referrerpolicy="no-referrer"></figure>` : ''}
+      <div class="article-body">${renderBody(get('body'))}</div>
+      ${get('animeId') ? `<p class="hint">${icon('check')} ${ar ? 'مرتبط بـ' : 'Linked to'}: ${esc(get('animeTitle'))}</p>` : ''}
+      ${tags.length ? `<div class="article-tags">${tags.map(tag => `<span class="chip">#${esc(tag)}</span>`).join('')}</div>` : ''}
+    </article>`;
+    $('#publishLivePreview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const drawMine = async () => {
+    try {
+      const j = await api('/api/news?mine=1');
+      const items = arr(j.items);
+      $('#myNews').innerHTML = items.length ? items.map(n => `<article class="news-row">
+        ${n.image ? imgTag(n.image, n.id) : ''}<div style="min-width:0"><h3 dir="auto">${esc(n.title)}</h3>
+        <div class="news-meta"><span>${n.status === 'draft' ? (ar ? 'مسودة' : 'Draft') : num(n.publishAt) > Date.now() ? (ar ? 'مجدول' : 'Scheduled') : (ar ? 'منشور' : 'Published')}</span>
+        <span>${fmtDate(n.createdAt)}</span></div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <a class="btn plain sm" href="#/news/${encodeURIComponent(n.id)}">${ar ? 'افتح' : 'Open'}</a>
+          <button type="button" class="btn plain sm" data-del-news="${esc(n.id)}">${ar ? 'حذف' : 'Delete'}</button>
+        </div></div></article>`).join('')
+        : emptyBox(ar ? 'لا أخبار بعد' : 'No news yet', ar ? 'أول خبر تنشره بيظهر هنا.' : '', 'news');
+      document.querySelectorAll('[data-del-news]').forEach(b => b.onclick = async () => {
+        if (!confirm(ar ? 'حذف هذا الخبر؟' : 'Delete this news?')) return;
+        try { await api('/api/news/' + encodeURIComponent(b.dataset.delNews), { method: 'DELETE' }); drawMine(); }
+        catch (ex) { toast(ex.message); }
+      });
+    } catch (ex) { $('#myNews').innerHTML = errorBox(ex); }
+  };
+  drawMine();
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const data = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, String(v).trim()]));
+    const timing = data.timing || 'now'; delete data.timing;
+    data.status = timing === 'draft' ? 'draft' : 'published';
+    if (timing === 'schedule') {
+      data.publishAt = data.publishAt ? new Date(data.publishAt).getTime() : 0;
+      if (!data.publishAt || data.publishAt <= Date.now()) {
+        const b = $('#publishErr'); b.textContent = ar ? 'اختر تاريخ ووقت نشر في المستقبل.' : 'Pick a future publish time.'; b.hidden = false; return;
+      }
+    } else delete data.publishAt;
+    if (data.sourceUrl && !/^https:\/\/[^\s]+$/.test(data.sourceUrl)) {
+      const b = $('#publishErr'); b.textContent = ar ? 'رابط المصدر لازم يبدأ بـ https://' : 'Source must start with https://'; b.hidden = false; return;
+    }
+    if (data.image && !/^https:\/\//.test(data.image) && !data.image.startsWith('/')) delete data.image;
+    data.tags = tags;
+    const btn = $('#publishSubmit'); btn.disabled = true;
+    try {
+      const j = await api('/api/news', { method: 'POST', body: JSON.stringify(data) });
+      toast(data.status === 'draft' ? (ar ? 'حُفظت المسودة' : 'Draft saved')
+        : data.publishAt ? (ar ? 'تمت الجدولة' : 'Scheduled') : (ar ? 'تم النشر' : 'Published'));
+      form.reset(); tags.length = 0; drawTags();
+      $('#publishPreview').innerHTML = ''; $('#publishLivePreview').innerHTML = '';
+      $('#animePickSelected').innerHTML = ''; $('#scheduleWrap').hidden = true; drawMine();
+      if (data.status !== 'draft' && !data.publishAt) location.hash = '#/news/' + encodeURIComponent(j.item.id);
+    } catch (ex) { const b = $('#publishErr'); b.textContent = ex.message; b.hidden = false; }
+    btn.disabled = false;
+  };
+}
 async function viewTeam(app) {
   const ar = lang === 'ar';
   app.innerHTML = `<div class="page-head"><h1>${ar ? 'فريق موساشي' : 'The Musashi team'}</h1>
@@ -2476,18 +2824,50 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/icon.svg" alt="">
-        <strong dir="auto">${esc(j.founder?.name || 'Musashi')}</strong>
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=2.5.0" alt="شعار موساشي">
+        <strong dir="auto">${esc(j.founder?.name || 'Musashi')}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
       ${members.map(u => {
         const inner = `${u.avatar ? `<img loading="lazy" src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'M').trim().charAt(0).toUpperCase())}</span>`}
-          <strong dir="auto">${esc(u.name)}</strong><small>${esc(u.teamRole || '')}${u.username ? ` · <span dir="ltr">@${esc(u.username)}</span>` : ''}</small>
+          <strong dir="auto">${esc(u.name)}${teamBadge(u.role)}</strong><small>${esc(u.teamRole || '')}${u.username ? ` · <span dir="ltr">@${esc(u.username)}</span>` : ''}</small>
           ${u.bio ? `<p class="person-desc">${esc(u.bio)}</p>` : ''}`;
         return u.username ? `<a class="person person-link team-card" href="#/user/${encodeURIComponent(u.username)}">${inner}<span class="person-open">${ar ? 'افتح الملف' : 'Open profile'}</span></a>`
                           : `<article class="person team-card">${inner}</article>`;
       }).join('')}</div>
-      ${members.length ? '' : `<p class="hint" style="text-align:center;margin-top:22px">${ar ? 'الفريق يكبر قريبًا — أول المشرفين والمحرّرين سيظهرون هنا بأسمائهم وصورهم.' : 'The team is growing — moderators and editors will appear here soon.'}</p>`}`;
+      ${members.length ? '' : `<p class="hint" style="text-align:center;margin-top:22px">${ar ? 'الفريق يكبر قريبًا — أول المشرفين والمحرّرين سيظهرون هنا بأسمائهم وصورهم.' : 'The team is growing — moderators and editors will appear here soon.'}</p>`}
+      <section class="panel" style="margin-top:26px"><h2>${ar ? 'كيف تنضم وتنشر؟' : 'How to join & publish'}</h2>
+        <p class="hint">${ar ? 'المشرف العام يدير الموقع ويعيّن المحرّرين. المحرر ينشر الأخبار والمقالات باسمه وصورته ويعدّل أخباره. العضو يتابع ويقيّم ويعلّق. إذا تريد تكون محررًا، سجّل حسابًا وأكّد بريدك ثم اطلب من المشرف العام تعيينك — بعدها يظهر لك زر «انشر خبر» في ملفك وقائمة حسابك.'
+          : 'The admin appoints editors. Editors publish under their name and photo. Members follow, rate and comment.'}</p>
+        ${canPublishUi() ? `<p><a class="btn" href="#/publish">${icon('edit')} ${ar ? 'انشر خبر' : 'Publish news'}</a></p>` : ''}
+        ${(me?.role === 'admin' || adminToken()) ? `<div id="promoteBox">
+          <h3>${ar ? 'عيّن محررًا' : 'Appoint an editor'}</h3>
+          <p class="hint">${ar ? 'ابحث بالاسم أو البريد أو اسم المستخدم، واختر دوره: مشرف عام، محرر، أو عضو.' : 'Search and choose a role.'}</p>
+          <div class="filters"><input type="search" id="promoteSearch" placeholder="${ar ? 'ابحث عن مستخدم…' : 'Search users…'}"></div>
+          <div id="promoteList"></div></div>` : ''}
+      </section>`;
+    const ps = $('#promoteSearch');
+    if (ps) {
+      const drawPromote = async () => {
+        const q = ps.value.trim();
+        try {
+          const j = await adminApi('/api/admin/users' + (q ? '?q=' + encodeURIComponent(q) : ''));
+          $('#promoteList').innerHTML = arr(j.items).slice(0, 20).map(u => `<div class="news-row">
+            ${avatarHtml(u)}<div style="min-width:0"><h3 dir="auto">${esc(u.name)}${teamBadge(u.role)}</h3>
+            <div class="news-meta"><span dir="ltr">${esc(u.email)}${u.username ? ' · @' + esc(u.username) : ''}</span><span>${ROLE_LABEL(u.role)}</span></div></div>
+            <select data-promote="${esc(u.id)}" aria-label="${ar ? 'الدور' : 'Role'}">${['member','editor','admin'].map(r =>
+              `<option value="${r}" ${u.role === r ? 'selected' : ''}>${ROLE_LABEL(r)}</option>`).join('')}</select></div>`).join('')
+            || emptyBox(ar ? 'لا مستخدمين بهذا البحث' : 'No users found', '', 'users');
+          document.querySelectorAll('[data-promote]').forEach(sel => sel.onchange = async () => {
+            try { await adminApi('/api/admin/users/' + sel.dataset.promote, { method: 'PUT', body: JSON.stringify({ role: sel.value }) });
+              toast(ar ? 'تم تحديث الدور' : 'Role updated'); viewTeam(app); }
+            catch (ex) { toast(ex.message); }
+          });
+        } catch (ex) { $('#promoteList').innerHTML = errorBox(ex); }
+      };
+      let deb2; ps.oninput = () => { clearTimeout(deb2); deb2 = setTimeout(drawPromote, 300); };
+      drawPromote();
+    }
   } catch (e) { const box = $('#teamBox'); if (box) box.innerHTML = errorBox(e); }
 }
 async function adminSources() {
@@ -2645,6 +3025,7 @@ function viewAdmin(app, p) {
   const tab = p.get('tab') || 'overview';
   const tabs = [['overview', 'chart', t().overview],
     ...Object.entries(ADMIN_ENTITIES).map(([k, v]) => [k, v.icon, v.label()]),
+    ['guide', 'news', lang === 'ar' ? 'كيف أنشر وأعيّن محررين' : 'Publishing guide'],
     ['sources', 'globe', lang === 'ar' ? 'المصادر والتعريب' : 'Sources'],
     ['overrides', 'edit', lang === 'ar' ? 'تجاوز عربي يدوي' : 'Arabic overrides']];
   app.innerHTML = `<div class="page-head"><h1>${t().adminTitle}</h1><p>${t().adminSub}</p></div>
@@ -2656,7 +3037,19 @@ function viewAdmin(app, p) {
       <div class="admin-main" id="adminMain">${skeletonLines()}</div>
     </div>`;
   $('#adminLogout').onclick = () => { sessionStorage.removeItem('man-admin'); location.hash = '#/home'; };
-  if (tab === 'overview') adminOverview();
+  if (tab === 'guide') {
+    const ar = lang === 'ar';
+    $('#adminMain').innerHTML = `<h2>${ar ? 'كيف أنشر وأعيّن محررين' : 'How to publish & appoint editors'}</h2>
+      <section class="panel"><h3>${ar ? '١) عيّن محررًا' : '1) Appoint an editor'}</h3>
+      <p class="hint">${ar ? 'من «المستخدمون» هنا أو من صفحة «فريق موساشي»: ابحث بالاسم أو البريد أو اسم المستخدم، وغيّر دوره إلى «محرر». لازم يكون مسجلًا ومؤكدًا بريده أولًا.' : 'From Users or the Team page, search and set the role to Editor.'}</p>
+      <h3>${ar ? '٢) المحرر ينشر' : '2) Editor publishes'}</h3>
+      <p class="hint">${ar ? 'يظهر للمحرر زر «انشر خبر» في قائمة حسابه وملفه وصفحة الفريق. يفتحه، يكتب العنوان والنص، يرفع صورة، يختار التصنيف، ثم «انشر الآن» أو مسودة أو جدولة. الخبر يظهر باسمه وصورته، ويقدر يعدّل ويحذف أخباره.' : 'Editors get a Publish button, add title/body/image/category, then publish, draft or schedule.'}</p>
+      <h3>${ar ? '٣) أنت تراجع' : '3) You moderate'}</h3>
+      <p class="hint">${ar ? 'من «الأخبار» هنا تشوف كل الأخبار والمسودات والمجدولة وتعدّل أو تحذف أي خبر. الأدوار: مشرف عام يدير كل شيء، محرر ينشر أخباره، عضو يتابع ويعلّق.' : 'From News here you see and moderate everything.'}</p>
+      <p><a class="btn" href="#/publish">${ar ? 'انشر خبر بنفسك' : 'Publish yourself'}</a>
+      <a class="btn plain" href="#/team">${ar ? 'صفحة الفريق' : 'Team page'}</a></p></section>`;
+  }
+  else if (tab === 'overview') adminOverview();
   else if (tab === 'sources') adminSources();
   else if (tab === 'overrides') adminOverrides();
   else adminEntity(tab);
@@ -2824,7 +3217,7 @@ async function adminComments(box) {
 }
 async function adminUsers(box) {
   const ar = lang === 'ar';
-  box.innerHTML = `<h2>${t().adminUsers}</h2><p class="hint">${ar ? 'حسابات حقيقية مسجلة بالبريد.' : 'Real registered accounts.'}</p>
+  box.innerHTML = `<h2>${t().adminUsers}</h2><p class="hint">${ar ? 'حسابات حقيقية مسجلة بالبريد. غيّر دور أي مستخدم من القائمة جنب اسمه: «محرر» يقدر ينشر الأخبار باسمه، «مشرف عام» يدير كل شيء، «عضو» يتابع ويعلّق فقط.' : 'Change any user role: editors publish, admins manage everything, members follow and comment.'}</p>
     <div class="filters"><input type="search" id="userSearch" placeholder="${ar ? 'ابحث بالاسم أو البريد أو اسم المستخدم…' : 'Search name, email, username…'}"></div>
     <div id="usersList">${skeletonLines()}</div>`;
   const draw = async () => {
@@ -2834,11 +3227,11 @@ async function adminUsers(box) {
       const items = arr(j.items);
       $('#usersList').innerHTML = items.length ? `<div class="table-wrap"><table><tbody>${items.map(u => `<tr>
         <td>${avatarHtml(u)}</td>
-        <td><span class="cell-t">${esc(u.name)} ${u.banned ? `<span class="breaking-tag">${ar ? 'محظور' : 'Banned'}</span>` : ''}</span>
+        <td><span class="cell-t">${esc(u.name)}${teamBadge(u.role)} ${u.banned ? `<span class="breaking-tag">${ar ? 'محظور' : 'Banned'}</span>` : ''}</span>
         <span class="cell-s" dir="ltr">${esc(u.email)}${u.username ? ' · @' + esc(u.username) : ''}</span>
         <span class="cell-s">${ar ? 'انضم' : 'Joined'} ${fmtDate(u.createdAt)} · ${u.libraryCount ?? 0} ${ar ? 'في قوائمه' : 'listed'} · ${u.savedCount ?? 0} ${ar ? 'خبر محفوظ' : 'saved'}</span></td>
         <td><div class="row-acts">
-          <select data-role="${esc(u.id)}">${['member','editor','admin'].map(r => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
+          <select data-role="${esc(u.id)}" aria-label="${ar ? 'الدور' : 'Role'}">${['member','editor','admin'].map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${ROLE_LABEL(r)}</option>`).join('')}</select>
           <button class="mini-btn" data-ban="${esc(u.id)}" data-v="${u.banned ? '0' : '1'}">${u.banned ? (ar ? 'رفع الحظر' : 'Unban') : (ar ? 'حظر' : 'Ban')}</button>
           <button class="mini-btn danger" data-deluser="${esc(u.id)}">${t().del}</button>
         </div></td></tr>`).join('')}</tbody></table></div>` : emptyBox(t().noData, '', 'users');
@@ -2983,9 +3376,10 @@ function applyShell() {
   if (aa) {
     if (!me) aa.innerHTML = `<a class="btn sm login-btn" href="#/login">${icon('user')} ${lang === 'ar' ? 'دخول' : 'Log in'}</a>`;
     else aa.innerHTML = `<div class="user-menu-wrap">
-      <button class="user-chip" id="userChip">${avatarHtml(me)}<span>${esc(me.name.split(' ')[0])}</span></button>
+      <button class="user-chip" id="userChip">${avatarHtml(me)}<span>${esc(me.name.split(' ')[0])}${teamBadge(me.role)}</span></button>
       <div class="user-menu" id="userMenu" hidden>
         <a href="#/profile">${icon('user')} ${lang === 'ar' ? 'ملفي' : 'My profile'}</a>
+        ${['editor','admin'].includes(me.role) ? `<a href="#/publish">${icon('edit')} ${lang === 'ar' ? 'انشر خبر' : 'Publish news'}</a>` : ''}
         <a href="#/profile?tab=fav">${icon('heart')} ${lang === 'ar' ? 'قوائمي' : 'My lists'}</a>
         <a href="#/profile?tab=settings">${icon('settings')} ${lang === 'ar' ? 'الإعدادات' : 'Settings'}</a>
         <button id="menuLogout">${icon('logout')} ${t().logout}</button>
@@ -3021,6 +3415,14 @@ function render() {
   const [path, qs] = raw.split('?');
   const p = new URLSearchParams(qs || '');
   const app = $('#app');
+  /* Footer/bottom-nav jumps must land at the top of the new page; staying
+     scrolled at the old footer made links look broken. Same-path query
+     changes (profile tabs) keep the scroll position. */
+  if (path !== currentRoute) {
+    document.activeElement?.blur?.();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    requestAnimationFrame(() => { if (currentRoute === path) window.scrollTo({ top: 0, behavior: 'instant' }); });
+  }
   currentRoute = path;
   markActive(path.split('/')[0]);
   if (!/^(anime|news|articles|user|character)\//.test(path)) defaultMeta();
@@ -3039,10 +3441,12 @@ function render() {
   else if (path === 'register') viewAuth(app, 'register');
   else if (path === 'forgot') viewAuth(app, 'forgot');
   else if (path === 'admin') viewAdmin(app, p);
+  else if (path === 'publish') viewPublish(app);
   else if (path === 'about' || path === 'sources') viewAbout(app);
   else if (path === 'privacy' || path === 'terms' || path === 'copyright') viewLegal(app, path);
   else if (path === 'characters') viewCharacters(app, p);
   else if (path.startsWith('character/')) viewCharacter(app, decodeURIComponent(path.slice(10)));
+  else if (path.startsWith('staff/')) viewStaff(app, decodeURIComponent(path.slice(6)));
   else if (path === 'team') viewTeam(app);
   else if (path === 'notifications') viewNotifications(app);
   else if (path.startsWith('user/')) viewUser(app, decodeURIComponent(path.slice(5)));
@@ -3239,7 +3643,7 @@ renderTicker();
 render();
 loadMe().then(() => {
   if (currentRoute === 'home' || currentRoute === '') fillDiscover();
-  else if (['profile','login','register','library','notifications'].includes(currentRoute)
+  else if (['profile','login','register','library','notifications','publish','team'].includes(currentRoute)
     || currentRoute.startsWith('user/')) render();
 });
 /* ---------- PWA: install prompt + update notice ---------- */

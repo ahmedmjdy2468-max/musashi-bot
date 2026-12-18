@@ -86,14 +86,15 @@ const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
    like jk-../../… cannot traverse into another upstream path. */
 const ANIME_ID_RE = /^(?:al|jk)-[1-9]\d{0,9}$/;
 const CHARACTER_ID_RE = /^(?:char|jk-char)-[1-9]\d{0,9}$/;
+const STAFF_ID_RE = /^(?:staff|jk-staff)-[1-9]\d{0,9}$/;
 const parseAnimeId = id => {
   const m = /^(al|jk)-([1-9]\d{0,9})$/.exec(String(id ?? ''));
   return m ? { src: m[1], num: m[2] } : null;
 };
 const safeDecode = s => { try { return decodeURIComponent(s); } catch { return String(s ?? ''); } };
 const xmlEscape = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-const cleanTags = v => (Array.isArray(v) ? v : String(v || '').split(','))
-  .map(t => clean(t, 40)).filter(Boolean).slice(0, 12);
+const cleanTags = v => [...new Set((Array.isArray(v) ? v : String(v || '').split(/[,,\s]+/))
+  .map(t => clean(t, 40).replace(/^#+/, '')).filter(Boolean))].slice(0, 12);
 
 /* ---------------- local store (data/store.json) ---------------- */
 const EMPTY_STORE = () => ({
@@ -170,6 +171,7 @@ function ensureStoreShape() {
     u.library = sanitizeLibrary(u.library);
     u.savedNews = sanitizeSaved(u.savedNews);
     if (!Array.isArray(u.sessions)) u.sessions = [];
+    if (u.emailVerified === undefined) u.emailVerified = true; // grandfather pre-verification accounts
   }
   store.users = store.users.filter(isPlainObject);
   return store;
@@ -211,8 +213,9 @@ function normalizeNews(n) {
     title: clean(n.title, 300), summary: clean(n.summary, 600), body: clean(n.body, 20000),
     image: cleanUrl(n.image), category,
     type: n.type === 'article' ? 'article' : 'news',
-    author: clean(n.author, 80), tags: cleanTags(n.tags),
-    animeId: clean(n.animeId, 60),
+    author: clean(n.author, 80), authorId: clean(n.authorId, 80), authorAvatar: cleanUrl(n.authorAvatar), tags: cleanTags(n.tags),
+    animeId: clean(n.animeId, 60), animeTitle: clean(n.animeTitle, 200), animeCover: cleanUrl(n.animeCover),
+    sourceUrl: /^https:\/\//i.test(cleanUrl(n.sourceUrl)) ? cleanUrl(n.sourceUrl) : '',
     breaking: !!n.breaking, featured: !!n.featured,
     status: n.status === 'draft' ? 'draft' : 'published',
     publishAt: parsePublishAt(n.publishAt),
@@ -256,8 +259,13 @@ function newsFromBody(b, existing = {}) {
     image: b.image !== undefined ? b.image : existing.image,
     category, type,
     author: b.author !== undefined ? b.author : existing.author,
+    authorId: b.authorId !== undefined ? b.authorId : existing.authorId,
+    authorAvatar: b.authorAvatar !== undefined ? b.authorAvatar : existing.authorAvatar,
     tags: b.tags !== undefined ? b.tags : existing.tags,
     animeId: b.animeId !== undefined ? b.animeId : existing.animeId,
+    animeTitle: b.animeTitle !== undefined ? b.animeTitle : existing.animeTitle,
+    animeCover: b.animeCover !== undefined ? b.animeCover : existing.animeCover,
+    sourceUrl: b.sourceUrl !== undefined ? b.sourceUrl : existing.sourceUrl,
     breaking: b.breaking !== undefined ? !!b.breaking : !!existing.breaking,
     featured: b.featured !== undefined ? !!b.featured : !!existing.featured,
     status: b.status !== undefined ? (b.status === 'draft' ? 'draft' : 'published') : (existing.status || 'published'),
@@ -267,8 +275,13 @@ function newsFromBody(b, existing = {}) {
     updatedAt: Date.now()
   });
 }
-const publicNews = n => ({ ...n }); // body included; list UIs may ignore it
-const lightNews = n => { const { body, ...rest } = n; return rest; };
+const authorRoleOf = n => {
+  const u = n.authorId ? (store.users || []).find(x => x.id === n.authorId) : null;
+  if (u) return (!u.banned && (u.role === 'editor' || u.role === 'admin')) ? u.role : 'member';
+  return (!n.authorId && /musashi/i.test(n.author || '')) ? 'admin' : 'member';
+};
+const publicNews = n => ({ ...n, authorRole: authorRoleOf(n) }); // body included; list UIs may ignore it
+const lightNews = n => { const { body, ...rest } = publicNews(n); return rest; };
 
 
 /* ---------------- Arabic translation (persistent cache + manual overrides) ----------------
@@ -297,9 +310,10 @@ function translateConfig() {
     generic: envVal('AI_API_KEY', 'AI_KEY')
   };
 }
+const freeTranslateEnabled = () => envVal('TRANSLATE_FREE_FALLBACK') !== '0';
 const translationConfigured = () => {
   const c = translateConfig();
-  return !!(c.customUrl || c.customKey || c.gemini || c.groq || c.openrouter || c.openai || c.generic);
+  return !!(c.customUrl || c.customKey || c.gemini || c.groq || c.openrouter || c.openai || c.generic) || freeTranslateEnabled();
 };
 let translations = { entries: {}, overrides: {} };
 function loadTranslations() {
@@ -340,8 +354,8 @@ async function translateViaOpenAiCompatible(base, key, model, text) {
   return String(out).trim();
 }
 async function translateViaGemini(key, text) {
-  const wanted = [envVal('GEMINI_MODEL').replace(/^models\//i, ''), 'gemini-3.8-flash', 'gemini-3.5-flash-lite']
-    .filter((m, i, a) => m && !/^gemini-(1\.|2\.0|2\.5)/i.test(m) && a.indexOf(m) === i);
+  const wanted = [envVal('GEMINI_MODEL').replace(/^models\//i, ''), 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash']
+    .filter((m, i, a) => m && !/^gemini-(1\.|2\.0-(?!flash$)|3\.)/i.test(m) && a.indexOf(m) === i);
   let last;
   for (const model of wanted) {
     try {
@@ -362,6 +376,58 @@ async function translateViaGemini(key, text) {
   }
   throw last || new Error('empty translation');
 }
+/* No-key fallback (MyMemory public API): documented free allowance is about
+   5,000 chars/day anonymous (50,000 with a contact email in `de`), max 500
+   UTF-8 bytes per lookup. We chunk on sentence boundaries, serialise calls
+   with a small gap, cap our own daily spend below the allowance, cache every
+   success permanently, and reject quota-warning payloads (returned as HTTP
+   200 text). Attribution: translation memory data via MyMemory
+   (mymemory.translated.net); never named in the public UI. */
+const MYMEMORY_URL = () => (envVal('MYMEMORY_API_URL') || 'https://api.mymemory.translated.net/get').replace(/\/$/, '');
+let mmQueue = Promise.resolve(), mmLastAt = 0, mmDay = '', mmChars = 0;
+function mmChunks(text) {
+  const parts = String(text).match(/[^.!?؟\n]+[.!?؟]?\s*/g) || [String(text)];
+  const chunks = []; let cur = '';
+  const bytes = t => Buffer.byteLength(t, 'utf8');
+  for (let part of parts) {
+    while (bytes(part) > 450) { // hard-split an over-long sentence on a word edge
+      let cut = part.slice(0, 450);
+      const sp = cut.lastIndexOf(' '); if (sp > 200) cut = cut.slice(0, sp);
+      if (cur) { chunks.push(cur); cur = ''; }
+      chunks.push(cut); part = part.slice(cut.length);
+    }
+    if (bytes(cur + part) > 450 && cur) { chunks.push(cur); cur = part; } else cur += part;
+  }
+  if (cur.trim()) chunks.push(cur);
+  return chunks.map(c => c.trim()).filter(Boolean);
+}
+async function translateViaMyMemory(text) {
+  const email = envVal('TRANSLATE_CONTACT_EMAIL');
+  const today = new Date().toISOString().slice(0, 10);
+  if (mmDay !== today) { mmDay = today; mmChars = 0; }
+  const cap = Math.max(500, Number(envVal('TRANSLATE_FREE_DAILY_CHARS')) || (email ? 45000 : 4500));
+  if (mmChars + text.length > cap) throw new Error('free translation daily budget reached');
+  const run = async () => {
+    const out = [];
+    for (const chunk of mmChunks(text)) {
+      const wait = Math.max(0, 350 - (Date.now() - mmLastAt));
+      if (wait) await new Promise(r => setTimeout(r, wait));
+      mmLastAt = Date.now(); mmChars += chunk.length;
+      const u = new URL(MYMEMORY_URL());
+      u.searchParams.set('q', chunk); u.searchParams.set('langpair', 'en|ar');
+      if (email) u.searchParams.set('de', email);
+      const j = await fetchJson(u.toString(), { headers: { Accept: 'application/json' } }, 20000);
+      const t = String(j?.responseData?.translatedText || '').trim();
+      if (!t || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID EMAIL/i.test(t)
+        || Number(j?.responseStatus) >= 400) throw new Error('free translation unavailable');
+      out.push(t);
+    }
+    return out.join(' ').replace(/\s+/g, ' ').trim();
+  };
+  const job = mmQueue.then(run, run);
+  mmQueue = job.catch(() => {});
+  return job;
+}
 async function callTranslator(text) {
   const c = translateConfig();
   const attempts = [];
@@ -381,6 +447,7 @@ async function callTranslator(text) {
   if (c.openrouter) attempts.push(() => translateViaOpenAiCompatible('https://openrouter.ai/api/v1', c.openrouter, envVal('OPENROUTER_MODEL') || 'openai/gpt-4o-mini', text));
   if (c.openai) attempts.push(() => translateViaOpenAiCompatible('https://api.openai.com/v1', c.openai, envVal('OPENAI_MODEL') || 'gpt-4o-mini', text));
   if (c.generic) attempts.push(() => translateViaOpenAiCompatible(c.base || 'https://api.openai.com/v1', c.generic, c.model || 'gpt-4o-mini', text));
+  if (freeTranslateEnabled()) attempts.push(() => translateViaMyMemory(text));
   let last;
   for (const run of attempts) {
     try {
@@ -413,10 +480,10 @@ async function translateText(rawText, { force = false } = {}) {
   if (hit?.ar) return { ar: hit.ar, status: 'cached' };
   if (!translationConfigured()) return { ar: null, status: 'unavailable' };
   // manual retry may shorten the failure cooldown, never remove it
-  const cooldown = force ? 60_000 : 10 * 60_000;
+  const cooldown = force ? 15_000 : Math.max(0, Number(envVal('TRANSLATE_FAIL_COOLDOWN_MS')) || 60_000); // failures retry soon, never cached as failed
   if (Date.now() - (translateFailAt.get(hash) || 0) < cooldown) return { ar: null, status: 'failed' };
   if (translateInflight.has(hash)) return translateInflight.get(hash);
-  if (translateInflight.size >= 8 || !translateBudgetOk()) return { ar: null, status: 'failed' };
+  if (translateInflight.size >= 8 || !translateBudgetOk()) return { ar: null, status: 'pending' };
   translateCallAt.push(Date.now());
   const job = (async () => {
     try {
@@ -450,6 +517,14 @@ async function applyArabic(item, { translate = false, force = false } = {}) {
   const out = { ...item };
   const ov = overrideFor(out);
   if (ov?.titleAr) out.titleAr = ov.titleAr;
+  else if (translate) {
+    const rawTitle = clean(out.title?.english || out.title?.romaji || (typeof out.title === 'string' ? out.title : ''), 300);
+    if (rawTitle && !isArabicText(rawTitle)) {
+      const hitT = translations.entries[crypto.createHash('sha256').update(rawTitle).digest('hex')];
+      if (hitT?.ar) out.titleAr = hitT.ar;
+      else { const rt = await translateText(rawTitle, { force }); if (rt.ar) out.titleAr = rt.ar; }
+    } else if (rawTitle) out.titleAr = rawTitle;
+  }
   const original = clean(String(out.description || '').replace(/<[^>]+>/g, ' '), 6000);
   out.descriptionOriginal = original || '';
   if (ov?.descriptionAr) {
@@ -905,8 +980,8 @@ async function getDetails(id, { forceTranslate = false } = {}) {
       if (src !== 'al') throw new Error('not anilist id');
       const q = `query($id:Int){ Media(id:$id,type:ANIME){ ${MEDIA_FIELDS}
         characters(sort:ROLE,perPage:18){ edges{ role node{ id name{full native} image{large} favourites description(asHtml:false) }
-          voiceActors(language:JAPANESE){ name{full} image{large} } } }
-        staff(perPage:10){ edges{ role node{ name{full} image{large} } } }
+          voiceActors(language:JAPANESE){ id name{full} image{large} } } }
+        staff(perPage:10){ edges{ role node{ id name{full} image{large} } } }
         relations{ edges{ relationType node{ id title{romaji english} coverImage{large} format status } } }
         recommendations(sort:RATING_DESC,perPage:10){ edges{ node{ mediaRecommendation{ id title{romaji english} coverImage{large} averageScore format status } } } }
         externalLinks{ site url } } }`;
@@ -917,10 +992,10 @@ async function getDetails(id, { forceTranslate = false } = {}) {
         role: e.role, name: e.node?.name?.full || '', native: e.node?.name?.native || '',
         image: e.node?.image?.large || '', favourites: e.node?.favourites || 0,
         description: (e.node?.description || '').replace(/<[^>]+>/g, ''),
-        voice: e.voiceActors?.[0] ? { name: e.voiceActors[0].name?.full || '', image: e.voiceActors[0].image?.large || '' } : null
+        voice: e.voiceActors?.[0] ? { id: e.voiceActors[0].id ? `staff-${e.voiceActors[0].id}` : null, name: e.voiceActors[0].name?.full || '', image: e.voiceActors[0].image?.large || '' } : null
       }));
       const seenStaff = new Set();
-      base.staff = (m.staff?.edges || []).map(e => ({ role: e.role, name: e.node?.name?.full || '', image: e.node?.image?.large || '' }))
+      base.staff = (m.staff?.edges || []).map(e => ({ id: e.node?.id ? `staff-${e.node.id}` : null, role: e.role, name: e.node?.name?.full || '', image: e.node?.image?.large || '' }))
         .filter(x => { const k = (x.name + '|' + x.role).toLowerCase(); if (!x.name || seenStaff.has(k)) return false; seenStaff.add(k); return true; });
       base.relations = (m.relations?.edges || []).map(e => ({
         relation: e.relationType, id: `al-${e.node.id}`, title: e.node.title?.english || e.node.title?.romaji || '',
@@ -945,7 +1020,7 @@ async function getDetails(id, { forceTranslate = false } = {}) {
         role: c.role, name: c.character?.name || '', image: c.character?.images?.jpg?.image_url || '',
         description: c.character?.about || '',
         voice: (c.voice_actors || []).find(v => v.language === 'Japanese')
-          ? { name: c.voice_actors.find(v => v.language === 'Japanese').person?.name || '', image: c.voice_actors.find(v => v.language === 'Japanese').person?.images?.jpg?.image_url || '' } : null
+          ? { id: c.voice_actors.find(v => v.language === 'Japanese').person?.mal_id ? `jk-staff-${c.voice_actors.find(v => v.language === 'Japanese').person.mal_id}` : null, name: c.voice_actors.find(v => v.language === 'Japanese').person?.name || '', image: c.voice_actors.find(v => v.language === 'Japanese').person?.images?.jpg?.image_url || '' } : null
       }));
       base.staff = [];
       base.relations = (full.data.relations || []).flatMap(r => (r.entry || []).map(e => ({ relation: r.relation, id: `jk-${e.mal_id}`, title: e.name, cover: '', format: e.type })));
@@ -1008,7 +1083,7 @@ async function getCharacter(id) {
     async () => {
       if (jk) throw new Error('not anilist character');
       const q = `query($id:Int){ Character(id:$id){ id name{full native alternative} image{large} favourites description(asHtml:false)
-        media(sort:POPULARITY_DESC,perPage:12){ edges{ characterRole voiceActorRoles(language:JAPANESE){ voiceActor{ name{full} image{large} } } node{ id title{romaji english} coverImage{large} format status averageScore season seasonYear } } } } }`;
+        media(sort:POPULARITY_DESC,perPage:12){ edges{ characterRole voiceActorRoles(language:JAPANESE){ voiceActor{ id name{full} image{large} } } node{ id title{romaji english} coverImage{large} format status averageScore season seasonYear } } } } }`;
       const d = await anilist(q, { id: num });
       const c = d.Character; if (!c) throw new Error('not found');
       return { item: { id: `char-${c.id}`, sourceId: c.id, name: c.name?.full || '', native: c.name?.native || '',
@@ -1019,7 +1094,7 @@ async function getCharacter(id) {
           cover: e.node.coverImage?.large || '', format: e.node.format, status: e.node.status,
           score: e.node.averageScore ?? null, season: e.node.season, seasonYear: e.node.seasonYear })),
         voiceActors: [...new Map((c.media?.edges || []).flatMap(e => (e.voiceActorRoles || []).map(r => r.voiceActor).filter(Boolean))
-          .map(v => [v.name?.full || '', { name: v.name?.full || '', image: v.image?.large || '' }])).values()] } };
+          .map(v => [v.name?.full || '', { id: v.id ? `staff-${v.id}` : null, name: v.name?.full || '', image: v.image?.large || '' }])).values()] } };
     },
     async () => {
       if (!jk) throw new Error('not jikan character');
@@ -1035,7 +1110,57 @@ async function getCharacter(id) {
             cover: e.manga?.images?.jpg?.image_url || '', format: 'MANGA', status: null, score: null }))]
           .filter(m => m.title && !seen.has(m.title) && seen.add(m.title)).slice(0, 12),
         voiceActors: (c.voices || []).filter(v => v.language === 'Japanese')
-          .map(v => ({ name: v.person?.name || '', image: v.person?.images?.jpg?.image_url || '' })) } };
+          .map(v => ({ id: v.person?.mal_id ? `jk-staff-${v.person.mal_id}` : null, name: v.person?.name || '', image: v.person?.images?.jpg?.image_url || '' })) } };
+    }), 30 * 60 * 1000);
+  const item = { ...result.item };
+  if (item.description) {
+    const r = await translateText(item.description);
+    item.descriptionAr = r.ar; item.translationStatus = r.status;
+  }
+  return { provider: result.provider, item };
+}
+async function getStaff(id) {
+  const raw = String(id || '');
+  if (!STAFF_ID_RE.test(raw)) { const e = new Error('هذا الشخص غير موجود.'); e.status = 404; throw e; }
+  const jk = raw.startsWith('jk-staff-');
+  const num = Number(raw.replace(/^(jk-)?staff-/, ''));
+  const result = await cached('staff:' + raw, () => withFallback('staff',
+    async () => {
+      if (jk) throw new Error('not anilist staff');
+      const q = `query($id:Int){ Staff(id:$id){ id name{full native alternative} image{large} favourites description(asHtml:false) primaryOccupations
+        characterMedia(sort:POPULARITY_DESC,perPage:12){ edges{ characterRole node{ id title{romaji english} coverImage{large} format status averageScore } } }
+        staffMedia(sort:POPULARITY_DESC,perPage:12){ edges{ staffRole node{ id title{romaji english} coverImage{large} format status averageScore } } }
+        characters(sort:FAVOURITES_DESC,perPage:12){ edges{ role node{ id name{full} image{large} favourites } } } } }`;
+      const d = await anilist(q, { id: num });
+      const st = d.Staff; if (!st) throw new Error('not found');
+      const mediaOf = edges => (edges || []).filter(e => e.node).map(e => ({ role: e.characterRole || e.staffRole || '',
+        id: `al-${e.node.id}`, title: e.node.title?.english || e.node.title?.romaji || '',
+        cover: e.node.coverImage?.large || '', format: e.node.format, status: e.node.status,
+        score: e.node.averageScore ?? null }));
+      return { item: { id: `staff-${st.id}`, sourceId: st.id, name: st.name?.full || '', native: st.name?.native || '',
+        alternative: st.name?.alternative || [], image: st.image?.large || '', favourites: st.favourites || 0,
+        occupations: st.primaryOccupations || [],
+        description: (st.description || '').replace(/<[^>]+>/g, ''),
+        media: [...mediaOf(st.characterMedia?.edges), ...mediaOf(st.staffMedia?.edges)]
+          .filter((m, i, a) => a.findIndex(x => x.id === m.id) === i).slice(0, 16),
+        characters: (st.characters?.edges || []).filter(e => e.node).map(e => ({ id: `char-${e.node.id}`,
+          role: e.role, name: e.node.name?.full || '', image: e.node.image?.large || '', favourites: e.node.favourites || 0 })) } };
+    },
+    async () => {
+      if (!jk) throw new Error('not jikan staff');
+      const j = await jikan(`/people/${num}/full`);
+      const c = j.data || {};
+      return { item: { id: `jk-staff-${c.mal_id}`, sourceId: c.mal_id, name: c.name || '',
+        native: (c.alternate_names || [])[0] || '', alternative: c.alternate_names || [],
+        image: c.images?.jpg?.image_url || '', favourites: c.favorites || 0, occupations: [],
+        description: c.about || '',
+        media: [...(c.voices || []).map(v => ({ role: v.role, id: v.anime?.mal_id ? `jk-${v.anime.mal_id}` : null,
+            title: v.anime?.title || '', cover: v.anime?.images?.jpg?.image_url || '', format: 'TV', status: null, score: null })),
+          ...(c.anime || []).map(v => ({ role: v.position, id: v.anime?.mal_id ? `jk-${v.anime.mal_id}` : null,
+            title: v.anime?.title || '', cover: v.anime?.images?.jpg?.image_url || '', format: 'TV', status: null, score: null }))]
+          .filter((m, i, a) => m.title && a.findIndex(x => x.title === m.title) === i).slice(0, 16),
+        characters: (c.voices || []).filter(v => v.character?.mal_id).map(v => ({ id: `jk-char-${v.character.mal_id}`,
+          role: v.role, name: v.character.name || '', image: v.character.images?.jpg?.image_url || '', favourites: 0 })) } };
     }), 30 * 60 * 1000);
   const item = { ...result.item };
   if (item.description) {
@@ -1088,7 +1213,7 @@ function publicUser(u, self = false) {
     privacy: sanitizePrivacy(u.privacy),
     followingCount: (u.following || []).length,
     followersCount: followersOf(u.id).length };
-  if (self) { out.email = u.email; out.library = u.library || {}; out.savedNews = u.savedNews || {};
+  if (self) { out.emailVerified = u.emailVerified !== false; out.email = u.email; out.library = u.library || {}; out.savedNews = u.savedNews || {};
     out.following = [...(u.following || [])]; }
   return out;
 }
@@ -1122,6 +1247,15 @@ function maybeNotifyNews(item) {
   if (!isPublished(item) || item.notifiedAt) return false;
   notifyAll('news', item.title, item.summary || (item.type === 'article' ? 'مقال جديد على MUSASHI ANIME' : 'خبر جديد على MUSASHI ANIME'),
     `#/news/${encodeURIComponent(item.id)}`);
+  // @username mentions: mentioned user gets a dedicated notification (deduped)
+  const mentioned = new Set([...`${item.title} ${item.body}`.matchAll(/@([A-Za-z0-9_.-]{3,30})/g)]
+    .map(m => m[1].toLowerCase()));
+  for (const name of mentioned) {
+    const u = store.users.find(x => (x.username || '').toLowerCase() === name);
+    if (u && u.id !== item.authorId)
+      notify(u.id, 'mention', 'ذُكرت في خبر', `${item.author || 'Musashi'} ذكرك في: ${item.title}`,
+        `#/news/${encodeURIComponent(item.id)}`, `mention:${item.id}:${u.id}`);
+  }
   item.notifiedAt = Date.now();
   return true;
 }
@@ -1135,7 +1269,8 @@ function sweepScheduledNews() {
 }
 function publicComment(c, viewer = null, admin = false) {
   const { reports, likes, likeNotified, ...rest } = normalizeComment(c);
-  const out = { ...rest, likeCount: likes.length,
+  const author = rest.userId ? (store.users || []).find(x => x.id === rest.userId) : null;
+  const out = { ...rest, authorRole: author && !author.banned ? (author.role || 'member') : 'member', likeCount: likes.length,
     likedByMe: !!(viewer && likes.includes(viewer.id)), reportCount: reports.length };
   if (admin) { out.likes = likes; out.reports = reports; out.likeNotified = likeNotified; }
   return out;
@@ -1165,7 +1300,7 @@ function authUser(req) {
   }
   if (!token) return null;
   const th = sha256(token), now = Date.now();
-  return store.users.find(u => (u.sessions || []).some(s => s.tokenHash === th && s.exp > now)) || null;
+  return store.users.find(u => u.emailVerified !== false && (u.sessions || []).some(s => s.tokenHash === th && s.exp > now)) || null;
 }
 function sanitizeLibrary(lib) {
   const out = {};
@@ -1276,6 +1411,20 @@ async function sendMail(to, subject, text) {
     await cmd('QUIT'); return true;
   } catch { return false; } finally { try { sock.destroy(); } catch {} }
 }
+const VERIFY_TTL = 30 * 60_000, VERIFY_RESEND_MS = 60_000;
+async function issueVerifyCode(user) {
+  const code = String(crypto.randomInt(100000, 1000000));
+  user.verify = { codeHash: sha256(code), exp: Date.now() + VERIFY_TTL, attempts: 0, sentAt: Date.now() };
+  saveStore();
+  if (smtpConfigured()) {
+    const sent = await sendMail(user.email, 'رمز تأكيد البريد — MUSASHI ANIME',
+      `مرحبًا ${user.name}،\nرمز تأكيد بريدك في موساشي أنمي: ${code}\nينتهي خلال 30 دقيقة. إن لم تنشئ هذا الحساب تجاهل الرسالة.`);
+    return sent ? { ok: true } : { ok: false, status: 502, error: 'mail_failed', message: 'تعذّر إرسال رمز التأكيد الآن، حاول إعادة الإرسال بعد قليل.' };
+  }
+  if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test')
+    return { ok: true, devCode: code };
+  return { ok: false, status: 503, error: 'smtp_not_configured', message: 'إرسال البريد غير مهيأ على هذا الموقع بعد، لا يمكن تأكيد الحساب الآن. تواصل مع الإدارة.' };
+}
 function deleteMediaFile(url) {
   if (!url || !url.startsWith('/media/')) return;
   const name = path.basename(url);
@@ -1294,6 +1443,15 @@ function requireAdmin(req, res) {
   if (!isAdmin(req)) { sendJson(res, 401, { error: 'unauthorized' }); return false; }
   return true;
 }
+/* Publishing: owner token, or a verified editor/admin account. Members cannot. */
+function publisher(req) {
+  if (isAdmin(req)) return { admin: true, user: null };
+  const u = authUser(req);
+  if (u && !u.banned && u.emailVerified !== false && (u.role === 'editor' || u.role === 'admin'))
+    return { admin: u.role === 'admin', user: u };
+  return null;
+}
+const canModerateNews = (pub, item) => !!pub && (pub.admin || (pub.user && item.authorId && item.authorId === pub.user.id));
 
 /* ---------------- Anastasia optional adapter ---------------- */
 async function anastasiaNews() {
@@ -1392,7 +1550,7 @@ function adminOverview() {
 /* ---------------- backup export / import ---------------- */
 function backupPayload() {
   const users = store.users.map(u => {
-    const { passHash, salt, sessions, reset, ...rest } = u; // never export secrets
+    const { passHash, salt, sessions, reset, verify, ...rest } = u; // never export secrets
     return { ...rest, privacy: sanitizePrivacy(u.privacy), following: [...(u.following || [])] };
   });
   return {
@@ -1424,7 +1582,7 @@ function sanitizeImportedUser(raw) {
     banned: !!raw.banned, privacy: sanitizePrivacy(raw.privacy),
     following: Array.isArray(raw.following) ? [...new Set(raw.following.map(x => clean(x, 80)).filter(Boolean))].slice(0, 5000) : [],
     library: sanitizeLibrary(raw.library), savedNews: sanitizeSaved(raw.savedNews),
-    sessions: [], createdAt: Number(raw.createdAt) || Date.now(), updatedAt: Date.now()
+    sessions: [], emailVerified: raw.emailVerified !== false, createdAt: Number(raw.createdAt) || Date.now(), updatedAt: Date.now()
   };
 }
 function importBackup(b) {
@@ -1465,7 +1623,7 @@ function importBackup(b) {
       const cur = currentById.get(u.id) || (u.email ? currentByEmail.get(u.email) : null);
       if (cur) { u.id = cur.id; seen.add(cur.id);
         u.passHash = cur.passHash; u.salt = cur.salt; u.sessions = cur.sessions || [];
-        if (cur.reset) u.reset = cur.reset; }
+        if (cur.reset) u.reset = cur.reset; if (cur.verify) u.verify = cur.verify; u.emailVerified = cur.emailVerified !== false; }
       next.users.push(u);
     }
   }
@@ -1735,7 +1893,7 @@ const server = http.createServer(async (req, res) => {
       if (!csrfOk(req)) return sendJson(res, 403, { error: 'bad_origin', message: 'تعذّر إتمام الطلب، حدّث الصفحة وحاول مجددًا.' });
       if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
 
-      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '2.4.0', anastasiaAdapter: !!ANASTASIA_BASE, adminConfigured: !!ADMIN_TOKEN, translationConfigured: translationConfigured(), sources: { anilist: sourceStatus('anilist'), jikan: sourceStatus('jikan'), kitsu: sourceStatus('kitsu') }, basePath: BASE_PATH, time: new Date().toISOString() });
+      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '2.5.0', anastasiaAdapter: !!ANASTASIA_BASE, adminConfigured: !!ADMIN_TOKEN, translationConfigured: translationConfigured(), sources: { anilist: sourceStatus('anilist'), jikan: sourceStatus('jikan'), kitsu: sourceStatus('kitsu') }, basePath: BASE_PATH, time: new Date().toISOString() });
       if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, sourcesPayload());
       const translateMatch = /^\/api\/anime\/(.+)\/translate$/.exec(p);
       if (translateMatch && req.method === 'POST') {
@@ -1760,6 +1918,8 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/schedule') { const r = await getSchedule(); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }); }
       if (p === '/api/characters' && req.method === 'GET')
         return sendJson(res, 200, await getCharacters(clean(url.searchParams.get('q'), 100)));
+      if (p.startsWith('/api/staff/') && req.method === 'GET')
+        return sendJson(res, 200, await getStaff(safeDecode(p.slice('/api/staff/'.length))));
       if (p.startsWith('/api/character/') && req.method === 'GET')
         return sendJson(res, 200, await getCharacter(safeDecode(p.slice(15))));
       if (p === '/api/team' && req.method === 'GET') return sendJson(res, 200, teamPayload());
@@ -1793,17 +1953,23 @@ const server = http.createServer(async (req, res) => {
         if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'bad_email', message: 'اكتب بريدًا إلكترونيًا صحيحًا.' });
         if (!passwordOk(b.password)) return sendJson(res, 400, { error: 'weak_password', message: 'كلمة المرور: 8 أحرف على الأقل وتضم حرفًا ورقمًا.' });
         if (b.confirm !== undefined && b.confirm !== b.password) return sendJson(res, 400, { error: 'password_mismatch', message: 'كلمتا المرور غير متطابقتين.' });
-        if (store.users.some(u => (u.email || '').toLowerCase() === email))
+        const existing = store.users.find(u => (u.email || '').toLowerCase() === email);
+        if (existing && existing.emailVerified === false)
+          return sendJson(res, 409, { error: 'email_unverified', message: 'هذا البريد مسجل لكنه غير مؤكد بعد. أدخل رمز التأكيد أو اطلب رمزًا جديدًا.' });
+        if (existing)
           return sendJson(res, 409, { error: 'email_taken', message: 'هذا البريد مسجل مسبقًا، سجّل الدخول بدلًا من إنشاء حساب.' });
         const { salt, hash } = hashPassword(b.password);
         const user = { id: crypto.randomUUID(), name, username: '', bio: '', email, salt, passHash: hash,
-          avatar: '', cover: '', role: 'member', banned: false, sessions: [],
+          avatar: '', cover: '', role: 'member', banned: false, sessions: [], emailVerified: false,
           privacy: sanitizePrivacy(), following: [],
           library: sanitizeLibrary(b.library), savedNews: sanitizeSaved(b.savedNews),
           createdAt: Date.now(), updatedAt: Date.now() };
-        store.users.push(user);
-        const token = newSession(user); saveStore();
-        return sendJsonCookie(res, 201, { user: publicUser(user, true), sessionToken: token }, sessionCookie(req, token));
+        store.users.push(user); saveStore();
+        const issued = await issueVerifyCode(user);
+        if (!issued.ok) return sendJson(res, issued.status, { error: issued.error, message: issued.message, needsVerification: true, email });
+        return sendJson(res, 201, { ok: true, needsVerification: true, email,
+          message: 'أرسلنا رمز تأكيد من 6 أرقام إلى بريدك. أدخله لتفعيل حسابك.',
+          ...(issued.devCode ? { devCode: issued.devCode } : {}) });
       }
       if (p === '/api/auth/login' && req.method === 'POST') {
         const b = await readBody(req, 2_000_000);
@@ -1813,6 +1979,9 @@ const server = http.createServer(async (req, res) => {
         if (!user || !verifyPassword(b.password, user))
           return sendJson(res, 401, { error: 'bad_credentials', message: 'البريد أو كلمة المرور غير صحيحة.' });
         if (user.banned) return sendJson(res, 403, { error: 'banned', message: 'هذا الحساب محظور، تواصل مع إدارة الموقع.' });
+        if (user.emailVerified === false)
+          return sendJson(res, 403, { error: 'email_unverified', needsVerification: true, email,
+            message: 'بريدك غير مؤكد بعد. أدخل رمز التأكيد المرسل إليك أو اطلب رمزًا جديدًا.' });
         user.library = mergeLibrary(user.library, b.library);
         user.savedNews = mergeSaved(user.savedNews, b.savedNews);
         const token = newSession(user); saveStore();
@@ -1832,6 +2001,38 @@ const server = http.createServer(async (req, res) => {
         const user = authUser(req);
         if (!user || user.banned) return sendJson(res, 401, { error: 'not_logged_in', message: 'غير مسجل الدخول.' });
         return sendJson(res, 200, { user: publicUser(user, true) });
+      }
+      if (p === '/api/auth/verify' && req.method === 'POST') {
+        const b = await readBody(req, 2_000_000);
+        const email = clean(b.email, 200).toLowerCase();
+        if (authRate(ip, email)) return sendJson(res, 429, { error: 'rate_limited', message: 'محاولات كثيرة، انتظر قليلًا.' });
+        const user = store.users.find(u => (u.email || '').toLowerCase() === email);
+        if (!user || user.emailVerified !== false || !user.verify || user.verify.exp < Date.now() || user.verify.attempts >= 5)
+          return sendJson(res, 400, { error: 'bad_code', message: 'الرمز غير صحيح أو منتهٍ، اطلب رمزًا جديدًا.' });
+        if (sha256(clean(b.code, 10)) !== user.verify.codeHash) {
+          user.verify.attempts++; saveStore();
+          return sendJson(res, 400, { error: 'bad_code', message: 'الرمز غير صحيح.' });
+        }
+        if (user.banned) return sendJson(res, 403, { error: 'banned', message: 'هذا الحساب محظور، تواصل مع إدارة الموقع.' });
+        user.emailVerified = true; delete user.verify;
+        user.library = mergeLibrary(user.library, b.library);
+        user.savedNews = mergeSaved(user.savedNews, b.savedNews);
+        const token = newSession(user); saveStore();
+        return sendJsonCookie(res, 200, { user: publicUser(user, true), sessionToken: token }, sessionCookie(req, token));
+      }
+      if (p === '/api/auth/resend-verify' && req.method === 'POST') {
+        const b = await readBody(req);
+        const email = clean(b.email, 200).toLowerCase();
+        if (authRate(ip, email)) return sendJson(res, 429, { error: 'rate_limited', message: 'محاولات كثيرة، انتظر قليلًا.' });
+        const user = store.users.find(u => (u.email || '').toLowerCase() === email);
+        const generic = 'إن كان هذا البريد بانتظار التأكيد فسيصلك رمز جديد خلال دقائق.';
+        if (!user || user.emailVerified !== false) return sendJson(res, 200, { ok: true, message: generic });
+        const waitMs = VERIFY_RESEND_MS - (Date.now() - (user.verify?.sentAt || 0));
+        if (waitMs > 0) return sendJson(res, 429, { error: 'resend_cooldown', retryAfter: Math.ceil(waitMs / 1000),
+          message: `انتظر ${Math.ceil(waitMs / 1000)} ثانية قبل طلب رمز جديد.` });
+        const issued = await issueVerifyCode(user);
+        if (!issued.ok) return sendJson(res, issued.status, { error: issued.error, message: issued.message });
+        return sendJson(res, 200, { ok: true, message: generic, ...(issued.devCode ? { devCode: issued.devCode } : {}) });
       }
       if (p === '/api/auth/forgot' && req.method === 'POST') {
         const b = await readBody(req);
@@ -1866,7 +2067,7 @@ const server = http.createServer(async (req, res) => {
         }
         if (!passwordOk(b.password)) return sendJson(res, 400, { error: 'weak_password', message: 'كلمة المرور: 8 أحرف على الأقل وتضم حرفًا ورقمًا.' });
         const { salt, hash } = hashPassword(b.password);
-        user.salt = salt; user.passHash = hash; delete user.reset; user.sessions = [];
+        user.salt = salt; user.passHash = hash; delete user.reset; delete user.verify; user.emailVerified = true; user.sessions = [];
         const token = newSession(user); saveStore();
         return sendJsonCookie(res, 200, { user: publicUser(user, true), sessionToken: token }, sessionCookie(req, token));
       }
@@ -2052,6 +2253,15 @@ const server = http.createServer(async (req, res) => {
       }
 
       /* public profiles + follow */
+      if (p === '/api/users/search' && req.method === 'GET') {
+        const q = clean(url.searchParams.get('q'), 40).toLowerCase().replace(/^@/, '');
+        const items = store.users
+          .filter(u => u.username && !u.banned && (!q ||
+            u.username.toLowerCase().includes(q) || u.name.toLowerCase().includes(q)))
+          .slice(0, 8)
+          .map(u => ({ name: u.name, username: u.username, avatar: u.avatar || '', role: u.role || 'member' }));
+        return sendJson(res, 200, { items });
+      }
       if (p.startsWith('/api/users/')) {
         const rest = p.slice('/api/users/'.length).split('/').map(safeDecode);
         const username = clean(rest[0], 30).toLowerCase();
@@ -2202,10 +2412,13 @@ const server = http.createServer(async (req, res) => {
         const breaking = url.searchParams.get('breaking');
         const featured = url.searchParams.get('featured');
         const adminAll = url.searchParams.get('admin') === '1';
-        if (adminAll && !requireAdmin(req, res)) return;
-        if (!adminAll) sweepScheduledNews();
+        const mine = url.searchParams.get('mine') === '1';
+        const pub = (adminAll || mine) ? publisher(req) : null;
+        if ((adminAll || mine) && !pub) return sendJson(res, 403, { error: 'publish_forbidden', message: 'النشر للمحرّرين والمشرفين فقط.' });
+        if (!adminAll && !mine) sweepScheduledNews();
         let items = readNews().sort((a, b) => b.createdAt - a.createdAt);
-        if (!adminAll) items = publishedNews(items); // drafts/scheduled are admin-only
+        if (mine && !pub.admin) items = items.filter(n => n.authorId === pub.user?.id);
+        else if (!adminAll && !mine) items = publishedNews(items); // drafts/scheduled are publisher-only
         if (category) items = items.filter(n => n.category === category);
         if (type === 'news' || type === 'article') items = items.filter(n => n.type === type);
         if (breaking === '1' || breaking === 'true') items = items.filter(n => n.breaking);
@@ -2216,13 +2429,18 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { items: items.map(publicNews), anastasia: external });
       }
       if (p === '/api/news' && req.method === 'POST') {
-        if (!requireAdmin(req, res)) return;
+        const pub = publisher(req);
+        if (!pub) return sendJson(res, 403, { error: 'publish_forbidden', message: 'النشر للمحرّرين والمشرفين فقط. اطلب من المشرف العام تعيينك محررًا.' });
         const b = await readBody(req, 500_000);
-        if (!clean(b.title, 300) || !clean(b.body, 20000)) return sendJson(res, 400, { error: 'title_and_body_required' });
-        const item = newsFromBody(b, { id: crypto.randomUUID(), views: 0, createdAt: Date.now() });
+        if (!clean(b.title, 300) || !clean(b.body, 20000)) return sendJson(res, 400, { error: 'title_and_body_required', message: 'العنوان والنص مطلوبان.' });
+        const item = newsFromBody({ ...b,
+          author: pub.user ? pub.user.name : (clean(b.author, 80) || 'Musashi'),
+          authorId: pub.user ? pub.user.id : '',
+          authorAvatar: pub.user ? (pub.user.avatar || '') : '' },
+          { id: crypto.randomUUID(), views: 0, createdAt: Date.now() });
         maybeNotifyNews(item); // only when actually published now
         const list = readNews(); list.push(item); writeNews(list); saveStore();
-        return sendJson(res, 201, { item });
+        return sendJson(res, 201, { item: publicNews(item) });
       }
       if (p.startsWith('/api/news/')) {
         const id = safeDecode(p.slice('/api/news/'.length));
@@ -2230,7 +2448,8 @@ const server = http.createServer(async (req, res) => {
           const list = readNews();
           const item = list.find(n => n.id === id);
           const admin = isAdmin(req);
-          if (!item || (!isPublished(item) && !admin)) return sendJson(res, 404, { error: 'not_found' });
+          const pub = publisher(req);
+          if (!item || (!isPublished(item) && !canModerateNews(pub, item))) return sendJson(res, 404, { error: 'not_found' });
           if (isPublished(item)) {
             if (maybeNotifyNews(item)) saveStore(); // scheduled item just went live
             if (!admin && countOnce(`news:${id}:${viewerKey(req, ip)}`, 30 * 60_000)) {
@@ -2242,27 +2461,49 @@ const server = http.createServer(async (req, res) => {
             (item.animeId && n.animeId === item.animeId) ||
             n.tags.some(t => item.tags.includes(t))))
             .sort((a, b) => b.createdAt - a.createdAt).slice(0, 6).map(lightNews);
-          return sendJson(res, 200, { item, related });
+          return sendJson(res, 200, { item: publicNews(item), related });
         }
         if (req.method === 'PUT') {
-          if (!requireAdmin(req, res)) return;
+          const pub = publisher(req);
           const list = readNews();
           const idx = list.findIndex(n => n.id === id);
           if (idx < 0) return sendJson(res, 404, { error: 'not_found' });
+          if (!canModerateNews(pub, list[idx])) return sendJson(res, 403, { error: 'publish_forbidden', message: 'تقدر تعدّل أخبارك فقط، والمشرف العام يعدّل الكل.' });
           const b = await readBody(req, 500_000);
-          const updated = newsFromBody(b, list[idx]);
+          const updated = newsFromBody(pub.admin ? b : { ...b, author: list[idx].author, authorId: list[idx].authorId, authorAvatar: list[idx].authorAvatar }, list[idx]);
           if (!updated.title || !updated.body) return sendJson(res, 400, { error: 'title_and_body_required' });
           if (!isPublished(updated)) updated.notifiedAt = null; // re-publish later = notify again
           maybeNotifyNews(updated); // draft/scheduled -> published transition
           list[idx] = updated;
           writeNews(list); saveStore();
-          return sendJson(res, 200, { item: list[idx] });
+          return sendJson(res, 200, { item: publicNews(list[idx]) });
         }
         if (req.method === 'DELETE') {
-          if (!requireAdmin(req, res)) return;
+          const pub = publisher(req);
+          const target = readNews().find(n => n.id === id);
+          if (!target) return sendJson(res, 404, { error: 'not_found' });
+          if (!canModerateNews(pub, target)) return sendJson(res, 403, { error: 'publish_forbidden', message: 'تقدر تحذف أخبارك فقط، والمشرف العام يحذف الكل.' });
           writeNews(readNews().filter(n => n.id !== id));
           return sendJson(res, 200, { ok: true });
         }
+      }
+
+      if (p === '/api/media/upload' && req.method === 'POST') {
+        const pub = publisher(req);
+        if (!pub) return sendJson(res, 403, { error: 'publish_forbidden', message: 'رفع الصور للمحرّرين والمشرفين فقط.' });
+        const b = await readBody(req, 5_000_000);
+        const m = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(b.dataUrl || ''));
+        if (!m) return sendJson(res, 400, { error: 'image_dataUrl_required', message: 'اختر صورة صحيحة.' });
+        const buf = Buffer.from(m[2], 'base64');
+        if (!buf.length || buf.length > MAX_UPLOAD_BYTES) return sendJson(res, 413, { error: 'image_too_large', message: 'الصورة كبيرة جدًا.' });
+        if (sniffImage(buf) !== m[1]) return sendJson(res, 400, { error: 'image_dataUrl_required', message: 'اختر صورة صحيحة.' });
+        fs.mkdirSync(MEDIA_DIR, { recursive: true });
+        const file = crypto.randomUUID() + IMAGE_TYPES[m[1]];
+        fs.writeFileSync(path.join(MEDIA_DIR, file), buf);
+        const record = { id: crypto.randomUUID(), name: clean(b.name, 200) || file,
+          url: `/media/${file}`, mime: m[1], size: buf.length, createdAt: Date.now(), updatedAt: Date.now() };
+        store.media.push(record); saveStore();
+        return sendJson(res, 201, { item: record });
       }
 
       /* admin */
@@ -2422,7 +2663,7 @@ const server = http.createServer(async (req, res) => {
     }
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(full).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': file === '/index.html' || file === '/sw.js' ? 'no-cache' : 'public, max-age=86400',
+      'Cache-Control': ['/index.html', '/sw.js', '/app.js', '/styles.css'].includes(file) ? 'no-cache' : 'public, max-age=86400',
       ...SECURITY_HEADERS
     });
     res.end(fs.readFileSync(full));

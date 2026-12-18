@@ -16,7 +16,7 @@ test('character images have no-referrer and initial fallback, never black circle
 });
 test('team card is full width with real Musashi mark', () => {
   assert.match(css, /\.team-grid\{grid-template-columns:repeat\(auto-fit,minmax\(min\(240px,100%\),320px\)\)/);
-  assert.match(app, /class="team-logo" src="\$\{BASE\}\/icon\.svg"/);
+  assert.match(app, /class="team-logo" src="\$\{BASE\}\/logo\.webp\?v=2\.5\.0"/);
 });
 test('nav active is exact and reapplied after chrome rebuild', () => {
   assert.match(app, /const target = alias\[path\] \|\| path/);
