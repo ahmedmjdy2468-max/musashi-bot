@@ -898,9 +898,10 @@ function DevMusic({ toast }: { toast: (m: string) => void }) {
   }).catch((e) => setErr(errMsg(e)));
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const tracks = (data?.tracks || []) as J[];
+  const refreshPlayer = () => { try { void (window as unknown as { MusashiMusic?: { refresh?: () => Promise<boolean> } }).MusashiMusic?.refresh?.(); } catch { /* المشغل غير محمّل بعد */ } };
   const run = async (fn: () => Promise<unknown>, message: string) => {
     setBusy(true); setErr("");
-    try { await fn(); await load(); toast(message); }
+    try { await fn(); await load(); refreshPlayer(); toast(message); }
     catch (e) { setErr(errMsg(e)); }
     finally { setBusy(false); }
   };
@@ -915,8 +916,10 @@ function DevMusic({ toast }: { toast: (m: string) => void }) {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || "")); reader.onerror = () => reject(new Error("تعذّرت قراءة الملف.")); reader.readAsDataURL(file);
       });
-      await post("/api/dev/music", { name: file.name.replace(/\.[^.]+$/, "").slice(0, 60), mime, data: dataUrl });
-      await load(); toast("رُفع المقطع وهو مفعّل الآن في كل المواقع. افتح أي صفحة واضغط ▶ أو أي مكان لتشغيله.");
+      const created = await post("/api/dev/music", { name: file.name.replace(/\.[^.]+$/, "").slice(0, 60), mime, data: dataUrl }) as J;
+      await load(); refreshPlayer();
+      if (created?.track?.id) setPreviewId("");
+      toast("أُضيفت الأغنية إلى القائمة وهي مفعّلة الآن ✓ افتح المشغل واضغطها أو زر التالي ⏭.");
     } catch (e) { setErr(errMsg(e)); }
     finally { setBusy(false); }
   };
@@ -945,15 +948,15 @@ function DevMusic({ toast }: { toast: (m: string) => void }) {
           <button className="mu-btn-primary" type="button" disabled={busy || volume > maxVolume} onClick={() => void saveSettings()}>حفظ الإعدادات</button>
         </div>
         {volume > maxVolume && <p className="mu-form-error">الصوت الافتراضي لا يمكن أن يتجاوز الحد الأقصى.</p>}
-        <label className="mu-btn-quiet mu-music-upload">＋ رفع مقطع صوتي<input type="file" accept=".mp3,.ogg,.opus,.m4a,.aac,.wav,audio/*" onChange={(e) => void upload(e)} disabled={busy} /></label>
+        <label className="mu-btn-primary mu-music-upload">{busy ? "جارٍ الرفع…" : "＋ رفع أغنية جديدة"}<input type="file" accept=".mp3,.ogg,.opus,.m4a,.aac,.wav,audio/*" onChange={(e) => void upload(e)} disabled={busy} /></label>
         <p className="mu-small-print">MP3 / OGG / OPUS / M4A / AAC / WAV · حتى 10 ميغابايت. يُرفع المقطع مفعّلًا في كل المواقع فورًا — عطّله بالزر إن أردت. المتصفح يمنع الصوت التلقائي: يبدأ بأول ضغطة ▶ أو أي ضغطة في الصفحة.</p>
         <Err text={err} />
         <div className="mu-music-track-list">
           {tracks.map((track, index) => (
-            <article className="mu-music-track" key={String(track.id)}>
-              <div className="mu-music-track-head"><div><b>{String(track.name || "مقطع بلا اسم")}</b><small>{track.builtIn ? "مقطع أساسي" : `${Math.ceil(Number(track.size || 0) / 1024)} كيلوبايت`}</small></div>
+            <article className={`mu-music-track${previewId === track.id ? " playing" : ""}`} key={String(track.id)}>
+              <div className="mu-music-track-head"><div className="mu-music-track-title"><span className="mu-music-track-num">{index + 1}</span><div><b>{String(track.name || "مقطع بلا اسم")}</b><small>{track.builtIn ? "أغنية أساسية" : `${Math.ceil(Number(track.size || 0) / 1024)} كيلوبايت`}{track.missing ? " · الملف مفقود من الخادم" : ""} · {track.builtIn || track.enabled ? "مفعّلة في المشغل" : "متوقفة"}</small></div></div>
                 <div className="mu-music-track-actions">
-                  <button className="mu-btn-quiet" type="button" aria-label={`معاينة ${track.name}`} onClick={() => void preview(track)}>{previewId === track.id ? "إيقاف" : "معاينة"}</button>
+                  <button className="mu-btn-quiet" type="button" aria-label={`معاينة ${track.name}`} onClick={() => void preview(track)}>{previewId === track.id ? "⏸ إيقاف" : "▶ تشغيل"}</button>
                   <button className="mu-btn-quiet" type="button" aria-label={`تحريك ${track.name} للأعلى`} disabled={index === 0 || busy} onClick={() => void move(track, -1)}>↑</button><button className="mu-btn-quiet" type="button" aria-label={`تحريك ${track.name} للأسفل`} disabled={index === tracks.length - 1 || busy} onClick={() => void move(track, 1)}>↓</button>
                   {!track.builtIn && <><button className={`mu-music-enable ${track.enabled ? "on" : ""}`} type="button" role="switch" aria-checked={Boolean(track.enabled)} aria-label={`${track.enabled ? "تعطيل" : "تفعيل"} ${track.name}`} disabled={busy} onClick={() => void updateTrack(track, { enabled: !track.enabled }, track.enabled ? "عُطّل المقطع." : "فُعّل المقطع.")}>{track.enabled ? "مفعّل ✓ — اضغط للتعطيل" : "▶ اضغط للتفعيل"}</button>
                     <button className="mu-btn-quiet danger" type="button" aria-label={`حذف ${track.name}`} disabled={busy} onClick={() => { if (confirm(`حذف مقطع «${track.name}»؟`)) void run(async () => { await del(`/api/dev/music/${encodeURIComponent(String(track.id))}`); }, "حُذف المقطع."); }}>حذف</button></>}

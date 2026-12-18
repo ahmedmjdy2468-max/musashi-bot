@@ -166,6 +166,7 @@ const TRACKS = [
 ];
 
 async function bootPlayer(tracks = TRACKS) {
+  let liveTracks = tracks;
   const audio = new FakeAudio();
   const docListeners = {};
   const document = {
@@ -181,7 +182,7 @@ async function bootPlayer(tracks = TRACKS) {
     document, navigator: {},
     location: { pathname: "/hub", href: "http://localhost/hub", origin: "http://localhost", search: "" },
     localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } },
-    fetch: async () => ({ ok: true, json: async () => ({ tracks, volume: 0.25, maxVolume: 1 }) }),
+    fetch: async () => ({ ok: true, json: async () => ({ tracks: liveTracks, volume: 0.25, maxVolume: 1 }) }),
     MutationObserver: class { observe() {} },
     matchMedia: () => ({ matches: false }),
     requestAnimationFrame: () => {},
@@ -199,7 +200,7 @@ async function bootPlayer(tracks = TRACKS) {
     button.setAttribute("data-mst-action", action);
     dock.dispatch("click", { target: { closest: () => button } });
   };
-  return { music: sandbox.MusashiMusic, audio, clickAction };
+  return { music: sandbox.MusashiMusic, audio, clickAction, setTracks: (t) => { liveTracks = t; } };
 }
 const tick = () => new Promise((r) => setTimeout(r, 5));
 
@@ -307,4 +308,18 @@ test("خطأ مقطع أثناء التشغيل يتخطاه، واستنفاد 
   assert.equal(music.state().intentPlaying, false);
   assert.equal(music.state().playing, false);
   assert.match(music.state().status, /تالف|غير مدعومة/);
+});
+
+test("رفع أغنية بعد فتح الصفحة: refresh يظهرها والتالي ينتقل إليها", async () => {
+  const { music, audio, setTracks } = await bootPlayer([TRACKS[0]]);
+  await music.play(); await tick();
+  assert.equal(music.state().tracks.length, 1);
+  setTracks(TRACKS); // الرفع حدث في الخادم بعد تحميل الصفحة
+  assert.equal(await music.refresh(), true);
+  assert.equal(music.state().tracks.length, 3);
+  assert.match(music.state().status, /أُضيفت أغنية جديدة/);
+  await music.next(); await tick();
+  assert.equal(music.state().track.id, "up1");
+  assert.match(audio.src, /up1/);
+  assert.equal(music.state().playing, true);
 });
