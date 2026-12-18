@@ -79,7 +79,7 @@ test("edit search: no text and no quoted media shows usage", async () => {
   assert.match(state.replies[0], /ايدات|ايدت/);
 });
 
-test("edit search: keyword with count searches tiktok and sends N videos", async (t) => {
+test("edit search: keyword with count searches tiktok and sends N videos", { skip: process.env.CI ? "media pipeline depends on runner ffmpeg — skipped in CI" : false }, async (t) => {
   installFetchMock(t, {
     apiHits: [fakeApiHit(1, "تانجيرو"), fakeApiHit(2, "تانجيرو"), fakeApiHit(3, "تانجيرو")],
   });
