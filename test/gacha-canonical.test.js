@@ -20,6 +20,7 @@ import { handleGamesWebRequest, resetWebScoresRuntime } from "../lib/gamesWeb.js
 import { getCollection, getPullHistory } from "../core/gacha.js";
 import { ensureUserRecord } from "../core/samurai.js";
 import { resetClanWarsRuntime } from "../lib/clanwars/botStore.js";
+import { getBalance, setBalance } from "../lib/economy/currency.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CHAT = "120363000000000041@g.us";
@@ -33,7 +34,7 @@ function setupDb() {
     touch: () => {}, flushSync: () => {},
   };
   ensureUserRecord(PLAYER, "مختبر");
-  global.db.users[PLAYER].cookies = 100000;
+  setBalance(global.db.users[PLAYER], 100000);
   resetClanWarsRuntime();
 }
 
@@ -117,17 +118,17 @@ test("الحالة الرسمية: نسب مجموعها 100 + pity + سجل + �
     assert.ok(Array.isArray(st.history));
 
     // سحب رسمي بمفتاح، ثم إعادة نفس المفتاح: نتيجة مخزنة بلا خصم ثانٍ
-    const before = global.db.users[PLAYER].cookies;
+    const before = getBalance(global.db.users[PLAYER]);
     const pullBody = JSON.stringify({ token, tier: "برونزي", count: 1, idempotencyKey: "sim-pull-1" });
     const p1 = JSON.parse((await request(port, "/api/gacha/pull", { method: "POST", body: pullBody })).body);
     assert.equal(p1.ok, true);
-    const afterFirst = global.db.users[PLAYER].cookies;
+    const afterFirst = getBalance(global.db.users[PLAYER]);
     assert.ok(afterFirst < before, "خُصم مرة واحدة");
     const p2 = JSON.parse((await request(port, "/api/gacha/pull", { method: "POST", body: pullBody })).body);
     assert.equal(p2.ok, true);
     assert.equal(p2.duplicate, true);
     assert.deepEqual(p2.pulls, p1.pulls);
-    assert.equal(global.db.users[PLAYER].cookies, afterFirst, "لا خصم مزدوج");
+    assert.equal(getBalance(global.db.users[PLAYER]), afterFirst, "لا خصم مزدوج");
 
     // نفس المفتاح عبر مدخل العشائر القديم: تحويل بلا تنفيذ ولا خصم
     const legacy = await request(port, "/api/clanwars/action", {
@@ -138,7 +139,7 @@ test("الحالة الرسمية: نسب مجموعها 100 + pity + سجل + �
     assert.equal(legacyBody.ok, false);
     assert.equal(legacyBody.code, "gacha_moved");
     assert.equal(legacyBody.redirect, "/games/gacha");
-    assert.equal(global.db.users[PLAYER].cookies, afterFirst);
+    assert.equal(getBalance(global.db.users[PLAYER]), afterFirst);
 
     // وحدة البيانات: السجل والمجموعة من نفس user.gacha الذي كتبته الرسمية
     assert.equal(getPullHistory(PLAYER, 5).length, 1);

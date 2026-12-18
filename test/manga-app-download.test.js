@@ -31,7 +31,7 @@ test("الأمران يرسلان زرّي CTA متساويين: تحميل ال
     assert.equal(params[0].display_text, "📱 حمّل التطبيق");
     assert.equal(params[0].url, "https://musashi.example/manga/download");
     assert.equal(params[1].display_text, "🌐 افتح الموقع");
-    assert.equal(params[1].url, "https://musashi.example/manga");
+    assert.match(params[1].url, /^https:\/\/musashi\.example\/manga\/\?v=[^&]+$/, "رابط قانوني مرقّم النسخة /manga/?v=<build>");
     // لا رابط/توكن/رقم ظاهر في نص البطاقة ولا في الاحتياطي
     for (const text of [card.title, card.body, card.fallbackBody]) {
       assert.doesNotMatch(text, /https?:\/\//);
@@ -58,7 +58,7 @@ test("صفحة الاختيار تعرض التطبيق والموقع ببرو�
   assert.ok(html.includes((apk.length / (1024 * 1024)).toFixed(2)));
   assert.match(html, /href="\/manga\/download\/apk"/);
   assert.match(html, /السماح من هذا المصدر/);
-  assert.match(html, /href="\/manga"/);
+  assert.match(html, /href="\/manga\/"/);
   // الخياران بنفس مكوّن الزر وبنفس البروز، لا بديل ثانوي صغير
   assert.equal((html.match(/class="choice-btn"/g) || []).length, 2);
   assert.match(html, /📱 حمّل التطبيق/);

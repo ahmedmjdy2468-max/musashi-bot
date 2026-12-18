@@ -1,4 +1,10 @@
 import { spawnSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
+
+// Pin the bot timezone for every child suite: daily/weekly boundary tests
+// must not depend on the runner clock (CI is UTC, the bot/user are +04).
+// This lives here, not only in the workflow, so local and CI runs match.
+process.env.TZ = process.env.TZ || "Asia/Dubai";
 
 const tasks = [
   ["فحص الصياغة", ["scripts/check-syntax.js"]],
@@ -136,14 +142,83 @@ const tasks = [
     "tests/currency.test.mjs",
     "test/command-audit-regressions.test.js",
     "test/audit-web-routes.test.js",
+    "test/anime-site-link.test.js",
+    "test/anime-web.test.js",
+    "test/assistant-musashi.test.js",
+    "test/bank-legacy-features.test.mjs",
+    "test/chess-puzzles.test.js",
+    "test/codenames.test.mjs",
+    "test/gacha-canonical.test.js",
+    "test/games-plus.test.mjs",
+    "test/glass-sidebar.test.mjs",
+    "test/legal-command.test.js",
+    "test/manga-app-download.test.js",
+    "test/manga-site-supervisor.test.js",
+    "test/mon-currency-text.test.js",
+    "test/top-avatars.test.mjs",
+    "test/unslop-design.test.js",
+    "test/web-music-player.test.js",
+    ],
+  ],
+  [
+    "اختبارات موقع المانجا (manga-site/backend)",
+    [
+      "--test",
+      "manga-site/backend/test/animated-icons.test.js",
+      "manga-site/backend/test/api.test.js",
+      "manga-site/backend/test/catalog.test.js",
+      "manga-site/backend/test/frontend.test.js",
+      "manga-site/backend/test/glass-motion.test.js",
+      "manga-site/backend/test/legal.test.js",
+      "manga-site/backend/test/luxury-palettes.test.js",
+      "manga-site/backend/test/otp-motion.test.js",
+      "manga-site/backend/test/phase5.test.js",
+      "manga-site/backend/test/phaseA.test.js",
+      "manga-site/backend/test/phaseB.test.js",
+      "manga-site/backend/test/phaseC.test.js",
+      "manga-site/backend/test/phaseD.test.js",
+      "manga-site/backend/test/plus82.test.js",
+      "manga-site/backend/test/pwa.test.js",
+      "manga-site/backend/test/rebrand.test.js",
+      "manga-site/backend/test/security-manga.test.js",
+      "manga-site/backend/test/smtp-guard.test.js",
+      "manga-site/backend/test/source-catalog.test.js",
+    ],
+  ],
+  [
+    "اختبارات موقع الأنمي (anime-site)",
+    [
+      "--test",
+      "anime-site/test/animated-icons.test.js",
+      "anime-site/test/glass-motion.test.js",
+      "anime-site/test/mobile-translation.test.js",
+      "anime-site/test/otp-motion.test.js",
+      "anime-site/test/security-anime.test.js",
+      "anime-site/test/server.test.js",
+      "anime-site/test/visual-fixes.test.js",
     ],
   ],
 ];
 
 let failed = false;
+const failureLines = [];
 for (const [label, args] of tasks) {
   console.log(`\n=== ${label} ===`);
-  const r = spawnSync(process.execPath, args, { stdio: "inherit", shell: false });
+  const r = spawnSync(process.execPath, args, { shell: false, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (r.stdout) process.stdout.write(r.stdout);
+  if (r.stderr) process.stderr.write(r.stderr);
+  for (const line of String(r.stdout || "").split("\n")) {
+    if (/^not ok \d+ - /.test(line) || /^✖ /.test(line)) failureLines.push(`[${label}] ${line.trim()}`);
+  }
   if (r.error || r.status !== 0) failed = true;
+}
+if (failed && failureLines.length) {
+  const unique = [...new Set(failureLines)].slice(0, 40);
+  console.log("\n=== الفاشلة ===\n" + unique.join("\n"));
+  // Surface names as CI annotations + step summary (logs need admin access).
+  for (const line of unique) console.log(`::error title=اختبار فاشل::${line.replace(/%/g, "%25")}`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    try { appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## اختبارات فاشلة\n\n" + unique.map((l) => "- " + l).join("\n") + "\n"); } catch {}
+  }
 }
 process.exitCode = failed ? 1 : 0;

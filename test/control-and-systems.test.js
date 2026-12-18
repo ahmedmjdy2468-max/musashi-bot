@@ -15,6 +15,7 @@ import os from "node:os";
 import path from "node:path";
 
 import UltraDB from "../core/UltraDB.js";
+import { getBalance, setBalance } from "../lib/economy/currency.js";
 import {
   CONTROL_SECTIONS,
   isFeatureEnabled,
@@ -434,8 +435,8 @@ test("9, 10 & 11) Characters fair duplicate handling, materials, evolution, SPD,
   try {
     const conn = makeConn();
     const bot = { config: { owners: [{ jid: OWNER }] } };
-    global.db.users[MEMBER].cookies = 5000;
-    global.db.users[ADMIN_A].cookies = 5000;
+    setBalance(global.db.users[MEMBER], 5000);
+    setBalance(global.db.users[ADMIN_A], 5000);
 
     const t0 = 1_750_000_000_000;
     // سحب شخصية أولى + تكرار متعمد لاختبار آلية التعامل العادل مع النسخ المكررة
@@ -1477,7 +1478,7 @@ test("19) Famous-Game RPG Gacha & Weapons Overhaul: Featured 50/50 + Guarantee +
     assert.equal(guaranteedWin.guaranteedFeatured, false);
 
     // 2) السحب العشري (10x Multi-Pull) بخصم 10% + ضمان ملحمي+
-    const balBefore10 = global.db.users[MEMBER].cookies;
+    const balBefore10 = getBalance(global.db.users[MEMBER]);
     const multi = await pullMultiCharacters(MEMBER, { tier: "مميز", now: t0 + 60_000 });
     assert.equal(multi.ok, true);
     assert.equal(multi.pullsCount, 10);

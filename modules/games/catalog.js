@@ -2,7 +2,7 @@ import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { loadGameCatalog, GAME_CATEGORIES } from "../../core/gameCatalog.js";
 import { gameLink } from "../../lib/gamesWeb.js";
 import { IDENTITY } from "../../core/theme.js";
-import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
+import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 
 const PAGE_SIZE = 8;
 const SESSION_TTL = 10 * 60_000;
@@ -42,7 +42,8 @@ function listPage(games, page) {
     const icon = g.type === "link" ? "🌐" : "💬";
     return `${(page - 1) * PAGE_SIZE + i + 1}. ${icon} *${g.name}* — ${g.description}`;
   });
-  return { pages, text: [`🎮 *دليل الألعاب${games.length < loadGameCatalog().length ? ` · ${games[0]?.category || "تصفية"}` : ""}*`, ...rows, "", `صفحة ${page}/${pages} · للتنقل: *.games ${page < pages ? page + 1 : 1}*`, `🎮 مركز الألعاب بالويب: *.مركز_الألعاب* · الأركيد الجديد: *.أركيد_جديد*`, `التصنيفات: *.games تصنيفات* · اللعب العشوائي: *.game [تصنيف]*`].join("\n") };
+  const entries = games.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  return { pages, entries, text: [`🎮 *دليل الألعاب${games.length < loadGameCatalog().length ? ` · ${games[0]?.category || "تصفية"}` : ""}*`, ...rows, "", `👇 أو افتح أي لعبة من أزرارها بالأسفل مباشرة.`, `صفحة ${page}/${pages} · للتنقل: *.games ${page < pages ? page + 1 : 1}*`, `🎮 مركز الألعاب بالويب: *.مركز_الألعاب* · الأركيد الجديد: *.أركيد_جديد*`, `التصنيفات: *.games تصنيفات* · اللعب العشوائي: *.game [تصنيف]*`].join("\n") };
 }
 
 const RIDDLES = [
@@ -166,7 +167,17 @@ const handler = async (m, { conn, command = "", args = [] }) => {
       }
       const result = listPage(filtered, page);
       if (result.error) return m.reply(result.error);
-      return m.reply(result.text);
+      try {
+        return await sendInteractiveCard(conn, m.chat, {
+          title: "🎮 دليل الألعاب",
+          body: result.text,
+          fallbackBody: result.text,
+          footer: IDENTITY.signature,
+          buttons: result.entries.map((g) => quickReplyButton(`${g.type === "link" ? "🎮" : "💬"} ${g.name}`, `.لعب ${g.id}`)),
+        }, m);
+      } catch {
+        return m.reply(result.text);
+      }
     }
     if (!["لعب", "لعبه", "game", "randomgame"].includes(cmd)) return;
     const key = sessionKey(m), active = global.gameCatalogSessions.get(key);

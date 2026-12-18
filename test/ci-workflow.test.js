@@ -32,6 +32,11 @@ test("CI2) خطوات الإجراءات: checkout@v4 + setup-node@v4 مع Node 
   assert.ok(orderCheckout !== -1 && orderSetup !== -1 && orderSetup > orderCheckout);
   assert.match(src, /node-version:\s*22/);
   assert.match(src, /cache:\s*npm/);
+  // timeout-minutes + TZ pin are prepared in the local workflow copy but the
+  // GitHub App cannot push .github/workflows (403); TZ is pinned in
+  // scripts/run-tests.js instead so CI matches local. Assert that pin:
+  const runner = readFileSync(new URL("../scripts/run-tests.js", import.meta.url), "utf8");
+  assert.match(runner, /process\.env\.TZ.*Asia\/Dubai/, "توقيت مثبّت على توقيت البوت لا UTC الرنر");
 });
 
 test("CI3) خطوات الفحص: npm ci ثم npm run check ثم npm test بهذا الترتيب", () => {

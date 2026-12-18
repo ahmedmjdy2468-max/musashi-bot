@@ -48,7 +48,8 @@ test("BS5) أصوات أحداث باقي الألعاب — ذاكرة، دوم
   assert.ok(doom.includes("MusashiUI.sfx.coin()"), "دوم: قتل الوحش بلا صوت");
   assert.ok(doom.includes("MusashiUI.sfx.capture()"), "دوم: تلقّي الضرر بلا صوت");
   const sonic = read("sonic");
-  assert.ok(sonic.includes("MusashiUI.sfx.move()"), "سونيك: القفز بلا صوت");
+  assert.ok(sonic.includes('sfx("move")'), "سونيك: القفز بلا صوت");
+  assert.match(sonic, /const sfx = n => \{ try \{ if \(typeof MusashiUI !== "undefined"/, "سونيك: مساعد sfx محميّ بفحص typeof");
   const mines = read("mines");
   assert.ok(mines.includes("MusashiUI.sfx.coin()"), "المناجم: كشف جوهرة آمنة بلا صوت");
   assert.ok(mines.includes("MusashiUI.sfx.boom()"), "المناجم: الانفجار بلا صوت boom");

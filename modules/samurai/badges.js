@@ -7,6 +7,7 @@
 import { IDENTITY } from "../../core/theme.js";
 import { withLock } from "../../core/locks.js";
 import { earnCookies } from "../../core/economy.js";
+import { getBalance } from "../../lib/economy/currency.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { evaluateBadges, claimBadges, claimableBadges } from "../../lib/polish/badges.js";
 import { giftStats } from "../../lib/polish/gifts.js";
@@ -20,7 +21,7 @@ function snapshotOf(jid) {
   let seasonPoints = 0;
   try { seasonPoints = getSeasonProgress(jid).points; } catch { /* موسم غير مهيأ بعد */ }
   return {
-    cookies: Number(user.cookies) || 0,
+    cookies: getBalance(user), // رصيد موحّد mon+قديم (حقل الشارة اسمه cookies تاريخيًا)
     xp: Number(user.xp) || 0,
     questsClaimed: Number(sam.questsClaimed) || 0,
     gamesWon: Number(sam.gamesWon) || 0,

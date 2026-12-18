@@ -4,7 +4,7 @@
  * - هوية واحدة بأشكال متعددة (@lid في المجموعات مقابل @s.whatsapp.net في الخاص)
  *   كانت تُترك صاحبها متفرجاً معطَّل الأزرار على حجرته هو.
  * - المطابقة الآن تمر عبر الأسماء البديلة المخزّنة مع اللاعب والموقَّعة في توكن الرابط.
- * - استعادة المقعد (reclaim) بالاسم المعروض عندما تعذّرت المطابقة.
+ * - استعادة المقعد (reclaim) بسر مقعد متحقق منه فقط — الاسم وحده لا يكفي (أمان).
  * - المتفرج الحقيقي يرى حالة واضحة (وليس «دور الخصم» مضللة) — يُفحص حقل myIndex فقط هنا.
  */
 process.env.GAMES_URL ||= "https://games.example.com";
@@ -67,20 +67,23 @@ test("CR-ID2: لاعب أسود بمعرّف مختلف يرى myTurn صحيحا
   resetGameRoomsForTests();
 });
 
-test("CR-ID3: استعادة المقعد reclaim بالاسم المعروض عندما تعذّرت مطابقة الهوية", () => {
+test("CR-ID3: استعادة المقعد reclaim بسر متحقق منه — والاسم وحده مرفوض", () => {
   resetGameRoomsForTests();
   const mk = createGameRoom("chess", { jid: PN, name: "Art" });
   joinGameRoom(mk.roomId, { jid: FRIEND, name: "Musashi" });
   // عاد صاحب الغرفة بمعرّف جديد كلياً (لا alias) — الغرفة مكتملة، لكن الاستعادة تنقذ الجلسة
   const lost = joinGameRoom(mk.roomId, { jid: "96899999999@s.whatsapp.net", name: "Art" });
   assert.equal(lost.ok, false, "بدون reclaim: متفرج مرفوض الانضمام");
-  const rec = joinGameRoom(mk.roomId, { jid: "96899999999@s.whatsapp.net", name: "Art", reclaim: true });
+  // أمان: الاسم المعروض وحده (علني) لا يستعيد مقعدًا — يلزم سر المقعد المتحقق منه
+  const nameOnly = joinGameRoom(mk.roomId, { jid: "96899999999@s.whatsapp.net", name: "Art", reclaim: true });
+  assert.equal(nameOnly.ok, false, "reclaim بالاسم وحده مرفوض (سرقة مقعد)");
+  const rec = joinGameRoom(mk.roomId, { jid: "96899999999@s.whatsapp.net", name: "Art", reclaim: true, reclaimVerified: true });
   assert.equal(rec.ok, true);
   assert.equal(rec.reclaimed, true, "المقعد استُعيد");
   assert.equal(rec.room.myIndex, 0, "أصبح الأبيض مجدداً");
   assert.equal(rec.room.myTurn, true, "دوره الآن — المربعات تعمل");
   // الاسم المخالف لا يستعيد شيئاً
-  const rec2 = joinGameRoom(mk.roomId, { jid: "96877777777@s.whatsapp.net", name: "Stranger", reclaim: true });
+  const rec2 = joinGameRoom(mk.roomId, { jid: "96877777777@s.whatsapp.net", name: "Stranger", reclaim: true, reclaimVerified: true });
   assert.equal(rec2.ok, false);
   resetGameRoomsForTests();
 });
@@ -89,7 +92,9 @@ test("CR-ID4: الاستعادة عبر الكود القصير + المتفرج
   resetGameRoomsForTests();
   const mk = createGameRoom("chess", { jid: PN, name: "Art" });
   joinGameRoom(mk.roomId, { jid: FRIEND, name: "Musashi" });
-  const rec = joinGameRoomByCode(mk.code, { jid: LID, name: "Art", reclaim: true });
+  const nameOnly = joinGameRoomByCode(mk.code, { jid: LID, name: "Art", reclaim: true });
+  assert.equal(nameOnly.ok, false, "reclaim بالاسم وحده عبر الكود مرفوض أيضًا");
+  const rec = joinGameRoomByCode(mk.code, { jid: LID, name: "Art", reclaim: true, reclaimVerified: true });
   assert.equal(rec.ok, true);
   assert.equal(rec.reclaimed, true);
   // متفرج حقيقي باسم مختلف: يرى اللعبة دون مقعد — بلا استعادة

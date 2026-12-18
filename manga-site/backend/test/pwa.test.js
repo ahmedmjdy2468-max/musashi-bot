@@ -213,9 +213,10 @@ test('SW: تثبيت هيكل + تنظيف كاش قديم + تحديث آمن',
   await activate._waited;
   assert.ok(!sw.cachesStore.has('regressor-shell-v0.1'),
     'الكاش القديم حُذف');
-  assert.ok(!sw.self._skipped, 'لا skipWaiting تلقائيًا');
+  assert.ok(sw.self._skipped,
+    'skipWaiting تلقائيًا عند التثبيت (تحديث فوري مقصود — لا انتظار بانر)');
   sw.handlers.message({ data: { type: 'SKIP_WAITING' } });
-  assert.ok(sw.self._skipped, 'SKIP_WAITING عند طلب الواجهة فقط');
+  assert.ok(sw.self._skipped, 'SKIP_WAITING بالرسالة يبقى يعمل أيضًا');
 });
 
 test('SW: API/مصادقة/POST لا تُخزَّن، وتنقّل دون إنترنت من الهيكل', async () => {
@@ -380,7 +381,8 @@ test('الباكند يقدّم manifest/SW/أيقونات بترويسات صح
   const sw = await req('GET', '/sw.js', null, null, true);
   assert.equal(sw.status, 200);
   assert.match(sw.headers.get('content-type'), /javascript/);
-  assert.equal(sw.headers.get('cache-control'), 'no-cache');
+  assert.equal(sw.headers.get('cache-control'),
+    'no-store, no-cache, must-revalidate');
   assert.equal(sw.headers.get('service-worker-allowed'), '/');
   assert.ok(sw.buffer.toString().includes('regressor-shell-'));
   const icon = await req('GET', '/icons/icon-192.png', null, null, true);
@@ -752,18 +754,27 @@ test('تثبيت PWA: بانر وزر، وSW فقط في سياق آمن', async
     addEventListener() {},
   };
   assert.equal(await ctx.registerServiceWorker(), null);
-  /* https يسجّل sw.js النسبي */
+  /* https يسجّل /sw.js المطلق بنطاق صريح وتحديث بلا كاش HTTP */
   ctx.location.protocol = 'https:';
   let registered = '';
+  let regOpts = null;
   ctx.navigator.serviceWorker = {
-    register: async (url) => {
+    register: async (url, opts) => {
       registered = url;
-      return { addEventListener() {}, waiting: null };
+      regOpts = opts;
+      return { addEventListener() {}, waiting: null, update: async () => {} };
     },
     addEventListener() {}, controller: null,
   };
   await ctx.registerServiceWorker();
-  assert.equal(registered, 'sw.js');
+  assert.equal(registered, '/sw.js');
+  assert.deepEqual({ ...regOpts }, { scope: '/', updateViaCache: 'none' });
+  /* داخل البوت تحت /manga/: المسار والنطاق معًا /manga/ (لا نطاق جذر يسمّم) */
+  ctx.location.pathname = '/manga/';
+  await ctx.registerServiceWorker();
+  assert.equal(registered, '/manga/sw.js');
+  assert.deepEqual({ ...regOpts },
+    { scope: '/manga/', updateViaCache: 'none' });
   ctx.stopTimers();
 });
 

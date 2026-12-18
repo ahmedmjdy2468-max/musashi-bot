@@ -110,17 +110,20 @@ test("LC5) سونيك: عدّاد وبداية هادئة وفيزياء قاب�
   assert.ok(html.includes('id="rings"'), "عداد الحلقات في الشريط");
   assert.ok(html.includes('id="dist"'), "عداد المسافة في الشريط");
   assert.ok(html.includes('id="best"'), "عداد أفضل نتيجة");
-  assert.ok(html.includes("MusashiUI.sfx.lose()"), "خطاف الخسارة محفوظ (WU3)");
+  assert.ok(html.includes('sfx("lose")'), "خطاف الخسارة محفوظ (WU3)");
   assert.ok(html.includes("MusashiUI.startMusic()"), "موسيقى هادئة عند البدء");
   assert.ok(html.includes("MusashiUI.stopMusic()"), "توقف الموسيقى عند الخسارة");
-  assert.ok(html.includes("MusashiUI.sfx.coin()"), "صوت جمع الحلقات");
-  assert.ok(html.includes("MusashiUI.sfx.move()"), "صوت القفز");
+  assert.ok(html.includes('sfx("coin")'), "صوت جمع الحلقات");
+  assert.ok(html.includes('sfx("move")'), "صوت القفز");
+  assert.match(html, /const sfx = n => \{ try \{ if \(typeof MusashiUI !== "undefined" && MusashiUI\.sfx && MusashiUI\.sfx\[n\]\)/, "مساعد sfx محميّ بفحص typeof");
   assert.ok(!html.includes("H*.019"), "الفيزياء القديمة المكسورة أُزيلت");
-  assert.ok(html.includes("graceLeft"), "بداية هادئة — فترة أمان قبل أول عقبة");
+  assert.ok(html.includes("nextSpawn = 700"), "بداية هادئة — أول عقبة بعد 700px وحلقات بداية قبلها");
   assert.ok(html.includes("MusashiUI.stopMusic()"), "الموسيقى تتوقف عند الخسارة");
   const calls = html.match(/MusashiUI\.\S+\(/g) || [];
   const guards = html.match(/typeof MusashiUI !== "undefined"/g) || [];
-  assert.equal(calls.length, guards.length, "كل استدعاء MusashiUI محميّ بفحص typeof");
+  // startMusic/stopMusic مباشرة محمية، وsfx("…") عبر المساعد المحميّ أعلاه
+  assert.ok(guards.length >= 3, "حراس typeof للموسيقى ومساعد sfx");
+  assert.ok(calls.length <= guards.length + 1, "كل استدعاء MusashiUI محميّ بفحص typeof (عدا MusashiUI.sfx[n] داخل المساعد)");
 });
 
 test("LC6) رسالة واحدة بوصف واضح: بطاقة تفاعلية موحّدة بلا ترويسة صورة (الوصف لا يظهر شفافاً) والرابط داخل واتساب عبر أزرار open_webview فقط", () => {
@@ -133,7 +136,7 @@ test("LC6) رسالة واحدة بوصف واضح: بطاقة تفاعلية م
     ["modules/games/casino.js", '"mines"'],
     ["modules/games/hub.js", "hubLink"],
     ["modules/bank/portal.js", "bankLink"],
-    ["modules/manga/manga_web.js", "mangaLink"],
+    ["modules/manga/manga_web.js", "mangaSiteLink"],
     ["modules/duels/arena_web.js", "arenaLink"],
     ["modules/weapons/portal.js", "weaponsLink"],
     ["modules/owner/devpanel.js", "devLink"],

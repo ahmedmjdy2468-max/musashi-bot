@@ -18,12 +18,15 @@ import {
   recordSimulatedDuelResult,
 } from "../../core/duels.js";
 import { grantReward, unlockAchievement } from "../../core/samurai.js";
-import { earnCookies, spendCookies } from "../../core/economy.js";
+import { earnMon, getMon, spendMon } from "../../core/economy.js";
 import { withLock } from "../../core/locks.js";
 
 const TOURNAMENT_SIGNUP_MS = 90 * 1000;
 const TOURNAMENT_MAX_PLAYERS = 8;
 const STAKE_MIN = 100;
+// سقف الرهان = سقف رهان الكازينو نفسه (CASINO_MAX_BET في core/casino.js).
+const STAKE_MAX = 20_000;
+const TOURNAMENT_FEE_MAX = 100_000;
 const STAKE_TIMEOUT_MS = 90 * 1000;
 
 function sessionsStore(key) {
@@ -84,10 +87,34 @@ function nameOf(jid) {
   return `@${String(jid || "").split("@")[0]}`;
 }
 
+/**
+ * مبلغ صارم من نص الأمر: رمز واحد أرقام فقط (لاتينية/عربية مشرقية).
+ * يُرفض ما كان يُحوَّل بصمت: ‎-5000‎ و5000.5 و1e5 و+500 — لا تجريد
+ * لغير الأرقام ولا أخذ أول أرقام في النص (رقم المنشن ليس مبلغاً).
+ * allowZero لرسوم البطولة المجانية فقط.
+ */
+function strictAmountToken(raw, { allowZero = false } = {}) {
+  if (typeof raw !== "string") return null;
+  const latin = raw.trim()
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
+  if (!/^\d+$/.test(latin)) return null;
+  const n = Number(latin);
+  if (!Number.isSafeInteger(n)) return null;
+  return n > 0 || (allowZero && n === 0) ? n : null;
+}
+
+/** رموز النص بعد إسقاط كلمة الأمر إن تصدّرت النص ورموز المنشن. */
+function amountTokens(arg, cmd) {
+  const tokens = String(arg || "").trim().split(/\s+/).filter(Boolean);
+  if (tokens.length && normalizeArabic(tokens[0]) === cmd) tokens.shift();
+  return tokens.filter((t) => !t.startsWith("@"));
+}
+
 // ─── البطولة ───
 function tournamentStatus(session) {
   const names = session.players.map((p) => `@${p.jid.split("@")[0]}`);
-  const tPot = (session.entryFee || 0) * session.players.length;
+  const tPot = tournamentPot(session);
   const tFeeLine = (session.entryFee || 0) > 0
     ? `> 💰 رسوم الدخول: *${session.entryFee}* مون · الوعاء: *${tPot}* مون للفائز 🏅`
     : `> 🆓 مشاركة مجانية`;
@@ -103,18 +130,42 @@ function tournamentStatus(session) {
   ], session.players.map((p) => p.jid));
 }
 
+/** الوعاء = مجموع الرسوم المدفوعة فعلاً فقط (المضيف يدفع عند الفتح كغيره). */
+function tournamentPot(session) {
+  if (!Array.isArray(session?.players)) return 0;
+  return session.players.reduce((sum, p) => sum + (Number.isSafeInteger(p?.paidFee) && p.paidFee > 0 ? p.paidFee : 0), 0);
+}
+
+/** إيداع رسوم/وعاء مع إعادة محاولة عند انشغال قفل الرسوم — لا يضيع المبلغ. */
+async function creditTournamentFee(jid, amount, type, note) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const paid = await withLock(`tournament:fee:${jid}`, () => earnMon(jid, amount, { type, note }));
+    if (!paid.locked) return paid.result;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  // القفل منتهي الصلاحية أصلاً بعد 15 ثانية؛ آخر محاولة مباشرة متزامنة آمنة.
+  return earnMon(jid, amount, { type, note });
+}
+
 async function refundTournamentEntries(session) {
-  // 🛡️ إضافي (RPG Overhaul): إعادة رسوم الدخول عند الإلغاء أو عدم اكتمال العدد.
-  const fee = Number(session?.entryFee || 0);
-  if (!fee || !Array.isArray(session?.players)) return;
+  // 🛡️ إعادة الرسوم المدفوعة فعلاً عند الإلغاء/عدم الاكتمال — مرة واحدة فقط:
+  // يُعلَّم الاسترداد متزامناً قبل أي انتظار حتى لا يتكرر مع بدء/إلغاء متزامن.
+  if (!session || session.refunded || session.potPaid || !Array.isArray(session.players)) return;
+  session.refunded = true;
   for (const p of session.players) {
-    try { await withLock(`tournament:fee:${p.jid}`, async () => { earnCookies(p.jid, fee, { type: "tournament_refund", note: "إعادة رسوم بطولة" }); }); } catch {}
+    const fee = Number.isSafeInteger(p?.paidFee) && p.paidFee > 0 ? p.paidFee : 0;
+    if (!fee || p.refunded) continue;
+    p.refunded = true;
+    try { await creditTournamentFee(p.jid, fee, "tournament_refund", "إعادة رسوم بطولة"); } catch {}
   }
 }
 
 async function startTournament(conn, chatId, session) {
+  // حارس الطور: بطولة مُلغاة/جارية/منتهية لا تبدأ (لا استرداد + وعاء معاً).
   if (!session || session.phase !== "signup") return;
+  clearTimeout(session.signupTimeout);
   if (session.players.length < 2) {
+    session.phase = "cancelled";
     sessionsStore("__mstTournaments").delete(chatId);
     await refundTournamentEntries(session);
     await conn.sendMessage(chatId, box("بـطـولـة مُلغاة", [
@@ -137,10 +188,12 @@ async function startTournament(conn, chatId, session) {
       const champ = contenders[0];
       session.phase = "done";
       sessionsStore("__mstTournaments").delete(chatId);
-      // 💰 الوعاء: رسوم الدخول × عدد المشاركين → للفائز (إضافي — جوائز البطولة القديمة كما هي).
-      const tPot = Math.max(0, Math.floor((session.entryFee || 0) * session.players.length));
-      if (tPot > 0) {
-        try { await withLock(`tournament:fee:${champ.jid}`, async () => { earnCookies(champ.jid, tPot, { type: "tournament_pot", note: "وعاء بطولة المجموعة" }); }); } catch {}
+      // 💰 الوعاء: مجموع الرسوم المدفوعة فعلاً → للفائز، مرة واحدة فقط
+      // (potPaid يُعلَّم قبل الإيداع؛ ولا وعاء بعد استرداد).
+      const tPot = session.refunded ? 0 : tournamentPot(session);
+      if (tPot > 0 && !session.potPaid) {
+        session.potPaid = true;
+        try { await creditTournamentFee(champ.jid, tPot, "tournament_pot", "وعاء بطولة المجموعة"); } catch {}
       }
       const grant = grantReward(champ.jid, {
         xp: 250,
@@ -214,15 +267,23 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       if (!session || session.phase !== "signup") return m.reply("🏆 لا توجد بطولة مفتوحة للتسجيل — ابدأ واحدة: *.دوري*");
       if (session.players.some((p) => p.jid === m.sender)) return m.reply("✅ أنت مسجّل في البطولة بالفعل!");
       if (session.players.length >= TOURNAMENT_MAX_PLAYERS) return m.reply(`🥋 البطولة ممتلئة (${TOURNAMENT_MAX_PLAYERS} مشارك).`);
-      // 💰 رسوم الدخول (RPG Overhaul): تُخصم عند الانضمام وتُعاد عند الإلغاء.
+      // 💰 رسوم الدخول: تُخصم عند الانضمام وتُعاد عند الإلغاء.
       if ((session.entryFee || 0) > 0) {
         const paid = await withLock(`tournament:fee:${m.sender}`, () =>
-          spendCookies(m.sender, session.entryFee, { type: "tournament_entry", note: "رسوم دخول بطولة المجموعة" })
+          spendMon(m.sender, session.entryFee, { type: "tournament_entry", note: "رسوم دخول بطولة المجموعة" })
         );
         if (paid.locked) return m.reply("⏳ جاري معالجة رسوم الدخول، انتظر لحظة.");
         if (!paid.result?.ok) return m.reply(`🪙 رسوم الدخول *${session.entryFee}* مون و${paid.result?.error || "رصيدك غير كافٍ"}.`);
+        // أثناء الخصم قد تُلغى/تبدأ البطولة أو ينضم اللاعب من رسالة ثانية:
+        // إعادة فحص قبل الإضافة، وإلا تُعاد الرسوم فوراً ولا تضيع.
+        if (store.get(m.chat) !== session || session.phase !== "signup" ||
+            session.players.some((p) => p.jid === m.sender) ||
+            session.players.length >= TOURNAMENT_MAX_PLAYERS) {
+          await creditTournamentFee(m.sender, session.entryFee, "tournament_refund", "إعادة رسوم بطولة");
+          return m.reply("🏆 تغيّرت حالة البطولة أثناء الدفع — أُعيدت رسومك كاملة.");
+        }
       }
-      session.players.push({ jid: m.sender, name: pushName });
+      session.players.push({ jid: m.sender, name: pushName, paidFee: session.entryFee || 0 });
       return m.reply(tournamentStatus(session));
     }
 
@@ -236,9 +297,14 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
     if (sub === "الغاء" || sub === "الغاء_بطولة") {
       if (!session) return m.reply("🏆 لا توجد بطولة نشطة.");
       if (session.hostJid !== m.sender) return m.reply("👑 إلغاء البطولة لمضيفها فقط.");
+      if (session.phase === "running") return m.reply("⚔️ البطولة جارية حالياً — لا يمكن إلغاؤها بعد الانطلاق.");
+      if (session.phase !== "signup") return m.reply("🏆 لا توجد بطولة قيد التسجيل الآن.");
+      // إغلاق الطور وإيقاف المؤقّت وحذف الجلسة قبل الاسترداد: مهلة التسجيل
+      // أو بدء متزامن لن يُشغّل البطولة بعد إعادة الرسوم (دفع مزدوج).
+      session.phase = "cancelled";
       clearTimeout(session.signupTimeout);
-      await refundTournamentEntries(session);
       store.delete(m.chat);
+      await refundTournamentEntries(session);
       return m.reply("🛑 تم إلغاء البطولة" + ((session.entryFee || 0) > 0 ? " وإعادة رسوم الدخول لجميع المسجّلين." : "."));
     }
 
@@ -246,14 +312,33 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
     if (session && session.phase === "running") return m.reply("⚔️ بطولة هذه المجموعة جارية حالياً — انتظر النتيجة!");
 
     // 💰 رسوم اختيارية من المضيف: .دوري 500 → بطولة برسوم دخول 500 مون (وعاء للفائز).
-    const feeArg = Math.floor(Number(arg.split(/\s+/)[1]) || 0);
-    if (feeArg < 0 || feeArg > 100000) return m.reply("❌ رسوم الدخول يجب أن تكون بين 0 و100,000 مون.");
+    const feeTokens = amountTokens(arg, cmd);
+    const feeArg = feeTokens.length === 0 ? 0
+      : feeTokens.length === 1 ? strictAmountToken(feeTokens[0], { allowZero: true }) : null;
+    if (feeArg === null || feeArg > TOURNAMENT_FEE_MAX) {
+      return m.reply("❌ رسوم الدخول يجب أن تكون عدداً صحيحاً بين 0 و100,000 مون (مثال: *.دوري 500*).");
+    }
+    // المضيف يدفع رسومه عند الفتح كأي مشارك — وإلا كان نصيبه من الوعاء
+    // واسترداده عند الإلغاء موناً مطبوعاً لم يُخصم أصلاً.
+    if (feeArg > 0) {
+      const paid = await withLock(`tournament:fee:${m.sender}`, () =>
+        spendMon(m.sender, feeArg, { type: "tournament_entry", note: "رسوم دخول بطولة المجموعة" })
+      );
+      if (paid.locked) return m.reply("⏳ جاري معالجة رسوم الدخول، انتظر لحظة.");
+      if (!paid.result?.ok) return m.reply(`🪙 رسوم الدخول *${feeArg}* مون و${paid.result?.error || "رصيدك غير كافٍ"} — لم تُفتح البطولة.`);
+      // بطولة أخرى فُتحت في المجموعة أثناء الدفع: إعادة الرسوم وعدم الاستبدال.
+      const raced = store.get(m.chat);
+      if (raced && (raced.phase === "signup" || raced.phase === "running")) {
+        await creditTournamentFee(m.sender, feeArg, "tournament_refund", "إعادة رسوم بطولة");
+        return m.reply("🏆 توجد بطولة نشطة في هذه المجموعة — أُعيدت رسومك كاملة.");
+      }
+    }
     const fresh = {
       chatId: m.chat,
       hostJid: m.sender,
       phase: "signup",
       entryFee: feeArg,
-      players: [{ jid: m.sender, name: pushName }],
+      players: [{ jid: m.sender, name: pushName, paidFee: feeArg }],
       createdAt: now,
       finalists: [],
     };
@@ -274,15 +359,21 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
         stakeStore.delete(`${pendingForMe.chatId}:${pendingForMe.challengerJid}`);
         return m.reply("⏳ انتهت مهلة الرهان — لم يُقبل في الوقت المحدد.");
       }
+      // المطالبة بالرهان (حذفه) قبل أي انتظار: قبول مكرر متزامن لا يجده.
       stakeStore.delete(`${pendingForMe.chatId}:${pendingForMe.challengerJid}`);
       const { challengerJid, amount, challengerName } = pendingForMe;
-      const me = ensureDuelUser(m.sender, pushName);
-      const challenger = ensureDuelUser(challengerJid, challengerName);
-      if (!me || !challenger) return m.reply("❌ تعذّر تحديد الحسابات.");
-      if (Number(me.cookies || 0) < amount) return m.reply(`🪙 رصيدك لا يكفي لقبول الرهان! المطلوب: *${amount}* مون.`);
-      if (Number(challenger.cookies || 0) < amount) return m.reply("🪙 رصيد المُتحدّي لم يعد كافياً — أُلغي الرهان.");
-      me.cookies = Number(me.cookies) - amount;
-      challenger.cookies = Number(challenger.cookies) - amount;
+      if (!Number.isSafeInteger(amount) || amount < STAKE_MIN || amount > STAKE_MAX) {
+        return m.reply("❌ مبلغ الرهان غير صالح — أُلغي الرهان.");
+      }
+      // خصم الطرفين متزامناً عبر الرصيد الموحّد (mon + القديم) بلا انتظار
+      // بينهما: إما يُخصم الاثنان أو يُعاد الأول — لا وعاء من طرف واحد.
+      const myPaid = spendMon(m.sender, amount, { type: "stake_duel_entry", note: "رهان مبارزة" });
+      if (!myPaid.ok) return m.reply(`🪙 رصيدك لا يكفي لقبول الرهان! المطلوب: *${amount}* مون · رصيدك: *${getMon(m.sender)}* مون.`);
+      const challengerPaid = spendMon(challengerJid, amount, { type: "stake_duel_entry", note: "رهان مبارزة" });
+      if (!challengerPaid.ok) {
+        earnMon(m.sender, amount, { type: "stake_duel_refund", note: "إعادة رهان مبارزة" });
+        return m.reply("🪙 رصيد المُتحدّي لم يعد كافياً — أُلغي الرهان وأُعيد مبلغك.");
+      }
 
       const a = combatPower(challengerJid, challengerName);
       const b = combatPower(m.sender, pushName);
@@ -296,9 +387,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
       const loserName = challengerWins ? pushName : challengerName;
       await recordSim({ jid: winnerJid, name: winnerName, profile: winnerProfile }, { jid: loserJid, name: loserName, profile: loserProfile }, sim.rounds, m.chat);
       const pot = amount * 2;
-      const winnerUser = ensureDuelUser(winnerJid);
-      winnerUser.cookies = Number(winnerUser.cookies || 0) + pot;
-      global.db?.touch?.();
+      earnMon(winnerJid, pot, { type: "stake_duel_pot", note: "وعاء رهان مبارزة" });
 
       return conn.sendMessage(
         m.chat,
@@ -327,22 +416,25 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
     }
 
     const target = m.mentionedJid?.[0] || m.quoted?.sender;
-    const amount = Math.floor(Number((arg.match(/\d+/) || [])[0]));
-    if (!target || !amount) {
+    const stakeTokens = amountTokens(arg, cmd);
+    const amount = stakeTokens.length === 1 ? strictAmountToken(stakeTokens[0]) : null;
+    if (!target || amount === null) {
       return m.reply(usageBox("رهـان الـمـبـارزة", [
         `> ✍️ *الاستخدام:* .رهان @عضو <المبلغ>`,
         `> ✅ للقبول: يكتب المدعو *.رهان قبول* خلال 90 ثانية`,
         `> 🛑 للإلغاء: *.رهان الغاء*`,
-        `> 💰 الحد الأدنى: *${STAKE_MIN}* مون — الفائز يأخذ الوعاء كاملاً!`,
+        `> 💰 الحدود: من *${STAKE_MIN}* إلى *${STAKE_MAX}* مون — الفائز يأخذ الوعاء كاملاً!`,
       ]));
     }
     if (target === m.sender) return m.reply("🪞 لا يمكنك المراهنة ضد نفسك!");
     if (amount < STAKE_MIN) return m.reply(`💰 الحد الأدنى للرهان: *${STAKE_MIN}* مون.`);
-    const me0 = ensureDuelUser(m.sender, pushName);
-    if (!me0 || Number(me0.cookies || 0) < amount) {
-      return m.reply(`🪙 رصيدك لا يكفي لهذا الرهان! رصيدك: *${Number(me0?.cookies || 0)}* مون.`);
+    if (amount > STAKE_MAX) return m.reply(`💰 الحد الأقصى للرهان: *${STAKE_MAX}* مون.`);
+    if (getMon(m.sender) < amount) {
+      return m.reply(`🪙 رصيدك لا يكفي لهذا الرهان! رصيدك: *${getMon(m.sender)}* مون.`);
     }
-    if ([...stakeStore.values()].some((s) => s.chatId === m.chat && (s.targetJid === target || s.challengerJid === target))) {
+    if ([...stakeStore.values()].some((s) => s.chatId === m.chat &&
+        (s.targetJid === target || s.challengerJid === target ||
+         s.targetJid === m.sender || s.challengerJid === m.sender))) {
       return m.reply("⏳ في هذه المجموعة رهان معلّق يشمل أحد الطرفين — انتظر حسمه.");
     }
     const stake = {
@@ -417,17 +509,6 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
     ])
   );
 };
-
-function ensureDuelUser(jid, fallbackName = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.users || typeof global.db.users !== "object") global.db.users = {};
-  global.db.users[jid] ??= {};
-  const user = global.db.users[jid];
-  user.cookies ??= 0;
-  user.name ??= fallbackName;
-  user.samurai ??= { registered: false, achievements: [], wins: 0, losses: 0 };
-  return user;
-}
 
 handler.command = ["دوري", "رهان", "انتقام"];
 handler.aliases = ["tournament", "bet", "rematch"];

@@ -20,6 +20,7 @@ import {
 import { recordQuestProgress } from "../core/quests.js";
 import { ensureUserRecord } from "../core/samurai.js";
 import { ACHIEVEMENTS } from "../core/samurai.js";
+import { getBalance, setBalance } from "../lib/economy/currency.js";
 
 const PLAYER = "966500000041@s.whatsapp.net";
 const RIVAL = "966500000042@s.whatsapp.net";
@@ -97,7 +98,7 @@ test("W4) مكافآت بداية الأسبوع: تُدفع مرة واحدة �
   assert.equal(pay.results.length, 3);
   assert.equal(pay.results[0].jid, PLAYER);
   assert.equal(pay.results[0].cookies, WEEKLY_REWARDS[0].cookies);
-  assert.equal(Number(global.db.users[PLAYER].cookies), WEEKLY_REWARDS[0].cookies);
+  assert.equal(getBalance(global.db.users[PLAYER]), WEEKLY_REWARDS[0].cookies);
   assert.ok(global.db.users[PLAYER].samurai.achievements.includes("weekly_champion"), "وسام بطل الأسبوع");
   assert.ok(global.db.users[RIVAL].samurai.achievements.includes("weekly_runner"), "وسام وصيف الأسبوع");
   assert.ok(notifications.some((n) => n.jid === PLAYER && /المركز \*1\*/.test(n.text)), "إشعار الخاص للأبطال");
@@ -105,7 +106,7 @@ test("W4) مكافآت بداية الأسبوع: تُدفع مرة واحدة �
   // الدفع مرة واحدة فقط
   const again = await payWeeklyRewards({ now: Date.now() });
   assert.equal(again.paid, false);
-  assert.equal(Number(global.db.users[PLAYER].cookies), WEEKLY_REWARDS[0].cookies, "لا دفع مزدوج");
+  assert.equal(getBalance(global.db.users[PLAYER]), WEEKLY_REWARDS[0].cookies, "لا دفع مزدوج");
 });
 
 test("W5) أبطال الأسبوع السابق تُعرض قبل الدفع وبعده بلا تكرار", async () => {

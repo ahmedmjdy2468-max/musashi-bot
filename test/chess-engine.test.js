@@ -319,6 +319,7 @@ function fakeReq(method, url, body) {
   const req = new EventEmitter();
   req.method = method;
   req.url = url;
+  req.headers = {};
   req.pipe = () => {};
   process.nextTick(() => {
     if (body) req.emit("data", Buffer.from(body));

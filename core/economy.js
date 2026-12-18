@@ -16,7 +16,7 @@
 
 import { ensureUserRecord } from "./samurai.js";
 import { recordTransaction } from "./transactions.js";
-import { getBalance, setBalance } from "../lib/economy/currency.js";
+import { creditBalance, debitBalance, getBalance, MAX_SINGLE_DELTA, setBalance } from "../lib/economy/currency.js";
 
 /** حساب المستخدم مع تهيئة المحفظة إن لزم (قراءة/كتابة داخل قفل المستدعي). */
 export function ensureEconomyUser(jid) {
@@ -36,6 +36,18 @@ export function getMon(jid) {
 }
 
 /**
+ * مبلغ صارم: عدد صحيح موجب آمن فقط ضمن سقف العملية الواحدة
+ * (MAX_SINGLE_DELTA في currency.js). تُرفض الأنواع الشاذة التي كان
+ * Number() يحوّلها بصمت: "1e9" و[5000] وtrue و5000.5 و"5000" —
+ * لا تحويل ضمني أبداً؛ المستدعي يمرّر عدداً صحيحاً داخلياً.
+ * الصفر مرفوض أيضاً (المستدعون الحاليون يتوقعون ok:false عنده).
+ */
+function strictMonAmount(amount) {
+  return typeof amount === "number" && Number.isSafeInteger(amount) &&
+    amount > 0 && amount <= MAX_SINGLE_DELTA ? amount : null;
+}
+
+/**
  * إضافة مون مع تسجيل إلزامي في الدفتر.
  * @param {string} jid
  * @param {number} amount    المبلغ (موجب)
@@ -43,14 +55,15 @@ export function getMon(jid) {
  * @returns {{ok:boolean, balance?:number, amount?:number, error?:string}}
  */
 export function earnMon(jid, amount, opts = {}) {
-  const amt = Math.floor(Number(amount) || 0);
+  const amt = strictMonAmount(amount);
   if (!jid || typeof jid !== "string") return { ok: false, error: "معرّف مستخدم غير صالح." };
-  if (amt <= 0) return { ok: false, error: "المبلغ يجب أن يكون عدداً موجباً." };
+  if (amt === null) return { ok: false, error: "المبلغ يجب أن يكون عدداً صحيحاً موجباً." };
 
   const user = ensureEconomyUser(jid);
   if (!user) return { ok: false, error: "تعذّر الوصول إلى الحساب." };
 
-  setBalance(user, Math.max(0, Math.floor(getBalance(user) || 0)) + amt);
+  const credited = creditBalance(user, amt, { source: String(opts.type || "earn").slice(0, 40) });
+  if (!credited.ok) return { ok: false, error: credited.error || "تعذّر إضافة المبلغ.", balance: credited.balance };
   recordTransaction(jid, {
     type: String(opts.type || "earn").slice(0, 40),
     direction: "in",
@@ -68,19 +81,17 @@ export function earnMon(jid, amount, opts = {}) {
  * @returns {{ok:boolean, balance?:number, amount?:number, error?:string}}
  */
 export function spendMon(jid, amount, opts = {}) {
-  const amt = Math.floor(Number(amount) || 0);
+  const amt = strictMonAmount(amount);
   if (!jid || typeof jid !== "string") return { ok: false, error: "معرّف مستخدم غير صالح." };
-  if (amt <= 0) return { ok: false, error: "المبلغ يجب أن يكون عدداً موجباً." };
+  if (amt === null) return { ok: false, error: "المبلغ يجب أن يكون عدداً صحيحاً موجباً." };
 
   const user = ensureEconomyUser(jid);
   if (!user) return { ok: false, error: "تعذّر الوصول إلى الحساب." };
 
-  const balance = Math.max(0, Math.floor(getBalance(user) || 0));
-  if (balance < amt) {
-    return { ok: false, error: "رصيدك غير كافٍ.", balance, amount: amt };
+  const debited = debitBalance(user, amt, { source: String(opts.type || "spend").slice(0, 40) });
+  if (!debited.ok) {
+    return { ok: false, error: debited.error || "رصيدك غير كافٍ.", balance: debited.balance, amount: amt };
   }
-
-  setBalance(user, balance - amt);
   recordTransaction(jid, {
     type: String(opts.type || "spend").slice(0, 40),
     direction: "out",
@@ -99,24 +110,27 @@ export function spendMon(jid, amount, opts = {}) {
  * @returns {{ok:boolean, senderBalance?:number, receiverBalance?:number, error?:string}}
  */
 export function transferMon(fromJid, toJid, amount, opts = {}) {
-  const amt = Math.floor(Number(amount) || 0);
+  const amt = strictMonAmount(amount);
   if (!fromJid || !toJid || typeof fromJid !== "string" || typeof toJid !== "string") {
     return { ok: false, error: "معرّفات مستخدمين غير صالحة." };
   }
   if (fromJid === toJid) return { ok: false, error: "لا يمكنك التحويل لنفسك." };
-  if (amt <= 0) return { ok: false, error: "المبلغ يجب أن يكون عدداً موجباً." };
+  if (amt === null) return { ok: false, error: "المبلغ يجب أن يكون عدداً صحيحاً موجباً." };
 
   const sender = ensureEconomyUser(fromJid);
   const receiver = ensureEconomyUser(toJid);
   if (!sender || !receiver) return { ok: false, error: "تعذّر الوصول إلى الحسابات." };
 
-  const senderBalance = Math.max(0, Math.floor(getBalance(sender) || 0));
-  if (senderBalance < amt) {
-    return { ok: false, error: "رصيدك غير كافٍ.", senderBalance, amount: amt };
+  const debited = debitBalance(sender, amt, { source: String(opts.type || "transfer").slice(0, 40) });
+  if (!debited.ok) {
+    return { ok: false, error: debited.error || "رصيدك غير كافٍ.", senderBalance: debited.balance, amount: amt };
   }
-
-  setBalance(sender, senderBalance - amt);
-  setBalance(receiver, Math.max(0, Math.floor(getBalance(receiver) || 0)) + amt);
+  const credited = creditBalance(receiver, amt, { source: String(opts.type || "transfer").slice(0, 40) });
+  if (!credited.ok) {
+    // لا يحدث عملياً (نفس المبلغ الصارم) — إعادة الخصم حتى لا يضيع مون.
+    creditBalance(sender, amt, { source: "transfer_rollback" });
+    return { ok: false, error: credited.error || "تعذّر إتمام التحويل.", senderBalance: Math.floor(getBalance(sender) || 0), amount: amt };
+  }
 
   const note = String(opts.note || "").slice(0, 120);
   recordTransaction(fromJid, {

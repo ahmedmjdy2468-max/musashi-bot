@@ -193,7 +193,7 @@ test(".حزمه: usage reply when no text is given", async () => {
   assert.match(replies[0], /20/);
 });
 
-test(".حزمه: live Bing search returns multiple image URLs (E2E network)", { timeout: 120000 }, async () => {
+test(".حزمه: live Bing search returns multiple image URLs (E2E network)", { timeout: 120000 , skip: process.env.CI ? 'live network test — skipped in CI' : false}, async () => {
   const urls = await searchPackImages("tokyo city", 5);
   assert.ok(Array.isArray(urls));
   assert.ok(urls.length >= 1, "Bing image search must yield at least one URL");

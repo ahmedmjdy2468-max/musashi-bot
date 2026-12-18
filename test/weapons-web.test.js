@@ -20,6 +20,7 @@ import { handleGamesWebRequest, resetWebScoresRuntime } from "../lib/gamesWeb.js
 import { resetWeaponsRate } from "../core/weapons.js";
 import { grantMaterials } from "../core/gacha.js";
 import weaponsPortal from "../modules/weapons/portal.js";
+import { getBalance, setBalance } from "../lib/economy/currency.js";
 
 const CHAT = "120363000000000011@g.us";
 const PLAYER = "966500000011@s.whatsapp.net";
@@ -109,14 +110,14 @@ test("W2) شراء ناجح يخصم كوكيز حقيقية + رصيد ناقص
     const bought = JSON.parse((await act(port, "buy", "2")).body);
     assert.equal(bought.ok, true, bought.error);
     assert.equal(bought.weapon?.name?.length > 0, true);
-    assert.equal(global.db.users[PLAYER].cookies, 400, "الخصم 600 لم يتم ذرياً");
+    assert.equal(getBalance(global.db.users[PLAYER]), 400, "الخصم 600 لم يتم ذرياً");
 
     // رصيد ناقص: لا يفقد شيئاً
-    global.db.users[PLAYER].cookies = 10;
+    setBalance(global.db.users[PLAYER], 10);
     const poor = JSON.parse((await act(port, "buy", "3")).body);
     assert.equal(poor.ok, false);
     assert.match(poor.error || "", /لا يكفي|رصيد/u);
-    assert.equal(global.db.users[PLAYER].cookies, 10, "رصيد تغيّر رغم الفشل!");
+    assert.equal(getBalance(global.db.users[PLAYER]), 10, "رصيد تغيّر رغم الفشل!");
   } finally { server.close(); }
 });
 

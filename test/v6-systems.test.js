@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 import UltraDB from "../core/UltraDB.js";
+import { getBalance, setBalance } from "../lib/economy/currency.js";
 import { withLock, clearAllLocks } from "../core/locks.js";
 import { isFeatureEnabled, setFeatureEnabled } from "../core/features.js";
 import {
@@ -146,12 +147,12 @@ test("1) Samurai & Clans: register, create/join/leave clan, war cooldown & XP ca
     assert.equal(reg.ok, true);
     assert.equal(reg.alreadyRegistered, false);
     assert.equal(global.db.users[u1].xp, 50);
-    assert.equal(global.db.users[u1].cookies, 100);
+    assert.equal(getBalance(global.db.users[u1]), 100);
 
     // إعادة التسجيل لا تمنح مكافأة مكررة
     const reg2 = await registerSamurai(u1, "موساشي");
     assert.equal(reg2.alreadyRegistered, true);
-    assert.equal(global.db.users[u1].cookies, 100);
+    assert.equal(getBalance(global.db.users[u1]), 100);
 
     // تأسيس عشيرة: يجب رفض العضو المبتدئ (مستوى < 5 أو انتصارات < 3 أو كوكيز < 3000)
     const failClan = await createClan(u1, "عشيرة الفجر");
@@ -160,11 +161,11 @@ test("1) Samurai & Clans: register, create/join/leave clan, war cooldown & XP ca
     // استيفاء شروط النخبة (Lv.5 = 1200 XP + 3 انتصارات + 3500 كوكيز)
     global.db.users[u1].xp = 1300;
     global.db.users[u1].samurai.wins = 3;
-    global.db.users[u1].cookies = 3500;
+    setBalance(global.db.users[u1], 3500);
     const okClan = await createClan(u1, "عشيرة الفجر");
     assert.equal(okClan.ok, true);
     assert.equal(okClan.clan.name, "عشيرة الفجر");
-    assert.equal(global.db.users[u1].cookies, 500);
+    assert.equal(getBalance(global.db.users[u1]), 500);
 
     // انضمام عضو ثانٍ
     const joined = await joinClan(u2, "عشيرة الفجر");
@@ -209,8 +210,8 @@ test("2) Anime Gacha: multi-tier banners (500..8000), reception starter link, up
   try {
     const u1 = "3333333333@s.whatsapp.net";
     const u2 = "4444444444@s.whatsapp.net";
-    global.db.users[u1].cookies = 3000;
-    global.db.users[u2].cookies = 3000;
+    setBalance(global.db.users[u1], 3000);
+    setBalance(global.db.users[u2], 3000);
 
     // اختبار ربط الاستقبال بشخصية الأنمي (تُضاف تلقائياً كشخصية بداية ولا تُباع)
     const starter = grantReceptionCharacter(u1, { nickname: "ياماتو", animeTitle: "ون بيس" });
@@ -225,7 +226,7 @@ test("2) Anime Gacha: multi-tier banners (500..8000), reception starter link, up
     const p1 = await pullCharacter(u1, { tier: "برونزي", now: t0 });
     assert.equal(p1.ok, true);
     assert.ok(["عادية", "نادرة"].includes(p1.character.rarity));
-    assert.equal(global.db.users[u1].cookies, 3000 - GACHA_TIERS["برونزي"].cost);
+    assert.equal(getBalance(global.db.users[u1]), 3000 - GACHA_TIERS["برونزي"].cost);
     assert.equal(PULL_COST, 500);
 
     // البوابة الذهبية والأسطورية مقفولة على المبتدئ (مستوى أقل من المطلوب)
@@ -276,10 +277,10 @@ test("2) Anime Gacha: multi-tier banners (500..8000), reception starter link, up
     assert.equal(getCollection(u2).characters[0].uid, p1.character.uid);
 
     // بيع شخصية غير محجوزة يعيد كوكيز
-    const balBefore = global.db.users[u1].cookies;
+    const balBefore = getBalance(global.db.users[u1]);
     const sold = await sellCharacter(u1, "2", { now: t0 + 3000 });
     assert.equal(sold.ok, true);
-    assert.ok(global.db.users[u1].cookies > balBefore);
+    assert.ok(getBalance(global.db.users[u1]) > balBefore);
 
     // اختبار رفض التبادل
     await pullCharacter(u1, { tier: "برونزي", now: t0 + 30_000 });
@@ -298,8 +299,8 @@ test("3) Duels & Weapons Shop: buy/equip/upgrade/sell weapons, battle, anti-conc
     const p1 = "5555555555@s.whatsapp.net";
     const p2 = "6666666666@s.whatsapp.net";
     const p3 = "7777777777@s.whatsapp.net";
-    global.db.users[p1].cookies = 3000;
-    global.db.users[p2].cookies = 3000;
+    setBalance(global.db.users[p1], 3000);
+    setBalance(global.db.users[p2], 3000);
 
     // لا يمكن بيع سيف التدريب الخشبي المجاني
     const cannotSellWood = await sellWeapon(p1, "1");
@@ -325,10 +326,10 @@ test("3) Duels & Weapons Shop: buy/equip/upgrade/sell weapons, battle, anti-conc
 
     // تبديل السلاح وبيعه
     assert.equal(equipWeapon(p1, "1").ok, true);
-    const balPreSell = global.db.users[p1].cookies;
+    const balPreSell = getBalance(global.db.users[p1]);
     const soldWpn = await sellWeapon(p1, "2");
     assert.equal(soldWpn.ok, true);
-    assert.ok(global.db.users[p1].cookies > balPreSell);
+    assert.ok(getBalance(global.db.users[p1]) > balPreSell);
 
     // سحب شخصية لكل مقاتل
     await pullCharacter(p1, { tier: "برونزي", now: 1000 });
@@ -518,7 +519,7 @@ test("5) Quests, Anti-Fake Activity, Owner Dashboard Security & UltraDB Persiste
     const reloaded = new UltraDB(dbPath);
     global.db = reloaded;
     assert.equal(isFeatureEnabled("samurai", { chatId, isGroup: true }), false);
-    assert.ok(reloaded.users[user].cookies > 0);
+    assert.ok(getBalance(reloaded.users[user]) > 0);
     assert.ok(reloaded.analytics.totalMessages >= 1);
 
     // التحقق من قفل التزامن
@@ -532,7 +533,7 @@ test("5) Quests, Anti-Fake Activity, Owner Dashboard Security & UltraDB Persiste
     // التحقق من وجود شرح شفاف لكل أمر جديد
     for (const cmd of [
       "ساموراي", "سحب", "مبارزة", "مهامي", "استلام", "لوحة_المالك", "سجل_الحماية", "عقوبة_الحماية",
-      "المتجر", "شراء", "حقيبتي", "استخدام", "رصيدي", "تحويل_كوكيز", "غارة", "ضرب_الزعيم", "متصدري_الغارة",
+      "المتجر", "شراء", "حقيبتي", "استخدام", "رصيدي", "تحويل_مون" // الاسم الرسمي بعد هجرة العملة (القديم مرادف يعمل), "غارة", "ضرب_الزعيم", "متصدري_الغارة",
     ]) {
       const doc = getCommandDoc(cmd);
       assert.ok(doc.length > 25 && !doc.startsWith("تنفيذ أمر"), `الشرح ناقص للأمر: ${cmd}`);
@@ -554,9 +555,9 @@ test("6) General Shop, Bag, Buffs (Shield/XP x2/VIP/Tickets), Cookie Transfer & 
     await registerSamurai(u1, "ساسكي");
     await registerSamurai(u2, "ناروتو");
     global.db.users[u1].xp = 2000;
-    global.db.users[u1].cookies = 30000;
+    setBalance(global.db.users[u1], 30000);
     global.db.users[u2].xp = 800;
-    global.db.users[u2].cookies = 2000;
+    setBalance(global.db.users[u2], 2000);
 
     // 1) درع الحماية من السرقة: شراء وتفعيل واستهلاك شحنة (3 -> 2)
     const buyShield = await buyShopItem(u1, "1");
@@ -835,10 +836,10 @@ test("9) Unified Rewards: legacy games, daily gift, quests, ×2 XP, VIP +15%, no
 
     // 1) اختبار .يومي (gift.js): Base 100 XP & 150 cookies -> 200 XP & 173 cookies (مضاعفة مرة واحدة فقط)
     const xpBeforeGift = global.db.users[u1].xp;
-    const cookiesBeforeGift = global.db.users[u1].cookies;
+    const cookiesBeforeGift = getBalance(global.db.users[u1]);
     await giftHandler(mkMsg(u1), { conn: mockConn, command: "يومي" });
     assert.equal(global.db.users[u1].xp - xpBeforeGift, 200);
-    assert.equal(global.db.users[u1].cookies - cookiesBeforeGift, Math.round(150 * 1.15)); // 173
+    assert.equal(getBalance(global.db.users[u1]) - cookiesBeforeGift, Math.round(150 * 1.15)); // 173
 
     // إعادة استدعاء .يومي فوراً مرفوضة بالتبريد
     const xpAfterGift = global.db.users[u1].xp;
@@ -850,13 +851,13 @@ test("9) Unified Rewards: legacy games, daily gift, quests, ×2 XP, VIP +15%, no
       [chatId]: { messageId: "triv-1", question: triviaQuestions[0], timer: null },
     };
     const xpBeforeTriv = global.db.users[u1].xp;
-    const cBeforeTriv = global.db.users[u1].cookies;
+    const cBeforeTriv = getBalance(global.db.users[u1]);
     await triviaHandler.before(
       mkMsg(u1, String(triviaQuestions[0].answer + 1), { quoted: { id: "triv-1" } }),
       { conn: mockConn }
     );
     assert.equal(global.db.users[u1].xp - xpBeforeTriv, 300);
-    assert.equal(global.db.users[u1].cookies - cBeforeTriv, Math.round(4 * 1.15)); // 5
+    assert.equal(getBalance(global.db.users[u1]) - cBeforeTriv, Math.round(4 * 1.15)); // 5
 
     // 3) اختبار الألغاز (challenges.js): Base 150 XP & 3 cookies -> 300 XP & 3 cookies
     global.challengeGames = {
@@ -890,10 +891,10 @@ test("9) Unified Rewards: legacy games, daily gift, quests, ×2 XP, VIP +15%, no
       },
     };
     const xpBeforeXo = global.db.users[u1].xp;
-    const cBeforeXo = global.db.users[u1].cookies;
+    const cBeforeXo = getBalance(global.db.users[u1]);
     await xoHandler.before(mkMsg(u1, "3"), { conn: mockConn });
     assert.equal(global.db.users[u1].xp - xpBeforeXo, 700, "يجب تقييد XP الألعاب بالحد اليومي (1500) رغم جرعة ×2");
-    assert.equal(global.db.users[u1].cookies - cBeforeXo, Math.round(10 * 1.15)); // 12
+    assert.equal(getBalance(global.db.users[u1]) - cBeforeXo, Math.round(10 * 1.15)); // 12
 
     // الآن وصل u1 للحد اليومي للـ XP؛ الفوز بلعبة أخرى (Connect4) يعطي 0 XP إضافي (منع الاستغلال!) لكن يحفظ الكوكيز
     global.c4Games = {
@@ -914,10 +915,10 @@ test("9) Unified Rewards: legacy games, daily gift, quests, ×2 XP, VIP +15%, no
       },
     };
     const xpBeforeC4 = global.db.users[u1].xp;
-    const cBeforeC4 = global.db.users[u1].cookies;
+    const cBeforeC4 = getBalance(global.db.users[u1]);
     await connect4Handler.before(mkMsg(u1, "4"), { conn: mockConn });
     assert.equal(global.db.users[u1].xp, xpBeforeC4, "لا يجوز تجاوز حد XP اليومي في الألعاب المتكررة");
-    assert.equal(global.db.users[u1].cookies - cBeforeC4, Math.round(12 * 1.15)); // 14
+    assert.equal(getBalance(global.db.users[u1]) - cBeforeC4, Math.round(12 * 1.15)); // 14
 
     // اختبار لعبة التفكيك + الكتابة + الشطرنج + السلم + الثعلب + العين على u2 (بدون VIP/Boost) للتحقق من عمل الألعاب القديمة
     global.break = {
@@ -984,7 +985,7 @@ test("9) Unified Rewards: legacy games, daily gift, quests, ×2 XP, VIP +15%, no
       sans: [], status: "playing", drawOffer: null,
     });
     const u3Xp0 = global.db.users[u3].xp;
-    const u3C0 = global.db.users[u3].cookies;
+    const u3C0 = getBalance(global.db.users[u3]);
     try {
       await chessHandler(mkMsg(u3, "a1 a8"), { conn: mockConn, text: "a1 a8" });
     } finally {
@@ -992,7 +993,7 @@ test("9) Unified Rewards: legacy games, daily gift, quests, ×2 XP, VIP +15%, no
       sessions.data = origSessionsData;
     }
     assert.equal(global.db.users[u3].xp - u3Xp0, 1500); // 1000*2=2000 مقيدة بالحد اليومي 1500
-    assert.equal(global.db.users[u3].cookies - u3C0, Math.round(20 * 1.15)); // 23
+    assert.equal(getBalance(global.db.users[u3]) - u3C0, Math.round(20 * 1.15)); // 23
 
     // 8) السلم والثعبان (snakes.js): Base 700 XP & 15 cookies على u4 (بدون VIP/Boost)
     const origRandom = Math.random;
@@ -1008,10 +1009,10 @@ test("9) Unified Rewards: legacy games, daily gift, quests, ×2 XP, VIP +15%, no
         },
       };
       const u4Xp0 = global.db.users[u4].xp;
-      const u4C0 = global.db.users[u4].cookies;
+      const u4C0 = getBalance(global.db.users[u4]);
       await snakesHandler(mkMsg(u4, "رمي"), { conn: mockConn, text: "رمي" });
       assert.equal(global.db.users[u4].xp - u4Xp0, 700);
-      assert.equal(global.db.users[u4].cookies - u4C0, 15);
+      assert.equal(getBalance(global.db.users[u4]) - u4C0, 15);
     } finally {
       Math.random = origRandom;
     }
@@ -1027,17 +1028,17 @@ test("9) Unified Rewards: legacy games, daily gift, quests, ×2 XP, VIP +15%, no
       },
     };
     const u4XpBeforeFox = global.db.users[u4].xp;
-    const u3CBeforeFox = global.db.users[u3].cookies;
+    const u3CBeforeFox = getBalance(global.db.users[u3]);
     await foxHandler(mkMsg(u4, "تصويت", { mentionedJid: [u5] }), { conn: mockConn, text: "تصويت" });
     assert.equal(global.db.users[u4].xp - u4XpBeforeFox, 300);
-    assert.equal(global.db.users[u3].cookies - u3CBeforeFox, Math.round(6 * 1.15)); // 7
+    assert.equal(getBalance(global.db.users[u3]) - u3CBeforeFox, Math.round(6 * 1.15)); // 7
 
     // 10) لعبة العين (eye.js): انتهاء 10 جولات وتوزيع الجوائز على u4 (الأول +500 XP / 10 كوكيز) و u5 (الثاني +300 XP / 5 كوكيز)
     global.gameEye = {
       [chatId]: { round: 10, scores: { [u4]: 8, [u5]: 4 }, current: null },
     };
     const u5XpBeforeEye = global.db.users[u5].xp;
-    const u5CBeforeEye = global.db.users[u5].cookies;
+    const u5CBeforeEye = getBalance(global.db.users[u5]);
     const origFetch = global.fetch;
     try {
       global.fetch = async () => ({
@@ -1051,7 +1052,7 @@ test("9) Unified Rewards: legacy games, daily gift, quests, ×2 XP, VIP +15%, no
       delete global.gameEye[chatId];
     }
     assert.equal(global.db.users[u5].xp - u5XpBeforeEye, 300);
-    assert.equal(global.db.users[u5].cookies - u5CBeforeEye, 5);
+    assert.equal(getBalance(global.db.users[u5]) - u5CBeforeEye, 5);
   } finally {
     cleanupTempDir(tmpDir);
   }

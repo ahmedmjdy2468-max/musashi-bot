@@ -53,7 +53,12 @@ test("ملصقات سريعة ومراقب اتصال مربوطان لا يتي
   assert.match(read("lib/stickerApi.js"), /StickerPipeline/);
   assert.match(read("index.js"), /classifyDisconnect/);
   assert.match(read("sub.js"), /SubBotGovernor/);
-  assert.match(read("lib/gamesWeb.js"), /__musashiConnHealth/, "الصحة تظهر في /health");
+  // أمان مقصود: /health العام حدّ أدنى (لا pid/منافذ/حالة اتصال لزائر بلا توكن)؛
+  // صحة الاتصال تُسجَّل داخليًا في index.js ولا تُسرَّب من gamesWeb.
+  assert.match(read("index.js"), /global\.__musashiConnHealth =/, "صحة الاتصال تُسجَّل داخليًا");
+  const gw = read("lib/gamesWeb.js");
+  assert.ok(!gw.includes("__musashiConnHealth"), "/health لا يسرّب حالة الاتصال الداخلية");
+  assert.match(gw, /parts\[0\] === "health"[\s\S]{0,400}bot: "MUSASHI"/, "/health موجود بشكل حدّ أدنى");
 });
 
 // ── مركز الألعاب + تدقيق ربط شامل (ألعاب/غاتشا/أسلحة/عشائر/بنك/مانجا/لوحة/موسيقى) ──

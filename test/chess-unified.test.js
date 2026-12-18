@@ -69,7 +69,7 @@ test("CU4) كل المسارات القديمة تصل للموحّد مع حف�
   assert.equal(legacyChessRedirect("/chess2/chess-engine.js"), "/ui/chess-engine.js");
   assert.equal(legacyChessRedirect("/games/xo"), null);
   const gamesWeb = read("lib/gamesWeb.js");
-  assert.match(gamesWeb, /parts\[0\] === "chess" && req\.method === "GET"/);
+  assert.match(gamesWeb, /parts\[0\] === "chess" && \(req\.method === "GET" \|\| req\.method === "HEAD"\)/);
   assert.match(gamesWeb, /redirectLegacyChess/);
   assert.ok(!gamesWeb.includes('chesslegend: { file:'), "لا مدخل شطرنج ثانٍ في القائمة");
   const mod = read("modules/games/chess.js");

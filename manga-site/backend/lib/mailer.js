@@ -35,6 +35,7 @@ function transporter() {
     host: process.env.SMTP_HOST,
     port,
     secure: process.env.SMTP_SECURE === '1' || port === 465,
+    requireTLS: !(process.env.SMTP_SECURE === '1' || port === 465),
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
   });
 }
@@ -42,21 +43,29 @@ function mailFrom() {
   return process.env.MAIL_FROM || process.env.SMTP_USER || 'no-reply@localhost';
 }
 
+let lastMailResult = { at: 0, ok: null, stage: 'never', code: '' };
+function mailLog(stage, err) {
+  const code = String(err?.responseCode || err?.code || '').slice(0, 24);
+  lastMailResult = { at: Date.now(), ok: stage === 'sent', stage, code };
+  console.warn(`[manga-mail] ${stage}${code ? ' code=' + code : ''} host=${process.env.SMTP_HOST || '-'} port=${process.env.SMTP_PORT || 587}`);
+}
+async function deliver(opts) {
+  if (!smtpConfigured()) { mailLog('not-configured'); return { sent: false, reason: 'smtp_not_configured' }; }
+  try { await transporter().sendMail(opts); mailLog('sent'); return { sent: true }; }
+  catch (e) { mailLog('failed', e); return { sent: false, reason: 'mail_failed' }; }
+}
 async function sendResetEmail(email, token) {
-  if (!smtpConfigured()) return { sent: false, reason: 'smtp_not_configured' };
-  await transporter().sendMail({
+  return deliver({
     from: mailFrom(),
     to: email,
     subject: 'استعادة كلمة مرور Musashi',
     text: 'رمز استعادة كلمة المرور (صالح لمدة ساعة واحدة):\n\n' + token +
       '\n\nإن لم تطلب الاستعادة فتجاهل هذه الرسالة.',
   });
-  return { sent: true };
 }
 
 async function sendVerificationEmail(email, code, ttlMinutes) {
-  if (!smtpConfigured()) return { sent: false, reason: 'smtp_not_configured' };
-  await transporter().sendMail({
+  return deliver({
     from: mailFrom(),
     to: email,
     subject: 'رمز تحقق بريدك في Musashi',
@@ -64,10 +73,11 @@ async function sendVerificationEmail(email, code, ttlMinutes) {
       '(صالح لمدة ' + ttlMinutes + ' دقيقة):\n\n' + code +
       '\n\nإن لم تنشئ هذا الحساب فتجاهل هذه الرسالة.',
   });
-  return { sent: true };
 }
 
 module.exports = {
   smtpConfigured, isProduction, isDevFallback,
   sendResetEmail, sendVerificationEmail,
+  mailHealth: () => ({ configured: smtpConfigured(), host: process.env.SMTP_HOST || null,
+    port: Number(process.env.SMTP_PORT) || 587, last: lastMailResult }),
 };

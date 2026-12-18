@@ -94,8 +94,9 @@ test("AW4) روابط /bankdev و/dev في اللوحة تحمل التوكن ا
     assert.match(buildLink(link, { token: "tok123" }), new RegExp(`^${href}\\?t=tok123$`, "u"));
   }
   // التوكن لا يتسرب للمانجا/التنصيب
-  const manga = links.find((l) => l.href === "/manga");
-  assert.equal(buildLink(manga, { token: "tok123" }), "/manga");
+  const manga = links.find((l) => l.href === "/manga/");
+  assert.ok(manga, "رابط /manga/ القانوني مفقود من اللوحة");
+  assert.equal(buildLink(manga, { token: "tok123" }), "/manga/");
 });
 
 test("AW5) مركز الألعاب: شطرنج واحد ولا توكن للمانجا", () => {

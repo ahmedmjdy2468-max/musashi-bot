@@ -101,10 +101,12 @@ test("R6) svgImage موجود ويعيد null بأمان لمدخل غير صا�
 
 test("R7) كل ملفات الاختبار مشغّلة في scripts/run-tests.js", () => {
   const runner = read("scripts/run-tests.js");
-  const listed = new Set([...runner.matchAll(/"((?:test|tests)\/[^"]+)"/g)].map((m) => m[1]));
+  const listed = new Set([...runner.matchAll(/"((?:test|tests|manga-site\/backend\/test|anime-site\/test)\/[^"]+)"/g)].map((m) => m[1]));
   const onDisk = [
     ...fs.readdirSync(path.join(ROOT, "test")).filter((f) => /\.test\.(js|mjs)$/.test(f)).map((f) => `test/${f}`),
     ...fs.readdirSync(path.join(ROOT, "tests")).filter((f) => /\.test\.(js|mjs)$/.test(f)).map((f) => `tests/${f}`),
+    ...fs.readdirSync(path.join(ROOT, "manga-site/backend/test")).filter((f) => /\.test\.(js|mjs)$/.test(f)).map((f) => `manga-site/backend/test/${f}`),
+    ...fs.readdirSync(path.join(ROOT, "anime-site/test")).filter((f) => /\.test\.(js|mjs)$/.test(f)).map((f) => `anime-site/test/${f}`),
   ];
   assert.deepEqual(onDisk.filter((f) => !listed.has(f)), []);
   for (const f of listed) assert.ok(fs.existsSync(path.join(ROOT, f)), `مدرج غير موجود: ${f}`);

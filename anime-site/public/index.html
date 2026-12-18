@@ -25,6 +25,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/anime/styles.css?v=2.5.0">
+<link rel="stylesheet" href="/anime/forum.css?v=2.5.0">
 </head>
 <body>
 <header class="topbar" id="topbar">
@@ -41,6 +42,7 @@
       <a href="#/schedule" data-route="schedule" data-i18n="navSchedule">جدول البث</a>
       <a href="#/top" data-route="top" data-i18n="navTop">Top 10</a>
       <a href="#/characters" data-route="characters">الشخصيات</a>
+      <a href="#/forum" data-route="forum">المنتدى</a>
       <a href="#/library" data-route="library" data-i18n="navLibrary">مكتبتي</a>
     </nav>
     <div class="top-actions">
@@ -81,6 +83,7 @@
       <a href="#/profile" data-i18n="navProfile">ملفي</a>
       <a href="#/admin" data-i18n="navAdmin">الإدارة</a>
       <a href="#/characters">أفضل الشخصيات</a>
+      <a href="#/forum">منتدى موساشي</a>
       <a href="#/team">فريق موساشي</a>
       <a href="#/about">حول موساشي أنمي</a>
       <a href="#/privacy">سياسة الخصوصية</a>
@@ -93,6 +96,8 @@
 <nav class="bottomnav" id="bottomNav" aria-label="التنقل"></nav>
 <div id="modalRoot"></div>
 <div id="toast" class="toast" hidden role="status"></div>
+<!-- forum.js first: defines the forum views the app router calls on first paint -->
+<script src="/anime/forum.js?v=2.5.0" defer></script>
 <script src="/anime/app.js?v=2.5.0" defer></script>
 </body>
 </html>

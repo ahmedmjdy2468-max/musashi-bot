@@ -13,6 +13,7 @@ import { BAD_WORDS } from "./badwords.js";
 import { aiStatus, aiChat, saveAiSettings, AiError, ASSISTANT_NAME } from "./ai.js";
 import { classifyError, sendClassifiedError, withTimeout, safeState, healthHandler, requestTimeoutMiddleware, logSafe } from "./resilience.js";
 import { canonicalAudioMime, validateAudioUpload, uniqueTrackOrders, nextTrackOrder, streamAudioFile } from "../../lib/musicCore.js";
+import { injectBuildVersion, NO_STORE_HEADERS } from "../../lib/buildVersion.js";
 
 const DAY = 86_400_000;
 const OWNER_TTL = 30 * DAY;
@@ -1129,7 +1130,8 @@ export function createApp({ cfg, store, adapter }) {
 
   // ───────── الملفات الثابتة (الواجهة) ─────────
   const sendSharedFile = (res, url, type) => {
-    try { res.type(type).set("Cache-Control", "no-cache").send(fs.readFileSync(url)); }
+    // اسم غير مُبصّم (musashi-ui.js): no-store + منع كاش CDN، والمرجع يحمل ?v=<build>
+    try { res.type(type).set(NO_STORE_HEADERS).send(fs.readFileSync(url)); }
     catch (e) { logSafe("shared-file", e); bad(res, 404, "NOT_FOUND", "الملف المطلوب غير موجود على الخادم — حدّث نسخة البوت كاملة ثم أعد التشغيل."); }
   };
   app.get("/shared/musashi-ui.js", (_req, res) => {
@@ -1150,14 +1152,52 @@ export function createApp({ cfg, store, adapter }) {
   });
   const dist = path.resolve(cfg.distDir);
   if (fs.existsSync(path.join(dist, "index.html"))) {
-    app.use("/assets", express.static(path.join(dist, "assets"), { immutable: true, maxAge: "1y" }));
-    app.use(express.static(dist, { maxAge: "1h", index: false }));
+    // immutable للمُبصّمة فقط (index-<hash>.js)؛ غير المُبصّمة داخل assets
+    // (music-defaults.js) تعيد التحقق دائمًا حتى لا تعلق نسخة قديمة سنة.
+    app.use("/assets", express.static(path.join(dist, "assets"), {
+      maxAge: "1y", immutable: true,
+      setHeaders: (res, filePath) => {
+        if (!/-[A-Za-z0-9_-]{8,}\.(?:js|css)$/.test(path.basename(filePath))) {
+          res.setHeader("Cache-Control", "no-cache, must-revalidate");
+          res.setHeader("CDN-Cache-Control", "no-store");
+        }
+      },
+    }));
+    app.use(express.static(dist, {
+      maxAge: "1h", index: false,
+      setHeaders: (res, filePath) => {
+        if (/\.html$/i.test(filePath)) {
+          res.setHeader("Cache-Control", NO_STORE_HEADERS["Cache-Control"]);
+          res.setHeader("CDN-Cache-Control", "no-store");
+          res.setHeader("Cloudflare-CDN-Cache-Control", "no-store");
+        }
+      },
+    }));
     app.use((req, res) => {
-      if (req.method !== "GET") return bad(res, 404, "NOT_FOUND", "المسار غير موجود.");
+      if (req.method !== "GET" && req.method !== "HEAD") return bad(res, 404, "NOT_FOUND", "المسار غير موجود.");
+      // مسارات قصيرة حقيقية بدل إرجاع صفحة التنصيب بصمت
+      const shortRoutes = { "/login": "/anime/#/login", "/register": "/anime/#/register", "/gacha": "/games/gacha" };
+      if (shortRoutes[req.path]) return res.redirect(302, shortRoutes[req.path]);
+      if (req.path === "/favicon.ico") return res.redirect(302, "/manga/icons/favicon-32.png");
+      if (req.path === "/sitemap.xml" || req.path === "/robots.txt") {
+        const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+        const origin = /^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(host) ? `https://${host}` : "";
+        res.setHeader("Cache-Control", "public, max-age=3600");
+        if (req.path === "/robots.txt") {
+          return res.type("text/plain").send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /panel\n${origin ? `Sitemap: ${origin}/sitemap.xml\n` : ""}`);
+        }
+        const paths = ["/", "/anime/", "/manga/", "/hub", "/chess/"];
+        return res.type("application/xml").send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+          paths.map((x) => `  <url><loc>${origin}${x}</loc></url>`).join("\n") + "\n</urlset>\n");
+      }
       // ملف مفقود (js/css/صورة) لا يرجع HTML الواجهة بصمت — 404 عربي صريح
       if (/\.[a-z0-9]{2,5}$/i.test(req.path)) return bad(res, 404, "NOT_FOUND", "الملف المطلوب غير موجود على الخادم — حدّث نسخة البوت كاملة ثم أعد التشغيل.");
-      res.setHeader("Cache-Control", "no-cache");
-      res.sendFile(path.join(dist, "index.html"));
+      // الواجهة hash-routed: الجذر فقط صفحة حقيقية، وما عداه 404 صادق
+      if (req.path !== "/" && req.path !== "/index.html") {
+        return bad(res, 404, "NOT_FOUND", "المسار غير موجود.");
+      }
+      res.set(NO_STORE_HEADERS);
+      res.type("html").send(injectBuildVersion(fs.readFileSync(path.join(dist, "index.html"), "utf8")));
     });
   } else {
     logSafe("dist", new Error(`واجهة الموقع غير مبنية/غير موجودة في ${dist} — ابنِها: cd web && npm install && npm run build`));

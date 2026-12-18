@@ -577,5 +577,9 @@ test("MW-F3) رسالة بوابة المانجا: لا «30 يوماً» — د
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../modules/manga/manga_web.js", import.meta.url), "utf8");
   assert.ok(!src.includes("30 يوماً"), "رجع نص انتهاء 30 يوماً!");
-  assert.ok(src.includes("بلا تاريخ انتهاء"), "نص الدوام مفقود");
+  assert.ok(!src.includes("ينتهي") && !src.includes("انتهاء"), "بطاقة المانجا لا تدّعي انتهاءً أصلًا (زر موقع/تطبيق بلا توكن)");
+  const web = readFileSync(new URL("../lib/mangaWeb.js", import.meta.url), "utf8");
+  assert.ok(web.includes("بلا تاريخ انتهاء"), "نص الدوام مفقود من lib/mangaWeb.js");
+  const ttl = Number(web.match(/MANGA_LINK_TTL_MS = ([0-9* ]+);/)?.[1]?.split("*").reduce((a, b) => a * Number(b), 1));
+  assert.ok(ttl >= 50 * 365 * 24 * 60 * 60 * 1000, "عمر رابط المانجا عمليًا دائم (≥50 سنة)");
 });

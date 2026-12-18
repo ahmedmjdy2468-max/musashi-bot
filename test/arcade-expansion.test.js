@@ -21,6 +21,7 @@ import {
   ensureUserRecord,
 } from "../core/samurai.js";
 import { pullCharacter } from "../core/gacha.js";
+import { getBalance, setBalance } from "../lib/economy/currency.js";
 import {
   startGamesWebServer,
   WEB_GAMES,
@@ -206,13 +207,13 @@ test("A6 · .تبرع_عشيرة و.ترقية_عشيرة: خزنة + نقاط +
   assert.ok(clan, "عشيرة موجودة");
 
   const user = ensureUserRecord(SENDER, "أحمد");
-  user.cookies = 20000;
+  setBalance(user, 20000);
   const pointsBefore = Number(clan.points || 0);
 
   const m1 = makeM({ command: "تبرع_عشيرة", text: "تبرع_عشيرة 300" });
   await samuraiV1_donate(m1);
   assert.equal(Number(clan.treasury), 300);
-  assert.equal(Number(user.cookies), 19700);
+  assert.equal(getBalance(user), 19700);
   assert.equal(Number(clan.points), pointsBefore + 3);
 
   const m2 = makeM({ command: "ترقية_عشيرة" });
@@ -316,8 +317,8 @@ test("A10 · .رهان: تحدي بالمنشن ثم قبول — الوعاء �
   setupDb();
   const challengerUser = ensureUserRecord(SENDER, "أحمد");
   const targetUser = ensureUserRecord(OTHER, "خصم");
-  challengerUser.cookies = 5000;
-  targetUser.cookies = 5000;
+  setBalance(challengerUser, 5000);
+  setBalance(targetUser, 5000);
 
   const challenge = makeM({ command: "رهان", text: "رهان 500", mentionedJid: [OTHER] });
   const conn = makeConn();
@@ -333,9 +334,9 @@ test("A10 · .رهان: تحدي بالمنشن ثم قبول — الوعاء �
   assert.match(resultText, /الوعاء/);
   assert.match(resultText, /الفائز/);
 
-  const c = Number(global.db.users[SENDER].cookies);
-  const t = Number(global.db.users[OTHER].cookies);
-  assert.equal(c + t, 10000, "مجموع الكوكيز محفوظ");
+  const c = getBalance(global.db.users[SENDER]);
+  const t = getBalance(global.db.users[OTHER]);
+  assert.equal(c + t, 10000, "مجموع المون محفوظ (لا طباعة في الوعاء)");
   assert.ok(c === 5500 || t === 5500, "الفائز حصل على الوعاء");
   assert.ok(c === 4500 || t === 4500, "الخاسر خسر رهانه");
 });
@@ -343,7 +344,7 @@ test("A10 · .رهان: تحدي بالمنشن ثم قبول — الوعاء �
 test("A11 · .سحب_مجاني حقيقية عبر pullCharacter: نتيجة سليمة ومنفصلة عن البوابة", async () => {
   setupDb();
   await registerSamurai(SENDER, "أحمد");
-  global.db.users[SENDER].cookies = 20000;
+  setBalance(global.db.users[SENDER], 20000);
   const res = await pullCharacter(SENDER, { tier: "مميز", free: true });
   assert.equal(res.ok, true, res.error || "free pull ok");
   assert.ok(res.stats.name);

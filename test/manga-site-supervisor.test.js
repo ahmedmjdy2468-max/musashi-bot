@@ -79,7 +79,10 @@ test("MS1+MS2) إقلاع تلقائي، بروكسي يعمل، وسقوط ال
     assert.equal(await waitHealthy(), true, "الباكند صار صحيًا");
     assert.ok(mangaSiteStatus().pid, "عملية ابن حقيقية");
 
-    const page = await request(router.address().port, "/manga");
+    const bare = await request(router.address().port, "/manga");
+    assert.equal(bare.status, 302, "/manga العاري يحوّل للقانوني /manga/");
+    assert.equal(bare.headers.location, "/manga/");
+    const page = await request(router.address().port, "/manga/");
     assert.equal(page.status, 200);
     assert.match(page.body, /MANGA-APP/);
     const api = await request(router.address().port, "/api/catalog/works");
@@ -94,7 +97,7 @@ test("MS1+MS2) إقلاع تلقائي، بروكسي يعمل، وسقوط ال
     let back = false;
     while (Date.now() - t0 < 10000) {
       await sleep(300);
-      const r = await request(router.address().port, "/manga").catch(() => null);
+      const r = await request(router.address().port, "/manga/").catch(() => null);
       if (r?.status === 200 && /MANGA-APP/.test(r.body)) { back = true; break; }
     }
     assert.equal(back, true, "عاد /manga يعمل بعد قتل الباكند دون تدخل");
@@ -111,7 +114,10 @@ test("MS3) غياب الباكند: صفحة عربية للزائر و503 JSON 
   process.env.MANGA_SITE_PORT = String(port);
   const router = await startRouter();
   try {
-    const page = await request(router.address().port, "/manga");
+    const bare = await request(router.address().port, "/manga");
+    assert.equal(bare.status, 302, "/manga العاري يحوّل للقانوني حتى بلا باكند");
+    assert.equal(bare.headers.location, "/manga/");
+    const page = await request(router.address().port, "/manga/");
     assert.equal(page.status, 503);
     assert.match(page.headers["content-type"], /text\/html/);
     assert.match(page.body, /جارٍ التشغيل|تُقلع الآن/);

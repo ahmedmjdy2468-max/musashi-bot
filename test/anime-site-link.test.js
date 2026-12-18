@@ -38,7 +38,7 @@ http.createServer((req, res) => {
   if (p === "/") { res.writeHead(200, {"Content-Type":"text/html; charset=utf-8"}); return res.end('<html><head><link rel="stylesheet" href="/styles.css"><link rel="manifest" href="/manifest.webmanifest"></head><body>ANIME-APP<a href="#/home">الرئيسية</a><script src="/app.js" defer></script></body></html>'); }
   if (p === "/app.js") { res.writeHead(200, {"Content-Type":"text/javascript; charset=utf-8"}); return res.end("fetch('/api/home');const icon='<svg><path d=\\"M0 0\\"/></svg>';navigator.serviceWorker.register('/sw.js');const poster='/hero-art.webp';"); }
   if (p === "/sw.js") { res.writeHead(200, {"Content-Type":"text/javascript; charset=utf-8"}); return res.end("const SHELL = ['/', '/index.html', '/offline.html', '/styles.css', '/app.js'];const api = u.pathname.startsWith('/api/');"); }
-  if (p === "/manifest.webmanifest") { res.writeHead(200, {"Content-Type":"application/manifest+json"}); return res.end(JSON.stringify({scope:"/",start_url:"/#/home",icons:[{src:"/icon.svg"}]})); }
+  if (p === "/manifest.webmanifest") { res.writeHead(200, {"Content-Type":"application/manifest+json"}); return res.end(JSON.stringify({scope:"/",start_url:"/#/home",icons:[{src:"/logo.webp"}]})); }
   if (p === "/api/home") { res.writeHead(200, {"Content-Type":"application/json","Set-Cookie":"man_session=abc; HttpOnly; Path=/; SameSite=Lax"}); return res.end(JSON.stringify({ok:true,avatar:"/media/u1.png"})); }
   if (p === "/api/auth/login" && req.method === "POST") { let b=""; req.on("data",(c)=>b+=c); req.on("end",()=>{ res.writeHead(200, {"Content-Type":"application/json","Set-Cookie":"man_session=xyz; HttpOnly; Path=/; SameSite=Lax"}); res.end(JSON.stringify({ok:true,echo:b})); }); return; }
   res.writeHead(404, {"Content-Type":"application/json"}); res.end(JSON.stringify({error:"not_found"}));
@@ -126,7 +126,7 @@ test("A1+A2+A3+A4) إقلاع، بروكسي وإعادة كتابة، health، 
     const manifest = JSON.parse((await request(rp, "/anime/manifest.webmanifest")).body);
     assert.equal(manifest.scope, "/anime/");
     assert.equal(manifest.start_url, "/anime/#/home");
-    assert.equal(manifest.icons[0].src, "/anime/icon.svg");
+    assert.equal(manifest.icons[0].src, "/anime/logo.webp");
 
     // API: يصل الباكند، /media/* في JSON تُعاد كتابتها، الكوكي ينحصر بـ/anime/
     const api = await request(rp, "/anime/api/home");
@@ -150,7 +150,10 @@ test("A1+A2+A3+A4) إقلاع، بروكسي وإعادة كتابة، health، 
     assert.equal(health.pid, undefined, "/health لا يكشف pid");
 
     // A3) لا ابتلاع: /manga لمانجاها، /panel للوحته، و/api الجذر ليس أنمي
-    const manga = await request(rp, "/manga");
+    const mangaBare = await request(rp, "/manga");
+    assert.equal(mangaBare.status, 302, "/manga العاري يحوّل للقانوني");
+    assert.equal(mangaBare.headers.location, "/manga/");
+    const manga = await request(rp, "/manga/");
     assert.doesNotMatch(manga.body, /ANIME-APP|موساشي أنمي/);
     assert.match(manga.body, /المانجا/);
     const panel = await request(rp, "/panel");
