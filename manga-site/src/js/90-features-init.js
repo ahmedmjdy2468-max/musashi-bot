@@ -2047,6 +2047,31 @@ function isStandaloneApp(){
    navigator.standalone===true;
  }catch(e){return false;}
 }
+/* هل المستخدم وسط إدخال يُفقد بإعادة التحميل؟ حقل مركّز فيه نص، أو
+   أي حقل كلمة مرور/بريد/نص طويل فيه قيمة. البحث وحده لا يمنع. */
+function swFormDirty(){
+ try{
+  if(typeof document==='undefined')return false;
+  var ae=document.activeElement;
+  if(ae&&(ae.tagName==='TEXTAREA'||ae.isContentEditable))return true;
+  if(ae&&ae.tagName==='INPUT'&&ae.value&&
+     /^(text|email|password|tel|url)$/.test(ae.type||'text'))return true;
+  var fields=document.querySelectorAll(
+   'textarea,input[type="password"],input[type="email"]');
+  for(var i=0;i<fields.length;i++)if(fields[i].value)return true;
+ }catch(e){}
+ return false;
+}
+function swAutoApply(){
+ /* تحديث جاهز: طبّقه فورًا إلا وسط نموذج — حينها شريط التحديث */
+ if(swFormDirty()){
+  ui._swWaiting=true;
+  if(typeof showUpdateBanner==='function')showUpdateBanner();
+  else maybeShowUpdateBanner();
+  return;
+ }
+ if(typeof applyAppUpdate==='function')applyAppUpdate();
+}
 function registerServiceWorker(){
  if(typeof navigator==='undefined'||!('serviceWorker' in navigator))
   return Promise.resolve(null);
@@ -2054,20 +2079,45 @@ function registerServiceWorker(){
   return Promise.resolve(null); /* file://: تدهور رشيق بلا SW */
  if(typeof window!=='undefined'&&window.isSecureContext===false)
   return Promise.resolve(null);
- return navigator.serviceWorker.register('sw.js').then(function(reg){
+ /* مسار مطلق + نطاق صريح: داخل البوت /manga/sw.js بنطاق /manga/
+    (النسبي 'sw.js' كان يحل إلى /sw.js بنطاق الجذر من /manga، و404
+    من /manga/). التشغيل المستقل من الجذر يبقى /sw.js بنطاق /. */
+ var inManga=/^\/manga(\/|$)/.test(location.pathname||'');
+ var swUrl=inManga?'/manga/sw.js':'/sw.js';
+ var scope=inManga?'/manga/':'/';
+ /* تنظيف تسجيل قديم بنطاق الجذر سمّم أجهزة: ألغه عند فتح المانجا */
+ if(inManga&&navigator.serviceWorker.getRegistrations){
+  navigator.serviceWorker.getRegistrations().then(function(regs){
+   regs.forEach(function(r){
+    try{
+     if(new URL(r.scope).pathname==='/')r.unregister();
+    }catch(e){}
+   });
+  }).catch(function(){});
+ }
+ return navigator.serviceWorker.register(swUrl,{
+  scope:scope,updateViaCache:'none'
+ }).then(function(reg){
   ui.swReg=reg;
-  if(reg.waiting&&navigator.serviceWorker.controller){
-   ui._swWaiting=true;
-   maybeShowUpdateBanner();
+  var checkUpdate=function(){
+   try{var pr=reg.update();if(pr&&pr.catch)pr.catch(function(){});}
+   catch(e){}
+  };
+  checkUpdate();
+  if(typeof document!=='undefined'&&document.addEventListener){
+   document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible')checkUpdate();
+   });
   }
+  var timer=setInterval(checkUpdate,60*60*1000);
+  if(timer&&timer.unref)timer.unref();
+  if(reg.waiting&&navigator.serviceWorker.controller)swAutoApply();
   reg.addEventListener('updatefound',function(){
    var worker=reg.installing;
    if(!worker)return;
    worker.addEventListener('statechange',function(){
-    if(worker.state==='installed'&&navigator.serviceWorker.controller){
-     ui._swWaiting=true;
-     maybeShowUpdateBanner();
-    }
+    if(worker.state==='installed'&&navigator.serviceWorker.controller)
+     swAutoApply();
    });
   });
   return reg;
@@ -2075,10 +2125,23 @@ function registerServiceWorker(){
 }
 if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&
    navigator.serviceWorker.addEventListener){
+ var swHadController=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.addEventListener('controllerchange',function(){
-  /* إعادة تحميل واحدة فقط وبطلب المستخدم فقط: تثبيت أول أو
-     controllerchange مكرر لا يعيد التحميل ولا يصنع حلقة. */
-  if(ui._swUpdating){ui._swUpdating=false;reloadAppOnce();}
+  /* تحديث فوري: إعادة تحميل واحدة عند تبدّل المتحكم، إلا وسط نموذج
+     (شريط تحديث بدل فقدان الإدخال). التثبيت الأول لا يعيد التحميل. */
+  if(ui._swUpdating){ui._swUpdating=false;reloadAppOnce();return;}
+  if(!swHadController)return;
+  if(swFormDirty()){
+   ui._swWaiting=true;
+   if(typeof showUpdateBanner==='function')showUpdateBanner();
+   return;
+  }
+  try{
+   if(typeof view!=='undefined'&&view==='reader'&&ui.reader&&
+      typeof captureReaderPosition==='function')captureReaderPosition();
+   if(typeof save==='function')save();
+  }catch(e){}
+  reloadAppOnce();
  });
  navigator.serviceWorker.addEventListener('message',function(e){
   var data=e&&e.data;

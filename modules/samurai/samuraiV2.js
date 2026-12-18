@@ -19,11 +19,34 @@ import {
   grantReward,
   syncUserRank,
 } from "../../core/samurai.js";
+import { getMon, spendMon } from "../../core/economy.js";
+import { withLock } from "../../core/locks.js";
 
 const TRAIN_COOLDOWN_MS = 2 * 60 * 60 * 1000;
 const CLAN_MAX_LEVEL = 5;
 const CLAN_UPGRADE_BASE_COST = 5000;
 const MIN_DONATION = 50;
+// نفس حدود محرك حرب العشائر (lib/clanwars/engine.js): سقف تبرع يومي
+// DONATE_DAILY_CAP، وسقف خزنة أساسي treasuryCap بلا مبنى خزنة (هذه
+// العشائر بلا مبانٍ) — يكفي أعلى تكلفة ترقية هنا (مستوى 4: 20,000).
+const DONATE_DAILY_CAP = 5000;
+const CLAN_TREASURY_CAP = 20_000;
+
+/**
+ * مبلغ تبرع صارم: رمز واحد أرقام فقط (لاتينية/عربية مشرقية).
+ * يُرفض ما كان تجريد غير الأرقام يحوّله: ‎-5000‎→5000 و"5,000" و1e4.
+ */
+function strictDonationAmount(text) {
+  const tokens = String(text || "").trim().split(/\s+/).filter(Boolean);
+  if (tokens.length && [normalizeArabic("تبرع_عشيرة"), normalizeArabic("تبرع")].includes(normalizeArabic(tokens[0]))) tokens.shift();
+  if (tokens.length !== 1) return null;
+  const latin = tokens[0]
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
+  if (!/^\d+$/.test(latin)) return null;
+  const n = Number(latin);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
 
 const TRAIN_SCENARIOS = [
   { icon: "🗡️", text: "قطعت خصلة شعر معلّقة في الهواء دون أن تُخطئ — إتقان مطلق" },
@@ -117,30 +140,56 @@ const handler = async (m, { bot, command, text = "" }) => {
     if (!clan) {
       return m.reply("🏯 لست منضمّاً لعشيرة! انضم عبر *.انضمام_عشيرة* أو أسّس واحدة عبر *.انشاء_عشيرة*.");
     }
-    const amount = Math.floor(Number(String(text || "").replace(/[^\d]/g, "")));
-    if (!amount || amount < MIN_DONATION) {
+    const amount = strictDonationAmount(text);
+    if (amount === null || amount < MIN_DONATION) {
       return m.reply(
         usageBox("تـبـريـع لـلـعـشـيـرة", [
           `> ✍️ *الاستخدام:* .تبرع_عشيرة <المبلغ>`,
-          `> 💰 الحد الأدنى: *${MIN_DONATION}* مون`,
+          `> 💰 الحد الأدنى: *${MIN_DONATION}* مون · السقف اليومي: *${DONATE_DAILY_CAP}* مون`,
           `> 📊 خزنة *${clan.name}* الحالية: *${Number(clan.treasury || 0)}* 🪙`,
           `> 💡 كل تبرع يرفع نقاط العشيرة في حرب العشائر!`,
         ])
       );
     }
-    const user = ensureUserRecord(m.sender, pushName);
-    if (!user) return m.reply("❌ تعذّر تحديد حسابك.");
-    const balance = Number(user.cookies || 0);
-    if (balance < amount) {
-      return m.reply(`🪙 رصيدك غير كافٍ! رصيدك: *${balance}* مون · المطلوب: *${amount}*.`);
-    }
-    user.cookies = balance - amount;
-    clan.treasury = (Number(clan.treasury) || 0) + amount;
-    clan.points = (Number(clan.points) || 0) + Math.floor(amount / 100);
-    clan.topDonor ??= { jid: null, name: "", total: 0 };
-    if (amount > Number(clan.topDonor.total || 0)) {
-      clan.topDonor = { jid: m.sender, name: pushName, total: amount };
-    }
+    // الخصم من الرصيد الموحّد (mon + القديم) وإيداع الخزنة داخل قفل واحد،
+    // مع إعادة جلب العشيرة وفحص السقوف داخل القفل حتى لا يتجاوزها تزامن.
+    const locked = await withLock(`clan:donate:${m.sender}`, () => {
+      const freshClan = getUserClan(m.sender);
+      if (!freshClan) return { ok: false, error: "🏯 لست منضمّاً لعشيرة! انضم عبر *.انضمام_عشيرة* أو أسّس واحدة عبر *.انشاء_عشيرة*." };
+      const day = new Date(now).toISOString().slice(0, 10);
+      if (!freshClan.donations || typeof freshClan.donations !== "object" || Array.isArray(freshClan.donations)) {
+        freshClan.donations = {};
+      }
+      // تنظيف سجلات أيام سابقة لهذا العضو حتى لا ينمو الحقل بلا حد.
+      for (const key of Object.keys(freshClan.donations)) {
+        if (key.startsWith(`${m.sender}|`) && key !== `${m.sender}|${day}`) delete freshClan.donations[key];
+      }
+      const usedRaw = freshClan.donations[`${m.sender}|${day}`];
+      const used = Number.isSafeInteger(usedRaw) && usedRaw > 0 ? Math.min(usedRaw, DONATE_DAILY_CAP) : 0;
+      if (used + amount > DONATE_DAILY_CAP) {
+        return { ok: false, error: `💰 سقف التبرع اليومي *${DONATE_DAILY_CAP}* مون — تبرعت اليوم *${used}* مون.` };
+      }
+      const treasuryRaw = Number(freshClan.treasury);
+      const treasury = Number.isFinite(treasuryRaw) && treasuryRaw > 0 ? Math.floor(treasuryRaw) : 0;
+      if (treasury + amount > CLAN_TREASURY_CAP) {
+        return { ok: false, error: `🏦 خزنة العشيرة ممتلئة (السقف *${CLAN_TREASURY_CAP}* مون) — رقِّوا العشيرة أولاً: *.ترقية_عشيرة*` };
+      }
+      const paid = spendMon(m.sender, amount, { type: "clan_donate", note: freshClan.name });
+      if (!paid.ok) {
+        return { ok: false, error: `🪙 رصيدك غير كافٍ! رصيدك: *${getMon(m.sender)}* مون · المطلوب: *${amount}*.` };
+      }
+      freshClan.treasury = treasury + amount;
+      freshClan.points = (Number(freshClan.points) || 0) + Math.floor(amount / 100);
+      freshClan.donations[`${m.sender}|${day}`] = used + amount;
+      freshClan.topDonor ??= { jid: null, name: "", total: 0 };
+      if (amount > Number(freshClan.topDonor.total || 0)) {
+        freshClan.topDonor = { jid: m.sender, name: pushName, total: amount };
+      }
+      return { ok: true, clan: freshClan };
+    });
+    if (locked.locked) return m.reply("⏳ جاري معالجة تبرعك، انتظر لحظة.");
+    if (!locked.result?.ok) return m.reply(locked.result?.error || "❌ تعذّر إتمام التبرع.");
+    const donatedClan = locked.result.clan;
     const grant = grantReward(m.sender, {
       xp: Math.min(150, Math.floor(amount / 40)),
       cookies: 0,
@@ -151,12 +200,12 @@ const handler = async (m, { bot, command, text = "" }) => {
     global.db?.touch?.();
     return m.reply(
       usageBox("تـم الـتـبـريـع!", [
-        `> 🏯 *العشيرة:* ${clan.name}`,
+        `> 🏯 *العشيرة:* ${donatedClan.name}`,
         `> 💰 *تبرعك:* ${amount} 🪙`,
-        `> 🏦 *الخزنة الآن:* ${Number(clan.treasury)} 🪙`,
-        `> 📈 *نقاط العشيرة:* ${Number(clan.points)} (+${Math.floor(amount / 100)})`,
+        `> 🏦 *الخزنة الآن:* ${Number(donatedClan.treasury)} 🪙`,
+        `> 📈 *نقاط العشيرة:* ${Number(donatedClan.points)} (+${Math.floor(amount / 100)})`,
         `> 🎁 *مكافأة الولاء:* +${grant.xpAdded} XP${formatRewardBadgesSafe(grant)}`,
-        `> 👑 *أكبر متبرع:* ${clan.topDonor.name} (${clan.topDonor.total} 🪙)`,
+        `> 👑 *أكبر متبرع:* ${donatedClan.topDonor.name} (${donatedClan.topDonor.total} 🪙)`,
       ])
     );
   }

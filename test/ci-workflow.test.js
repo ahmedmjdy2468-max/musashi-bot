@@ -32,6 +32,8 @@ test("CI2) خطوات الإجراءات: checkout@v4 + setup-node@v4 مع Node 
   assert.ok(orderCheckout !== -1 && orderSetup !== -1 && orderSetup > orderCheckout);
   assert.match(src, /node-version:\s*22/);
   assert.match(src, /cache:\s*npm/);
+  assert.match(src, /timeout-minutes:\s*20/, "مهلة صريحة لا تعليق حتى مهلة GitHub");
+  assert.match(src, /TZ:\s*Asia\/Dubai/, "توقيت مثبّت على توقيت البوت لا UTC الرنر");
 });
 
 test("CI3) خطوات الفحص: npm ci ثم npm run check ثم npm test بهذا الترتيب", () => {

@@ -4,6 +4,14 @@ import { withLock } from "../../core/locks.js";
 import { insuranceCoverTheftLoss } from "../../core/bankAdvanced.js";
 
 const cooldown = new Map();
+// كولداون دائم على سجل المستخدم: إعادة تشغيل البوت لا تصفّره (كان يفتح
+// زراعة XP/تعويض تأمين بلا حد مع كل إعادة تشغيل). الخريطة احتياط للجلسة.
+const lastTheftAt = (jid) => Math.max(cooldown.get(jid) || 0, Number(global.db?.users?.[jid]?.lastTheftAt || 0) || 0);
+const markTheft = (jid, now) => {
+    cooldown.set(jid, now);
+    const u = ensureUserRecord(jid);
+    if (u) u.lastTheftAt = now;
+};
 
 const runSteal = async (m, conn, target, now) => {
     const userTarget = global.db?.users[target];
@@ -12,7 +20,7 @@ const runSteal = async (m, conn, target, now) => {
     // التحقق من درع الحماية من السرقة المشترى من المتجر
     const shield = consumeShieldIfAvailable(target);
     if (shield.shielded) {
-        cooldown.set(m.sender, now);
+        markTheft(m.sender, now);
         const thief = ensureUserRecord(m.sender);
         const fine = 80;
         thief.xp = Math.max(0, (Number(thief.xp) || 0) - fine);
@@ -32,7 +40,7 @@ const runSteal = async (m, conn, target, now) => {
     const stealAmount = Math.floor(Math.random() * 201) + 100;
     const success = Math.random() < 0.7;
     
-    cooldown.set(m.sender, now);
+    markTheft(m.sender, now);
     
     if (!success) {
         const penalty = Math.floor(stealAmount / 2);
@@ -58,8 +66,9 @@ const runSteal = async (m, conn, target, now) => {
         return;
     }
     
+    if (!(Number(userTarget.xp) > 0)) return m.reply(`*❌ هذا العضو ليس لديه نقاط*`);
     if (userTarget.xp < stealAmount) {
-        const available = userTarget.xp;
+        const available = Math.max(0, Math.floor(Number(userTarget.xp) || 0));
         userSender.xp = (userSender.xp || 0) + available;
         userTarget.xp = 0;
         syncUserRank(userSender);
@@ -134,7 +143,7 @@ const handler = async (m, { conn }) => {
     if (userTarget.xp < 50) return m.reply(`*🤲 حرام ده فقير! عنده بس ${userTarget.xp} نقطة*\n> خليه يجمع شوية الأول`);
     
     const now = Date.now();
-    const lastSteal = cooldown.get(m.sender) || 0;
+    const lastSteal = lastTheftAt(m.sender);
     if (now - lastSteal < 3600000) {
         const remaining = Math.ceil((3600000 - (now - lastSteal)) / 60000);
         return m.reply(`*⏳ انتظر ${remaining} دقيقة قبل السرقة مرة أخرى*`);

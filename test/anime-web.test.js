@@ -21,7 +21,7 @@ test("بطاقة الأنمي: زر CTA واحد إلى /anime وبلا رابط
     assert.equal(card.buttons[0].name, "cta_url");
     const params = JSON.parse(card.buttons[0].buttonParamsJson);
     assert.match(params.display_text, /افتح موساشي أنمي/);
-    assert.equal(params.url, "https://musashi.example/anime");
+    assert.match(params.url, /^https:\/\/musashi\.example\/anime\/\?v=[^&]+$/, "رابط قانوني مرقّم النسخة /anime/?v=<build>");
     for (const text of [card.title, card.body, card.fallbackBody]) {
       assert.doesNotMatch(text, /https?:\/\//);
       assert.doesNotMatch(text, /[?&](t|token|u|c)=/);
@@ -66,11 +66,11 @@ test("لا تعارض: صورة الأنمي انتقلت إلى .صورة_ان�
 
 test("روابط الموقع في المركز واللوحة والمساعد", () => {
   const hub = read("lib/webgames/hub.html");
-  assert.match(hub, /\["موساشي أنمي", "\/anime"/);
+  assert.match(hub, /\["موساشي أنمي", "\/anime\/"/);
   assert.match(hub, /base === "\/anime"/, "التوكن لا يذهب لموقع الأنمي");
   const panel = read("lib/panel/panelCore.js");
   assert.match(panel, /id: "anime"/);
-  assert.match(panel, /href: "\/anime"/);
+  assert.match(panel, /href: "\/anime\/"/);
   const kb = read("web/server/assistantKb.js");
   assert.match(kb, /\.اخبار_انمي/);
   assert.match(kb, /المساعد موساشي/);

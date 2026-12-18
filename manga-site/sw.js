@@ -20,9 +20,11 @@
  *   لا بيانات حساب/جلسة في الكاش، وفحص الإصدار لا يرى نسخة قديمة.
  *   صفحات الفصول المحمّلة للقراءة دون إنترنت تُحفظ في IndexedDB من
  *   الواجهة نفسها (حجم محسوب وحذف/استئناف لكل صفحة)، لا هنا.
- * - التحديث آمن: لا skipWaiting تلقائيًا؛ الواجهة تعرض شريط تحديث
- *   يرسل SKIP_WAITING عند ضغط المستخدم، فلا يُستبدل الهيكل أثناء
- *   القراءة فجأة، وإعادة التحميل مرة واحدة من الواجهة.
+ * - التحديث فوري: skipWaiting تلقائيًا عند التثبيت + clients.claim
+ *   عند التفعيل، والواجهة تعيد التحميل مرة واحدة عند controllerchange
+ *   ما لم يكن المستخدم وسط نموذج (حينها شريط تحديث ثابت). النطاق
+ *   القانوني داخل البوت /manga/ — تسجيل قديم بنطاق الجذر لا يتدخل
+ *   في صفحات خارج /manga أبدًا (حارس نطاق في fetch).
  * - Web Push: عرض إشعار الفصل الجديد وفتح صفحة العمل عند النقر.
  */
 var SW_VERSION = 'v8.2';
@@ -51,6 +53,9 @@ self.addEventListener('install', function (event) {
       return Promise.all(SHELL_ASSETS.map(function (url) {
         return cache.add(url).catch(function () { /* أصل اختياري */ });
       }));
+    }).then(function () {
+      /* تحديث فوري بلا انتظار إغلاق كل التبويبات */
+      return self.skipWaiting();
     })
   );
 });
@@ -123,6 +128,20 @@ self.addEventListener('fetch', function (event) {
   var url;
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return; /* أصل آخر: شبكة فقط */
+  /* حارس نطاق: تسجيل قديم بنطاق الجذر (/) لا يمس صفحات البوت الأخرى
+     (/bank /anime /panel…) ولا يخزّن HTMLها كهيكل مانجا. التشغيل
+     المستقل يبقى: /app و/index.html وأصول PWA الجذرية مسموحة. */
+  var scopePath = new URL(self.registration.scope).pathname;
+  if (scopePath === '/' &&
+      url.pathname.indexOf('/manga') !== 0 &&
+      url.pathname !== '/app' &&
+      url.pathname !== '/index.html' &&
+      url.pathname !== '/manifest.webmanifest' &&
+      url.pathname !== '/sw.js' &&
+      url.pathname.indexOf('/icons/') !== 0 &&
+      url.pathname.indexOf('/assets/') !== 0 &&
+      url.pathname.indexOf('/uploads/') !== 0 &&
+      url.pathname.indexOf('/api/') !== 0) return;
   if (isApiOrVersion(url)) return;    /* API/فحص إصدار: شبكة فقط */
   if (req.headers && req.headers.get &&
       req.headers.get('authorization')) return;    /* لا كاش لبيانات مصادقة */
@@ -133,7 +152,9 @@ self.addEventListener('fetch', function (event) {
       fetch(req).then(function (res) {
         var type = res && res.headers && res.headers.get
           ? (res.headers.get('content-type') || '') : '';
-        if (res && res.ok && type.indexOf('text/html') >= 0) {
+        if (res && res.ok && type.indexOf('text/html') >= 0 &&
+            (url.pathname.indexOf('/manga') === 0 ||
+             url.pathname === '/app' || url.pathname === '/index.html')) {
           var copy = res.clone();
           caches.open(SHELL_CACHE).then(function (cache) {
             cache.put('./index.html', copy);

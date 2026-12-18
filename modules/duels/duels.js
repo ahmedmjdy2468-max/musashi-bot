@@ -6,6 +6,7 @@ import { IDENTITY } from "../../core/theme.js";
 import { checkGroupScopeForFeature } from "../../core/groupRoles.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { renderLeaderboardCard } from "../../core/design/cards.js";
+import { getBalance } from "../../lib/economy/currency.js";
 import {
   WEAPON_CATALOG,
   WEAPON_PULL_COST,
@@ -153,7 +154,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
 
   // 1) .متجر_الاسلحة — عرض متجر الأسلحة بالأسعار والشروط
   if (cmd === normalizeArabic("متجر_الاسلحة")) {
-    const balance = Number(global.db?.users?.[m.sender]?.cookies || 0);
+    const balance = getBalance(global.db?.users?.[m.sender]); // رصيد موحّد mon+قديم
     const items = WEAPON_CATALOG.filter((w) => w.price > 0 && !w.gachaOnly).map(
       (w) =>
         `┃ *${w.index}.* ${w.name} (${w.rarity})\n┃    🪙 السعر: *${w.price}*${w.minLevel > 0 ? ` · 🔒 *Lv.${w.minLevel}+*` : ""} · 💥 +${w.baseAtk} ATK · 🛡️ +${w.baseDef} DEF\n┃    🌟 ${w.passiveName}: ${w.subStat?.label || ""}`
