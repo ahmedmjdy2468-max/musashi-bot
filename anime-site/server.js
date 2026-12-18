@@ -31,6 +31,7 @@ const BASE_PATH = '/anime';
 const ADMIN_TOKEN = process.env.ANIME_ADMIN_TOKEN || process.env.ADMIN_TOKEN || '';
 const ANILIST_URL = process.env.ANILIST_API_URL || 'https://graphql.anilist.co';
 const JIKAN_URL = process.env.JIKAN_API_URL || 'https://api.jikan.moe/v4';
+const KITSU_URL = process.env.KITSU_API_URL || 'https://kitsu.io/api/edge';
 const ANASTASIA_BASE = (process.env.ANASTASIA_API_BASE || '').replace(/\/$/, '');
 const ANASTASIA_KEY = process.env.ANASTASIA_API_KEY || '';
 const TRANSLATIONS_FILE = path.join(DATA_DIR, 'translations.json');
@@ -397,7 +398,7 @@ const translateFailAt = new Map(); // hash -> ts (cooldown so a dead key is not 
    Cache hits/overrides never count. Env-tunable for the owner. */
 const translateCallAt = []; // timestamps of real provider jobs, last hour
 function translateBudgetOk() {
-  const max = Math.max(1, Number(envVal('TRANSLATE_MAX_PER_HOUR')) || 240);
+  const max = Math.max(1, Number(envVal('TRANSLATE_MAX_PER_HOUR')) || 600);
   const now = Date.now();
   while (translateCallAt.length && now - translateCallAt[0] > 3600_000) translateCallAt.shift();
   return translateCallAt.length < max;
@@ -415,7 +416,7 @@ async function translateText(rawText, { force = false } = {}) {
   const cooldown = force ? 60_000 : 10 * 60_000;
   if (Date.now() - (translateFailAt.get(hash) || 0) < cooldown) return { ar: null, status: 'failed' };
   if (translateInflight.has(hash)) return translateInflight.get(hash);
-  if (translateInflight.size >= 4 || !translateBudgetOk()) return { ar: null, status: 'failed' };
+  if (translateInflight.size >= 8 || !translateBudgetOk()) return { ar: null, status: 'failed' };
   translateCallAt.push(Date.now());
   const job = (async () => {
     try {
@@ -472,12 +473,13 @@ async function applyArabic(item, { translate = false, force = false } = {}) {
   }
   return out;
 }
-const applyArabicList = items => Promise.all((items || []).map(i => applyArabic(i)));
+const applyArabicList = items => Promise.all((items || []).map(i => applyArabic(i, { translate: true })));
 
 /* ---------------- data sources: real last-known health ---------------- */
 const sourceHealth = {
   anilist: { lastOkAt: 0, lastErrorAt: 0, lastError: '' },
-  jikan: { lastOkAt: 0, lastErrorAt: 0, lastError: '' }
+  jikan: { lastOkAt: 0, lastErrorAt: 0, lastError: '' },
+  kitsu: { lastOkAt: 0, lastErrorAt: 0, lastError: '' }
 };
 function markSource(id, ok, err) {
   const h = sourceHealth[id]; if (!h) return;
@@ -501,6 +503,10 @@ function sourcesPayload() {
         lastOkAt: sourceHealth.jikan.lastOkAt || null, lastErrorAt: sourceHealth.jikan.lastErrorAt || null,
         noteAr: 'مصدر احتياطي عام يُستخدم تلقائيًا فقط إذا تعذّر الوصول إلى AniList.',
         noteEn: 'Public fallback used automatically only when AniList is unreachable.' },
+      { id: 'kitsu', name: 'Kitsu', role: 'fallback', configured: true, status: sourceStatus('kitsu'),
+        lastOkAt: sourceHealth.kitsu.lastOkAt || null, lastErrorAt: sourceHealth.kitsu.lastErrorAt || null,
+        noteAr: 'مصدر احتياطي رسمي عام يُستخدم تلقائيًا إذا تعذّر AniList وJikan.',
+        noteEn: 'Official public fallback used automatically when AniList and Jikan are unreachable.' },
       { id: 'local', name: 'MUSASHI ANIME', role: 'editorial', configured: true, status: 'ok',
         count: news.length, lastOkAt: null, lastErrorAt: null,
         noteAr: 'الأخبار والمقالات التحريرية يكتبها فريق موساشي من لوحة الإدارة وتُحفظ على هذا الخادم.',
@@ -613,13 +619,44 @@ async function jikan(pathname) {
 const jikanList = async (pathname, map = normJikan) => {
   try { const j = await jikan(pathname); return (j.data || []).map(map); } catch { return []; }
 };
+/* ---------------- Kitsu official public API (second fallback) ---------------- */
+function normKitsu(a) {
+  const at = a.attributes || {};
+  return {
+    id: `kt-${a.id}`, source: 'kitsu', sourceId: a.id,
+    title: { romaji: at.canonicalTitle || '', english: at.titles?.en || at.canonicalTitle || '', native: at.titles?.ja_jp || '' },
+    titles: { romaji: at.canonicalTitle || '', english: at.titles?.en || '', native: at.titles?.ja_jp || '' },
+    cover: at.posterImage?.large || at.posterImage?.medium || '',
+    banner: at.coverImage?.large || at.coverImage?.original || '', color: '#7c5cff',
+    description: (at.synopsis || '').replace(/<[^>]+>/g, ''),
+    score: at.averageRating ? Math.round(Number(at.averageRating)) : null,
+    popularity: at.popularityRank || 0, favourites: at.favoritesCount || 0, trending: 0,
+    episodes: at.episodeCount ?? null, duration: at.episodeLength ?? null,
+    season: null, seasonYear: at.startDate ? Number(String(at.startDate).slice(0, 4)) : null,
+    format: (at.subtype || '').toUpperCase() || null,
+    status: at.status === 'current' ? 'RELEASING' : at.status === 'finished' ? 'FINISHED' : at.status === 'upcoming' ? 'NOT_YET_RELEASED' : null,
+    genres: [], studios: [], nextAiring: null, updatedAt: at.updatedAt || null, trailer: null, siteUrl: ''
+  };
+}
+async function kitsu(pathname) {
+  try {
+    const j = await fetchJson(`${KITSU_URL}${pathname}`, { headers: { Accept: 'application/vnd.api+json' } });
+    markSource('kitsu', true); return j;
+  } catch (e) { markSource('kitsu', false, e); throw e; }
+}
+const kitsuList = async pathname => {
+  try { const j = await kitsu(pathname); return (j.data || []).map(normKitsu); } catch { return []; }
+};
 
 /* ---------------- Providers with fallback ---------------- */
-async function withFallback(label, primary, fallback) {
+async function withFallback(label, primary, fallback, third) {
   try { return { provider: 'anilist', ...(await primary()) }; }
   catch (e1) {
     try { return { provider: 'jikan', ...(await fallback()) }; }
-    catch (e2) { const err = new Error(`${label}: AniList (${e1.message}) / Jikan (${e2.message})`); err.status = 502; throw err; }
+    catch (e2) {
+      if (third) { try { return { provider: 'kitsu', ...(await third()) }; } catch { /* fall through */ } }
+      const err = new Error(`${label}: AniList (${e1.message}) / Jikan (${e2.message})`); err.status = 503; throw err;
+    }
   }
 }
 const SORTS = { trending: 'TRENDING_DESC', popular: 'POPULARITY_DESC', score: 'SCORE_DESC', updated: 'UPDATED_AT_DESC', newest: 'START_DATE_DESC' };
@@ -733,6 +770,12 @@ async function getSearch(p) {
       q.set('order_by', p.get('sort') === 'score' ? 'score' : 'popularity'); q.set('sort', 'desc');
       const j = await jikan(`/anime?${q}`);
       return { items: j.data.map(normJikan), pageInfo: { hasNextPage: !!j.pagination?.has_next_page, currentPage: j.pagination?.current_page || 1 } };
+    },
+    async () => {
+      const q = clean(p.get('q'), 100);
+      const items = await kitsuList(`/anime?page[limit]=24&sort=-userCount${q ? `&filter[text]=${encodeURIComponent(q)}` : ''}`);
+      if (!items.length) throw new Error('empty kitsu search');
+      return { items, pageInfo: { hasNextPage: false, currentPage: 1 } };
     }));
 }
 
@@ -946,6 +989,14 @@ async function getCharacters(q = '') {
         image: c.images?.jpg?.image_url || '', favourites: c.favorites || 0 }));
       if (!items.length) throw new Error('empty characters');
       return { items };
+    },
+    async () => {
+      const j = await kitsu(`/characters?page[limit]=24&sort=-favoritesCount${q ? `&filter[name]=${encodeURIComponent(q)}` : ''}`);
+      const items = (j.data || []).map(c => ({ id: `kt-char-${c.id}`, sourceId: c.id,
+        name: c.attributes?.name || '', native: '',
+        image: c.attributes?.image?.original || '', favourites: c.attributes?.favoritesCount || 0 }));
+      if (!items.length) throw new Error('empty kitsu characters');
+      return { items };
     }), 30 * 60 * 1000);
 }
 async function getCharacter(id) {
@@ -957,8 +1008,7 @@ async function getCharacter(id) {
     async () => {
       if (jk) throw new Error('not anilist character');
       const q = `query($id:Int){ Character(id:$id){ id name{full native alternative} image{large} favourites description(asHtml:false)
-        media(sort:POPULARITY_DESC,perPage:12){ edges{ characterRole node{ id title{romaji english} coverImage{large} format status averageScore season seasonYear } } }
-        voiceActors(language:JAPANESE){ name{full} image{large} } } }`;
+        media(sort:POPULARITY_DESC,perPage:12){ edges{ characterRole voiceActorRoles(language:JAPANESE){ voiceActor{ name{full} image{large} } } node{ id title{romaji english} coverImage{large} format status averageScore season seasonYear } } } } }`;
       const d = await anilist(q, { id: num });
       const c = d.Character; if (!c) throw new Error('not found');
       return { item: { id: `char-${c.id}`, sourceId: c.id, name: c.name?.full || '', native: c.name?.native || '',
@@ -968,7 +1018,8 @@ async function getCharacter(id) {
           id: `al-${e.node.id}`, title: e.node.title?.english || e.node.title?.romaji || '',
           cover: e.node.coverImage?.large || '', format: e.node.format, status: e.node.status,
           score: e.node.averageScore ?? null, season: e.node.season, seasonYear: e.node.seasonYear })),
-        voiceActors: (c.voiceActors || []).map(v => ({ name: v.name?.full || '', image: v.image?.large || '' })) } };
+        voiceActors: [...new Map((c.media?.edges || []).flatMap(e => (e.voiceActorRoles || []).map(r => r.voiceActor).filter(Boolean))
+          .map(v => [v.name?.full || '', { name: v.name?.full || '', image: v.image?.large || '' }])).values()] } };
     },
     async () => {
       if (!jk) throw new Error('not jikan character');
@@ -1684,7 +1735,7 @@ const server = http.createServer(async (req, res) => {
       if (!csrfOk(req)) return sendJson(res, 403, { error: 'bad_origin', message: 'تعذّر إتمام الطلب، حدّث الصفحة وحاول مجددًا.' });
       if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
 
-      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '2.4.0', anastasiaAdapter: !!ANASTASIA_BASE, adminConfigured: !!ADMIN_TOKEN, translationConfigured: translationConfigured(), sources: { anilist: sourceStatus('anilist'), jikan: sourceStatus('jikan') }, basePath: BASE_PATH, time: new Date().toISOString() });
+      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '2.4.0', anastasiaAdapter: !!ANASTASIA_BASE, adminConfigured: !!ADMIN_TOKEN, translationConfigured: translationConfigured(), sources: { anilist: sourceStatus('anilist'), jikan: sourceStatus('jikan'), kitsu: sourceStatus('kitsu') }, basePath: BASE_PATH, time: new Date().toISOString() });
       if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, sourcesPayload());
       const translateMatch = /^\/api\/anime\/(.+)\/translate$/.exec(p);
       if (translateMatch && req.method === 'POST') {
@@ -2378,7 +2429,7 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     if (!e.status || e.status >= 500) console.error(e);
     sendJson(res, e.status || 500, { error: e.status && e.status < 500 ? 'bad_request' : 'upstream_or_server_error',
-      message: e.status && e.status < 500 ? e.message : 'حدث خطأ في الخادم، حاول لاحقًا.' });
+      message: e.status === 503 ? 'تعذّر جلب البيانات من المصدر الآن، حاول بعد قليل.' : e.status && e.status < 500 ? e.message : 'حدث خطأ في الخادم، حاول لاحقًا.' });
   }
 });
 if (process.env.NODE_ENV !== 'test') server.listen(PORT, HOST, () => console.log(`Musashi Anime on http://${HOST}:${PORT}${BASE_PATH}/`));
