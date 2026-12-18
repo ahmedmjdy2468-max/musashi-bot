@@ -9,10 +9,16 @@
   "display": "standalone",
   "icons": [
     {
-      "purpose": "any maskable",
-      "sizes": "any",
-      "src": "/anime/icon.svg",
-      "type": "image/svg+xml"
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "/anime/logo.webp",
+      "type": "image/webp"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "192x192",
+      "src": "/anime/logo.webp",
+      "type": "image/webp"
     }
   ],
   "lang": "ar",
@@ -28,9 +34,9 @@
       "url": "/anime/#/schedule",
       "icons": [
         {
-          "src": "/anime/icon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "/anime/logo.webp",
+          "sizes": "512x512",
+          "type": "image/webp"
         }
       ]
     },
@@ -40,9 +46,9 @@
       "url": "/anime/#/library",
       "icons": [
         {
-          "src": "/anime/icon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "/anime/logo.webp",
+          "sizes": "512x512",
+          "type": "image/webp"
         }
       ]
     },
@@ -52,9 +58,9 @@
       "url": "/anime/#/notifications",
       "icons": [
         {
-          "src": "/anime/icon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "/anime/logo.webp",
+          "sizes": "512x512",
+          "type": "image/webp"
         }
       ]
     }

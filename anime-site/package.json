@@ -1,12 +1,12 @@
 {
   "name": "musashi-anime-news",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
-  "description": "MUSASHI ANIME \u2014 Arabic anime news platform (AniList API)",
+  "description": "MUSASHI ANIME — Arabic anime news platform (AniList API)",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/server.test.js test/security-anime.test.js test/glass-motion.test.js"
+    "test": "node --test test/server.test.js test/security-anime.test.js test/glass-motion.test.js test/animated-icons.test.js test/otp-motion.test.js test/visual-fixes.test.js test/mobile-translation.test.js"
   },
   "engines": {
     "node": ">=18"

@@ -73,7 +73,7 @@ before(async () => {
   await new Promise(r => stub.listen(18998, r));
   const cleanEnv = { ...process.env };
   for (const k of ['GEMINI_API_KEY','GOOGLE_GENERATIVE_AI_API_KEY','GOOGLE_API_KEY','GROQ_API_KEY','OPENROUTER_API_KEY','OPENAI_API_KEY','AI_API_KEY','AI_KEY','TRANSLATE_API_KEY','TRANSLATE_API_URL','TRANSLATE_BASE_URL','ANASTASIA_API_BASE','ANASTASIA_API_KEY']) delete cleanEnv[k];
-  app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv, NODE_ENV: 'development', PORT: '18999', ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir, ANILIST_API_URL: 'http://127.0.0.1:18998', JIKAN_API_URL: 'http://127.0.0.1:9' } });
+  app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv, NODE_ENV: 'development', PORT: '18999', ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir, TRANSLATE_FREE_FALLBACK: '0', ANILIST_API_URL: 'http://127.0.0.1:18998', JIKAN_API_URL: 'http://127.0.0.1:9' } });
   for (let i = 0; i < 40; i++) {
     try { const r = await fetch(APP + '/api/health'); if (r.ok) break; } catch {}
     await new Promise(r => setTimeout(r, 200));
@@ -131,7 +131,8 @@ test('search/top/season/schedule/details normalized from AniList', async () => {
 let newsId, articleId;
 test('news/articles CRUD, filters, views, related', async () => {
   const bad = await post('/api/news', { title: 'x', body: 'y' });
-  assert.equal(bad.status, 401);
+  assert.equal(bad.status, 403); // publishing is editors/admin only (v2.5.0)
+  assert.equal((await bad.json()).error, 'publish_forbidden');
   const ok = await post('/api/news', {
     title: 'خبر اختبار عاجل', summary: 'ملخص', body: 'نص الخبر', category: 'breaking',
     type: 'news', author: 'موساشي', tags: ['Test Anime'], animeId: 'al-1', breaking: true, featured: true
@@ -224,8 +225,16 @@ test('accounts: register, duplicate, weak, login wrong/right, session, merge lis
     library: { 'al-1': { status: 'watching', fav: true, rating: 5, title: 'Test Anime' } },
     savedNews: { n1: { title: 'خبر', savedAt: 1 } } }, '');
   assert.equal(reg.status, 201);
-  cookie = grabCookie(reg); assert.ok(cookie.startsWith('man_session='));
-  const { user } = await reg.json();
+  const regJ = await reg.json();
+  assert.equal(regJ.needsVerification, true); assert.ok(!regJ.sessionToken);
+  assert.ok(!(reg.headers.get('set-cookie') || '').includes('man_session='));
+  // unverified cannot log in yet
+  const early = await authPost('/api/auth/login', { email: 'ahmed@example.com', password: 'pass1234' }, '');
+  assert.equal(early.status, 403); assert.equal((await early.json()).error, 'email_unverified');
+  const ver = await authPost('/api/auth/verify', { email: 'ahmed@example.com', code: regJ.devCode }, '');
+  assert.equal(ver.status, 200);
+  cookie = grabCookie(ver); assert.ok(cookie.startsWith('man_session='));
+  const { user } = await ver.json();
   assert.equal(user.email, 'ahmed@example.com');
   assert.equal(user.library['al-1'].fav, true);
   assert.ok(!('passHash' in user) && !('salt' in user) && !('sessions' in user));
@@ -397,7 +406,7 @@ const myNotifs = ck => getJson('/api/me/notifications', { Cookie: ck });
 
 test('v2.2 library fields sanitized + merge keeps higher progress', async () => {
   const health = await getJson('/api/health');
-  assert.equal(health.version, '2.4.0');
+  assert.equal(health.version, '2.5.0');
   const soon = Math.floor(Date.now() / 1000) + 12 * 3600;
   const far = Math.floor(Date.now() / 1000) + 10 * 86400;
   const reg = await authPost('/api/auth/register', { name: 'سارة', email: 'sara@example.com', password: 'pass1234',
@@ -405,8 +414,14 @@ test('v2.2 library fields sanitized + merge keeps higher progress', async () => 
       genres: ['Action', 'Drama', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], duration: 24,
       nextAiring: { episode: 8, airingAt: soon }, updatedAt: 1000 } } }, '');
   assert.equal(reg.status, 201);
-  cookieA = grabCookie(reg);
-  const ua = (await reg.json()).user; userAId = ua.id;
+  const regAJ = await reg.json();
+  const verA = await authPost('/api/auth/verify', { email: 'sara@example.com', code: regAJ.devCode,
+    library: { 'al-1': { status: 'watching', title: 'Test; Anime, X', progress: 5, episodes: 12,
+      genres: ['Action', 'Drama', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], duration: 24,
+      nextAiring: { episode: 8, airingAt: soon }, updatedAt: 1000 } } }, '');
+  assert.equal(verA.status, 200);
+  cookieA = grabCookie(verA);
+  const ua = (await verA.json()).user; userAId = ua.id;
   assert.equal(ua.library['al-1'].progress, 5);
   assert.equal(ua.library['al-1'].episodes, 12);
   assert.equal(ua.library['al-1'].genres.length, 8); // capped
@@ -437,8 +452,10 @@ test('v2.2 library fields sanitized + merge keeps higher progress', async () => 
   } }, cookieA);
   const regB = await authPost('/api/auth/register', { name: 'عمر', email: 'omar@example.com', password: 'pass1234' }, '');
   assert.equal(regB.status, 201);
-  cookieB = grabCookie(regB);
-  userBId = (await regB.json()).user.id;
+  const verB = await authPost('/api/auth/verify', { email: 'omar@example.com', code: (await regB.json()).devCode }, '');
+  assert.equal(verB.status, 200);
+  cookieB = grabCookie(verB);
+  userBId = (await verB.json()).user.id;
   for (const [ck, name, username] of [[cookieA, 'سارة', 'sara_a'], [cookieB, 'عمر', 'omar_b']]) {
     const r = await fetch(APP + '/api/me/profile', { method: 'PUT', headers: asUser(ck),
       body: JSON.stringify({ name, username, bio: 'نبذة' }) });
@@ -465,7 +482,7 @@ test('draft/scheduled news hidden publicly, publish transition notifies all user
   const adminView = await fetch(APP + '/api/news/' + draftId, { headers: ADMIN });
   assert.equal(adminView.status, 200);
   assert.equal((await adminView.json()).item.views, 0); // admin preview does not count views
-  assert.equal((await fetch(APP + '/api/news?admin=1')).status, 401);
+  assert.equal((await fetch(APP + '/api/news?admin=1')).status, 403); // publishers only
   const all = await getJson('/api/news?admin=1', ADMIN);
   assert.ok(all.items.some(n => n.id === draftId) && all.items.some(n => n.id === scheduledId));
   const search = await getJson('/api/search/all?q=' + encodeURIComponent('مسودة سرية'));
@@ -868,10 +885,16 @@ test('v2.4 auth through /anime prefix: cookie + bearer fallback, session, logout
     headers: { 'Content-Type': 'application/json', 'x-forwarded-proto': 'https' },
     body: JSON.stringify({ name: 'Proxy User', email, password: 'pass1234', confirm: 'pass1234', library: {}, savedNews: {} }) });
   assert.equal(reg.status, 201);
-  const cookie = reg.headers.get('set-cookie') || '';
+  const regJ = await reg.json();
+  assert.equal(regJ.needsVerification, true);
+  const ver = await fetch(APP + '/anime/api/auth/verify', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-proto': 'https' },
+    body: JSON.stringify({ email, code: regJ.devCode }) });
+  assert.equal(ver.status, 200);
+  const cookie = ver.headers.get('set-cookie') || '';
   assert.ok(cookie.includes('man_session='), 'session cookie set');
   assert.ok(/SameSite=Lax/.test(cookie) && /Secure/.test(cookie), 'cookie flags for https webview');
-  const j = await reg.json();
+  const j = await ver.json();
   assert.ok(j.sessionToken, 'bearer fallback token returned for cookie-blocking webviews');
   // cookie path (as browser sends after proxy Path=/anime/ rewrite)
   const meCookie = await fetch(APP + '/anime/api/auth/me', { headers: { Cookie: cookie.split(';')[0] } });
