@@ -1,5 +1,6 @@
 # بيانات تشغيل موقع الأنمي — لا تُرفع (حسابات/صور مرفوعة)، واحفظها عند تحديث الاستضافة
 data/store.json
+data/forum.json
 data/media/*
 !data/media/.gitkeep
 .env
