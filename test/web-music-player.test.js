@@ -240,7 +240,7 @@ test("إيقاف/استئناف وتبديل أثناء التوقف يغيّر 
   assert.equal(music.state().track.id, "up1");
   assert.match(audio.src, /up1/);
   assert.equal(music.state().playing, false);
-  assert.match(music.state().status, /اضغط ▶/);
+  assert.match(music.state().status, /اضغط تشغيل/);
 
   await music.toggle(); await tick(); // استئناف على المقطع الجديد لا القديم
   assert.equal(music.state().playing, true);
@@ -322,4 +322,15 @@ test("رفع أغنية بعد فتح الصفحة: refresh يظهرها وال�
   assert.equal(music.state().track.id, "up1");
   assert.match(audio.src, /up1/);
   assert.equal(music.state().playing, true);
+});
+
+test("أزرار المشغل أيقونات SVG موحدة بلا رموز تعبيرية", () => {
+  const code = fs.readFileSync(new URL("../lib/webgames/musashi-ui.js", import.meta.url), "utf8");
+  assert.match(code, /function musicIcon\(name/);
+  for (const name of ["play", "pause", "prev", "next", "stop", "volume", "mute", "shuffle", "repeat", "refresh", "close"]) {
+    assert.match(code, new RegExp(name + ": '<"), name);
+  }
+  assert.doesNotMatch(code, /[\u{1F500}-\u{1F5FF}\u{23E9}-\u{23ED}]/u);
+  assert.match(code, /button:focus-visible/);
+  assert.match(code, /button\.active::after/);
 });
