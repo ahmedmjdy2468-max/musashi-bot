@@ -192,6 +192,7 @@ const tasks = [
       "--test",
       "anime-site/test/animated-icons.test.js",
       "anime-site/test/glass-motion.test.js",
+      "anime-site/test/home-async-translation.test.js",
       "anime-site/test/mobile-translation.test.js",
       "anime-site/test/otp-motion.test.js",
       "anime-site/test/security-anime.test.js",
