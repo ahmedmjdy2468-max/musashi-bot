@@ -91,28 +91,39 @@ export function describeReward(reward = {}) {
   return parts.join(" · ");
 }
 
+/** عدد صحيح ضمن نطاق — يرفض النصوص الأسّية والكسور والمصفوفات والبوليان. */
+function isIntIn(value, min, max) {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= min && value <= max;
+}
+
 function isValidReward(r) {
-  if (!r || typeof r !== "object") return false;
+  if (!r || typeof r !== "object" || Array.isArray(r)) return false;
   const list = Array.isArray(r.bundle) ? r.bundle : [r];
-  if (Array.isArray(r.bundle) && r.bundle.length > 6) return false;
+  if (!list.length || list.length > 6) return false;
   for (const item of list) {
-    switch (item?.kind) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+    switch (item.kind) {
       case "character":
         if (!item.characterId && !RARITIES[item.rarity]) return false;
         if (item.characterId && !CHARACTER_POOL.some((c) => c.id === item.characterId)) return false;
+        if (item.count !== undefined && !isIntIn(item.count, 1, 10)) return false;
         break;
       case "weapon":
         if (!item.weaponId && !RARITIES[item.rarity]) return false;
+        if (item.weaponId && (typeof item.weaponId !== "string" || item.weaponId.length > 64)) return false;
+        if (item.count !== undefined && !isIntIn(item.count, 1, 10)) return false;
         break;
       case "cookies":
       case "tickets":
       case "stardust":
-        if (!((Number(item.amount) || 0) > 0 && (Number(item.amount) || 0) <= 1_000_000)) return false;
+        if (!isIntIn(item.amount, 1, 1_000_000)) return false;
         break;
-      case "materials":
-        if (![item.essence, item.spiritStone, item.dragonCore].some((v) => (Number(v) || 0) > 0)) return false;
-        if ([item.essence, item.spiritStone, item.dragonCore].some((v) => (Number(v) || 0) > 10_000)) return false;
+      case "materials": {
+        const vals = [item.essence ?? 0, item.spiritStone ?? 0, item.dragonCore ?? 0];
+        if (!vals.every((v) => isIntIn(v, 0, 10_000))) return false;
+        if (!vals.some((v) => v > 0)) return false;
         break;
+      }
       default:
         return false;
     }
@@ -300,10 +311,15 @@ export async function redeemGiftCode(jid, code, { now = Date.now(), chatJid = nu
       return { ok: false, error: `⛔ الكود *${norm}* انتهت صلاحيته.` };
     }
     // 🛡️ منع تكرار الجائزة لنفس المستخدم (يفحص قبل استنفاد الحد) + قوائم الاستهداف
+    if (!Array.isArray(info.usedBy)) info.usedBy = [];
     if (info.usedBy.some((u) => u.jid === jid)) {
       return { ok: false, error: `✅ سبق أن استخدمت الكود *${norm}* — لا يمكن الاستلام مرتين.` };
     }
-    if (info.usedBy.length >= info.maxUses) {
+    // حجز مقعد قبل التسليم: تسليم جزئي فاشل (bundle) لا يفتح المقعد لغيره
+    // ثم يكمل صاحبه لاحقًا فوق maxUses، ولا يُعاد تسليم ما سُلّم (granted أدناه)
+    if (!Array.isArray(info.reservedBy)) info.reservedBy = [];
+    const reservedOthers = info.reservedBy.filter((j) => j !== jid && !info.usedBy.some((u) => u.jid === j)).length;
+    if (info.usedBy.length + reservedOthers >= info.maxUses) {
       return { ok: false, error: `🏁 الكود *${norm}* استُهلك بالكامل (${info.usedBy.length}/${info.maxUses}).` };
     }
     if (info.singleUser && info.singleUser !== jid) {
@@ -326,17 +342,35 @@ export async function redeemGiftCode(jid, code, { now = Date.now(), chatJid = nu
     }
 
     const rewards = Array.isArray(info.reward?.bundle) ? info.reward.bundle : [info.reward];
+    if (!rewards.length || rewards.some((item) => !item || typeof item !== "object")) {
+      return { ok: false, error: "❌ جائزة هذا الكود تالفة — تواصل مع الإدارة." };
+    }
+    // idempotency لكل عنصر: ما سُلّم يُسجَّل فورًا ويُحفظ، فإعادة المحاولة
+    // بعد فشل عنصر لاحق (أو انقطاع) تكمل الباقي فقط ولا تكرر التسليم
+    if (!info.granted || typeof info.granted !== "object" || Array.isArray(info.granted)) info.granted = {};
+    if (!info.granted[jid] || typeof info.granted[jid] !== "object") info.granted[jid] = {};
+    if (!info.reservedBy.includes(jid)) info.reservedBy.push(jid);
+    global.db?.touch?.();
+    try { global.db?.flushSync?.(); } catch {}
+
     const summaries = [];
-    for (const item of rewards) {
-      const res = await grantOneReward(jid, item);
+    for (let i = 0; i < rewards.length; i++) {
+      const done = info.granted[jid][i];
+      if (done) { summaries.push(done); continue; }
+      const res = await grantOneReward(jid, rewards[i]);
       if (!res.ok) {
         info.log.push({ at: now, action: "fail", jid, error: String(res.error || "").slice(0, 100) });
         global.db?.touch?.();
+        try { global.db?.flushSync?.(); } catch {}
         return { ok: false, error: res.error || "تعذّر تسليم الجائزة." };
       }
+      info.granted[jid][i] = String(res.summary || "").slice(0, 200);
       summaries.push(res.summary);
+      global.db?.touch?.();
+      try { global.db?.flushSync?.(); } catch {}
     }
 
+    info.reservedBy = info.reservedBy.filter((j) => j !== jid);
     info.usedBy.push({ jid, at: now, summary: summaries.join(" ·").slice(0, 200) });
     if (info.log.length < MAX_USED_LOG) {
       info.log.push({ at: now, action: "redeem", jid });
