@@ -91,7 +91,9 @@ test('health + anastasia adapter disabled by default', async () => {
 test('home expanded sections + legacy aliases', async () => {
   const home = await (await fetch(APP + '/api/home')).json();
   assert.equal(home.provider, 'anilist');
-  for (const k of ['featured', 'trending', 'latest', 'currentSeason', 'upcoming', 'popular', 'topRated', 'newest', 'manga', 'characters', 'genres', 'updates', 'season', 'updated', 'seasonMeta']) {
+  // Legacy duplicate aliases (season/updated) were slimmed out of the
+  // payload; the frontend normHome reads currentSeason/updates directly.
+  for (const k of ['featured', 'trending', 'latest', 'currentSeason', 'upcoming', 'popular', 'topRated', 'newest', 'manga', 'characters', 'genres', 'updates', 'seasonMeta']) {
     assert.ok(k in home, 'missing ' + k);
   }
   assert.equal(home.trending[0].id, 'al-1');
@@ -844,9 +846,22 @@ test('v2.3 translation cache: second request makes no translator call', async ()
     }
     const health = await (await fetch('http://127.0.0.1:18996/api/health')).json();
     assert.equal(health.translationConfigured, true);
-    const det1 = await (await fetch('http://127.0.0.1:18996/api/anime/al-1')).json();
+    // Detail reads never wait on translation: first response is pending,
+    // the priority warm queue fills story + character in the background.
+    let det1;
+    for (let i = 0; i < 40; i++) {
+      det1 = await (await fetch('http://127.0.0.1:18996/api/anime/al-1')).json();
+      if (det1.item.descriptionAr && det1.item.characters[0].descriptionAr) break;
+      await new Promise(r => setTimeout(r, 300));
+    }
     assert.ok(det1.item.descriptionAr.includes('ترجمة عربية'));
     assert.ok(det1.item.characters[0].descriptionAr.includes('ترجمة عربية'));
+    assert.ok(!det1.item.titleAr, 'anime titles are never machine-translated');
+    // let any in-flight warm job settle before counting cache behaviour
+    for (let i = 0, prev = -1; i < 20 && calls !== prev; i++) {
+      prev = calls;
+      await new Promise(r => setTimeout(r, 400));
+    }
     const afterFirst = calls;
     assert.ok(afterFirst >= 2, 'story + character translated once each');
     const det2 = await (await fetch('http://127.0.0.1:18996/api/anime/al-1')).json();
@@ -872,9 +887,11 @@ test('v2.3 overflow hardening + Arabic labels in frontend assets', async () => {
   assert.ok(css.includes('minmax(min(272px,100%),1fr)'), 'grids never exceed viewport');
   assert.ok(!/width:\s*100vw/.test(css), 'no 100vw fixed width');
   const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
-  for (const label of ['أكشن', 'مسلسل تلفزيوني', 'جزء لاحق', 'رئيسي', 'ترجم للعربية', 'عرض النص الأصلي', 'حول موساشي أنمي']) {
+  for (const label of ['أكشن', 'مسلسل تلفزيوني', 'جزء لاحق', 'رئيسي', 'جارٍ تجهيز القصة بالعربية تلقائيًا', 'جارٍ تجهيز وصف الشخصية بالعربية تلقائيًا', 'حول موساشي أنمي']) {
     assert.ok(js.includes(label), 'missing Arabic label: ' + label);
   }
+  // automatic translation replaced the manual buttons for good
+  assert.ok(!js.includes('ترجم للعربية') && !js.includes('عرض النص الأصلي'), 'no manual translate/original buttons');
   assert.ok(!/GEMINI|GROQ|OPENAI|OPENROUTER/.test(js), 'provider names never reach the UI');
 });
 

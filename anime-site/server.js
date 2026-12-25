@@ -787,26 +787,25 @@ async function applyArabic(item, { translate = false, force = false } = {}) {
       out.translationStatus = translationConfigured() ? 'pending' : 'unavailable';
     }
   }
-  // description first: synopsis quota is spent before short titles.
-  // Cached titles are attached even on the non-blocking list path.
+  // Anime titles are never machine-translated: the original title stays,
+  // and titleAr is only a manual/official Arabic title (override) or a
+  // title that is already Arabic at the source. Cached machine titles
+  // from before this rule are deliberately not attached.
   if (ov?.titleAr) out.titleAr = ov.titleAr;
   else {
     const rawTitle = clean(out.title?.english || out.title?.romaji || (typeof out.title === 'string' ? out.title : ''), 300);
-    if (rawTitle && !isArabicText(rawTitle)) {
-      const hitT = translations.entries[crypto.createHash('sha256').update(rawTitle).digest('hex')];
-      if (hitT?.ar) out.titleAr = hitT.ar;
-      else if (translate) { const rt = await translateText(rawTitle, { force }); if (rt.ar) out.titleAr = rt.ar; }
-    } else if (rawTitle) out.titleAr = rawTitle;
+    if (rawTitle && isArabicText(rawTitle)) out.titleAr = rawTitle;
+    else delete out.titleAr;
   }
   return out;
 }
 /* List pages must never wait on translation: a home payload carries ~100
-   synopses+titles and provider calls take seconds each (serialised free
+   synopses and provider calls take seconds each (serialised free
    quota, multi-provider fallbacks), which blew past the 30s proxy timeout
    and showed «تعذّر جلب البيانات» while /health stayed green. Lists now
    return cached/manual Arabic instantly with translationStatus 'pending',
    and a small background queue warms the persistent cache (descriptions
-   before titles, deduped by text hash) so the next load is Arabic. */
+   deduped by text hash) so the next load is Arabic. */
 const warmQueue = [];
 const warmQueued = new Set();
 let warmRunning = 0, warmRetryTimer = null;
@@ -850,7 +849,7 @@ function pumpWarmQueueNow() {
   }
 }
 /* Priority warm for a detail page the visitor is looking at right now:
-   its synopsis + character descriptions jump ahead of home-page titles,
+   its synopsis + character descriptions jump ahead of home-page synopses,
    but still run in the background — the detail response never waits. */
 function scheduleWarmTexts(texts) {
   if (!translationConfigured()) return;
@@ -877,19 +876,14 @@ function scheduleArabicWarm(items) {
   const list = (items || []).filter(i => i && typeof i === 'object');
   const descOf = item => overrideFor(item)?.descriptionAr ? ''
     : cleanDescription(item.description);
-  const titleOf = item => overrideFor(item)?.titleAr ? ''
-    : clean(item.title?.english || item.title?.romaji || (typeof item.title === 'string' ? item.title : ''), 300);
-  /* Visible first within a small daily free budget: hero/top synopses,
-     then every short card title (cheap, seen everywhere), then the rest
-     of the synopses. The old all-descriptions-first order could spend
-     the whole day before a single title turned Arabic. */
-  /* With OPUS on 1 CPU, queueing ~180 full synopses saturates the server
-     for a long stretch. Bound the burst: hero synopses + titles only;
-     remaining synopses re-queue on later visits as the cache fills. */
+  /* Titles are never machine-translated, so warming spends the budget on
+     synopses only: hero/top first, then the rest. With OPUS on 1 CPU,
+     queueing ~180 full synopses saturates the server for a long stretch,
+     so the burst stays bounded to hero synopses; the remaining synopses
+     re-queue on later visits as the cache fills. */
   const opus = envVal('TRANSLATE_OFFLINE_OPUS') === '1';
   const texts = [
     ...list.slice(0, 5).map(descOf),
-    ...list.map(titleOf),
     ...(opus ? [] : list.slice(5).map(descOf))
   ];
   const cap = opus ? 60 : 400;
@@ -1413,18 +1407,27 @@ async function getDetails(id, { forceTranslate = false } = {}) {
      character descriptions through the serial OPUS queue took minutes
      of skeleton. Return cached Arabic instantly, queue the rest at the
      front of the warm queue; the page polls and fills in place. */
-  const item = await applyArabic({ ...result.item }, { translate: false });
+  /* The forced member endpoint (POST /api/anime/:id/translate) is the one
+     path allowed to wait: it translates synopsis + character bios now,
+     inside the hourly budget and per-account rate limit enforced by the
+     route. Plain detail reads stay cache/pending + background warm. */
+  const item = await applyArabic({ ...result.item },
+    { translate: forceTranslate, force: forceTranslate });
   const warmTexts = [];
-  if (!item.descriptionAr && item.descriptionOriginal) warmTexts.push(item.descriptionOriginal);
-  if (!item.titleAr) warmTexts.push(item.title?.english || item.title?.romaji || '');
+  if (!forceTranslate && !item.descriptionAr && item.descriptionOriginal)
+    warmTexts.push(item.descriptionOriginal);
   if (Array.isArray(item.characters)) {
-    item.characters = item.characters.map(c => {
+    item.characters = await Promise.all(item.characters.map(async c => {
+      if (forceTranslate && c.description) {
+        const r = await translateText(c.description, { force: true });
+        return { ...c, descriptionAr: r.ar, translationStatus: r.status };
+      }
       const r = cachedAr(c.description);
       if (!r.ar && c.description) warmTexts.push(c.description);
       return { ...c, descriptionAr: r.ar, translationStatus: r.status };
-    });
+    }));
   }
-  scheduleWarmTexts(warmTexts);
+  if (!forceTranslate) scheduleWarmTexts(warmTexts);
   return { provider: result.provider, item: { ...item, relatedNews: relatedNewsFor(result.item) } };
 }
 

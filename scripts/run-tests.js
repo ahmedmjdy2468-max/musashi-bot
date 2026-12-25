@@ -20,6 +20,7 @@ const tasks = [
       "test/sticker.test.js",
       "test/v6-systems.test.js",
       "test/transactions.test.js",
+      "test/ultradb-safety.test.js",
       "test/p1-security.test.js",
       "test/security-games.test.js",
       "test/security-clans-economy.test.js",
@@ -74,6 +75,7 @@ const tasks = [
       "test/card-visibility.test.js",
       "test/weapons-web.test.js",
       "test/bank-savings.test.js",
+      "test/bank-savings-loans-safety.test.js",
       "test/gacha-web-develop.test.js",
       "test/games-web-active.test.js",
       "test/hub.test.js",
@@ -188,6 +190,7 @@ const tasks = [
       "manga-site/backend/test/smtp-guard.test.js",
       "manga-site/backend/test/source-catalog.test.js",
       "manga-site/backend/test/source-health-challenge.test.js",
+      "manga-site/backend/test/mailer-config.test.js",
     ],
   ],
   [
