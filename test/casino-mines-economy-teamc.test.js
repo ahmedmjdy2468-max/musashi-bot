@@ -18,10 +18,14 @@ test("المضاعف لا يقل عن القديم أبداً، متزايد، �
     const mult = minesMultiplier(k);
     const legacy = Math.min(100, Math.round(MINES_GROWTH ** k * 100) / 100);
     assert.ok(mult >= legacy, `k=${k}`);
-    assert.ok(mult > prev, `k=${k} not increasing`);
+    // متزايد بصرامة حتى سقف ×250؛ عند k=21 وk=22 يبلغ السقف فلا زيادة بعده
+    if (prev < MINES_MAX_MULT) assert.ok(mult > prev, `k=${k} not increasing`);
+    else assert.equal(mult, MINES_MAX_MULT, `k=${k} must stay at cap`);
     assert.ok(mult <= MINES_MAX_MULT);
     prev = mult;
   }
+  assert.equal(minesMultiplier(21), MINES_MAX_MULT);
+  assert.equal(minesMultiplier(22), MINES_MAX_MULT);
   assert.equal(minesMultiplier(0), 1);
   assert.ok(Math.abs(minesSurvivalProbability(1) - 22 / 25) < 1e-12);
 });
