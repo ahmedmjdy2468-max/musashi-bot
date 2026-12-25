@@ -188,6 +188,7 @@ const tasks = [
       "manga-site/backend/test/smtp-guard.test.js",
       "manga-site/backend/test/source-catalog.test.js",
       "manga-site/backend/test/source-health-challenge.test.js",
+      "manga-site/backend/test/mailer-config.test.js",
     ],
   ],
   [
