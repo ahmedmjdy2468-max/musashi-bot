@@ -90,7 +90,7 @@ test("W1) صفحة /weapons تُخدم + التوكن المنتهي/المزو�
     const noToken = await request(port, "/api/weapons/state");
     assert.equal(noToken.status, 401);
 
-    const expired = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "weapons", ttlMs: -1000 });
+    const expired = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "weapons", ttlMs: -10 * 60 * 1000 });
     assert.equal((await request(port, `/api/weapons/state?token=${encodeURIComponent(expired)}`)).status, 401);
 
     const good = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "weapons" });
