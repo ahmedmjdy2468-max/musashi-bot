@@ -34,7 +34,7 @@ test("token v2: الحمولة مشفّرة — لا رقم/محادثة/اسم 
 });
 
 test("token قديم payload.sig ما يزال يُتحقق حتى انتهائه", () => {
-  process.env.WEB_SECRET = "test-web-secret-123";
+  process.env.WEB_SECRET = "test-only-web-secret-0123456789abcdef"; // ≥32 حرفًا وإلا تجاهله webSecret
   try {
     const body = Buffer.from(JSON.stringify(
       { u: USER, c: CHAT, iat: Date.now(), exp: Date.now() + 60_000 })).toString("base64url");
