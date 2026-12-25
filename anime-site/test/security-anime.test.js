@@ -162,17 +162,33 @@ test('translation: members only, cached, hourly quota budget, rate limit', async
     headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: '{}' });
   const first = await mine();
   assert.equal(first.status, 200);
-  assert.ok((await first.json()).item.descriptionAr);
-  assert.equal(translateCalls, 2); // title + synopsis
+  const firstItem = (await first.json()).item;
+  assert.ok(firstItem.descriptionAr);
+  assert.ok(!firstItem.titleAr, 'anime titles are never machine-translated');
+  assert.equal(translateCalls, 1); // synopsis only, titles stay original
   assert.equal((await mine()).status, 200);
-  assert.equal(translateCalls, 2); // served from the persistent cache
-  // guest auto-translation on details is bounded by the same hourly budget (6)
-  assert.ok((await (await fetch(APP + '/api/anime/al-2')).json()).item.descriptionAr);
-  assert.ok((await (await fetch(APP + '/api/anime/al-3')).json()).item.descriptionAr);
+  assert.equal(translateCalls, 1); // served from the persistent cache
+  // Guest detail reads auto-translate in the background (pending first,
+  // then warmed), bounded by the same hourly budget (6): five more
+  // synopses spend it, the next detail stays pending with no new call.
+  const warmedDetail = async id => {
+    let item;
+    for (let i = 0; i < 40; i++) {
+      item = (await (await fetch(APP + '/api/anime/' + id)).json()).item;
+      if (item.descriptionAr) break;
+      await new Promise(r => setTimeout(r, 300));
+    }
+    return item;
+  };
+  for (const id of ['al-2', 'al-3', 'al-4', 'al-5', 'al-6'])
+    assert.ok((await warmedDetail(id)).descriptionAr, id + ' warmed');
   assert.equal(translateCalls, 6);
-  const over = await (await fetch(APP + '/api/anime/al-4')).json();
-  assert.equal(over.item.descriptionAr, null); // budget exhausted: no provider call
-  assert.equal(translateCalls, 6);
+  const over = await (await fetch(APP + '/api/anime/al-7')).json();
+  assert.equal(over.item.descriptionAr, null); // budget exhausted: pending
+  await new Promise(r => setTimeout(r, 2500)); // past the warm-queue delay
+  const over2 = await (await fetch(APP + '/api/anime/al-7')).json();
+  assert.equal(over2.item.descriptionAr, null);
+  assert.equal(translateCalls, 6); // still no provider call past the budget
   // per-account rate limit on the forced endpoint (10/min)
   let limited = false;
   for (let i = 0; i < 12; i++) if ((await mine()).status === 429) { limited = true; break; }

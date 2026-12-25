@@ -103,7 +103,7 @@ test("AW5) مركز الألعاب: شطرنج واحد ولا توكن للما
   const hub = fs.readFileSync(new URL("../lib/webgames/hub.html", import.meta.url), "utf8");
   assert.doesNotMatch(hub, /شطرنج كلاسيكي/u);
   assert.doesNotMatch(hub, /\/games\/chess"/u);
-  assert.match(hub, /base === "\/manga"/u);
+  assert.match(hub, /!TOKEN \|\| \/\^\\\/\(manga\|anime\)\(\\\/\|\$\)\//u, "التوكن لا يذهب للمانجا ولا الأنمي");
   const panel = fs.readFileSync(new URL("../lib/webgames/panel.html", import.meta.url), "utf8");
   assert.match(panel, /from "\/panel\/panel-core\.js"/u);
 });

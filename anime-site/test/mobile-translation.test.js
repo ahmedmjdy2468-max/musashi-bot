@@ -124,7 +124,7 @@ test('email verification: no session before code, wrong code, resend cooldown, t
   assert.equal(login.status, 200);
 });
 
-test('translation: free fallback after failure, failed entries retry, title+story+character Arabic', async () => {
+test('translation: free fallback after failure, failed entries retry, story+character Arabic, title original', async () => {
   const health = await (await fetch(APP + '/api/health')).json();
   assert.equal(health.translationConfigured, true, 'free fallback counts as configured');
   assert.equal(health.version, '2.5.0');
@@ -146,11 +146,12 @@ test('translation: free fallback after failure, failed entries retry, title+stor
   let det2;
   for (let i = 0; i < 20; i++) {
     det2 = await (await fetch(APP + '/api/anime/al-1')).json();
-    if (det2.item.descriptionAr && det2.item.titleAr && det2.item.characters[0].descriptionAr) break;
+    if (det2.item.descriptionAr && det2.item.characters[0].descriptionAr) break;
     await new Promise(r => setTimeout(r, 300));
   }
   assert.ok(det2.item.descriptionAr?.includes('ترجمة عربية'), 'story Arabic via free fallback after retry');
-  assert.ok(det2.item.titleAr?.includes('ترجمة عربية'), 'title Arabic');
+  assert.ok(!det2.item.titleAr, 'anime titles are never machine-translated');
+  assert.equal(det2.item.titles.romaji, 'Brave Heroes', 'original title kept');
   assert.ok(det2.item.characters[0].descriptionAr?.includes('ترجمة عربية'), 'character Arabic');
   const callsAfterOk = mmCalls;
   const det3 = await (await fetch(APP + '/api/anime/al-1')).json();
