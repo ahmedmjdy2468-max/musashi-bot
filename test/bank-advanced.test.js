@@ -15,6 +15,7 @@ process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 process.env.GAMES_URL = "https://bank.example.com";
 
 import { signWebToken, clearBankWebState, ensureBankAccount } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 import { handleGamesWebRequest } from "../lib/gamesWeb.js";
 import {
   certificateBuyShared,
@@ -288,7 +289,7 @@ test("B8) الويب: توكن مرفوض/مزوّر → 401 + عملية ناج
   });
   assert.equal(fakePost.status, 401);
 
-  const token = signWebToken({ u: PLAYER, c: PLAYER });
+  const token = signScopedWebToken({ u: PLAYER, c: PLAYER, scope: "bank" });
   const notifications = [];
   global.__mstNotify = (jid, text) => notifications.push({ jid, text });
 
@@ -344,8 +345,8 @@ test("B9) rate limit: 10 عمليات/دقيقة → 429 + توكن لاعب آ�
   const server = await startTestServer();
   t.after(() => server.close());
 
-  const token = signWebToken({ u: PLAYER, c: PLAYER });
-  const other = signWebToken({ u: FRIEND, c: FRIEND });
+  const token = signScopedWebToken({ u: PLAYER, c: PLAYER, scope: "bank" });
+  const other = signScopedWebToken({ u: FRIEND, c: FRIEND, scope: "bank" });
 
   // إغراق الحد
   for (let i = 0; i < 10; i++) {
