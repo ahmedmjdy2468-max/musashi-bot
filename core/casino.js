@@ -30,8 +30,9 @@ export const ROULETTE_RED_NUMBERS = Object.freeze(new Set([
 export const MINES_SIZE = 25;        // شبكة 5×5
 export const MINES_COUNT = 3;
 export const MINES_SAFE = MINES_SIZE - MINES_COUNT; // 22 خانة آمنة
-export const MINES_GROWTH = 1.18;    // مضاعف كل خانة آمنة
-export const MINES_MAX_MULT = 100;
+export const MINES_GROWTH = 1.18;    // أرضية المضاعف القديمة لكل خانة آمنة
+export const MINES_RTP = 1.02;       // عائد متوقع لصالح اللاعب 102% عند كل سحب واقعي
+export const MINES_MAX_MULT = 250;   // سقف حماية الاقتصاد من ذيل الاحتمال النادر
 
 /* ═══════════════ rate limit ═══════════════ */
 
@@ -234,8 +235,25 @@ function minesStore() {
   return store.mines;
 }
 
+/** احتمال النجاة الدقيق بعد كشف k خانة آمنة: C(22,k)/C(25,k). */
+export function minesSurvivalProbability(safeRevealed) {
+  const k = Math.max(0, Math.min(MINES_SAFE, Math.trunc(Number(safeRevealed) || 0)));
+  let p = 1;
+  for (let i = 0; i < k; i++) p *= (MINES_SAFE - i) / (MINES_SIZE - i);
+  return p;
+}
+
+/**
+ * مضاعف لصالح اللاعب: لا يقل عن الصيغة القديمة (1.18^k) أبداً، ولا يقل عن
+ * العادل باحتمال النجاة الدقيق ×102% — فالقيمة المتوقعة ≥102% من الرهان
+ * عند كل سحب حتى 20 خانة (بعدها يتدخل سقف ×250 حمايةً للاقتصاد).
+ */
 export function minesMultiplier(safeRevealed) {
-  return Math.min(MINES_MAX_MULT, Math.round(Math.pow(MINES_GROWTH, Math.max(0, safeRevealed)) * 100) / 100);
+  const k = Math.max(0, Math.min(MINES_SAFE, Math.trunc(Number(safeRevealed) || 0)));
+  if (!k) return 1;
+  const legacy = Math.round(Math.pow(MINES_GROWTH, k) * 100) / 100;
+  const fair = Math.ceil((MINES_RTP / minesSurvivalProbability(k)) * 100) / 100;
+  return Math.min(MINES_MAX_MULT, Math.max(legacy, fair));
 }
 
 /**
