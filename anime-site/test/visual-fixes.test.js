@@ -40,3 +40,23 @@ test('lists never block on translation: cached/pending + background warm', () =>
   assert.match(server, /applyArabic\(i, \{ translate: false \}\)/);
   assert.doesNotMatch(server, /applyArabicList = items => Promise\.all\(\(items \|\| \[\]\)\.map\(i => applyArabic\(i, \{ translate: true \}\)\)\)/);
 });
+
+const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+test('hero LCP image is fetchpriority=high only on first draw, dots/thumbs are labelled', () => {
+  assert.match(app, /fetchpriority="\$\{firstDraw \? 'high' : 'auto'\}" decoding="async"/);
+  assert.match(app, /aria-current="true"/);
+  assert.match(app, /lang === 'ar' \? 'شريحة' : 'Slide'/);
+  assert.doesNotMatch(app, /aria-label="slide \$\{j \+ 1\}"/);
+});
+test('hero auto-rotate respects reduced motion and pauses on keyboard focus', () => {
+  assert.match(app, /prefers-reduced-motion: reduce/);
+  assert.match(app, /hero\.onfocusin/);
+});
+test('skip link reaches main content and is translated', () => {
+  assert.match(indexHtml, /class="skip-link" href="#app" data-i18n="skip"/);
+  assert.match(indexHtml, /<main id="app" tabindex="-1"/);
+  assert.match(app, /skip:'تخطَّ إلى المحتوى'/);
+  assert.match(app, /skip:'Skip to content'/);
+  assert.match(css, /\.skip-link\{position:absolute/);
+  assert.match(css, /\.skip-link:focus\{top:12px\}/);
+});
