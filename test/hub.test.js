@@ -14,6 +14,7 @@ process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 process.env.GAMES_URL = "https://hub.example.com";
 
 import { signWebToken, clearBankWebState, ensureBankAccount } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 import { handleGamesWebRequest, resetWebScoresRuntime } from "../lib/gamesWeb.js";
 import { resetCasinoRate, pushGameHistory } from "../core/casino.js";
 import hubHandler from "../modules/games/hub.js";
@@ -78,14 +79,14 @@ test("H1) صفحة /hub تُخدم 200 بهوية MUSASHI + /api/hub/state ير�
     assert.equal(page.status, 200);
     assert.match(page.body, /MUSASHI/u);
 
-    const token = signWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 });
+    const token = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "games" });
     const state = JSON.parse((await request(port, `/api/hub/state?token=${encodeURIComponent(token)}`)).body);
     assert.equal(state.ok, true);
     assert.equal(state.user.cookies, 7777);
     assert.equal(state.user.bank, 0);
     assert.ok(Array.isArray(state.history) && state.history.length >= 1, "سجل الجولات فارغ في الهاب");
 
-    const expired = signWebToken({ u: PLAYER, c: CHAT, ttlMs: -1000 });
+    const expired = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "games", ttlMs: -1000 });
     assert.equal((await request(port, `/api/hub/state?token=${encodeURIComponent(expired)}`)).status, 401);
   } finally { server.close(); }
 });
@@ -141,7 +142,7 @@ test("H4) تجديد التوكن: /api/refresh-token صالح → توكن جد
   const server = await startTestServer();
   try {
     const port = server.address().port;
-    const oldToken = signWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 });
+    const oldToken = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "games" });
     const direct = await request(port, "/api/refresh-token", { method: "POST", body: JSON.stringify({ token: oldToken }) });
     assert.equal(direct.status, 200);
     const fresh = JSON.parse(direct.body);

@@ -84,7 +84,8 @@ import {
 } from "../lib/bank/idempotency.js";
 import bankOpsHandler from "../modules/bank/bank_ops.js";
 import { handleGamesWebRequest } from "../lib/gamesWeb.js";
-import { signWebToken, clearBankWebState } from "../lib/bankWeb.js";
+import { clearBankWebState } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 
 test("حجز pending: متزامن يأخذ pending، وإكماله يحوّله لتكرار، والفشل يحرره", () => {
   const db = freshDb();
@@ -187,7 +188,7 @@ function freshWebDb(jid) {
 test("ويب: تزامن بنفس المفتاح تنفيذ واحد، ثم تكرار وتعارض", async () => {
   const jid = "96890000002@s.whatsapp.net";
   freshWebDb(jid);
-  const payload = { action: "deposit", amount: 100, idemKey: "web-conc-1", token: signWebToken({ u: jid, c: "chat" }) };
+  const payload = { action: "deposit", amount: 100, idemKey: "web-conc-1", token: signScopedWebToken({ u: jid, c: "chat", scope: "bank" }) };
   const [first, second] = await Promise.all([fakeWebCall(payload), fakeWebCall(payload)]);
   assert.equal(global.db.bank.accounts[jid].balance, 100);
   assert.ok([first, second].some((r) => r.status === 200 && r.json.ok));
@@ -206,7 +207,7 @@ test("ويب: تزامن بنفس المفتاح تنفيذ واحد، ثم تك
 test("ويب: حد المعدل يشمل التكرار فلا إغراق بلا حد", async () => {
   const jid = "96890000003@s.whatsapp.net";
   freshWebDb(jid);
-  const payload = { action: "deposit", amount: 100, idemKey: "web-rate-1", token: signWebToken({ u: jid, c: "chat" }) };
+  const payload = { action: "deposit", amount: 100, idemKey: "web-rate-1", token: signScopedWebToken({ u: jid, c: "chat", scope: "bank" }) };
   assert.equal((await fakeWebCall(payload)).status, 200);
   let limited = false;
   for (let i = 0; i < 25 && !limited; i++) {

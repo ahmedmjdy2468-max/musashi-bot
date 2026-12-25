@@ -26,7 +26,7 @@ import {
   startGamesWebServer,
   WEB_GAMES,
 } from "../lib/gamesWeb.js";
-import { signWebToken } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 
 process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 
@@ -286,7 +286,7 @@ test("A9 · غاتشا الويب: التسجيل في WEB_GAMES + صفحة + AP
     assert.match(page.body, /بوابة الغاتشا/);
     assert.match(page.body, /AHMED MAGDI/);
 
-    const state = await request(server.address().port, `/api/gacha/state?token=${encodeURIComponent(signWebToken({ u: SENDER, c: CHAT }))}`);
+    const state = await request(server.address().port, `/api/gacha/state?token=${encodeURIComponent(signScopedWebToken({ u: SENDER, c: CHAT, scope: "gacha" }))}`);
     assert.equal(state.status, 200);
     const stateBody = JSON.parse(state.body);
     assert.equal(stateBody.ok, true);
@@ -296,7 +296,7 @@ test("A9 · غاتشا الويب: التسجيل في WEB_GAMES + صفحة + AP
 
     const pull = await request(server.address().port, "/api/gacha/pull", {
       method: "POST",
-      body: { token: signWebToken({ u: SENDER, c: CHAT }), tier: "برونزي", count: 1 },
+      body: { token: signScopedWebToken({ u: SENDER, c: CHAT, scope: "gacha" }), tier: "برونزي", count: 1 },
     });
     assert.equal(pull.status, 200);
     const pullBody = JSON.parse(pull.body);

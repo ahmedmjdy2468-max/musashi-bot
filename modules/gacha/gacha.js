@@ -547,7 +547,7 @@ const handler = async (m, { conn, bot, command, text = "", args = [] }) => {
     ].join("\n");
 
     if (!isGroupChat) {
-      const webUrl = gameLink("gacha", m.chat, target, pushName);
+      const webUrl = gameLink("gacha", m.chat, m.sender, pushName); // الرابط للمرسل دائمًا لا للمذكور/المقتبس
       const buttons = [
         ...(webUrl ? [openWebviewButton("🏯 مجموعتي المتحركة", webUrl)] : []),
         quickReplyButton("🎁 سحب_مجاني", ".سحب_مجاني"),

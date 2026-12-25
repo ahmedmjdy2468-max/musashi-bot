@@ -8,7 +8,8 @@
  */
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
-import { publicWebBase, signWebToken } from "../../lib/bankWeb.js";
+import { publicWebBase } from "../../lib/bankWeb.js";
+import { scopedWebLink } from "../../lib/bank/webToken.js";
 
 const handler = async (m, { conn }) => {
   const base = publicWebBase();
@@ -20,11 +21,8 @@ const handler = async (m, { conn }) => {
       "👑 الصدارة: *.توب* · 🎮 مركز الألعاب: *.مركز_الألعاب* · ⚔️ العشائر: *.عشيرة*",
     ].join("\n"));
   }
-  const params = new URLSearchParams({
-    c: String(m.chat || ""), u: String(m.sender || ""),
-    n: String(m.pushName || ""), t: signWebToken({ u: m.sender, c: m.chat }),
-  });
-  const q = `?${params.toString()}`;
+  // كل قسم بتوكن نطاقه الخاص، ساعة واحدة، و?t= فقط داخل زر CTA الأخضر
+  const link = (path, scope) => scopedWebLink(base, path, { u: m.sender, c: m.chat, scope });
   const body = [
     "🕹️ *لوحة تحكم البوت* — كل شيء في مكان واحد:",
     "🎴 الغاتشا · 🗡️ الأسلحة · 🏦 بنك المون · 👑 الصدارة",
@@ -44,13 +42,13 @@ const handler = async (m, { conn }) => {
       footer: IDENTITY.signature,
       // نفس نمط زر المانجا: «افتح» + «فتح في المتصفح» أولًا، ثم أقسام CTA
       buttons: [
-        openWebviewButton("🎛️ افتح لوحة التحكم", `${base}/panel${q}`),
-        ctaUrlButton("🌐 فتح في المتصفح", `${base}/panel${q}`),
-        ctaUrlButton("🎮 مركز الألعاب", `${base}/hub${q}`),
-        ctaUrlButton("🎴 الغاتشا", `${base}/games/gacha${q}`),
-        ctaUrlButton("🗡️ الأسلحة", `${base}/weapons${q}`),
-        ctaUrlButton("🏦 البنك", `${base}/bank${q}`),
-        ctaUrlButton("👑 الصدارة", `${base}/top${q}`),
+        openWebviewButton("🎛️ افتح لوحة التحكم", link("/panel", "panel")),
+        ctaUrlButton("🌐 فتح في المتصفح", link("/panel", "panel")),
+        ctaUrlButton("🎮 مركز الألعاب", link("/hub", "games")),
+        ctaUrlButton("🎴 الغاتشا", link("/games/gacha", "gacha")),
+        ctaUrlButton("🗡️ الأسلحة", link("/weapons", "weapons")),
+        ctaUrlButton("🏦 البنك", link("/bank", "bank")),
+        ctaUrlButton("👑 الصدارة", link("/top", "top")),
       ],
     }, isGroup ? null : m);
   } catch {

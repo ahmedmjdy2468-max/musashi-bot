@@ -24,10 +24,15 @@ test("بنك/top الويب مربوط في gamesWeb قبل api/bank العام�
     "الصورة الذهبية محفوظة");
 });
 
-test("اللوحة الموحدة تربط البنك وtop والكلاسيكي بالتوكن", () => {
+test("اللوحة الموحدة تربط البنك وtop والكلاسيكي دون تجاوز نطاق panel", () => {
   const p = read("lib/panel/panelCore.js");
   for (const href of ['"/bank"', '"/top"', '"/bank-classic"']) assert.ok(p.includes(href), href);
-  assert.match(p, /TOKEN_PATHS[\s\S]*\\\/top\$/, "توكن top مسموح");
+  // عقد v3: توكن panel للوحة وحدها؛ البنك/top/الكلاسيكي تُفتح بروابطها
+  // المقيّدة الخاصة من واتساب (.بنك/.توب)، ولا TOKEN_PATHS يرفق توكن اللوحة لقسم آخر.
+  assert.doesNotMatch(p, /TOKEN_PATHS/, "لا قائمة إرفاق توكن لوحة لأقسام أخرى");
+  assert.ok(p.includes("/^\\/panel\\/?$/"), "buildLink يرفق التوكن لمسار اللوحة فقط");
+  const panel = read("lib/webgames/panel.html");
+  assert.doesNotMatch(panel, /data-go[\s\S]{0,300}\?t=/, "التنقل السريع لا يرفق توكن panel لأي قسم");
 });
 
 test("واتساب: .بنك بالممون و.لوحة_البوت و.توب برابط ويب", () => {
