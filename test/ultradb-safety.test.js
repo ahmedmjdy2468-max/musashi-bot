@@ -5,7 +5,8 @@
  * 3) تلف الأصل والاحتياطي معًا: خطأ واضح، لا قاعدة فارغة ولا كتابة فوقهما.
  * 4) حقل أساسي بنوع خاطئ يعامل كتلف، لا يُصفَّر صامتًا.
  * 5) نشاط مستمر: الحفظ يحدث عند سقف التأجيل لا بعده بلا حد.
- * 6) عمليتان على نفس الملف: الثانية تُرفض، وبعد الإغلاق تفتح بأمان.
+ * 6) عملية أخرى على نفس الملف تُرفض، وبعد خروجها تفتح بأمان.
+ * 10) إعادة فتح داخل نفس العملية تسليم آمن: القديمة تُغلق ولا تكتب بعدها.
  * 7) قفل قديم لعملية ميتة يُنقل جانبًا ولا يمنع الإقلاع.
  * 8) علامة تلف دائمة: إقلاع ثانٍ بعد تلف بلا احتياطي ما زال يرفض ولا
  *    ينشئ قاعدة فارغة، ولا يبدأ جديد إلا بعد إزالة العلامة يدويًا.
@@ -17,7 +18,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 import UltraDB from "../core/UltraDB.js";
 
@@ -41,7 +42,11 @@ function validDb(marker) {
 }
 
 function quarantined(dir, prefix) {
-  return fs.readdirSync(dir).filter((name) => name.startsWith(prefix));
+  // The corruption marker (database.json.corrupt-marker) shares the
+  // quarantine prefix; it is not a quarantined database file.
+  return fs.readdirSync(dir).filter(
+    (name) => name.startsWith(prefix) && name !== "database.json.corrupt-marker",
+  );
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -156,20 +161,69 @@ test("DB6) نشاط مستمر: الحفظ يحدث عند سقف التأجيل
   assert.equal(final.settings.seq, 16);
 });
 
-test("DB7) عمليتان على نفس الملف: الثانية تُرفض وبعد الإغلاق تفتح", () => {
-  const { dbPath } = makeDbPath();
-  const first = new UltraDB(dbPath, { backupIntervalMs: 0 });
+test("DB7) عملية أخرى على نفس الملف تُرفض وبعد خروجها تفتح", async () => {
+  const { dir, dbPath } = makeDbPath();
+  // عملية ابنة حقيقية تمسك القاعدة، فالرفض هنا بين عمليتين لا داخل واحدة
+  const readyPath = path.join(dir, "child-ready");
+  const ultraDbUrl = new URL("../core/UltraDB.js", import.meta.url).href;
+  const childScript = [
+    `import UltraDB from ${JSON.stringify(ultraDbUrl)};`,
+    'import fs from "node:fs";',
+    `const db = new UltraDB(${JSON.stringify(dbPath)}, { backupIntervalMs: 0 });`,
+    'db.settings.marker = "من-الابنة";',
+    "db.flushSync();",
+    `fs.writeFileSync(${JSON.stringify(readyPath)}, "ready");`,
+    "setTimeout(() => {}, 30_000);",
+  ].join("\n");
+  const child = spawn(process.execPath, ["--input-type=module", "-e", childScript], {
+    stdio: "ignore",
+  });
   try {
+    for (let i = 0; i < 200 && !fs.existsSync(readyPath); i++) await sleep(25);
+    assert.equal(fs.existsSync(readyPath), true, "العملية الابنة فتحت القاعدة");
     assert.throws(
       () => new UltraDB(dbPath, { backupIntervalMs: 0 }),
       /already in use/,
     );
   } finally {
-    first.close();
+    child.kill();
+    await new Promise((resolve) => child.once("exit", resolve));
   }
-  const second = new UltraDB(dbPath, { backupIntervalMs: 0 });
-  second.close();
+  const db = new UltraDB(dbPath, { backupIntervalMs: 0 });
+  assert.equal(db.settings.marker, "من-الابنة");
+  db.close();
   assert.equal(fs.existsSync(`${dbPath}.lock`), false, "القفل تحرر عند الإغلاق");
+});
+
+test("DB11) إعادة فتح داخل نفس العملية: تسليم آمن والقديمة لا تكتب بعدها", async () => {
+  const { dbPath } = makeDbPath();
+  const first = new UltraDB(dbPath, { backupIntervalMs: 0 });
+  first.settings.marker = "قبل-التسليم";
+  first.users["968900000001@s.whatsapp.net"].mon = 555;
+  // لا flushSync صريح: إغلاق التسليم نفسه يجب أن يحفظ المعلّق
+
+  const second = new UltraDB(dbPath, { backupIntervalMs: 0 });
+  assert.equal(second.settings.marker, "قبل-التسليم", "المعلّق حُفظ عند التسليم");
+  assert.equal(second.users["968900000001@s.whatsapp.net"].mon, 555);
+
+  // النسخة القديمة خاملة: لا touch ولا flushSync ولا كتابة متأخرة
+  first.settings.marker = "كتابة-قديمة-يجب-ألا-تصل";
+  first.users["968900000001@s.whatsapp.net"].mon = 999;
+  first.touch();
+  assert.equal(first.flushSync(), false, "flushSync على نسخة مغلقة لا يكتب");
+  await sleep(1200);
+  const onDisk = JSON.parse(fs.readFileSync(dbPath, "utf-8"));
+  assert.equal(onDisk.settings.marker, "قبل-التسليم");
+  assert.equal(onDisk.users["968900000001@s.whatsapp.net"].mon, 555);
+
+  second.settings.marker = "بعد-التسليم";
+  assert.equal(second.flushSync(), true);
+  second.close();
+  assert.equal(fs.existsSync(`${dbPath}.lock`), false, "القفل تحرر عند إغلاق الجديدة");
+  assert.equal(
+    JSON.parse(fs.readFileSync(dbPath, "utf-8")).settings.marker,
+    "بعد-التسليم",
+  );
 });
 
 test("DB8) قفل قديم لعملية ميتة يُنقل جانبًا ولا يمنع الإقلاع", () => {

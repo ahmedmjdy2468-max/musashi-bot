@@ -1,12 +1,32 @@
 import {
     readFileSync, writeFileSync, renameSync, existsSync, mkdirSync,
-    copyFileSync, openSync, closeSync, fsyncSync, unlinkSync, statSync,
+    copyFileSync, openSync, closeSync, fsyncSync, unlinkSync, statSync, realpathSync,
 } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { randomUUID } from 'crypto';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// One live instance per database file *within this process*, keyed by
+// canonical path. The real bot creates exactly one UltraDB (index.js,
+// guarded by `if (!global.db)`) and sub-bots share that global instance,
+// so a second construction on the same file is never a legitimate
+// concurrent writer: it is a restart simulation (tests) or a reload.
+// It therefore hands over safely — the previous instance is closed
+// (flushed, lock released, made inert) before the new one loads from
+// disk — instead of two instances diverging and overwriting each other,
+// which is what the pre-lock code allowed. Writers in *other*
+// processes are still refused by the lock file below.
+const liveInstances = new Map();
+
+function canonicalDbKey(dbPath) {
+    try {
+        return path.join(realpathSync(path.dirname(dbPath)), path.basename(dbPath));
+    } catch {
+        return dbPath;
+    }
+}
 
 // Top-level fields that must be plain objects / arrays when present.
 // A wrong type means the file is not a database we can trust: it is
@@ -149,6 +169,7 @@ class UltraDB {
     #lockToken = null;
     #exitHandler = null;
     #closed = false;
+    #registryKey = null;
 
     constructor(customPath = null, options = {}) {
         const envPath = process.env.BOT_DB_PATH?.trim();
@@ -166,6 +187,15 @@ class UltraDB {
         const dir = path.dirname(this.#path);
         if (!existsSync(dir)) {
             mkdirSync(dir, { recursive: true });
+        }
+        this.#registryKey = canonicalDbKey(this.#path);
+        const previous = liveInstances.get(this.#registryKey);
+        if (previous && previous !== this) {
+            // Same-process reopen: close the previous instance first so
+            // its pending changes are flushed, its lock is released, and
+            // it can never write again after the handover.
+            console.error(`[UltraDB] Reopening ${this.#path} in the same process; closing the previous instance.`);
+            previous.close();
         }
 
         // One writer per database file. Acquired before loading so two
@@ -185,6 +215,7 @@ class UltraDB {
             throw e;
         }
         this.#startAutoBackup();
+        liveInstances.set(this.#registryKey, this);
         return this.#createProxy();
     }
 
@@ -271,14 +302,23 @@ class UltraDB {
 
     close() {
         if (this.#closed) return;
-        this.#closed = true;
+        if (this.#registryKey && liveInstances.get(this.#registryKey) === this) {
+            liveInstances.delete(this.#registryKey);
+        }
         if (this.#backupTimer) {
             clearInterval(this.#backupTimer);
             this.#backupTimer = null;
         }
         try {
+            // Flush before marking closed: flushSync() is inert once
+            // closed, so a handed-over instance can never write again.
             this.flushSync();
         } finally {
+            this.#closed = true;
+            if (this.#saveTimer) {
+                clearTimeout(this.#saveTimer);
+                this.#saveTimer = null;
+            }
             this.#releaseLock();
         }
     }
@@ -585,6 +625,9 @@ class UltraDB {
     }
 
     flushSync() {
+        // A closed (or handed-over) instance is inert: it must never
+        // write its stale in-memory copy over the live instance's file.
+        if (this.#closed) return false;
         if (this.#saveTimer) {
             clearTimeout(this.#saveTimer);
             this.#saveTimer = null;
@@ -631,6 +674,7 @@ class UltraDB {
     }
 
     async createBackup() {
+        if (this.#closed) return null;
         const backupPath = this.#path + '.bak.' + Date.now();
         try {
             this.flushSync();
