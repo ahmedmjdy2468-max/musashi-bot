@@ -75,6 +75,7 @@ const tasks = [
       "test/card-visibility.test.js",
       "test/weapons-web.test.js",
       "test/bank-savings.test.js",
+      "test/bank-savings-loans-safety.test.js",
       "test/gacha-web-develop.test.js",
       "test/games-web-active.test.js",
       "test/hub.test.js",
