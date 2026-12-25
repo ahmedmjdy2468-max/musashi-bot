@@ -245,11 +245,16 @@ let memorySessionToken = '';
 const sessionToken = () => memorySessionToken;
 async function api(path, opts = {}) {
   const tok = sessionToken();
-  const r = await fetch(localUrl(path), { credentials: 'same-origin', ...opts,
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), opts.timeout || 20000);
+  let r;
+  try {
+  r = await fetch(localUrl(path), { credentials: 'same-origin', ...opts, signal: ctl.signal,
     headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(opts.headers || {}) } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.message || j.error || ('HTTP ' + r.status)); e.status = r.status; e.code = j.error || ''; e.needsVerification = !!j.needsVerification; e.email = j.email || ''; throw e; }
   return prefixMedia(j);
+  } finally { clearTimeout(timer); }
 }
 const apiSafe = (path, fallback) => api(path).catch(() => fallback);
 const adminToken = () => sessionStorage.getItem('man-admin') || '';
@@ -1412,11 +1417,11 @@ async function viewSchedule(app, p) {
 function personHtml(c, sub, extra = '') {
   const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
   const inner = `${img ? `<img class="char-img" loading="lazy" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
-    <strong dir="auto">${esc(name)}</strong><small>${esc(sub || '')}</small>${extra}`;
+    <strong dir="auto">${esc(name)}</strong><small>${esc(sub || '')}</small>`;
   const isStaff = /^(jk-)?staff-/.test(String(c.id || ''));
   const href = c.id ? `#/${isStaff ? 'staff' : 'character'}/${encodeURIComponent(c.id)}`
                     : `#/characters?q=${encodeURIComponent(name)}`;
-  return `<a class="person person-link" href="${href}" aria-label="${esc(name)}">${inner}<span class="person-open">${lang === 'ar' ? 'افتح الصفحة' : 'Open page'}</span></a>`;
+  return `<div class="person-card"><a class="person person-link" href="${href}" aria-label="${esc(name)}">${inner}<span class="person-open">${lang === 'ar' ? 'افتح الصفحة' : 'Open page'}</span></a>${extra ? `<div class="person-extra">${extra}</div>` : ''}</div>`;
 }
 function charCircle(c) {
   const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
@@ -1427,26 +1432,18 @@ function charCircle(c) {
   const href = c.id ? `#/character/${encodeURIComponent(c.id)}` : `#/characters?q=${encodeURIComponent(name)}`;
   return `<a class="person-circle person-link" href="${href}">${inner}</a>`;
 }
+const cleanDescText = s => String(s || '')
+  .replace(/\[([^\]]+)\]\((?:https?:\/\/|www\.)[^)\s]+\)/gi, '$1')
+  .replace(/~!|!~/g, ' ').replace(/https?:\/\/\S+/gi, ' ')
+  .replace(/([^\s])\1{5,}/g, '$1$1').replace(/\/{4,}/g, ' ')
+  .replace(/\(\s*\)/g, ' ').replace(/[ \t]+/g, ' ').trim();
 function storyHtml(a, chars = []) {
-  const ar = lang === 'ar';
   const original = a.descriptionOriginal || a.description || '';
   if (!original && !a.descriptionAr) return '';
-  if (!ar) return `<h2>${t().story}</h2><p class="story" dir="auto">${esc(original)}</p>`;
-  const charsMissing = arr(chars).some(c => c.description && !c.descriptionAr);
-  const needsTranslate = (!a.descriptionAr && original) || charsMissing;
-  const statusNote = a.translationStatus === 'manual' ? 'قصة عربية بإشراف إدارة موساشي.'
-    : a.translationStatus === 'unavailable' ? 'الترجمة العربية تُجهَّز الآن، وستظهر القصة بالعربية تلقائيًا قريبًا.'
-    : a.translationStatus === 'failed' ? 'تعذّرت الترجمة العربية الآن، جرّب زر «ترجم للعربية» مجددًا بعد قليل.'
-    : '';
-  return `<h2>${t().story}</h2>
-    ${a.descriptionAr ? `<p class="story" id="storyText" dir="auto">${esc(a.descriptionAr)}</p>`
-      : `<p class="story story-missing">القصة العربية غير متوفرة بعد لهذا العمل.</p>`}
-    ${statusNote ? `<p class="story-note">${esc(statusNote)}</p>` : ''}
-    <div class="story-acts">
-      ${needsTranslate ? `<button type="button" class="btn sm" id="translateBtn">${icon('globe')} ترجم للعربية</button>` : ''}
-      ${original ? `<button type="button" class="btn plain sm" id="originalBtn" aria-expanded="false">عرض النص الأصلي</button>` : ''}
-    </div>
-    ${original ? `<p class="story story-original" id="storyOriginal" dir="auto" hidden>${esc(original)}</p>` : ''}`;
+  if (lang !== 'ar') return `<h2>${t().story}</h2><p class="story" dir="auto">${esc(original)}</p>`;
+  return `<h2>${t().story}</h2>${a.descriptionAr
+    ? `<p class="story" id="storyText" dir="auto">${esc(cleanDescText(a.descriptionAr))}</p>`
+    : `<p class="story story-missing">جارٍ تجهيز القصة بالعربية تلقائيًا…</p>`}`;
 }
 function voicesHtml(c) {
   const vs = arr(c.voices).length ? arr(c.voices) : (c.voice ? [c.voice] : []);
@@ -1457,8 +1454,8 @@ function voicesHtml(c) {
 }
 function charDescHtml(c) {
   if (lang !== 'ar') return c.description ? `<p class="person-desc" dir="auto">${esc(c.description)}</p>` : '';
-  if (c.descriptionAr) return `<p class="person-desc" dir="auto">${esc(c.descriptionAr)}</p>`;
-  if (c.description) return `<p class="person-desc person-desc-missing">وصف الشخصية بالعربية غير متوفر بعد — اضغط «ترجم للعربية» أعلى الصفحة.</p>`;
+  if (c.descriptionAr) return `<p class="person-desc" dir="auto">${esc(cleanDescText(c.descriptionAr))}</p>`;
+  if (c.description) return `<p class="person-desc person-desc-missing">جارٍ تجهيز وصف الشخصية بالعربية تلقائيًا…</p>`;
   return '';
 }
 async function viewDetails(app, id) {
@@ -1543,36 +1540,33 @@ async function viewDetails(app, id) {
       </aside>
     </div>`;
     window.scrollTo({ top: 0 });
-    if (lang === 'ar' && !a.descriptionAr && (a.descriptionOriginal || a.description)) {
+    if (lang === 'ar' && ((!a.descriptionAr && (a.descriptionOriginal || a.description)) || chars.some(c => c.description && !c.descriptionAr))) {
       const hashAtLoad = location.hash;
-      setTimeout(async () => {
-        if (location.hash !== hashAtLoad) return;
-        try { const r = await api('/api/anime/' + encodeURIComponent(a.id));
-          if ((r.item || r).descriptionAr && location.hash === hashAtLoad) render();
-        } catch {}
-      }, 5000);
+      (async () => {
+        try { await api('/api/anime/' + encodeURIComponent(a.id) + '/translate', { method: 'POST', body: '{}' }); } catch {}
+        for (let i = 0; i < 20 && location.hash === hashAtLoad; i++) {
+          await new Promise(r => setTimeout(r, 4000));
+          if (location.hash !== hashAtLoad) return;
+          try { const r = await api('/api/anime/' + encodeURIComponent(a.id));
+            const item = r.item || r;
+            /* Fill Arabic in place — never re-render (scroll jump). */
+            const storyEl = document.querySelector('.story-missing');
+            if (storyEl && item.descriptionAr) { storyEl.textContent = cleanDescText(item.descriptionAr); storyEl.classList.remove('story-missing'); storyEl.id = 'storyText'; }
+            const fresh = arr(item.characters);
+            const missing = document.querySelectorAll('.person-desc-missing');
+            let mi = 0;
+            for (const c of fresh) {
+              if (!c.description) continue;
+              if (chars.find(x => x.id === c.id)?.descriptionAr) continue;
+              const el = missing[mi++];
+              if (el && c.descriptionAr) { el.textContent = cleanDescText(c.descriptionAr); el.classList.remove('person-desc-missing'); }
+            }
+            if (item.descriptionAr && !document.querySelector('.story-missing, .person-desc-missing')) return;
+          } catch {}
+        }
+      })();
     }
     setMeta(titleOf(a) + ' | MUSASHI ANIME', (descOf(a) || a.description || titleOf(a)).slice(0, 200), a.banner || a.cover || BASE + '/hero-art.webp');
-    const origBtn = $('#originalBtn');
-    if (origBtn) origBtn.onclick = () => {
-      const box = $('#storyOriginal'); if (!box) return;
-      box.hidden = !box.hidden;
-      origBtn.setAttribute('aria-expanded', String(!box.hidden));
-      origBtn.textContent = box.hidden ? 'عرض النص الأصلي' : 'إخفاء النص الأصلي';
-    };
-    const trBtn = $('#translateBtn');
-    if (trBtn) trBtn.onclick = async () => {
-      trBtn.disabled = true; trBtn.textContent = 'جارٍ الترجمة للعربية…';
-      try {
-        const r = await api('/api/anime/' + encodeURIComponent(a.id) + '/translate', { method: 'POST', body: '{}' });
-        const item = r.item || {};
-        if (item.descriptionAr) { toast('تمت الترجمة للعربية'); render(); return; }
-        toast(item.translationStatus === 'unavailable'
-          ? 'القصة بالعربية تجهّز الآن وستظهر هنا قريبًا.'
-          : 'تعذّرت الترجمة الآن، حاول مجددًا بعد قليل.');
-      } catch (e) { toast(e.message); }
-      trBtn.disabled = false; trBtn.innerHTML = icon('globe') + ' ترجم للعربية';
-    };
     track('anime', a.id);
     $('#favBtn').onclick = () => { toggleFav(a); render(); };
     $('#statusSel').onchange = e => { if (!e.target.value) return; const e1 = ensureLib(a); e1.status = e.target.value;
@@ -2580,7 +2574,7 @@ async function viewCharacter(app, id) {
   try {
     const j = await api('/api/character/' + encodeURIComponent(id));
     const c = j.item || {};
-    const desc = ar ? (c.descriptionAr || '') : (c.description || '');
+    const desc = cleanDescText(ar ? (c.descriptionAr || '') : (c.description || ''));
     const media = arr(c.media);
     remember(media.filter(m => m.id).map(m => ({ id: m.id, title: m.title, cover: m.cover, format: m.format, status: m.status, score: m.score })));
     app.innerHTML = `<section class="char-hero">
@@ -2611,7 +2605,7 @@ async function viewStaff(app, id) {
   try {
     const j = await api('/api/staff/' + encodeURIComponent(id));
     const c = j.item || {};
-    const desc = ar ? (c.descriptionAr || '') : (c.description || '');
+    const desc = cleanDescText(ar ? (c.descriptionAr || '') : (c.description || ''));
     const media = arr(c.media);
     remember(media.filter(m => m.id).map(m => ({ id: m.id, title: m.title, cover: m.cover, format: m.format, status: m.status, score: m.score })));
     app.innerHTML = `<section class="char-hero">
