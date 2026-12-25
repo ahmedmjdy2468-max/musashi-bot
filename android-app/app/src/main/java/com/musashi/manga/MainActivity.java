@@ -20,7 +20,16 @@ import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
+import android.util.Base64;
+import android.os.Build;
+import android.provider.MediaStore;
+import android.content.ContentValues;
+import java.io.OutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -107,6 +116,8 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
+        webView.addJavascriptInterface(new DownloadBridge(), "MusashiAndroid");
+
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
         cookies.setAcceptThirdPartyCookies(webView, true);
@@ -135,6 +146,19 @@ public class MainActivity extends Activity {
                 progress.setVisibility(View.GONE);
                 if (!mainFrameFailed) errorBox.setVisibility(View.GONE);
                 CookieManager.getInstance().flush();
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                            WebResourceResponse errorResponse) {
+                // خطأ HTTP في الإطار الرئيسي (503 أثناء إعادة تشغيل الباكند
+                // مثلًا) كان يعرض صفحة الخطأ الخام بدل صندوق إعادة المحاولة.
+                if (request.isForMainFrame() && errorResponse.getStatusCode() >= 500) {
+                    mainFrameFailed = true;
+                    splash.setVisibility(View.GONE);
+                    progress.setVisibility(View.GONE);
+                    errorBox.setVisibility(View.VISIBLE);
+                }
             }
 
             @Override
@@ -178,6 +202,13 @@ public class MainActivity extends Activity {
             @Override
             public void onDownloadStart(String url, String userAgent, String contentDisposition,
                                         String mimeType, long contentLength) {
+                if (url != null && (url.startsWith("blob:") || url.startsWith("data:"))) {
+                    // DownloadManager لا يفهم blob/data — رسالة واضحة بدل فشل صامت.
+                    Toast.makeText(MainActivity.this,
+                            "هذا الملف يُحفظ من داخل التطبيق — حدّث التطبيق أو جرّب من المتصفح",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
                 try {
                     DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
                     req.setMimeType(mimeType);
@@ -202,6 +233,53 @@ public class MainActivity extends Activity {
                 }
             }
         });
+    }
+
+    /** جسر حفظ ملفات blob (تصدير النسخة الاحتياطية) في مجلد التنزيلات. */
+    private class DownloadBridge {
+        @JavascriptInterface
+        public void saveBase64File(String fileName, String base64, String mimeType) {
+            runOnUiThread(() -> {
+                try {
+                    if (base64 == null || base64.length() > 28_000_000) {
+                        throw new IllegalArgumentException("too large");
+                    }
+                    byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                    String safeName = (fileName == null ? "musashi-file" : fileName)
+                            .replaceAll("[^A-Za-z0-9._-]", "_");
+                    if (safeName.isEmpty() || safeName.startsWith(".")) safeName = "musashi-file";
+                    String mime = (mimeType == null || mimeType.isEmpty())
+                            ? "application/octet-stream" : mimeType;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                        values.put(MediaStore.Downloads.MIME_TYPE, mime);
+                        values.put(MediaStore.Downloads.IS_PENDING, 1);
+                        Uri uri = getContentResolver().insert(
+                                MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                        if (uri == null) throw new IllegalStateException("no uri");
+                        try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                            if (out == null) throw new IllegalStateException("no stream");
+                            out.write(bytes);
+                        }
+                        values.clear();
+                        values.put(MediaStore.Downloads.IS_PENDING, 0);
+                        getContentResolver().update(uri, values, null, null);
+                    } else {
+                        File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                        if (dir == null) throw new IllegalStateException("no dir");
+                        try (FileOutputStream out = new FileOutputStream(new File(dir, safeName))) {
+                            out.write(bytes);
+                        }
+                    }
+                    Toast.makeText(MainActivity.this,
+                            "حُفظ الملف في مجلد التنزيلات", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this,
+                            "تعذّر حفظ الملف — جرّب من المتصفح", Toast.LENGTH_LONG).show();
+                }
+            });
+        }
     }
 
     /** روابط خدمة موساشي تبقى داخل التطبيق؛ غيرها يفتح خارجيًا بأمان. */

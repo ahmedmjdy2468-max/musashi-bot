@@ -1237,3 +1237,13 @@ html,body,#app{overflow-anchor:none}
   .auth-art{display:none}
   .auth-body{padding:16px 12px}
 }
+
+/* Character cards: no overlap, voice links below card link */
+.people-grid{align-items:start}
+.person-card{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%}
+.person-card .person{display:flex;flex-direction:column;align-items:center;width:100%;min-width:0}
+.person-extra{width:100%;min-width:0;margin-top:4px}
+.person-desc{overflow-wrap:anywhere}
+.voice-links{display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;align-items:baseline;line-height:1.7;overflow-wrap:anywhere}
+.voice-links a{overflow-wrap:anywhere}
+@media(max-width:560px){.people-grid{grid-template-columns:1fr;gap:28px}.person-desc{font-size:14px;line-height:1.9;text-align:start}.person-card{align-items:stretch}.person-extra{width:100%}}

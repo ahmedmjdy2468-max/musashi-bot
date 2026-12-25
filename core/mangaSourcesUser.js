@@ -57,7 +57,7 @@ export function setMangaHttpGetForTests(client = requestPinnedHttpsGet) {
   httpGet = client;
 }
 
-function requestPinnedHttpsGet(url, { target, timeoutMs = TEST_TIMEOUT_MS, maxBytes = 2 * 1024 * 1024 } = {}) {
+function requestPinnedHttpsGet(url, { target, timeoutMs = TEST_TIMEOUT_MS, maxBytes = 2 * 1024 * 1024, binary = false } = {}) {
   const parsed = new URL(url);
   const hostname = parsed.hostname.replace(/^\[|\]$/g, "");
   return new Promise((resolve, reject) => {
@@ -74,7 +74,7 @@ function requestPinnedHttpsGet(url, { target, timeoutMs = TEST_TIMEOUT_MS, maxBy
         if (size > maxBytes) { request.destroy(new Error("MIRROR_RESPONSE_TOO_LARGE")); return; }
         chunks.push(chunk);
       });
-      response.on("end", () => resolve({ status: response.statusCode || 0, body: Buffer.concat(chunks).toString("utf8") }));
+      response.on("end", () => { const buf = Buffer.concat(chunks); resolve({ status: response.statusCode || 0, body: binary ? buf : buf.toString("utf8") }); });
     });
     request.on("timeout", () => request.destroy(new Error("MIRROR_TIMEOUT")));
     request.on("error", reject);
@@ -296,16 +296,31 @@ export function buildMirrorAdapter(baseUrl, label = "") {
       const cid = String(chapterRef).replace(new RegExp(`^${id}:`), "");
       const json = await mirrorGet(base, `/at-home/server/${cid}`);
       const h = json?.chapter || {};
-      if (!json?.baseUrl || !Array.isArray(h.data) || !h.data.length) throw new Error("NO_PAGES");
-      return { baseUrl: json.baseUrl, hash: h.hash, pages: h.data.map((f) => `${json.baseUrl}/data/${h.hash}/${f}`) };
+      // baseUrl يأتي من المرآة نفسها: لا نقبل إلا HTTPS بلا بيانات دخول،
+      // وإلا صارت روابط الصفحات بوابة لعناوين داخلية/غير آمنة في القارئ.
+      let pageBase = "";
+      try {
+        const u = new URL(String(json?.baseUrl || ""));
+        if (u.protocol === "https:" && !u.username && !u.password) pageBase = u.href.replace(/\/+$/, "");
+      } catch {}
+      if (!pageBase || !Array.isArray(h.data) || !h.data.length) throw new Error("NO_PAGES");
+      return { baseUrl: pageBase, hash: h.hash, pages: h.data.map((f) => `${pageBase}/data/${h.hash}/${f}`) };
     },
     fetchImageBuffer: async (url) => {
       const gap = Date.now() - lastMirrorCall;
       if (gap < 250) await new Promise((r) => setTimeout(r, 250 - gap));
       lastMirrorCall = Date.now();
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`IMAGE_HTTP_${res.status}`);
-      return Buffer.from(await res.arrayBuffer());
+      // نفس طبقة الاتصال الآمن لباقي طلبات المرآة: HTTPS فقط، فحص DNS
+      // ضد العناوين الخاصة وتثبيت IP، بلا تحويلات، مهلة وسقف حجم.
+      // fetch المباشر السابق كان يتجاوزها كلها برابط تتحكم فيه المرآة.
+      let parsed;
+      try { parsed = new URL(String(url || "")); } catch { throw new Error("IMAGE_URL_INVALID"); }
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error("IMAGE_URL_INVALID");
+      const target = await assertPublicTarget(parsed.href);
+      const res = await httpGet(parsed.href, { target, timeoutMs: 30000, maxBytes: 25 * 1024 * 1024, binary: true });
+      if (res.status >= 300 && res.status < 400) throw new Error("IMAGE_REDIRECT_BLOCKED");
+      if (res.status < 200 || res.status >= 300) throw new Error(`IMAGE_HTTP_${res.status}`);
+      return Buffer.isBuffer(res.body) ? res.body : Buffer.from(String(res.body || ""), "binary");
     },
     officialUrl: (ref) => `${base}/title/${String(ref).replace(new RegExp(`^${id}:`), "")}`,
   };

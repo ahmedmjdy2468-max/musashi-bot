@@ -799,7 +799,7 @@ function createApp(options) {
         isDefault: !!out.isDefault,
         ttlMs: sourceCatalog.DEFAULT_TTL_MS });
     } catch (e) {
-      err(res, e.httpStatus || 502, e.code || 'catalog_fetch_failed',
+      err(res, e.httpStatus || 503, e.code || 'catalog_fetch_failed',
         e.message || 'تعذّر جلب كتالوج المصادر.');
     }
   });
@@ -832,7 +832,7 @@ function createApp(options) {
           detail: 'تعذّر الاتصال بالمصدر: ' + e.message,
           reason: sourceCatalog.UNLICENSED_MSG });
       }
-      err(res, e.httpStatus || 502, e.code || 'catalog_health_failed',
+      err(res, e.httpStatus || 503, e.code || 'catalog_health_failed',
         e.message || 'تعذّر فحص صحة المصدر.');
     }
   });
