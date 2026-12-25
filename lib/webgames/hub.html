@@ -109,7 +109,7 @@
     const [base, hash] = String(path).split("#");
     // التوكن لا يذهب لموقعي المانجا والأنمي (عمليتان منفصلتان) — كما في لوحة التحكم
     if (!TOKEN || /^\/(manga|anime)(\/|$)/.test(base)) return path; // تصفح الزائر يعمل؛ النقاط/الحساب تحتاج رابطًا موقّعًا من .مركز_الألعاب
-    const p = new URLSearchParams({ c: CHAT, u: USER, n: NAME, t: TOKEN });
+    const p = new URLSearchParams({ t: TOKEN });
     const sep = base.includes("?") ? "&" : "?"; // مسار فيه ?mode= لا يأخذ ? ثانية
     return base + sep + p.toString() + (hash ? "#" + hash : "");
   }
@@ -246,7 +246,7 @@
       const data = await r.json().catch(() => null);
       const rooms = (data?.rooms || []).filter((x) => GAME_TITLES[x.game] && (x.status === "waiting" || x.players < x.maxPlayers));
       $("roomsList").innerHTML = rooms.length ? rooms.map((x) =>
-        '<div class="glass entry"><span>' + esc(GAME_TITLES[x.game] || x.game) + '<small>مضيف: ' + esc(x.host) + ' • ' + x.players + '/' + x.maxPlayers + '</small></span>' +
+        '<div class="glass entry"><span>' + esc(GAME_TITLES[x.game] || x.game) + '<small>مضيف: ' + esc(x.host) + ' • ' + (Number(x.players) || 0) + '/' + (Number(x.maxPlayers) || 0) + '</small></span>' +
         '<a class="join" href="' + esc(link("/games/" + x.game + "?room=" + encodeURIComponent(x.id))) + '">انضم</a></div>'
       ).join("") : '<div class="glass entry" style="justify-content:center;color:var(--dim)">لا غرف مفتوحة — افتح أي لعبة جماعية وأنشئ غرفتك!</div>';
     } catch {

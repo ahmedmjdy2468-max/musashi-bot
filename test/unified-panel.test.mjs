@@ -47,7 +47,7 @@ test("البحث العربي: تطبيع همزات وتاء مربوطة وك�
 test("التوكن يُرفق لأقسام الألعاب فقط ولا يتسرب للتنصيب/المانجا", () => {
   const ctx = { token: "TOK", chat: "c1", user: "u1", name: "ن" };
   const clan = SECTIONS.find((s) => s.id === "clans").links[0];
-  assert.match(buildLink(clan, ctx), /^\/clanwars\?c=c1&u=u1&n=.+&t=TOK$/);
+  assert.equal(buildLink(clan, ctx), "/clanwars?t=TOK"); // لا رقم/اسم/محادثة في URL
   for (const id of ["install", "groups", "manga", "anime", "assistant"])
     for (const l of SECTIONS.find((s) => s.id === id).links)
       assert.ok(!buildLink(l, ctx).includes("TOK"), `${id}:${l.href}`);

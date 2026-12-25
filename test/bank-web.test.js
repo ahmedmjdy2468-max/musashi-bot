@@ -345,7 +345,7 @@ test("B8) رابط البنك HTTPS عام فقط — بلا IP داخلي وب�
   assert.ok(link.startsWith("https://bank.example.com/bank?"));
   const parsed = new URL(link);
   assert.ok(parsed.searchParams.get("t"), "الرابط يحمل توكن HMAC موقّعاً");
-  assert.ok(parsed.searchParams.get("c") === CHAT);
+  assert.equal(parsed.searchParams.get("c"), null, "لا محادثة/رقم في URL");
   delete process.env.GAMES_URL;
 });
 

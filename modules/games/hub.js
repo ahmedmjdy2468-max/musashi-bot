@@ -68,9 +68,9 @@ async function sendHub(m, conn) {
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("🎮 افتح مركز الألعاب", url)] : []),
-          ...(publicWebBase() ? [ctaUrlButton("🎴 الغاتشا", `${publicWebBase()}/games/gacha?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
-          ...(publicWebBase() ? [ctaUrlButton("🗡️ الأسلحة", `${publicWebBase()}/weapons?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
-          ...(publicWebBase() ? [ctaUrlButton("🎛️ لوحة التحكم", `${publicWebBase()}/panel?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
+          ...(publicWebBase() ? [ctaUrlButton("🎴 الغاتشا", `${publicWebBase()}/games/gacha?${new URLSearchParams({ t: signWebToken({ u: m.sender, c: m.chat, n: m.pushName }) }).toString()}`)] : []),
+          ...(publicWebBase() ? [ctaUrlButton("🗡️ الأسلحة", `${publicWebBase()}/weapons?${new URLSearchParams({ t: signWebToken({ u: m.sender, c: m.chat, n: m.pushName }) }).toString()}`)] : []),
+          ...(publicWebBase() ? [ctaUrlButton("🎛️ لوحة التحكم", `${publicWebBase()}/panel?${new URLSearchParams({ t: signWebToken({ u: m.sender, c: m.chat, n: m.pushName }) }).toString()}`)] : []),
           quickReplyButton("🏦 البنك", ".بنك"),
           quickReplyButton("👑 الصدارة", ".توب"),
           quickReplyButton("🎴 غاتشا", ".غاتشا"),

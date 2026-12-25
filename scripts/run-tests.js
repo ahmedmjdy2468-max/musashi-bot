@@ -60,6 +60,7 @@ const tasks = [
       "test/admin-expansion.test.js",
       "test/games-toki.test.js",
       "test/games-web.test.js",
+      "test/security-game-urls-xss.test.js",
       "test/ai-expansion.test.js",
       "test/subs-extra.test.js",
       "test/bot-info.test.js",

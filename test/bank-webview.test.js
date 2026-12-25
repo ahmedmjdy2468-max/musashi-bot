@@ -56,8 +56,9 @@ test("bankLink يبني رابط HTTPS عام من GAMES_URL بتوكين HMAC �
   const url = bankLink(CHAT, USER, "Art");
   assert.ok(url.startsWith("https://musashi.spcfy.eu/bank?"));
   const params = new URL(url).searchParams;
-  assert.equal(params.get("u"), USER);
-  assert.equal(params.get("c"), CHAT);
+  assert.equal(params.get("u"), null, "لا رقم في URL");
+  assert.equal(params.get("c"), null, "لا محادثة في URL");
+  assert.equal(params.get("n"), null, "لا اسم في URL");
   const token = params.get("t");
   assert.equal(verifyWebToken(token, { u: USER, c: CHAT }).ok, true);
   assert.equal(verifyWebToken(token, { u: "attacker@s.whatsapp.net", c: CHAT }).ok, false);

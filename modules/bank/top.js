@@ -36,7 +36,7 @@ const handler = async (m, { conn, command, args }) => {
   }
   const base = publicWebBase();
   if (!base) return conn.sendMessage(m.chat, { text, mentions }, { quoted: m });
-  const url = `${base}/top?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), kind, t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`;
+  const url = `${base}/top?${new URLSearchParams({ kind, t: signWebToken({ u: m.sender, c: m.chat, n: m.pushName }) }).toString()}`;
   const body = `${text}\n\n👇 افتح قائمة top كاملة من الزر الأخضر بالأسفل.`;
   const isGroup = String(m.chat || "").endsWith("@g.us");
   // الرابط الموقّع داخل زر CTA فقط، وفي الخاص عند المجموعات — لا نص خام أبدًا

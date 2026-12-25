@@ -14,7 +14,7 @@ function bankDevLink(sender, chatId) {
   const base = publicWebBase();
   if (!base) return null;
   const token = signWebToken({ u: sender, c: chatId });
-  const params = new URLSearchParams({ c: String(chatId || ""), u: String(sender || ""), t: token });
+  const params = new URLSearchParams({ t: token });
   return `${base}/bankdev?${params.toString()}`;
 }
 

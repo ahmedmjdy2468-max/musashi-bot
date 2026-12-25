@@ -72,7 +72,7 @@ test.afterEach(() => {
   global.__mstNotify = undefined;
 });
 
-test("تحويل الرابط القديم يحفظ t/c/u/n ويسقط tab وغيرها", async () => {
+test("تحويل الرابط القديم يحفظ t فقط ويسقط c/u/n وtab وغيرها", async () => {
   setupDb();
   const server = await startServer();
   try {
@@ -84,9 +84,9 @@ test("تحويل الرابط القديم يحفظ t/c/u/n ويسقط tab وغ�
     const loc = new URL(r.headers.location, "http://x");
     assert.equal(loc.pathname, "/games/gacha");
     assert.equal(loc.searchParams.get("t"), token);
-    assert.equal(loc.searchParams.get("c"), CHAT);
-    assert.equal(loc.searchParams.get("u"), PLAYER);
-    assert.equal(loc.searchParams.get("n"), "مختبر");
+    assert.equal(loc.searchParams.get("c"), null, "لا محادثة في URL");
+    assert.equal(loc.searchParams.get("u"), null, "لا رقم في URL");
+    assert.equal(loc.searchParams.get("n"), null, "لا اسم في URL");
     assert.equal(loc.searchParams.get("tab"), null);
     assert.equal(loc.searchParams.get("evil"), null);
     // تبويبا العشائر/الأسلحة لا يُحوَّلان
