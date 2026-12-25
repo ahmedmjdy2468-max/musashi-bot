@@ -161,6 +161,7 @@ const tasks = [
     "test/glass-sidebar.test.mjs",
     "test/legal-command.test.js",
     "test/manga-app-download.test.js",
+    "test/security-android-bridge.test.js",
     "test/manga-site-supervisor.test.js",
     "test/mon-currency-text.test.js",
     "test/top-avatars.test.mjs",

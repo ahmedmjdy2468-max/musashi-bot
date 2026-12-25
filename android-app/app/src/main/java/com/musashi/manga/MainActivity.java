@@ -1,6 +1,7 @@
 package com.musashi.manga;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -39,6 +40,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.net.URI;
+import java.util.Locale;
 
 /**
  * مانجا موساشي — تطبيق Android خفيف يفتح خدمة Musashi الحية نفسها
@@ -57,6 +59,47 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private String appHost = "";
     private boolean mainFrameFailed = false;
+    private long lastBridgePromptAt = 0;
+
+    /** أصل التطبيق الدقيق فقط (https + appHost نفسه، لا نطاقات فرعية). */
+    private boolean isAppOrigin(String url) {
+        if (url == null || appHost == null || appHost.isEmpty()) return false;
+        try {
+            URI u = new URI(url);
+            return "https".equalsIgnoreCase(u.getScheme())
+                    && appHost.equalsIgnoreCase(u.getHost());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static String safeDownloadName(String fileName) {
+        String name = (fileName == null ? "musashi-file" : fileName)
+                .replaceAll(".*[/\\\\]", "")
+                .replaceAll("[^A-Za-z0-9._-]", "_");
+        while (name.startsWith(".")) name = name.substring(1);
+        if (name.isEmpty()) name = "musashi-file";
+        if (name.length() > 120) name = name.substring(name.length() - 120);
+        return name;
+    }
+
+    /** امتدادات حفظ مسموحة فقط — لا apk/html/js قابلة للتنفيذ/التصيّد. */
+    private static String mimeForAllowedExt(String safeName) {
+        String n = safeName.toLowerCase(Locale.ROOT);
+        if (n.endsWith(".json")) return "application/json";
+        if (n.endsWith(".zip")) return "application/zip";
+        if (n.endsWith(".cbz")) return "application/vnd.comicbook+zip";
+        if (n.endsWith(".pdf")) return "application/pdf";
+        if (n.endsWith(".png")) return "image/png";
+        if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+        if (n.endsWith(".webp")) return "image/webp";
+        if (n.endsWith(".gif")) return "image/gif";
+        if (n.endsWith(".txt")) return "text/plain";
+        if (n.endsWith(".epub")) return "application/epub+zip";
+        if (n.endsWith(".mp3")) return "audio/mpeg";
+        if (n.endsWith(".mp4")) return "video/mp4";
+        return null;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -120,7 +163,7 @@ public class MainActivity extends Activity {
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
-        cookies.setAcceptThirdPartyCookies(webView, true);
+        cookies.setAcceptThirdPartyCookies(webView, false);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -210,12 +253,28 @@ public class MainActivity extends Activity {
                     return;
                 }
                 try {
-                    DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-                    req.setMimeType(mimeType);
-                    String cookies = CookieManager.getInstance().getCookie(url);
-                    if (cookies != null) req.addRequestHeader("Cookie", cookies);
+                    Uri downloadUri = Uri.parse(url);
+                    if (!"https".equalsIgnoreCase(downloadUri.getScheme())) {
+                        Toast.makeText(MainActivity.this,
+                                "روابط التنزيل غير الآمنة مرفوضة", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    String fileName = safeDownloadName(
+                            URLUtil.guessFileName(url, contentDisposition, mimeType));
+                    String safeMime = mimeForAllowedExt(fileName);
+                    if (safeMime == null) {
+                        Toast.makeText(MainActivity.this,
+                                "نوع هذا الملف غير مسموح بحفظه من التطبيق", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    DownloadManager.Request req = new DownloadManager.Request(downloadUri);
+                    req.setMimeType(safeMime);
+                    // الكوكيز لأصل التطبيق فقط — لا تتسرب لمضيف تنزيل خارجي
+                    if (isAppOrigin(url)) {
+                        String cookies = CookieManager.getInstance().getCookie(url);
+                        if (cookies != null) req.addRequestHeader("Cookie", cookies);
+                    }
                     if (userAgent != null) req.addRequestHeader("User-Agent", userAgent);
-                    String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
                     req.setTitle(fileName);
                     req.setDescription("مانجا موساشي — جارٍ التنزيل");
                     req.setNotificationVisibility(
@@ -235,50 +294,82 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** جسر حفظ ملفات blob (تصدير النسخة الاحتياطية) في مجلد التنزيلات. */
+    /**
+     * جسر حفظ ملفات blob (تصدير النسخة الاحتياطية/الفصول) في التنزيلات.
+     * addJavascriptInterface متاح لكل إطار، فلا يكفي وجود الجسر:
+     * نشترط أن تكون الصفحة الرئيسية أصل التطبيق الدقيق، ونوع ملف
+     * مسموحًا، وتأكيدًا صريحًا من المستخدم يعرض الاسم والحجم قبل
+     * أي كتابة — إطار خارجي لا يستطيع الحفظ الصامت في Downloads.
+     */
     private class DownloadBridge {
         @JavascriptInterface
         public void saveBase64File(String fileName, String base64, String mimeType) {
             runOnUiThread(() -> {
                 try {
+                    if (!isAppOrigin(webView.getUrl())) {
+                        Toast.makeText(MainActivity.this,
+                                "الحفظ مسموح من موقع موساشي فقط", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    long now = System.currentTimeMillis();
+                    if (now - lastBridgePromptAt < 3000) return; // ضد إغراق النوافذ
+                    lastBridgePromptAt = now;
                     if (base64 == null || base64.length() > 28_000_000) {
                         throw new IllegalArgumentException("too large");
                     }
-                    byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
-                    String safeName = (fileName == null ? "musashi-file" : fileName)
-                            .replaceAll("[^A-Za-z0-9._-]", "_");
-                    if (safeName.isEmpty() || safeName.startsWith(".")) safeName = "musashi-file";
-                    String mime = (mimeType == null || mimeType.isEmpty())
-                            ? "application/octet-stream" : mimeType;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        ContentValues values = new ContentValues();
-                        values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
-                        values.put(MediaStore.Downloads.MIME_TYPE, mime);
-                        values.put(MediaStore.Downloads.IS_PENDING, 1);
-                        Uri uri = getContentResolver().insert(
-                                MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                        if (uri == null) throw new IllegalStateException("no uri");
-                        try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-                            if (out == null) throw new IllegalStateException("no stream");
-                            out.write(bytes);
-                        }
-                        values.clear();
-                        values.put(MediaStore.Downloads.IS_PENDING, 0);
-                        getContentResolver().update(uri, values, null, null);
-                    } else {
-                        File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-                        if (dir == null) throw new IllegalStateException("no dir");
-                        try (FileOutputStream out = new FileOutputStream(new File(dir, safeName))) {
-                            out.write(bytes);
-                        }
+                    String safeName = safeDownloadName(fileName);
+                    String mime = mimeForAllowedExt(safeName);
+                    if (mime == null) {
+                        Toast.makeText(MainActivity.this,
+                                "نوع هذا الملف غير مسموح بحفظه من التطبيق", Toast.LENGTH_LONG).show();
+                        return;
                     }
-                    Toast.makeText(MainActivity.this,
-                            "حُفظ الملف في مجلد التنزيلات", Toast.LENGTH_SHORT).show();
+                    byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                    if (bytes.length == 0 || bytes.length > 21_000_000) {
+                        throw new IllegalArgumentException("bad size");
+                    }
+                    long kb = Math.max(1, bytes.length / 1024);
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("حفظ في مجلد التنزيلات؟")
+                            .setMessage(safeName + "\nالحجم: " + kb + " كيلوبايت")
+                            .setPositiveButton("حفظ", (d, w) -> writeDownloadFile(safeName, bytes, mime))
+                            .setNegativeButton("إلغاء", null)
+                            .show();
                 } catch (Exception e) {
                     Toast.makeText(MainActivity.this,
                             "تعذّر حفظ الملف — جرّب من المتصفح", Toast.LENGTH_LONG).show();
                 }
             });
+        }
+    }
+
+    private void writeDownloadFile(String safeName, byte[] bytes, String mime) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                values.put(MediaStore.Downloads.MIME_TYPE, mime);
+                values.put(MediaStore.Downloads.IS_PENDING, 1);
+                Uri uri = getContentResolver().insert(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) throw new IllegalStateException("no uri");
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    if (out == null) throw new IllegalStateException("no stream");
+                    out.write(bytes);
+                }
+                values.clear();
+                values.put(MediaStore.Downloads.IS_PENDING, 0);
+                getContentResolver().update(uri, values, null, null);
+            } else {
+                File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (dir == null) throw new IllegalStateException("no dir");
+                try (FileOutputStream out = new FileOutputStream(new File(dir, safeName))) {
+                    out.write(bytes);
+                }
+            }
+            Toast.makeText(this, "حُفظ الملف في مجلد التنزيلات", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "تعذّر حفظ الملف — جرّب من المتصفح", Toast.LENGTH_LONG).show();
         }
     }
 
