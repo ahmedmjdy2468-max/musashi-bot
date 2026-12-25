@@ -102,15 +102,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 /* التوكن الموقّع: يُلتقط من الرابط، يُحفظ لجلسة التبويب فقط، ويُمسح من شريط العنوان */
 const params = new URLSearchParams(location.search);
-const ctx = {
-  token: params.get("t") || sessionStorage.getItem("panel:t") || "",
-  chat: params.get("c") || sessionStorage.getItem("panel:c") || "",
-  user: params.get("u") || sessionStorage.getItem("panel:u") || "",
-  name: params.get("n") || sessionStorage.getItem("panel:n") || "",
-};
+const ctx = { token: params.get("t") || sessionStorage.getItem("panel:t") || "" };
 if (params.get("t")) {
-  for (const [k, v] of [["t", ctx.token], ["c", ctx.chat], ["u", ctx.user], ["n", ctx.name]])
-    if (v) sessionStorage.setItem("panel:" + k, v);
+  sessionStorage.setItem("panel:t", ctx.token);
   history.replaceState(null, "", location.pathname + location.hash);
 }
 
@@ -191,7 +185,7 @@ function detailHtml(s) {
     <p style="color:var(--mut);line-height:1.9">${esc(s.desc)}</p>
     ${s.id === "health" ? healthHtml() : `<div class="links">${links}</div>`}
     ${s.id === "clans" || s.id === "games" || s.id === "bank"
-      ? `<p class="note">روابط هذا القسم تحمل توكنك الموقّع إن وصلتَ من واتساب؛ بلا توكن تفتح الصفحة بحالة فارغة صريحة وتطلب رابطًا جديدًا من البوت.</p>` : ""}
+      ? `<p class="note">كل قسم يُفتح برابطه المقيّد الخاص من واتساب (أزرار .لوحة_البوت أو أمر القسم) — توكن اللوحة لا يفتح الأقسام، وبلا رابط القسم تفتح صفحته بحالة فارغة صريحة.</p>` : ""}
   </section>`;
 }
 
