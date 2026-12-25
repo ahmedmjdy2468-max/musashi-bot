@@ -71,6 +71,10 @@ export async function challengeClan(challengerJid, targetQuery, { now = Date.now
     if (target.id === challengerClan.id) {
       return { ok: false, error: "🙃 لا يمكنك تحدي عشيرتك نفسها!" };
     }
+    // عشيرة شبح (بلا أعضاء) لا تُتحدى — منع زراعة مكافآت من خصم وهمي
+    if (!Array.isArray(target.members) || !target.members.length) {
+      return { ok: false, error: "👻 هذه العشيرة بلا أعضاء حقيقيين — اختر عشيرة نشطة." };
+    }
     const store = ensureChallengesStore();
     const active = Object.values(store).filter((ch) => ch.status === "pending");
     if (active.length >= CLAN_CHALLENGE_MAX_ACTIVE) {
@@ -161,23 +165,30 @@ export async function acceptClanChallenge(accepterJid, { now = Date.now() } = {}
     toClan.wars = (Number(toClan.wars) || 0) + 1;
 
     const winnerIsAccepter = winner.clan.id === toClan.id;
-    const winnerActor = winnerIsAccepter ? accepterJid : ch.by;
-    const loserActor = winnerIsAccepter ? ch.by : accepterJid;
+    // المكافأة لعضو حالي فقط: من غادر العشيرة لا يجمع، ويحل محله القائد العضو
+    const actorFor = (clan, preferred) => {
+      const members = Array.isArray(clan.members) ? clan.members : [];
+      if (members.includes(preferred)) return preferred;
+      if (members.includes(clan.leader)) return clan.leader;
+      return members[0] || null;
+    };
+    const winnerActor = actorFor(winner.clan, winnerIsAccepter ? accepterJid : ch.by);
+    const loserActor = actorFor(loser.clan, winnerIsAccepter ? ch.by : accepterJid);
 
-    const winnerGrant = grantReward(winnerActor, {
+    const winnerGrant = winnerActor ? grantReward(winnerActor, {
       xp: 120,
       cookies: 150,
       source: "clan_challenge",
       eventId: `ccw:${ch.id}:w`,
       now,
-    });
-    const loserGrant = grantReward(loserActor, {
+    }) : { ok: false, skipped: "ghost" };
+    const loserGrant = loserActor && loserActor !== winnerActor ? grantReward(loserActor, {
       xp: 30,
       cookies: 20,
       source: "clan_challenge",
       eventId: `ccw:${ch.id}:l`,
       now,
-    });
+    }) : { ok: false, skipped: "ghost" };
     unlockAchievement(accepterJid, "clan_warrior");
 
     pushWarHistory(fromClan, {
