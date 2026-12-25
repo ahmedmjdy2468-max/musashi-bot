@@ -277,12 +277,13 @@ test("PF5: HTTP /api/manga/profile و reading_time و chapter_read", async () =>
   global.__mangaReadingPings?.clear();
   const originalNow = Date.now;
   let now = 1_800_000_000_000;
+  const pingToken = signWebToken({ u: P2, c: P2, now });
   Date.now = () => now;
   try {
-    const firstPing = await callManga("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "reading_time" }) });
+    const firstPing = await callManga("POST", "/api/manga/action", { body: JSON.stringify({ token: pingToken, op: "reading_time" }) });
     assert.equal(firstPing.json.added, 0, "النبضة الأولى لا تحتسب وقتاً غير مثبت");
     now += 30_000;
-    const rt = await callManga("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "reading_time" }) });
+    const rt = await callManga("POST", "/api/manga/action", { body: JSON.stringify({ token: pingToken, op: "reading_time" }) });
     assert.equal(rt.res.statusCode, 200);
     assert.equal(rt.json.added, 30, "السيرفر يحسب الوقت بين نبضتين نشطتين فقط");
   } finally {

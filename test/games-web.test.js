@@ -226,7 +226,7 @@ test("W5) روابط الألعاب تحترم GAMES_URL وتظهر كنسخة �
   process.env.GAMES_URL = "https://games.example.com";
   const link = gameLink("xo", CHAT, PLAYER, "أحمد");
   assert.ok(link.startsWith("https://games.example.com/games/xo"));
-  assert.ok(link.includes("t=v2.") && !link.includes("u=") && !link.includes("n="), "توكن مقيّد فقط بلا رقم/اسم");
+  assert.ok(link.includes("t=v3.") && !link.includes("u=") && !link.includes("n="), "توكن مقيّد فقط بلا رقم/اسم");
 
   const snakeLine = webPlayLine("snake", CHAT, PLAYER, "أحمد");
   assert.match(snakeLine, /نسخة ويب فورية/);

@@ -71,7 +71,7 @@ test("AW2) /chess يحوّل إلى /chess/ و/panel/ إلى /panel مع حفظ 
     assert.equal(panel.headers.location, `/panel?t=${encodeURIComponent(panelToken)}`);
     // تحويل قانوني قبل البوابة (b6f4e2c): يحفظ t ويسقط c/u/n، والهدف يرفض
     // التوكن غير المقيّد — التحويل نفسه لا يمنح وصولًا.
-    const legacy = await request(port, "/chess?t=abc&c=chat@g.us&u=966500000001@s.whatsapp.net&n=أحمد");
+    const legacy = await request(port, "/chess?t=abc&c=chat@g.us&u=966500000001@s.whatsapp.net&n=%D8%A3%D8%AD%D9%85%D8%AF");
     assert.equal(legacy.status, 302);
     assert.equal(legacy.headers.location, "/chess/?t=abc");
     assert.equal((await request(port, "/chess/?t=abc")).status, 401);
@@ -117,7 +117,7 @@ test("AW5) مركز الألعاب: شطرنج واحد ولا توكن للما
   assert.doesNotMatch(hub, /شطرنج كلاسيكي/u);
   assert.doesNotMatch(hub, /\/games\/chess"/u);
   // قائمة سماح صريحة: توكن games للألعاب/الشطرنج/المركز فقط
-  assert.match(hub, /hub\|chess\\\/?\|games\\\/\(\?!gacha/u, "قائمة سماح hub/chess/games بلا gacha");
+  assert.ok(hub.includes(String.raw`hub|chess\/?|games\/(?!gacha`), "قائمة سماح صريحة hub/chess/games بلا gacha/مانجا/أنمي");
   assert.doesNotMatch(hub, /\(manga\|anime\)/u, "لا توكن للمانجا ولا الأنمي في قائمة السماح");
   const panel = fs.readFileSync(new URL("../lib/webgames/panel.html", import.meta.url), "utf8");
   assert.match(panel, /from "\/panel\/panel-core\.js"/u);

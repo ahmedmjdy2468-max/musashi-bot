@@ -274,7 +274,7 @@ test("SG5) مبالغ بأنواع شاذة تُرفض في الكازينو و�
   const score = await call("POST", "/api/score", { game: "doom", score: [100], token: tok(P) });
   assert.equal(score.status, 400, "نتيجة [100] مرفوضة");
   const roulette = await call("POST", "/api/casino/roulette", {
-    token: tok(P), betType: "number", betValue: [7], amount: 100,
+    token: tok(P, "casino"), betType: "number", betValue: [7], amount: 100,
   });
   assert.equal(roulette.status, 400, "رقم روليت [7] مرفوض");
 });
