@@ -160,6 +160,7 @@ const tasks = [
     "test/top-avatars.test.mjs",
     "test/unslop-design.test.js",
     "test/web-music-player.test.js",
+    "test/study-system.test.js",
     ],
   ],
   [
@@ -201,6 +202,7 @@ const tasks = [
       "anime-site/test/otp-motion.test.js",
       "anime-site/test/security-anime.test.js",
       "anime-site/test/server.test.js",
+      "anime-site/test/perf-email.test.js",
       "anime-site/test/visual-fixes.test.js",
       "anime-site/test/translation-quota.test.js",
       "anime-site/test/translation-chain.test.js",
