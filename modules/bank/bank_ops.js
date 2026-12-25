@@ -11,6 +11,7 @@ import {
 } from "../../lib/bank/bankCore.js";
 import { bankCardText, statementText, bankHelpText } from "../../lib/bank/messages.js";
 import { runIdempotent } from "../../lib/bank/idempotency.js";
+import { resolveCanonicalJid } from "../../lib/bank/identityMerge.js";
 
 function parseTarget(m, args) {
   const mentioned = m.mentionedJid?.[0] || m.msg?.contextInfo?.mentionedJid?.[0];
@@ -27,27 +28,29 @@ const amountArg = (args) => (args || []).find((a) => a === "الكل" || /^\d+$/
 
 const handler = async (m, { conn, args, command }) => {
   const db = global.db;
+  // هوية مدموجة: LID معروف يوجَّه لحساب PN الأساسي — لا حسابان لشخص واحد
+  const actor = resolveCanonicalJid(db, m.sender);
   const cmd = String(command || "").trim();
   const idemKey = m.id ? `${cmd}:${m.id}` : undefined;
   // idempotency دائم مرتبط بالمبلغ والهدف: تكرار الرسالة يعيد الرد الأصلي
   // دون خصم ثانٍ، ونفس المفتاح بمبلغ/هدف مختلف تعارض صريح لا نجاح صامت.
-  const run = (op, amount, target, fn) => withLock(`bank:${m.sender}`, () =>
-    runIdempotent(db, { actor: m.sender, key: idemKey, op, amount, target }, fn));
+  const run = (op, amount, target, fn) => withLock(`bank:${actor}`, () =>
+    runIdempotent(db, { actor: actor, key: idemKey, op, amount, target }, fn));
 
   try {
     if (cmd === "حسابي" || cmd === "رصيد_البنك") {
-      accrueSavingsInterest(db, m.sender);
-      return m.reply(bankCardText(accountView(db, m.sender), { name: m.pushName || "" }));
+      accrueSavingsInterest(db, actor);
+      return m.reply(bankCardText(accountView(db, actor), { name: m.pushName || "" }));
     }
     if (cmd === "مساعدة_البنك") return m.reply(bankHelpText());
-    if (cmd === "كشف_حساب" || cmd === "سجل_البنك") return m.reply(statementText(db, m.sender));
+    if (cmd === "كشف_حساب" || cmd === "سجل_البنك") return m.reply(statementText(db, actor));
 
     if (cmd === "إيداع") {
-      const res = await run(cmd, amountArg(args), "", () => deposit(db, m.sender, amountArg(args), { idemKey }));
+      const res = await run(cmd, amountArg(args), "", () => deposit(db, actor, amountArg(args), { idemKey }));
       return m.reply(res.ok ? res.message : `⚠️ ${res.error}`);
     }
     if (cmd === "سحب_بنك" || cmd === "سحب_من_البنك") {
-      const res = await run(cmd, amountArg(args), "", () => withdraw(db, m.sender, amountArg(args), { idemKey }));
+      const res = await run(cmd, amountArg(args), "", () => withdraw(db, actor, amountArg(args), { idemKey }));
       return m.reply(res.ok ? res.message : `⚠️ ${res.error}`);
     }
     if (cmd === "تحويل_مون") {
@@ -55,8 +58,8 @@ const handler = async (m, { conn, args, command }) => {
       if (!target) return m.reply("💸 حوّل بمنشن أو Bank ID أو رقم:\n*.تحويل_مون @عضو 500*\n*.تحويل_مون MUS-7K4P-9QX2 500*\n*.تحويل_مون 9689XXXXXX 500*");
       const amount = transferAmount(args, target);
       const res = await run(cmd, amount, target.jid || target.raw, () => target.jid
-        ? transfer(db, m.sender, target.jid, amount, { idemKey })
-        : transferByTarget(db, m.sender, target.raw, amount, { idemKey }));
+        ? transfer(db, actor, target.jid, amount, { idemKey })
+        : transferByTarget(db, actor, target.raw, amount, { idemKey }));
       if (!res.ok) return m.reply(`⚠️ ${res.error}`);
       // لا رقم هاتف في الرد — Bank ID المستلم فقط
       const toId = res.toBankId || (target.jid ? accountView(db, target.jid)?.bankId : null);
@@ -65,18 +68,18 @@ const handler = async (m, { conn, args, command }) => {
     if (cmd === "وديعة") {
       const sub = String(args?.[0] || "");
       const res = await run(`${cmd}:${sub}`, amountArg(args), "", () => (sub === "سحب"
-        ? savingsWithdraw(db, m.sender, amountArg(args.slice(1)), { idemKey })
-        : savingsDeposit(db, m.sender, amountArg(args), { idemKey })));
+        ? savingsWithdraw(db, actor, amountArg(args.slice(1)), { idemKey })
+        : savingsDeposit(db, actor, amountArg(args), { idemKey })));
       return m.reply(res.ok ? res.message : `⚠️ ${res.error}`);
     }
     if (cmd === "خزنة") {
       const sub = String(args?.[0] || "");
       let res;
-      if (sub === "قفل") res = await run(`${cmd}:${sub}`, amountArg(args.slice(1)), args[2], () => vaultLock(db, m.sender, amountArg(args.slice(1)), args[2], { idemKey }));
-      else if (sub === "سحب") res = await run(`${cmd}:${sub}`, "", "", () => vaultWithdraw(db, m.sender, { idemKey }));
-      else if (sub === "كسر") res = await run(`${cmd}:${sub}`, "", "break", () => vaultWithdraw(db, m.sender, { idemKey, breakEarly: true }));
+      if (sub === "قفل") res = await run(`${cmd}:${sub}`, amountArg(args.slice(1)), args[2], () => vaultLock(db, actor, amountArg(args.slice(1)), args[2], { idemKey }));
+      else if (sub === "سحب") res = await run(`${cmd}:${sub}`, "", "", () => vaultWithdraw(db, actor, { idemKey }));
+      else if (sub === "كسر") res = await run(`${cmd}:${sub}`, "", "break", () => vaultWithdraw(db, actor, { idemKey, breakEarly: true }));
       else {
-        const view = accountView(db, m.sender);
+        const view = accountView(db, actor);
         return m.reply(view.vault.amount
           ? `🔐 خزنتك: *${view.vault.amount.toLocaleString("en")} مون* — ${view.vault.matured ? "ناضجة، اسحبها بـ *.خزنة سحب*" : `مقفلة حتى ${new Date(view.vault.lockedUntil).toLocaleDateString("ar-EG-u-nu-latn")} (كسر مبكر: *.خزنة كسر*)`}`
           : "🔐 خزنتك فارغة. اقفل موناً واربح مكافأة نضج: *.خزنة قفل 2000 14*");
@@ -84,11 +87,11 @@ const handler = async (m, { conn, args, command }) => {
       return m.reply(res.ok ? res.message : `⚠️ ${res.error}`);
     }
     if (cmd === "قرض") {
-      const res = await run(cmd, amountArg(args), args?.[1] || "", () => takeLoan(db, m.sender, amountArg(args), args?.[1], { idemKey }));
+      const res = await run(cmd, amountArg(args), args?.[1] || "", () => takeLoan(db, actor, amountArg(args), args?.[1], { idemKey }));
       return m.reply(res.ok ? res.message : `⚠️ ${res.error}`);
     }
     if (cmd === "سداد") {
-      const res = await run(cmd, amountArg(args), "", () => repayLoan(db, m.sender, amountArg(args), { idemKey }));
+      const res = await run(cmd, amountArg(args), "", () => repayLoan(db, actor, amountArg(args), { idemKey }));
       return m.reply(res.ok ? res.message : `⚠️ ${res.error}`);
     }
   } catch (e) {
