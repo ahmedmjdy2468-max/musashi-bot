@@ -82,6 +82,12 @@ test("CS2) قائمة بيضاء صارمة + تحويل كل القديم لل�
       assert.equal(res.status, 302, from);
       assert.equal(res.location, to, from);
     }
+    // التحويل قبل البوابة لا يمنح وصولًا ويسقط الهوية: c/u/n لا تعبر للهدف،
+    // والتوكن غير المقيّد يُرفض عند /chess/ نفسه ببوابة v3.
+    const stripped = await request(port, "/games/chess?t=TOK&c=chat@g.us&u=966500000003@s.whatsapp.net&n=%D8%A3%D8%AD%D9%85%D8%AF");
+    assert.equal(stripped.status, 302);
+    assert.equal(stripped.location, "/chess/?t=TOK&mode=menu");
+    assert.equal((await request(port, "/chess/?t=TOK")).status, 401);
   });
 });
 

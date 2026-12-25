@@ -13,6 +13,7 @@ import { EventEmitter } from "node:events";
 
 import { mangaLink, handleMangaWebRequest, resetMangaWebForTests, MANGA_LINK_TTL_MS, serveMangaPage } from "../lib/mangaWeb.js";
 import { signWebToken, verifyWebToken } from "../lib/bankWeb.js";
+import { verifyScopedWebToken } from "../lib/bank/webToken.js";
 import { setMangaHostResolverForTests, setMangaHttpGetForTests, USER_SOURCES_MAX, REPO_SOURCES_MAX, addUserSource, addRepoSource } from "../core/mangaSourcesUser.js";
 
 const JID = "966500000005@s.whatsapp.net";
@@ -68,9 +69,11 @@ test("MW1) الرابط الموقّع: null بلا GAMES_URL وصحيح معه"
   const link = mangaLink(CHAT, JID, "أحمد");
   assert.ok(link.startsWith("https://musashi.example.com/manga?"));
   const token = new URL(link).searchParams.get("t");
-  const v = verifyWebToken(token, { u: JID, c: CHAT });
+  const v = verifyScopedWebToken(token);
   assert.equal(v.ok, true);
-  assert.ok(v.payload.exp - Date.now() <= MANGA_LINK_TTL_MS);
+  assert.equal(v.payload.u, JID);
+  assert.equal(v.payload.scope, "manga");
+  assert.ok(v.payload.exp - Date.now() <= MANGA_LINK_TTL_MS + 5000);
   delete process.env.GAMES_URL;
 });
 
@@ -321,14 +324,16 @@ test("MW9) التعليقات والاقتراحات ونبض القراءة ي�
   const originalNow = Date.now;
   try {
     let now = 1_800_000_000_000;
+    const pingToken = signWebToken({ u: JID, c: CHAT, now });
+    const ping = (payload) => call("POST", "/api/manga/action", { body: JSON.stringify({ token: pingToken, ...payload }) });
     Date.now = () => now;
-    const firstPing = await post({ op: "reading_time" });
+    const firstPing = await ping({ op: "reading_time" });
     assert.equal(firstPing.json.added, 0);
     now += 30_000;
-    const secondPing = await post({ op: "reading_time" });
+    const secondPing = await ping({ op: "reading_time" });
     assert.equal(secondPing.json.added, 30);
     now += 120_000;
-    const stalePing = await post({ op: "reading_time" });
+    const stalePing = await ping({ op: "reading_time" });
     assert.equal(stalePing.json.added, 0);
   } finally {
     Date.now = originalNow;
@@ -537,18 +542,19 @@ test("MW10) مستودعات: http مرفوض + 18+ محظور + غير متوا
 
 /* ─── الرابط الدائم + هوية صفحة المانجا (MW-FOREVER) ─── */
 
-test("MW-F1) رابط ويب المانجا دائم بلا تاريخ انتهاء (100 سنة)", () => {
+test("MW-F1) رابط ويب المانجا توكن manga مقيّد قصير بلا رقم/اسم", () => {
   process.env.GAMES_URL = "https://musashi.example.com";
   try {
     const link = mangaLink(CHAT, JID, "أحمد");
-    const token = new URL(link).searchParams.get("t");
-    const v = verifyWebToken(token, { u: JID, c: CHAT });
+    const parsed = new URL(link);
+    assert.equal(parsed.searchParams.get("u"), null);
+    assert.equal(parsed.searchParams.get("c"), null);
+    assert.equal(parsed.searchParams.get("n"), null);
+    const v = verifyScopedWebToken(parsed.searchParams.get("t"));
     assert.equal(v.ok, true);
-    const years = (v.payload.exp - Date.now()) / (365 * 24 * 3600 * 1000);
-    assert.ok(years >= 99, `الرابط يجب أن يكون عملياً دائماً (العمر ${years.toFixed(0)} سنة)`);
-    // وصلاحيته تُقبل حتى بعد 99 سنة
-    const in99y = Date.now() + 99 * 365 * 24 * 3600 * 1000;
-    assert.equal(verifyWebToken(token, { u: JID, c: CHAT, now: in99y }).ok, true);
+    assert.equal(v.payload.u, JID);
+    assert.equal(v.payload.scope, "manga");
+    assert.ok(v.payload.exp - Date.now() <= 60 * 60 * 1000 + 5000, "انتهاء ساعة كحد أقصى");
   } finally {
     delete process.env.GAMES_URL;
   }
@@ -573,13 +579,9 @@ test("MW-F2) صفحة المانجا: اسم محسّن + favicon + معاينة
   }
 });
 
-test("MW-F3) رسالة بوابة المانجا: لا «30 يوماً» — دائم بلا انتهاء", async () => {
+test("MW-F3) رسالة بوابة المانجا: انتهاء قصير صادق بلا ادعاء دوام", async () => {
   const { readFileSync } = await import("node:fs");
-  const src = readFileSync(new URL("../modules/manga/manga_web.js", import.meta.url), "utf8");
-  assert.ok(!src.includes("30 يوماً"), "رجع نص انتهاء 30 يوماً!");
-  assert.ok(!src.includes("ينتهي") && !src.includes("انتهاء"), "بطاقة المانجا لا تدّعي انتهاءً أصلًا (زر موقع/تطبيق بلا توكن)");
   const web = readFileSync(new URL("../lib/mangaWeb.js", import.meta.url), "utf8");
-  assert.ok(web.includes("بلا تاريخ انتهاء"), "نص الدوام مفقود من lib/mangaWeb.js");
-  const ttl = Number(web.match(/MANGA_LINK_TTL_MS = ([0-9* ]+);/)?.[1]?.split("*").reduce((a, b) => a * Number(b), 1));
-  assert.ok(ttl >= 50 * 365 * 24 * 60 * 60 * 1000, "عمر رابط المانجا عمليًا دائم (≥50 سنة)");
+  assert.ok(!web.includes("100 سنة"), "لا توكن مانجا دائم");
+  assert.ok(web.includes('scope: "manga"'), "رابط المانجا بنطاق manga");
 });

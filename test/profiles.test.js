@@ -31,6 +31,7 @@ import {
 import { handleGamesWebRequest, startPlaySession } from "../lib/gamesWeb.js";
 import { handleMangaWebRequest } from "../lib/mangaWeb.js";
 import { signWebToken } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 
 const P1 = "966500000001@s.whatsapp.net";
 const P2 = "966500000002@s.whatsapp.net";
@@ -181,7 +182,7 @@ test("PF2: ملف القارئ — سقف النبضة وتكرار الفصول
 test("PF3: HTTP /api/chess/profile و /api/chess/result بالتوكن", async () => {
   seedDb();
   resetChessProfilesForTests();
-  const token = signWebToken({ u: P1, c: P1 });
+  const token = signScopedWebToken({ u: P1, c: P1, scope: "games" });
 
   const noTok = await callGames("GET", "/api/chess/profile?t=bad");
   assert.equal(noTok.res.statusCode, 401);
@@ -216,8 +217,8 @@ test("PF4: كش مات في غرفة شطرنج عبر /api/rooms يحدّث م�
     seedDb();
     resetChessProfilesForTests();
     resetGameRoomsForTests();
-    const tokA = signWebToken({ u: P1, c: "chat1@g.us" });
-    const tokB = signWebToken({ u: P2, c: "chat1@g.us" });
+    const tokA = signScopedWebToken({ u: P1, c: "chat1@g.us", scope: "games" });
+    const tokB = signScopedWebToken({ u: P2, c: "chat1@g.us", scope: "games" });
 
     const mk = createGameRoom("chess", { jid: P1, name: "أحمد" });
     assert.ok(mk.ok);
@@ -276,12 +277,13 @@ test("PF5: HTTP /api/manga/profile و reading_time و chapter_read", async () =>
   global.__mangaReadingPings?.clear();
   const originalNow = Date.now;
   let now = 1_800_000_000_000;
+  const pingToken = signWebToken({ u: P2, c: P2, now });
   Date.now = () => now;
   try {
-    const firstPing = await callManga("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "reading_time" }) });
+    const firstPing = await callManga("POST", "/api/manga/action", { body: JSON.stringify({ token: pingToken, op: "reading_time" }) });
     assert.equal(firstPing.json.added, 0, "النبضة الأولى لا تحتسب وقتاً غير مثبت");
     now += 30_000;
-    const rt = await callManga("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "reading_time" }) });
+    const rt = await callManga("POST", "/api/manga/action", { body: JSON.stringify({ token: pingToken, op: "reading_time" }) });
     assert.equal(rt.res.statusCode, 200);
     assert.equal(rt.json.added, 30, "السيرفر يحسب الوقت بين نبضتين نشطتين فقط");
   } finally {

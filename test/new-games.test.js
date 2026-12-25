@@ -17,6 +17,7 @@ process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 process.env.GAMES_URL = "https://casino.example.com";
 
 import { signWebToken, clearBankWebState, ensureBankAccount } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 import { handleGamesWebRequest, resetWebScoresRuntime } from "../lib/gamesWeb.js";
 import {
   resetCasinoRate,
@@ -318,7 +319,7 @@ test("C7) صفحات hub/roulette/mines تُخدم 200 + /api/hub/state + /api/c
       assert.match(r.body, /MUSASHI/u, `صفحة ${page} بلا هوية`);
     }
 
-    const token = signWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 });
+    const token = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "casino" });
     const hub = JSON.parse((await request(port, `/api/hub/state?token=${encodeURIComponent(token)}`)).body);
     assert.equal(hub.ok, true);
     assert.equal(hub.user.cookies, 5000);
@@ -332,7 +333,7 @@ test("C7) صفحات hub/roulette/mines تُخدم 200 + /api/hub/state + /api/c
     assert.equal(cas.minesSafe, MINES_SAFE);
 
     // توكن منتهٍ → 401
-    const expired = signWebToken({ u: PLAYER, c: CHAT, ttlMs: -1000 });
+    const expired = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "casino", ttlMs: -1000 });
     assert.equal((await request(port, `/api/hub/state?token=${encodeURIComponent(expired)}`)).status, 401);
     assert.equal((await request(port, `/api/casino/state?token=${encodeURIComponent(expired)}`)).status, 401);
   } finally { server.close(); }
@@ -345,7 +346,7 @@ test("C8) لفّة روليت من الويب (betType) + من الويب بنص
   const server = await startTestServer();
   try {
     const port = server.address().port;
-    const token = signWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 });
+    const token = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "casino" });
 
     const forged = await casinoPost(port, "roulette", { token: "مزوّر", betType: "red", amount: 100 });
     assert.equal(forged.status, 401);
@@ -374,7 +375,7 @@ test("C9) ألغام من الويب: بدء/كشف/سحب عبر /api/casino/mi
   const server = await startTestServer();
   try {
     const port = server.address().port;
-    const token = signWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 });
+    const token = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "casino" });
 
     const bad = await casinoPost(port, "mines", { token, action: "سرقة" });
     assert.equal(bad.status, 400);
@@ -402,7 +403,7 @@ test("C10) تجديد التوكن: صالح → توكن جديد يعمل، م
   const server = await startTestServer();
   try {
     const port = server.address().port;
-    const oldToken = signWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 });
+    const oldToken = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "casino" });
 
     const direct = await request(port, "/api/refresh-token", { method: "POST", body: JSON.stringify({ token: oldToken }) });
     assert.equal(direct.status, 200);
@@ -415,7 +416,7 @@ test("C10) تجديد التوكن: صالح → توكن جديد يعمل، م
     assert.equal(use.status, 200);
 
     // توكن منتهٍ → 401
-    const expired = signWebToken({ u: PLAYER, c: CHAT, ttlMs: -1000 });
+    const expired = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "casino", ttlMs: -1000 });
     assert.equal((await request(port, "/api/refresh-token", { method: "POST", body: JSON.stringify({ token: expired }) })).status, 401);
   } finally { server.close(); }
 });
@@ -427,7 +428,7 @@ test("C11) حد المعدل: 21 عملية كازينو خلال الدقيقة
   const server = await startTestServer();
   try {
     const port = server.address().port;
-    const token = signWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 });
+    const token = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "casino" });
     resetCasinoRate();
     let res;
     for (let i = 0; i < 20; i++) res = await casinoPost(port, "roulette", { token, betType: "red", amount: CASINO_MIN_BET });
