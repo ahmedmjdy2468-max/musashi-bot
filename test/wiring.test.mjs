@@ -30,7 +30,7 @@ test("اللوحة الموحدة تربط البنك وtop والكلاسيكي
   // عقد v3: توكن panel للوحة وحدها؛ البنك/top/الكلاسيكي تُفتح بروابطها
   // المقيّدة الخاصة من واتساب (.بنك/.توب)، ولا TOKEN_PATHS يرفق توكن اللوحة لقسم آخر.
   assert.doesNotMatch(p, /TOKEN_PATHS/, "لا قائمة إرفاق توكن لوحة لأقسام أخرى");
-  assert.ok(p.includes(String.raw`/^\/panel\/?$/`), "buildLink يرفق التوكن لمسار اللوحة فقط");
+  assert.ok(p.includes("/^\\/panel\\/?$/"), "buildLink يرفق التوكن لمسار اللوحة فقط");
   const panel = read("lib/webgames/panel.html");
   assert.doesNotMatch(panel, /data-go[\s\S]{0,300}\?t=/, "التنقل السريع لا يرفق توكن panel لأي قسم");
 });
