@@ -15,6 +15,7 @@ process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 process.env.GAMES_URL = "https://dev.example.com";
 
 import { signWebToken, clearBankWebState } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 import { handleGamesWebRequest, resetWebScoresRuntime } from "../lib/gamesWeb.js";
 import {
   setMaintenance,
@@ -210,7 +211,7 @@ test("D5) الويب: /dev تُخدم + /api/dev/state للمالك 200 وغير
     assert.equal(page.status, 200);
     assert.match(page.body, /لوحة المطور MUSASHI/u);
 
-    const ownerToken = signWebToken({ u: OWNER, c: "dev", ttlMs: 60 * 60 * 1000 });
+    const ownerToken = signScopedWebToken({ u: OWNER, c: "dev", scope: "dev" });
     const st = JSON.parse((await request(port, `/api/dev/state?token=${encodeURIComponent(ownerToken)}`)).body);
     assert.equal(st.ok, true);
     assert.equal(st.maintenance.on, false);
@@ -218,7 +219,7 @@ test("D5) الويب: /dev تُخدم + /api/dev/state للمالك 200 وغير
     assert.ok(Array.isArray(st.devLog));
 
     // غير مالك → 403
-    const userToken = signWebToken({ u: USER, c: "dev", ttlMs: 60 * 60 * 1000 });
+    const userToken = signScopedWebToken({ u: USER, c: "dev", scope: "dev" });
     assert.equal((await request(port, `/api/dev/state?token=${encodeURIComponent(userToken)}`)).status, 403);
 
     // منتهٍ → 401
@@ -232,8 +233,8 @@ test("D6) الويب: /api/dev/maintenance يبدّل الصيانة + يسجل 
   const server = await startTestServer();
   try {
     const port = server.address().port;
-    const ownerToken = signWebToken({ u: OWNER, c: "dev", ttlMs: 60 * 60 * 1000 });
-    const userToken = signWebToken({ u: USER, c: "dev", ttlMs: 60 * 60 * 1000 });
+    const ownerToken = signScopedWebToken({ u: OWNER, c: "dev", scope: "dev" });
+    const userToken = signScopedWebToken({ u: USER, c: "dev", scope: "dev" });
 
     // غير مالك → 403 ولا تغيير
     const deny = await request(port, "/api/dev/maintenance", { method: "POST", body: JSON.stringify({ token: userToken, on: true }) });
