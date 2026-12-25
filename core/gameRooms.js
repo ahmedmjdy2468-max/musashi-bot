@@ -23,8 +23,8 @@ export const CHESS_TIME_CONTROLS = Object.freeze({
 });
 export function chessClockInit(tcId) {
   const tc = CHESS_TIME_CONTROLS[String(tcId || "")];
-  if (!tc) return { tc: "legacy10", incMs: 0, remainingMs: [CHESS_CLOCK_MS, CHESS_CLOCK_MS], runningSince: null };
-  return { tc: String(tcId), incMs: tc.incMs, remainingMs: [tc.baseMs, tc.baseMs], runningSince: null };
+  if (!tc) return { tc: "legacy10", incMs: 0, baseMs: CHESS_CLOCK_MS, remainingMs: [CHESS_CLOCK_MS, CHESS_CLOCK_MS], runningSince: null };
+  return { tc: String(tcId), incMs: tc.incMs, baseMs: tc.baseMs, remainingMs: [tc.baseMs, tc.baseMs], runningSince: null };
 }
 export const MAX_ROOMS = 40;
 export const TRIVIA_ROUNDS = 10;
@@ -453,7 +453,7 @@ function maskedState(room, myIdx) {
       history: s.pos.sans.slice(-30),
       legal: st.over ? [] : chessMovesAlgebraic(s.pos),
       fen: chessFen(s.pos),
-      clock: { remainingMs: [...s.clock.remainingMs], runningSince: s.clock.runningSince, incMs: s.clock.incMs || 0, tc: s.clock.tc || "legacy10" },
+      clock: { remainingMs: [...s.clock.remainingMs], runningSince: s.clock.runningSince, incMs: s.clock.incMs || 0, baseMs: s.clock.baseMs ?? null, tc: s.clock.tc || "legacy10" },
       drawOffer: s.drawOffer == null ? null : { from: room.players[s.drawOffer]?.name || "الخصم", mine: s.drawOffer === myIdx },
       chat: s.chat.slice(-30),
     };
@@ -612,7 +612,10 @@ export function applyRoomMove(roomId, jid, move = {}, { now = Date.now(), aliase
     const played = chessPlayMove(s.pos, { from: move.from, to: move.to, promo: move.promo });
     if (!played.ok) return { ok: false, error: played.error || "نقلة غير قانونية." };
     if (!played.status.over && s.clock.remainingMs[myIdx] != null) {
-      s.clock.remainingMs[myIdx] += s.clock.incMs || 0;
+      // الزيادة بعد نقلة صاحبها فقط (الخصم سُوّي زمنه في settleChessClock
+      // قبل النقلة) وبسقف زمن البداية — لا تزيد الساعة فوق البداية كل نقلة.
+      const cap = s.clock.baseMs ?? CHESS_TIME_CONTROLS[s.clock.tc]?.baseMs ?? Infinity;
+      s.clock.remainingMs[myIdx] = Math.min(cap, s.clock.remainingMs[myIdx] + (s.clock.incMs || 0));
     }
     s.clock.runningSince = played.status.over ? null : now;
     s.drawOffer = null;

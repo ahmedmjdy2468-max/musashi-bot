@@ -129,15 +129,26 @@ test('translation: free fallback after failure, failed entries retry, title+stor
   assert.equal(health.translationConfigured, true, 'free fallback counts as configured');
   assert.equal(health.version, '2.5.0');
   // first attempt: free provider quota-warning payload -> honest failed, not cached
+  const t0 = Date.now();
   const det1 = await (await fetch(APP + '/api/anime/al-1')).json();
+  assert.ok(Date.now() - t0 < 2000, 'detail returns fast, never waits on translation');
   assert.equal(det1.item.descriptionAr, null);
   assert.ok(['failed', 'pending'].includes(det1.item.translationStatus));
+  // priority warm is deliberately deferred (~1.5s) so the detail page
+  // finishes first — poll for the background attempt instead of assuming it
+  for (let i = 0; i < 20 && mmCalls < 1; i++)
+    await new Promise(r => setTimeout(r, 300));
   const callsAfterFail = mmCalls;
-  assert.ok(callsAfterFail >= 1);
+  assert.ok(callsAfterFail >= 1, 'background warm attempted translation');
   // provider recovers; after the short retry cooldown it must succeed
   mmFail = false;
   await new Promise(r => setTimeout(r, 1200)); // past the (test-shortened) retry cooldown
-  const det2 = await (await fetch(APP + '/api/anime/al-1')).json();
+  let det2;
+  for (let i = 0; i < 20; i++) {
+    det2 = await (await fetch(APP + '/api/anime/al-1')).json();
+    if (det2.item.descriptionAr && det2.item.titleAr && det2.item.characters[0].descriptionAr) break;
+    await new Promise(r => setTimeout(r, 300));
+  }
   assert.ok(det2.item.descriptionAr?.includes('ترجمة عربية'), 'story Arabic via free fallback after retry');
   assert.ok(det2.item.titleAr?.includes('ترجمة عربية'), 'title Arabic');
   assert.ok(det2.item.characters[0].descriptionAr?.includes('ترجمة عربية'), 'character Arabic');
@@ -162,7 +173,11 @@ test('staff/voice actors enterable: ids in details, staff page data, bad id reje
   assert.equal(det.item.staff[0].id, 'staff-22');
   const st = await fetch(APP + '/api/staff/staff-21');
   assert.equal(st.status, 200);
-  const sj = await st.json();
+  let sj = await st.json();
+  for (let i = 0; i < 20 && !sj.item.descriptionAr; i++) {
+    await new Promise(r => setTimeout(r, 300));
+    sj = await (await fetch(APP + '/api/staff/staff-21')).json();
+  }
   assert.equal(sj.item.name, 'Voice One');
   assert.equal(sj.item.characters[0].id, 'char-11');
   assert.equal(sj.item.media[0].id, 'al-1');
