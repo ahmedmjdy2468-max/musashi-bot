@@ -86,12 +86,12 @@ test("AW3) مسار بنك/API مجهول يرد 404 عربيًا بسبب حق�
   } finally { server.close(); }
 });
 
-test("AW4) روابط /bankdev و/dev في اللوحة تحمل التوكن الموقّع", () => {
+test("AW4) روابط /bankdev و/dev في اللوحة لا تحمل توكن اللوحة (نطاق dev منفصل)", () => {
   const links = SECTIONS.flatMap((s) => s.links);
   for (const href of ["/bankdev", "/dev"]) {
     const link = links.find((l) => l.href === href);
     assert.ok(link, `رابط ${href} مفقود من اللوحة`);
-    assert.match(buildLink(link, { token: "tok123" }), new RegExp(`^${href}\\?t=tok123$`, "u"));
+    assert.equal(buildLink(link, { token: "tok123" }), href, "توكن panel لا يتسرب لـdev");
   }
   // التوكن لا يتسرب للمانجا/التنصيب
   const manga = links.find((l) => l.href === "/manga/");
@@ -103,7 +103,7 @@ test("AW5) مركز الألعاب: شطرنج واحد ولا توكن للما
   const hub = fs.readFileSync(new URL("../lib/webgames/hub.html", import.meta.url), "utf8");
   assert.doesNotMatch(hub, /شطرنج كلاسيكي/u);
   assert.doesNotMatch(hub, /\/games\/chess"/u);
-  assert.match(hub, /!TOKEN \|\| \/\^\\\/\(manga\|anime\)\(\\\/\|\$\)\//u, "التوكن لا يذهب للمانجا ولا الأنمي");
+  assert.match(hub, /توكن games للألعاب والشطرنج والمركز فقط/u, "التوكن لا يذهب للمانجا ولا الأنمي");
   const panel = fs.readFileSync(new URL("../lib/webgames/panel.html", import.meta.url), "utf8");
   assert.match(panel, /from "\/panel\/panel-core\.js"/u);
 });

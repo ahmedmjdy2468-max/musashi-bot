@@ -10,7 +10,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { openWebviewButton, ctaUrlButton } from "../lib/interactive.js";
-import { bankLink, signWebToken, verifyWebToken } from "../lib/bankWeb.js";
+import { bankLink } from "../lib/bankWeb.js";
+import { verifyScopedWebToken } from "../lib/bank/webToken.js";
 import portal from "../modules/bank/portal.js";
 
 const CHAT = "120363000000000888@g.us";
@@ -56,11 +57,13 @@ test("bankLink يبني رابط HTTPS عام من GAMES_URL بتوكين HMAC �
   const url = bankLink(CHAT, USER, "Art");
   assert.ok(url.startsWith("https://musashi.spcfy.eu/bank?"));
   const params = new URL(url).searchParams;
-  assert.equal(params.get("u"), USER);
-  assert.equal(params.get("c"), CHAT);
+  assert.equal(params.get("u"), null, "لا رقم في الرابط");
+  assert.equal(params.get("c"), null, "لا محادثة في الرابط");
   const token = params.get("t");
-  assert.equal(verifyWebToken(token, { u: USER, c: CHAT }).ok, true);
-  assert.equal(verifyWebToken(token, { u: "attacker@s.whatsapp.net", c: CHAT }).ok, false);
+  const v = verifyScopedWebToken(token);
+  assert.equal(v.ok, true);
+  assert.equal(v.payload.u, USER);
+  assert.equal(v.payload.scope, "bank");
   delete process.env.GAMES_URL;
 });
 

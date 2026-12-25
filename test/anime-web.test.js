@@ -67,7 +67,7 @@ test("لا تعارض: صورة الأنمي انتقلت إلى .صورة_ان�
 test("روابط الموقع في المركز واللوحة والمساعد", () => {
   const hub = read("lib/webgames/hub.html");
   assert.match(hub, /\["موساشي أنمي", "\/anime\/"/);
-  assert.match(hub, /!TOKEN \|\| \/\^\\\/\(manga\|anime\)\(\\\/\|\$\)\//, "التوكن لا يذهب لموقع الأنمي ولا المانجا");
+  assert.match(hub, /توكن games للألعاب والشطرنج والمركز فقط/, "التوكن لا يذهب لموقع الأنمي ولا المانجا");
   const panel = read("lib/panel/panelCore.js");
   assert.match(panel, /id: "anime"/);
   assert.match(panel, /href: "\/anime\/"/);

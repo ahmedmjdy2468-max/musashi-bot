@@ -19,7 +19,7 @@ import {
   chessRoomAction, listPublicRooms, resetGameRoomsForTests,
 } from "../core/gameRooms.js";
 import { handleGamesWebRequest } from "../lib/gamesWeb.js";
-import { signWebToken } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 
 const A = "playerA@s.whatsapp.net";
 const B = "playerB@s.whatsapp.net";
@@ -342,7 +342,7 @@ test("CW1: الشطرنج الموحّد /chess/ والقديم يحوّل إل�
   const saved = process.env.SITE_PROXY;
   process.env.SITE_PROXY = "0";
   try {
-    const token = signWebToken({ u: A, c: "chat1@g.us", ttlMs: 3_600_000 });
+    const token = signScopedWebToken({ u: A, c: "chat1@g.us", scope: "games" });
     const legacy = fakeRes();
     await handleGamesWebRequest(fakeReq("GET", `/games/chess?t=${encodeURIComponent(token)}`), legacy);
     assert.equal(legacy.statusCode, 302);
@@ -386,8 +386,8 @@ test("CW2: /api/rooms ينفّذ دورة شطرنج كاملة عبر HTTP", as
   process.env.SITE_PROXY = "0";
   try {
     resetGameRoomsForTests();
-    const tokenA = signWebToken({ u: A, c: "chat1@g.us", ttlMs: 3_600_000 });
-    const tokenB = signWebToken({ u: B, c: "chat1@g.us", ttlMs: 3_600_000 });
+    const tokenA = signScopedWebToken({ u: A, c: "chat1@g.us", scope: "games" });
+    const tokenB = signScopedWebToken({ u: B, c: "chat1@g.us", scope: "games" });
 
     const mkRes = fakeRes();
     await handleGamesWebRequest(fakeReq("POST", "/api/rooms", JSON.stringify({ token: tokenA, name: "ساموري", op: "create", game: "chess" })), mkRes);
