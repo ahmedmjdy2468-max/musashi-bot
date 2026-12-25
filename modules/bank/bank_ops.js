@@ -31,8 +31,14 @@ const handler = async (m, { conn, args, command }) => {
   const idemKey = m.id ? `${cmd}:${m.id}` : undefined;
   // idempotency دائم مرتبط بالمبلغ والهدف: تكرار الرسالة يعيد الرد الأصلي
   // دون خصم ثانٍ، ونفس المفتاح بمبلغ/هدف مختلف تعارض صريح لا نجاح صامت.
-  const run = (op, amount, target, fn) => withLock(`bank:${m.sender}`, () =>
-    runIdempotent(db, { actor: m.sender, key: idemKey, op, amount, target }, fn));
+  // withLock يرجع غلاف {locked, result} لا النتيجة نفسها — فكّه هنا حتى
+  // يفحص المعالج res.ok/message/error الحقيقية ورد التكرار يصل للمستخدم.
+  const run = async (op, amount, target, fn) => {
+    const { locked, result } = await withLock(`bank:${m.sender}`, () =>
+      runIdempotent(db, { actor: m.sender, key: idemKey, op, amount, target }, fn));
+    if (locked) return { ok: false, error: "⏳ عملية بنكية جارية — انتظر لحظة ثم أعد المحاولة." };
+    return result;
+  };
 
   try {
     if (cmd === "حسابي" || cmd === "رصيد_البنك") {

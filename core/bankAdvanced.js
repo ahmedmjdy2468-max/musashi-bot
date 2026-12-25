@@ -13,7 +13,7 @@
 import { withLock } from "./locks.js";
 import { pushBankLog, getBankLog, ensureBankAccount } from "../lib/bankWeb.js";
 import { takeCombinedPayment } from "./weapons.js";
-import { resolveBankTarget, ensureAccount as ensureMonAccount } from "../lib/bank/bankCore.js";
+import { resolveBankTarget, ensureAccount as ensureMonAccount, activeLoan } from "../lib/bank/bankCore.js";
 import { getBalance, setBalance } from "../lib/economy/currency.js";
 
 /* ═════════════ الثوابت ═════════════ */
@@ -21,6 +21,10 @@ import { getBalance, setBalance } from "../lib/economy/currency.js";
 export const CERT_MIN = 500;
 export const CERT_MAX = 50_000;
 export const CERT_MAX_ACTIVE = 3;
+// سقف شراء يومي (أصل الشهادات المشتراة في يوم UTC واحد) = أقصى تعرّض نشط
+// أصلاً (3 × 50,000) — يمنع تجاوز الحد بتكرار الشراء/الاسترداد في اليوم نفسه
+// دون تقليص ما كان مسموحاً به كشهادات نشطة.
+export const CERT_DAILY_BUY_CAP = CERT_MAX * CERT_MAX_ACTIVE;
 export const CERT_EARLY_FEE_RATE = 0.10; // استرداد قبل الأجل: رسوم 10% من الأصل بلا ربح
 
 export const CERT_TERMS = Object.freeze([
@@ -144,6 +148,19 @@ export async function certificateBuyShared(jid, amount, termDays, { now = Date.n
     if (list.length >= CERT_MAX_ACTIVE) {
       return { ok: false, error: `📜 لديك ${CERT_MAX_ACTIVE} شهادات نشطة — استردد واحدة أولاً (.شهاداتي).` };
     }
+    // منع مراجحة القرض→الشهادة: عائد الشهادة (5%/3 أيام، 8%/7، 12%/14) أعلى
+    // من تكلفة القرض لأجل مماثل (4%/7 أيام، 7%/14) — شراء شهادة بمال مقترض
+    // كان ربحاً مضموناً بلا مخاطرة. القاعدة على الشراء الجديد فقط؛ شهادة
+    // وقرض قائمان معاً لا يُمسّان، والاسترداد والسداد يبقيان متاحين دائماً.
+    if (activeLoan(global.db, jid, { now })) {
+      return { ok: false, error: "📜 لا يمكن شراء شهادة أثناء وجود قرض قائم — سدّد القرض أولاً ثم اشترِ الشهادة. لم يُخصم شيء." };
+    }
+    const day = new Date(now).toISOString().slice(0, 10);
+    const boughtToday = acc.certBuyDaily?.day === day
+      ? Math.max(0, Math.trunc(Number(acc.certBuyDaily.total) || 0)) : 0;
+    if (boughtToday + value > CERT_DAILY_BUY_CAP) {
+      return { ok: false, error: `📜 بلغت سقف شراء الشهادات اليومي (${fmt(CERT_DAILY_BUY_CAP)} مون) — حاول غداً. لم يُخصم شيء.` };
+    }
     const pay = takeBankFirstLocked(jid, value, { now });
     if (!pay.ok) return pay;
     const cert = {
@@ -155,6 +172,7 @@ export async function certificateBuyShared(jid, amount, termDays, { now = Date.n
       maturesAt: now + term.days * 24 * 60 * 60 * 1000,
     };
     list.push(cert);
+    acc.certBuyDaily = { day, total: boughtToday + value };
     global.db.touch?.();
     pushBankLog(jid, { type: "certificate", amount: -value, note: `شراء شهادة ${term.days} أيام` }, { now });
     return { ok: true, certificate: cert, profit: Math.floor(value * term.rate), ...pay };
