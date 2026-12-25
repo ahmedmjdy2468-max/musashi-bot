@@ -105,3 +105,100 @@ test("arcade-v2: ذاكرة لا تطابق نفسها، أسهم صحيحة، �
   assert.match(arcade, /button\.active/);
   assert.doesNotMatch(arcade, /\$\{g\.join\(""\)\} \$\{marks\}/);
 });
+
+import {
+  assertPublicUrl, fetchChecked,
+} from "../lib/downloads/safeDownload.js";
+import {
+  isMediafireUrl, parseMediafireDirectLink,
+} from "../lib/downloaders.js";
+
+test("isPrivateIp: كل صيغ IPv6 الخطرة مرفوضة والعامة مقبولة", () => {
+  const dangerous = [
+    "::1", "::", "::127.0.0.1", "::7f00:1", "::ffff:127.0.0.1", "::ffff:7f00:1",
+    "::ffff:a9fe:a9fe", "::ffff:169.254.169.254", "::ffff:0a00:1", "0:0:0:0:0:ffff:7f00:0001",
+    "fe80::1", "febf::1", "fc00::1", "fd12:3456::1", "ff02::1", "100::1",
+    "2001:db8::1", "64:ff9b::a9fe:a9fe", "64:ff9b::169.254.169.254",
+    "2002:7f00:1::1", "2001:0:7f00:1::1", "169.254.169.254", "192.0.2.1",
+  ];
+  for (const ip of dangerous) assert.equal(isPrivateIp(ip), true, ip);
+  const publicIps = ["8.8.8.8", "1.1.1.1", "::ffff:8.8.8.8", "::ffff:808:808",
+    "2606:4700:4700::1111", "2001:4860:4860::8888", "64:ff9b::808:808"];
+  for (const ip of publicIps) assert.equal(isPrivateIp(ip), false, ip);
+});
+
+test("assertPublicUrl: IPv6 mapped وlocalhost الفرعي مرفوضان", async () => {
+  await assert.rejects(assertPublicUrl("http://[::ffff:7f00:1]/latest/meta-data/"), /داخلي/);
+  await assert.rejects(assertPublicUrl("http://[::127.0.0.1]/"), /داخلي/);
+  await assert.rejects(assertPublicUrl("http://foo.localhost/"), /داخلي/);
+  const ok = await assertPublicUrl("https://cdn.example.com/a.mp4",
+    { lookup: async () => [{ address: "93.184.216.34", family: 4 }] });
+  assert.equal(ok.hostname, "cdn.example.com");
+  await assert.rejects(assertPublicUrl("https://cdn.example.com/a.mp4",
+    { lookup: async () => [{ address: "::ffff:7f00:1", family: 6 }] }), /داخلي/);
+});
+
+const publicLookup = async () => [{ address: "93.184.216.34", family: 4 }];
+const redirectTo = (loc) => new Response(null, { status: 302, headers: { location: loc } });
+
+test("fetchChecked: redirect لعنوان metadata أو localhost يُرفض قبل طلبه", async () => {
+  for (const target of ["http://169.254.169.254/latest/meta-data/", "http://localhost/admin",
+    "http://[::ffff:7f00:1]/", "http://127.0.0.1:8080/"]) {
+    const seen = [];
+    const fetchImpl = async (url) => { seen.push(url); return redirectTo(target); };
+    await assert.rejects(
+      fetchChecked("https://cdn.example.com/a.mp4", { fetchImpl }, { lookup: publicLookup }),
+      /داخلي/, target);
+    assert.deepEqual(seen, ["https://cdn.example.com/a.mp4"], target);
+  }
+});
+
+test("fetchChecked: redirect شرعي يعمل والحساسة لا تعبر مضيفاً آخر", async () => {
+  const seen = [];
+  const fetchImpl = async (url, opts) => {
+    seen.push([url, opts.headers]);
+    if (seen.length === 1) return redirectTo("https://media.example.net/final.mp4");
+    return new Response("ok", { status: 200 });
+  };
+  const res = await fetchChecked("https://cdn.example.com/a.mp4",
+    { fetchImpl, headers: { authorization: "Bearer x", cookie: "a=b", "user-agent": "UA" } },
+    { lookup: publicLookup });
+  assert.equal(res.status, 200);
+  assert.equal(seen[1][0], "https://media.example.net/final.mp4");
+  assert.deepEqual(seen[1][1], { "user-agent": "UA" });
+});
+
+test("fetchChecked: منع انحدار https إلى http عند الطلب", async () => {
+  const fetchImpl = async () => redirectTo("http://cdn.example.com/a.mp4");
+  await assert.rejects(
+    fetchChecked("https://cdn.example.com/a.mp4",
+      { fetchImpl, allowDowngrade: false }, { lookup: publicLookup }),
+    /داخلي/);
+});
+
+test("MediaFire: مضيف حقيقي ورابط مباشر محقّق فقط", () => {
+  assert.equal(isMediafireUrl("https://www.mediafire.com/file/abc/x.zip/file"), true);
+  assert.equal(isMediafireUrl("https://mediafire.com.evil.example/file"), false);
+  assert.equal(isMediafireUrl("https://evilmediafire.com/file"), false);
+  assert.equal(isMediafireUrl("https://mediafire.com@evil.example/file"), false);
+  assert.equal(isMediafireUrl("حمّل من https://www.mediafire.com/file/abc"), true);
+  assert.equal(
+    parseMediafireDirectLink('<a href="https://download1234.mediafire.com/abc/x.zip">x</a>'),
+    "https://download1234.mediafire.com/abc/x.zip");
+  assert.equal(
+    parseMediafireDirectLink('<a href="https://download.evil.example/mediafire.com/x.zip">x</a>'),
+    null);
+  assert.equal(
+    parseMediafireDirectLink('<a href="http://download1234.mediafire.com/abc/x.zip">x</a>'),
+    null);
+});
+
+test("absolutizeUrl: لا مخططات خطرة ولا مضيف داخلي حرفي", () => {
+  assert.equal(absolutizeUrl("javascript:alert(1)", "https://www.tikwm.com"), null);
+  assert.equal(absolutizeUrl("data:text/html,x", "https://www.tikwm.com"), null);
+  assert.equal(absolutizeUrl("//127.0.0.1/admin", "https://www.tikwm.com"), null);
+  assert.equal(absolutizeUrl("//[::ffff:7f00:1]/admin", "https://www.tikwm.com"), null);
+  assert.equal(absolutizeUrl("https://user:pass@cdn.example.com/m.mp3", "https://www.tikwm.com"), null);
+  assert.equal(absolutizeUrl("//cdn.example.com/m.mp3", "https://www.tikwm.com"),
+    "https://cdn.example.com/m.mp3");
+});

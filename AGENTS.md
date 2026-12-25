@@ -115,5 +115,8 @@ export default handler;
 
 Run `node scripts/check-syntax.js` (dependency-free) or `npm run check` when
 dependencies are installed. Keep the working tree free of secrets, sessions and
-generated data. No GitHub Actions workflow ships with this repo; add one later
-if you want CI (it needs the `workflow` token scope).
+generated data. CI ships in `.github/workflows/check.yml` («فحص واختبار موشي»):
+it runs on every pull request and on pushes to `main`/`vibe/*`, sets up Node 22,
+copies `.env.example` to `.env` (no secrets), then runs `npm ci`,
+`npm run check`, and `npm test`. A green local run is not a green CI run —
+check the workflow result on the PR before merging.
