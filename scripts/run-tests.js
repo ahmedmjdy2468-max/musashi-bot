@@ -20,6 +20,7 @@ const tasks = [
       "test/sticker.test.js",
       "test/v6-systems.test.js",
       "test/transactions.test.js",
+      "test/ultradb-safety.test.js",
       "test/p1-security.test.js",
       "test/security-games.test.js",
       "test/security-clans-economy.test.js",
