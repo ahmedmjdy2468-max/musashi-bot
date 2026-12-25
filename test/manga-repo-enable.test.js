@@ -19,6 +19,11 @@ import { handleMangaWebRequest, resetMangaWebForTests } from "../lib/mangaWeb.js
 import { signWebToken } from "../lib/bankWeb.js";
 import { setMangaHostResolverForTests, setMangaHttpGetForTests } from "../core/mangaSourcesUser.js";
 import { fetchRepoIndex, addUserRepo, resetMangaReposForTests, REPO_INDEX_TIMEOUT_MS } from "../core/mangaRepos.js";
+import { setSafeDownloadLookupForTests } from "../lib/downloads/safeDownload.js";
+// شبكة مُزوَّرة بالكامل: DNS يعيد عنواناً عاماً ثابتاً بدل حلّ حقيقي
+setSafeDownloadLookupForTests(async () => [{ address: "93.184.216.34", family: 4 }]);
+test.after(() => setSafeDownloadLookupForTests(null));
+
 
 const JID = "966500000009@s.whatsapp.net";
 const CHAT = "966500000009@s.whatsapp.net";

@@ -17,6 +17,9 @@
  * - التخزين: global.db.manga.freeRepos[jid] = [{id,url,name,addedAt}] — UltraDB.
  */
 
+import { isIP } from "node:net";
+import { fetchChecked, isPrivateIp } from "../lib/downloads/safeDownload.js";
+
 export const FREE_REPOS_MAX = 50;
 export const FREE_FETCH_TIMEOUT_MS = 10000;
 export const FREE_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -53,25 +56,9 @@ function isBlockedHost(hostname) {
   const h = String(hostname || "").toLowerCase().replace(/\.$/, "");
   if (!h || h.length < 4) return true;
   if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
-  if (h === "0.0.0.0" || h === "::1" || h === "[::1]") return true;
-  // عناوين IPv4 — حجب الخاص/المحلي/الوِرد
-  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (v4) {
-    const [a, b] = [Number(v4[1]), Number(v4[2])];
-    if (a === 0 || a === 10 || a === 127) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    if (a >= 224) return true; // multicast/reserved
-    return false;
-  }
-  // عناوين IPv6 بين أقواس
-  const v6 = h.replace(/^\[|\]$/g, "");
-  if (v6.includes(":")) {
-    const low = v6.toLowerCase();
-    if (low === "::1" || low === "::" || low.startsWith("fc") || low.startsWith("fd") || low.startsWith("fe80")) return true;
-  }
+  // IP حرفي بكل صيغه (::ffff:7f00:1، NAT64، 6to4…) عبر محلّل safeDownload
+  const bare = h.replace(/^\[|\]$/g, "");
+  if (isIP(bare)) return isPrivateIp(bare);
   return false;
 }
 
@@ -107,7 +94,12 @@ function cleanField(v, maxLen) {
 
 function httpsUrl(v, maxLen) {
   const s = cleanField(v, maxLen);
-  return /^https:\/\/\S+$/i.test(s) ? s : null;
+  if (!/^https:\/\/\S+$/i.test(s)) return null;
+  try {
+    const u = new URL(s);
+    if (u.username || u.password || isBlockedHost(u.hostname)) return null;
+    return s;
+  } catch { return null; }
 }
 
 function slugifyId(raw, fallbackIndex) {
@@ -239,10 +231,12 @@ function normalizeFreeDoc(doc) {
 }
 
 async function defaultFetchText(url) {
-  const res = await fetch(url, {
+  // كل redirect يُفحص SSRF (DNS + IPv6) قبل طلبه، ولا انحدار https→http:
+  // fetch العادي كان يتبع التحويل لعنوان داخلي رغم فحص الرابط الأول.
+  const res = await fetchChecked(url, {
     signal: AbortSignal.timeout(FREE_FETCH_TIMEOUT_MS),
-    redirect: "follow",
     headers: { "Accept": "application/json" },
+    allowDowngrade: false,
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const len = Number(res.headers.get("content-length") || 0);

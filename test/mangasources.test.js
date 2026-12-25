@@ -13,6 +13,9 @@ const onma = await import("../core/mangasources/onma.js");
 const madara = await import("../core/mangasources/madara.js");
 const { detectImageFormat, buildPdf } = await import("../core/mangapdf.js");
 const lib = await import("../core/mangalib.js");
+const { setSafeDownloadLookupForTests } = await import("../lib/downloads/safeDownload.js");
+setSafeDownloadLookupForTests(async () => [{ address: "93.184.216.34", family: 4 }]);
+test.after(() => setSafeDownloadLookupForTests(null));
 
 const WEBP_BYTES = Buffer.concat([
   Buffer.from("RIFF", "ascii"),

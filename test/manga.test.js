@@ -22,6 +22,10 @@ const lib = await import("../core/mangalib.js");
 const { buildPdf, buildPdfFromJpegs, detectImageFormat, decodePngSamples } = await import("../core/mangapdf.js");
 const { inflateSync, deflateSync } = await import("node:zlib");
 const { buildZipStore, readZipStore } = await import("../core/zipstore.js");
+const { setSafeDownloadLookupForTests, setSafeDownloadAllowPrivateForTests } = await import("../lib/downloads/safeDownload.js");
+setSafeDownloadLookupForTests(async () => [{ address: "93.184.216.34", family: 4 }]);
+setSafeDownloadAllowPrivateForTests(true); // صور الخادم الوهمي على 127.0.0.1
+test.after(() => { setSafeDownloadLookupForTests(null); setSafeDownloadAllowPrivateForTests(false); });
 
 const TINY_JPEG = Buffer.from(
   "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwcJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD3+iiigD//2Q==",

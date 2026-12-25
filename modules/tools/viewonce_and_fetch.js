@@ -1,6 +1,8 @@
 import { fetchTextWithRetry } from "../../lib/apiHelper.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { formatBox, createAdReplyContext } from "../../core/theme.js";
+import { isIP } from "node:net";
+import { isPrivateIp } from "../../lib/downloads/safeDownload.js";
 
 function styledReply(title, text) {
     return formatBox(title, String(text || "").split("\n"));
@@ -28,18 +30,14 @@ export function validateSafeUrl(rawUrl) {
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
         throw new Error("يُسمح فقط بروابط HTTP و HTTPS.");
     }
-    const host = parsed.hostname.toLowerCase();
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
     if (
+        parsed.username || parsed.password ||
         host === "localhost" ||
-        host === "0.0.0.0" ||
-        host === "::1" ||
+        host.endsWith(".localhost") ||
         host.endsWith(".local") ||
         host.endsWith(".internal") ||
-        /^127\./.test(host) ||
-        /^10\./.test(host) ||
-        /^192\.168\./.test(host) ||
-        /^169\.254\./.test(host) ||
-        /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+        (isIP(host) && isPrivateIp(host))
     ) {
         throw new Error("لا يُسمح بجلب الروابط المحلية أو الداخلية.");
     }

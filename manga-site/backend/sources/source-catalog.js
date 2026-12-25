@@ -180,24 +180,65 @@ function matchSourceUrl(sources, rawUrl) {
 }
 
 /* ---------- حماية SSRF لفحص الصحة ---------- */
-function isPrivateIp(ip) {
-  if (!net.isIP(ip)) return true; // غير معروف = محظور احتياطًا
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    return a === 0 || a === 10 || a === 127 ||
-      (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) ||
-      a >= 224;
-  }
-  const low = ip.toLowerCase();
-  return low === '::1' || low === '::' || low.startsWith('fe80:') ||
-    low.startsWith('fc') || low.startsWith('fd') ||
-    low.startsWith('::ffff:127.') || low.startsWith('::ffff:10.') ||
-    low.startsWith('::ffff:192.168.');
+function isPrivateIpv4Parts([a, b, c]) {
+  return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+    (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19)) ||
+    (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+    (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113) ||
+    a >= 224;
 }
-async function assertPublicHost(hostname, lookup) {
-  if (isLocalhost(hostname) || hostname.endsWith('.local') ||
-      hostname.endsWith('.internal')) {
+function parseIpv6(ip) {
+  let v = String(ip).toLowerCase().split('%')[0];
+  if (v.includes('.')) {
+    const cut = v.lastIndexOf(':');
+    const tail = v.slice(cut + 1);
+    if (!net.isIPv4(tail)) return null;
+    const [a, b, c, d] = tail.split('.').map(Number);
+    v = v.slice(0, cut) + ':' + ((a << 8) | b).toString(16) + ':' +
+      ((c << 8) | d).toString(16);
+  }
+  const halves = v.split('::');
+  if (halves.length > 2) return null;
+  const parse = (part) => part === '' ? [] : part.split(':')
+    .map((h) => /^[0-9a-f]{1,4}$/.test(h) ? parseInt(h, 16) : NaN);
+  const head = parse(halves[0]);
+  const tail = halves.length === 2 ? parse(halves[1]) : [];
+  if ([...head, ...tail].some(Number.isNaN)) return null;
+  if (halves.length === 1) return head.length === 8 ? head : null;
+  if (head.length + tail.length >= 8) return null;
+  return [...head, ...Array(8 - head.length - tail.length).fill(0), ...tail];
+}
+/* كامل: ::ffff:7f00:1 و::7f00:1 وNAT64/6to4/Teredo بالـIPv4 المضمّن،
+   والعامة فقط داخل 2000::/3 (نفس حكم lib/downloads/safeDownload). */
+function isPrivateIp(ip) {
+  const clean = String(ip || '').trim().toLowerCase()
+    .replace(/^\[|\]$/g, '').split('%')[0];
+  if (!net.isIP(clean)) return true; // غير معروف = محظور احتياطًا
+  if (net.isIPv4(clean)) return isPrivateIpv4Parts(clean.split('.').map(Number));
+  const g = parseIpv6(clean);
+  if (!g) return true;
+  const embedded = [g[6] >> 8, g[6] & 0xff, g[7] >> 8, g[7] & 0xff];
+  if (g.slice(0, 5).every((x) => x === 0) && (g[5] === 0xffff || g[5] === 0))
+    return isPrivateIpv4Parts(embedded);
+  if (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0x0001) return true;
+  if (g[0] === 0x0064 && g[1] === 0xff9b) return isPrivateIpv4Parts(embedded);
+  if (g[0] === 0x2002)
+    return isPrivateIpv4Parts([g[1] >> 8, g[1] & 0xff, g[2] >> 8, g[2] & 0xff]);
+  if (g[0] === 0x2001 && g[1] === 0x0000)
+    return isPrivateIpv4Parts([g[2] >> 8, g[2] & 0xff, g[3] >> 8, g[3] & 0xff]);
+  if ((g[0] & 0xe000) !== 0x2000) return true;
+  if (g[0] === 0x2001 && (g[1] === 0x0db8 || g[1] === 0x0002 ||
+      (g[1] & 0xfff0) === 0x0020)) return true;
+  if (g[0] === 0x3fff && (g[1] & 0xf000) === 0) return true;
+  if (g[0] === 0x5f00) return true;
+  return false;
+}
+async function assertPublicHost(rawHostname, lookup) {
+  const hostname = String(rawHostname || '').toLowerCase()
+    .replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  if (isLocalhost(hostname) || hostname.endsWith('.localhost') ||
+      hostname.endsWith('.local') || hostname.endsWith('.internal')) {
     throw Object.assign(new Error('مضيف خاص/محلي محظور لفحص الصحة.'),
       { code: 'ssrf_blocked' });
   }
