@@ -12,6 +12,7 @@ import { registerCustomAdapter, clearCustomAdapters } from "./mangasources/index
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import https from "node:https";
+import { isPrivateIp } from "../lib/downloads/safeDownload.js";
 
 export const USER_SOURCES_MAX = 50;
 export const REPO_SOURCES_MAX = 50;
@@ -20,25 +21,15 @@ const TEST_TIMEOUT_MS = 8000;
 let resolveHost = lookup;
 let httpGet = requestPinnedHttpsGet;
 
+// نفس محلّل safeDownload الكامل: ::ffff:7f00:1 و::7f00:1 وNAT64/6to4/Teredo
+// تُحكم بالـIPv4 المضمّن، لا بشكل كتابتها (الفحص النصي السابق كان يُتجاوز).
 function isPrivateAddress(address) {
-  const ip = String(address || "").toLowerCase().split("%")[0];
-  if (isIP(ip) === 4) {
-    const [a, b, c] = ip.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127)
-      || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
-      || (a === 192 && (b === 0 || b === 168)) || (a === 198 && (b === 18 || b === 19));
-  }
-  if (isIP(ip) === 6) {
-    return ip === "::" || ip === "::1" || ip.startsWith("fc") || ip.startsWith("fd")
-      || ip.startsWith("fe8") || ip.startsWith("fe9") || ip.startsWith("fea") || ip.startsWith("feb")
-      || ip.startsWith("ff") || ip.startsWith("::ffff:");
-  }
-  return true;
+  return isPrivateIp(String(address || "").replace(/^\[|\]$/g, ""));
 }
 
 async function assertPublicTarget(base) {
   const u = new URL(base);
-  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
   if (u.username || u.password || /(^|\.)(localhost|local|internal|test)$/i.test(host)) throw new Error("MIRROR_HOST_BLOCKED");
   if (isIP(host)) {
     if (isPrivateAddress(host)) throw new Error("MIRROR_HOST_BLOCKED");
@@ -96,6 +87,7 @@ export function normalizeSourceBase(raw) {
   if (!/^https:\/\//i.test(s)) return null;
   try {
     const u = new URL(s);
+    if (u.username || u.password) return null;
     if (!u.hostname || u.hostname.length < 4) return null;
     if (u.pathname && u.pathname !== "/" && !/^\/[A-Za-z0-9\-_/]*$/.test(u.pathname)) return null;
     return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
@@ -267,7 +259,7 @@ export function buildMirrorAdapter(baseUrl, label = "") {
     },
     details: async (ref) => {
       const uuid = String(ref).replace(new RegExp(`^${id}:`), "");
-      const json = await mirrorGet(base, `/manga/${uuid}`, { "includes[]": "cover_art" });
+      const json = await mirrorGet(base, `/manga/${encodeURIComponent(uuid)}`, { "includes[]": "cover_art" });
       return json?.data ? parseManga(json.data) : null;
     },
     chapters: async (ref) => {
@@ -278,7 +270,7 @@ export function buildMirrorAdapter(baseUrl, label = "") {
       feedParams.append("contentRating[]", "safe");
       feedParams.append("translatedLanguage[]", "ar");
       feedParams.append("translatedLanguage[]", "en");
-      const json = await mirrorGet(base, `/manga/${uuid}/feed`, feedParams);
+      const json = await mirrorGet(base, `/manga/${encodeURIComponent(uuid)}/feed`, feedParams);
       const out = [];
       for (const item of json.data || []) {
         const ch = mirrorChapterOf(item);
@@ -294,17 +286,21 @@ export function buildMirrorAdapter(baseUrl, label = "") {
     },
     chapterPages: async (chapterRef) => {
       const cid = String(chapterRef).replace(new RegExp(`^${id}:`), "");
-      const json = await mirrorGet(base, `/at-home/server/${cid}`);
+      const json = await mirrorGet(base, `/at-home/server/${encodeURIComponent(cid)}`);
       const h = json?.chapter || {};
       // baseUrl يأتي من المرآة نفسها: لا نقبل إلا HTTPS بلا بيانات دخول،
       // وإلا صارت روابط الصفحات بوابة لعناوين داخلية/غير آمنة في القارئ.
       let pageBase = "";
       try {
         const u = new URL(String(json?.baseUrl || ""));
-        if (u.protocol === "https:" && !u.username && !u.password) pageBase = u.href.replace(/\/+$/, "");
+        const ph = u.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+        const literalPrivate = isIP(ph) ? isPrivateAddress(ph)
+          : ph === "localhost" || ph.endsWith(".localhost") || ph.endsWith(".local") || ph.endsWith(".internal");
+        if (u.protocol === "https:" && !u.username && !u.password && !literalPrivate)
+          pageBase = u.href.replace(/\/+$/, "");
       } catch {}
       if (!pageBase || !Array.isArray(h.data) || !h.data.length) throw new Error("NO_PAGES");
-      return { baseUrl: pageBase, hash: h.hash, pages: h.data.map((f) => `${pageBase}/data/${h.hash}/${f}`) };
+      return { baseUrl: pageBase, hash: h.hash, pages: h.data.map((f) => `${pageBase}/data/${encodeURIComponent(h.hash)}/${encodeURIComponent(f)}`) };
     },
     fetchImageBuffer: async (url) => {
       const gap = Date.now() - lastMirrorCall;

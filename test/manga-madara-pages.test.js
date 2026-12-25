@@ -2,6 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handleMangaWebRequest, handleMadaraRootSearch } from "../lib/mangaWeb.js";
 import { resetFreeReposForTests } from "../core/mangaFreeRepos.js";
+import { setSafeDownloadLookupForTests } from "../lib/downloads/safeDownload.js";
+// شبكة مُزوَّرة بالكامل: DNS يعيد عنواناً عاماً ثابتاً بدل حلّ حقيقي
+setSafeDownloadLookupForTests(async () => [{ address: "93.184.216.34", family: 4 }]);
+test.after(() => setSafeDownloadLookupForTests(null));
+
 
 const PUBLIC_JID = "public@musashi.local";
 const CATALOG_URL = "https://catalog.example.org/musashi.json";
