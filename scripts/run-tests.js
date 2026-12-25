@@ -47,6 +47,7 @@ const tasks = [
       "test/sticker-expansion.test.js",
       "test/downloads-expansion.test.js",
       "test/downloads-games-fix.test.js",
+      "test/security-ssrf-remaining.test.js",
       "test/dev-commands.test.js",
       "test/sound-sticker.test.js",
       "test/sticker-api.test.js",
@@ -167,6 +168,7 @@ const tasks = [
     "test/unslop-design.test.js",
     "test/web-music-player.test.js",
     "test/study-system.test.js",
+    "test/tasks-board.test.js",
     ],
   ],
   [

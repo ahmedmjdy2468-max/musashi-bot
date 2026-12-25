@@ -12,7 +12,11 @@
 
 import crypto from "node:crypto";
 import { withLock } from "./locks.js";
-import { giftAttemptState, recordGiftFailure, clearGiftFailures, giftLockMessage } from "./giftCodeRateLimit.js";
+import { withIdentityLock, collectAliases, preferredUserJid } from "./identity.js";
+import {
+  giftAttemptState, recordGiftFailure, clearGiftFailures, giftLockMessage,
+  GIFT_GLOBAL_KEY, giftChatKey, GIFT_CHAT_MAX_FAILS, GIFT_GLOBAL_MAX_FAILS, GIFT_BUDGET_LOCK_MS,
+} from "./giftCodeRateLimit.js";
 import { ensureUserRecord, syncUserRank } from "./samurai.js";
 import { recordTransaction } from "./transactions.js";
 import { earnCookies } from "./economy.js";
@@ -137,9 +141,14 @@ function isValidReward(r) {
  * @param {object} opts { code?, reward, maxUses=1, singleUser?, targets?, all, startsAt?, endsAt?, minLevel?, chatScope?, createdBy }
  */
 export async function createGiftCode(opts = {}) {
+  const custom = Boolean(opts.code);
   const code = normalizeCode(opts.code || generateGiftCodeString());
   if (!CODE_RE.test(code)) {
     return { ok: false, error: "❌ صيغة الكود غير صالحة (٤-٤٠ حرفاً: حروف وأرقام و- و_)." };
+  }
+  // كود مخصص قصير يُخمَّن بسهولة: حد أدنى 12 حرفاً مع حرف ورقم على الأقل
+  if (custom && (code.length < 12 || !/[A-Z\u0600-\u06FF]/.test(code) || !/\d/.test(code))) {
+    return { ok: false, error: "❌ الكود المخصص يجب أن يكون 12 حرفاً فأكثر ويجمع حرفاً ورقماً على الأقل، أو اتركه فارغاً لتوليد آمن." };
   }
   if (!isValidReward(opts.reward)) {
     return { ok: false, error: "❌ جائزة غير صالحة. الأنواع المتاحة: شخصية (characterId أو rarity) · سلاح (weaponId أو rarity) · أموال (amount) · تذاكر (amount) · مواد (essence/spiritStone/dragonCore) · غبار نجمي · مجموعة (bundle بحد 6)." };
@@ -296,117 +305,118 @@ async function grantOneReward(jid, item) {
  * استبدال كود جوائز من اللاعب — داخل قفل الكود.
  * @returns {{ok:boolean, rewardDesc?:string, summary?:string, error?:string}}
  */
-export async function redeemGiftCode(jid, code, { now = Date.now(), chatJid = null } = {}) {
+export async function redeemGiftCode(jid, code, { now = Date.now(), chatJid = null, aliases = [] } = {}) {
   const norm = normalizeCode(code);
   if (!norm) return { ok: false, error: "اكتب الكود بعد الأمر. مثال: *.استخدام_كود MUSASHI-GIFT-2026*" };
-  // قفل تخمين: محاولات فاشلة متكررة تقفل الاستبدال مؤقتاً (دائم في UltraDB)
-  const attempt = giftAttemptState(global.db, jid, { now });
-  if (attempt.locked) return { ok: false, code: "gift_locked", error: giftLockMessage(attempt.retryAfterMs) };
-  const failAttempt = (error) => {
-    const state = recordGiftFailure(global.db, jid, { now });
-    return state.locked
-      ? { ok: false, code: "gift_locked", error: giftLockMessage(state.retryAfterMs) }
-      : { ok: false, error };
-  };
+  // هوية قانونية من بدائل موثقة يمررها المستدعي فقط (مطابقة تامة، لا تخمين
+  // برقم مشترك بين @lid و@s.whatsapp.net)؛ بلا بدائل تُستخدم الهوية كما وصلت
+  // مجردة من لاحقة الجهاز.
+  const aliasSet = new Set(collectAliases(null, [jid, ...aliases]).map((a) => a.replace(/:\d+@/, "@")));
+  const canonical = preferredUserJid([...aliasSet])?.replace(/:\d+@/, "@") || String(jid || "");
+  if (!canonical) return { ok: false, error: "تعذّر التحقق من هويتك، حاول مجدداً." };
+  const GENERIC = "❌ الكود غير صالح أو غير متاح لحسابك. تأكد من كتابته بشكل صحيح.";
 
-  const { locked, result } = await withLock(`giftcode:redeem:${norm}`, async () => {
-    const store = ensureCodesStore();
-    const info = store[norm];
-    if (!info) return failAttempt(`❌ الكود *${norm}* غير موجود. تأكد من كتابته بشكل صحيح.`);
-    if (info.cancelled) return failAttempt(`⛔ الكود *${norm}* أُلغي من قبل المطور.`);
-    if (info.startsAt && now < info.startsAt) {
-      return failAttempt(`⏳ الكود *${norm}* يبدأ العمل في <t:${Math.floor(info.startsAt / 1000)}:f> (لم يُفعَّل بعد).`);
+  // قفل تسلسلي لكل هوية حول الفحص والتنفيذ والتسجيل: انفجار متزامن بأكواد
+  // مختلفة لا يتجاوز عدّاد الفشل، ثم قفل الكود داخله بترتيب ثابت.
+  return withIdentityLock(`giftcode:user:${canonical}`, async () => {
+    const chatKey = giftChatKey(chatJid);
+    const budgets = [
+      { key: canonical, opts: {} },
+      ...(chatKey ? [{ key: chatKey, opts: { maxFails: GIFT_CHAT_MAX_FAILS } }] : []),
+      { key: GIFT_GLOBAL_KEY, opts: { maxFails: GIFT_GLOBAL_MAX_FAILS } },
+    ];
+    for (const b of budgets) {
+      const attempt = giftAttemptState(global.db, b.key, { now, ...b.opts });
+      if (attempt.locked) return { ok: false, code: "gift_locked", error: giftLockMessage(attempt.retryAfterMs) };
     }
-    if (info.endsAt && now > info.endsAt) {
-      return failAttempt(`⛔ الكود *${norm}* انتهت صلاحيته.`);
-    }
-    // 🛡️ منع تكرار الجائزة لنفس المستخدم (يفحص قبل استنفاد الحد) + قوائم الاستهداف
-    if (!Array.isArray(info.usedBy)) info.usedBy = [];
-    if (info.usedBy.some((u) => u.jid === jid)) {
-      return { ok: false, error: `✅ سبق أن استخدمت الكود *${norm}* — لا يمكن الاستلام مرتين.` };
-    }
-    // حجز مقعد قبل التسليم: تسليم جزئي فاشل (bundle) لا يفتح المقعد لغيره
-    // ثم يكمل صاحبه لاحقًا فوق maxUses، ولا يُعاد تسليم ما سُلّم (granted أدناه)
-    if (!Array.isArray(info.reservedBy)) info.reservedBy = [];
-    const reservedOthers = info.reservedBy.filter((j) => j !== jid && !info.usedBy.some((u) => u.jid === j)).length;
-    if (info.usedBy.length + reservedOthers >= info.maxUses) {
-      return { ok: false, error: `🏁 الكود *${norm}* استُهلك بالكامل (${info.usedBy.length}/${info.maxUses}).` };
-    }
-    if (info.singleUser && info.singleUser !== jid) {
-      return failAttempt(`🔒 هذا الكود مخصص لمستخدم آخر.`);
-    }
-    if (Array.isArray(info.targets) && info.targets.length && !info.targets.includes(jid)) {
-      return failAttempt(`🔒 هذا الكود غير مخصص لحسابك.`);
-    }
-    if (info.chatScope && chatJid && String(chatJid) !== String(info.chatScope)) {
-      return failAttempt(`🔒 هذا الكود يعمل في مجموعة محددة فقط.`);
-    }
-
-    // الحد الأدنى للمستوى (من جهة الخادم عبر سجل الساموراي)
-    if (info.minLevel > 0) {
-      const user = ensureUserRecord(jid);
-      const rank = user ? syncUserRank(user) : { level: 1 };
-      if ((rank.level || 1) < info.minLevel) {
-        return { ok: false, error: `🔐 هذا الكود يتطلب مستوى ساموراي *Lv.${info.minLevel}* فأعلى (مستواك: Lv.${rank.level || 1}).` };
+    const failAttempt = () => {
+      let lockedState = null;
+      for (const b of budgets) {
+        const isUser = b.key === canonical;
+        const state = recordGiftFailure(global.db, b.key, {
+          now, ...b.opts,
+          ...(isUser ? {} : { baseLockMs: GIFT_BUDGET_LOCK_MS, maxLockMs: GIFT_BUDGET_LOCK_MS }),
+        });
+        if (state.locked && !lockedState) lockedState = state;
       }
-    }
+      return lockedState
+        ? { ok: false, code: "gift_locked", error: giftLockMessage(lockedState.retryAfterMs) }
+        : { ok: false, error: GENERIC };
+    };
+    // صيغة/طول غير صالحين: فشل محتسب برسالة عامة، بلا إعادة طباعة المدخل
+    if (!CODE_RE.test(norm)) return failAttempt();
 
-    const rewards = Array.isArray(info.reward?.bundle) ? info.reward.bundle : [info.reward];
-    if (!rewards.length || rewards.some((item) => !item || typeof item !== "object")) {
-      return { ok: false, error: "❌ جائزة هذا الكود تالفة — تواصل مع الإدارة." };
-    }
-    // idempotency لكل عنصر: ما سُلّم يُسجَّل فورًا ويُحفظ، فإعادة المحاولة
-    // بعد فشل عنصر لاحق (أو انقطاع) تكمل الباقي فقط ولا تكرر التسليم
-    if (!info.granted || typeof info.granted !== "object" || Array.isArray(info.granted)) info.granted = {};
-    if (!info.granted[jid] || typeof info.granted[jid] !== "object") info.granted[jid] = {};
-    if (!info.reservedBy.includes(jid)) info.reservedBy.push(jid);
-    global.db?.touch?.();
-    try { global.db?.flushSync?.(); } catch {}
+    const { locked, result } = await withLock(`giftcode:redeem:${norm}`, async () => {
+      const store = ensureCodesStore();
+      const info = store[norm];
+      if (!info || info.cancelled) return failAttempt();
+      if (info.startsAt && now < info.startsAt) return failAttempt();
+      if (info.endsAt && now > info.endsAt) return failAttempt();
+      if (!Array.isArray(info.usedBy)) info.usedBy = [];
+      const usedMine = info.usedBy.some((u) => aliasSet.has(String(u.jid).replace(/:\d+@/, "@")));
+      if (usedMine) return { ok: false, error: GENERIC };
+      if (!Array.isArray(info.reservedBy)) info.reservedBy = [];
+      const reservedOthers = info.reservedBy.filter((j) => !aliasSet.has(String(j).replace(/:\d+@/, "@")) && !info.usedBy.some((u) => u.jid === j)).length;
+      if (info.usedBy.length + reservedOthers >= info.maxUses) return { ok: false, error: GENERIC };
+      if (info.singleUser && !aliasSet.has(String(info.singleUser).replace(/:\d+@/, "@"))) return failAttempt();
+      if (Array.isArray(info.targets) && info.targets.length
+        && !info.targets.some((t) => aliasSet.has(String(t).replace(/:\d+@/, "@")))) return failAttempt();
+      // قيد مجموعة بلا محادثة ممررة = رفض محتسب، لا تجاوز صامت
+      if (info.chatScope && (!chatJid || String(chatJid) !== String(info.chatScope))) return failAttempt();
 
-    const summaries = [];
-    for (let i = 0; i < rewards.length; i++) {
-      const done = info.granted[jid][i];
-      if (done) { summaries.push(done); continue; }
-      const res = await grantOneReward(jid, rewards[i]);
-      if (!res.ok) {
-        info.log.push({ at: now, action: "fail", jid, error: String(res.error || "").slice(0, 100) });
-        global.db?.touch?.();
-        try { global.db?.flushSync?.(); } catch {}
-        return { ok: false, error: res.error || "تعذّر تسليم الجائزة." };
+      if (info.minLevel > 0) {
+        const user = ensureUserRecord(canonical);
+        const rank = user ? syncUserRank(user) : { level: 1 };
+        if ((rank.level || 1) < info.minLevel) return { ok: false, error: GENERIC };
       }
-      info.granted[jid][i] = String(res.summary || "").slice(0, 200);
-      summaries.push(res.summary);
+
+      const rewards = Array.isArray(info.reward?.bundle) ? info.reward.bundle : [info.reward];
+      if (!rewards.length || rewards.some((item) => !item || typeof item !== "object")) {
+        return { ok: false, error: "❌ جائزة هذا الكود تالفة — تواصل مع الإدارة." };
+      }
+      if (!info.granted || typeof info.granted !== "object" || Array.isArray(info.granted)) info.granted = {};
+      // سجل تسليم سابق تحت بديل موثق آخر يُستكمل ولا يُعاد
+      const grantedKey = Object.keys(info.granted).find((k) => aliasSet.has(k.replace(/:\d+@/, "@"))) || canonical;
+      if (!info.granted[grantedKey] || typeof info.granted[grantedKey] !== "object") info.granted[grantedKey] = {};
+      if (!info.reservedBy.some((j) => aliasSet.has(String(j).replace(/:\d+@/, "@")))) info.reservedBy.push(canonical);
       global.db?.touch?.();
       try { global.db?.flushSync?.(); } catch {}
-    }
 
-    info.reservedBy = info.reservedBy.filter((j) => j !== jid);
-    info.usedBy.push({ jid, at: now, summary: summaries.join(" ·").slice(0, 200) });
-    if (info.log.length < MAX_USED_LOG) {
-      info.log.push({ at: now, action: "redeem", jid });
-    }
-    recordTransaction(jid, {
-      type: "gift_code",
-      direction: "in",
-      amount: 0,
-      counterparty: norm,
-      note: `استبدال كود: ${summaries.join(" ·").slice(0, 100)}`,
-      at: now,
+      const summaries = [];
+      for (let i = 0; i < rewards.length; i++) {
+        const done = info.granted[grantedKey][i];
+        if (done) { summaries.push(done); continue; }
+        const res = await grantOneReward(canonical, rewards[i]);
+        if (!res.ok) {
+          info.log.push({ at: now, action: "fail", jid: canonical, error: String(res.error || "").slice(0, 100) });
+          global.db?.touch?.();
+          try { global.db?.flushSync?.(); } catch {}
+          return { ok: false, error: res.error || "تعذّر تسليم الجائزة." };
+        }
+        info.granted[grantedKey][i] = String(res.summary || "").slice(0, 200);
+        summaries.push(res.summary);
+        global.db?.touch?.();
+        try { global.db?.flushSync?.(); } catch {}
+      }
+
+      info.reservedBy = info.reservedBy.filter((j) => !aliasSet.has(String(j).replace(/:\d+@/, "@")));
+      info.usedBy.push({ jid: canonical, at: now, summary: summaries.join(" ·").slice(0, 200) });
+      if (info.log.length < MAX_USED_LOG) info.log.push({ at: now, action: "redeem", jid: canonical });
+      recordTransaction(canonical, {
+        type: "gift_code", direction: "in", amount: 0, counterparty: norm,
+        note: `استبدال كود: ${summaries.join(" ·").slice(0, 100)}`, at: now,
+      });
+      clearGiftFailures(global.db, canonical);
+      global.db?.touch?.();
+      try { global.db?.flushSync?.(); } catch {}
+
+      return {
+        ok: true, code: norm, rewardDesc: info.rewardDesc,
+        summary: summaries.join(" ·"), uses: info.usedBy.length, maxUses: info.maxUses,
+      };
     });
-    global.db?.touch?.();
-    try { global.db?.flushSync?.(); } catch {}
 
-    clearGiftFailures(global.db, jid);
-    return {
-      ok: true,
-      code: norm,
-      rewardDesc: info.rewardDesc,
-      summary: summaries.join(" ·"),
-      uses: info.usedBy.length,
-      maxUses: info.maxUses,
-    };
+    if (locked === true) return { ok: false, error: "⏳ جاري استبدال هذا الكود حالياً، أعد المحاولة بعد لحظات." };
+    return result;
   });
-
-  if (locked === true) return { ok: false, error: "⏳ جاري استبدال هذا الكود حالياً، أعد المحاولة بعد لحظات." };
-  return result;
 }
