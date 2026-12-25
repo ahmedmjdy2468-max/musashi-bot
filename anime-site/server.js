@@ -401,6 +401,7 @@ const TRANSLATE_PROMPT = 'ترجم النص التالي إلى عربية فص�
 async function translateViaOpenAiCompatible(base, key, model, text) {
   const j = await fetchJson(`${base}/chat/completions`, {
     method: 'POST',
+    redirect: 'error', // لا يُعاد إرسال مفتاح/جسم لوجهة redirect
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model, temperature: 0.2,
@@ -421,6 +422,7 @@ async function translateViaGemini(key, text) {
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         {
           method: 'POST',
+          redirect: 'error', // لا يُعاد إرسال مفتاح/جسم لوجهة redirect
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: TRANSLATE_PROMPT }] },
@@ -595,6 +597,7 @@ async function callTranslator(text) {
   if (c.customUrl) attempts.push(async () => {
     const j = await fetchJson(c.customUrl, {
       method: 'POST',
+      redirect: 'error', // لا يُعاد إرسال مفتاح/جسم لوجهة redirect
       headers: { 'Content-Type': 'application/json', ...(c.customKey ? { Authorization: `Bearer ${c.customKey}` } : {}) },
       body: JSON.stringify({ text, target: 'ar', ...(c.model ? { model: c.model } : {}) })
     }, 30000);
@@ -621,6 +624,7 @@ async function callTranslator(text) {
       || (deeplKey.endsWith(':fx') ? 'https://api-free.deepl.com' : 'https://api.deepl.com');
     const j = await fetchJson(host.replace(/\/$/, '') + '/v2/translate', {
       method: 'POST',
+      redirect: 'error', // لا يُعاد إرسال مفتاح/جسم لوجهة redirect
       headers: { 'Content-Type': 'application/json', Authorization: `DeepL-Auth-Key ${deeplKey}` },
       body: JSON.stringify({ text: [text], source_lang: 'EN', target_lang: 'AR' })
     }, 30000);
@@ -634,6 +638,7 @@ async function callTranslator(text) {
     const region = envVal('MICROSOFT_TRANSLATOR_REGION', 'AZURE_TRANSLATOR_REGION');
     const j = await fetchJson(host.replace(/\/$/, '') + '/translate?api-version=3.0&from=en&to=ar', {
       method: 'POST',
+      redirect: 'error', // لا يُعاد إرسال مفتاح/جسم لوجهة redirect
       headers: { 'Content-Type': 'application/json', 'Ocp-Apim-Subscription-Key': msKey,
         ...(region ? { 'Ocp-Apim-Subscription-Region': region } : {}) },
       body: JSON.stringify([{ text }])
@@ -649,19 +654,34 @@ async function callTranslator(text) {
      Public no-key mirrors listed by the project join only when
      TRANSLATE_PUBLIC_MIRRORS=1, respecting their rate limits through
      the existing hourly budget + permanent cache. */
-  const ltUrls = envVal('LIBRETRANSLATE_URL').split(',').map(s => s.trim()).filter(Boolean);
+  /* المفتاح يذهب فقط لعناوين المالك المهيأة (LIBRETRANSLATE_URL)، أبداً
+     للمرايا العامة — ولا حتى لو كتب المالك عنوان مرآة عامة بنفسه.
+     LIBRETRANSLATE_PUBLIC_MIRRORS يبدّل قائمة المرايا (اختبار/مرآة بديلة)
+     لكنها تبقى بلا مفتاح دائماً. */
+  const ltKey = envVal('LIBRETRANSLATE_API_KEY');
+  const publicMirrorHosts = new Set(['translate.argosopentech.com', 'lt.vern.cc']);
+  const isPublicMirror = (u) => {
+    try { return publicMirrorHosts.has(new URL(u).hostname.toLowerCase()); }
+    catch { return false; }
+  };
+  const ltTargets = envVal('LIBRETRANSLATE_URL').split(',').map(s => s.trim()).filter(Boolean)
+    .map(url => ({ url, sendKey: !!ltKey && !isPublicMirror(url) }));
   if (envVal('TRANSLATE_PUBLIC_MIRRORS') === '1') {
-    for (const m of ['https://translate.argosopentech.com', 'https://lt.vern.cc'])
-      if (!ltUrls.includes(m)) ltUrls.push(m);
+    const mirrors = (envVal('LIBRETRANSLATE_PUBLIC_MIRRORS')
+      || 'https://translate.argosopentech.com,https://lt.vern.cc')
+      .split(',').map(s => s.trim()).filter(Boolean);
+    for (const m of mirrors)
+      if (!ltTargets.some(t => t.url === m)) ltTargets.push({ url: m, sendKey: false });
   }
-  for (const ltUrl of ltUrls) attempts.push(async () => {
+  for (const { url: ltUrl, sendKey } of ltTargets) attempts.push(async () => {
     const parts = [];
     for (const chunk of mmChunks(text).length && text.length > 1800
       ? text.match(/[\s\S]{1,1800}(?=\s|$)/g) || [text] : [text]) {
       const j = await fetchJson(ltUrl.replace(/\/$/, '') + '/translate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
+        redirect: 'error', // لا يُعاد إرسال مفتاح/جسم لوجهة redirect
         body: JSON.stringify({ q: chunk, source: 'en', target: 'ar', format: 'text',
-          ...(envVal('LIBRETRANSLATE_API_KEY') ? { api_key: envVal('LIBRETRANSLATE_API_KEY') } : {}) })
+          ...(sendKey ? { api_key: ltKey } : {}) })
       }, 30000);
       const out = j?.translatedText;
       if (!out || !String(out).trim()) throw new Error('empty translation');
