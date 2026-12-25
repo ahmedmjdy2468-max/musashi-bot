@@ -45,6 +45,7 @@ const tasks = [
       "test/menu-style.test.js",
       "test/sticker-expansion.test.js",
       "test/downloads-expansion.test.js",
+      "test/downloads-games-fix.test.js",
       "test/dev-commands.test.js",
       "test/sound-sticker.test.js",
       "test/sticker-api.test.js",

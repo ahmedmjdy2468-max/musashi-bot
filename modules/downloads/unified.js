@@ -8,7 +8,7 @@ import {
   downloadYoutube, downloadTiktok, downloadInstagram, downloadFacebook,
   downloadTwitter, downloadThreads, downloadSpotify, downloadMediafire, downloadAndSend,
 } from "../../lib/downloaders.js";
-import { detectSource, SOURCE_LABELS, downloadQueue, DEFAULT_MAX_BYTES } from "../../lib/downloads/safeDownload.js";
+import { detectSource, cleanUrl, SOURCE_LABELS, downloadQueue, DEFAULT_MAX_BYTES } from "../../lib/downloads/safeDownload.js";
 
 const jobsByChat = new Map(); // chat -> jobId
 
@@ -28,7 +28,13 @@ async function resolve(source, url, { audio, quality }) {
       return [...(r.videos || []).map((u) => ({ url: u, kind: "video" })), ...(r.images || []).map((u) => ({ url: u, kind: "image" }))]; }
     case "spotify": { const r = await downloadSpotify(url); return [{ url: r.url, kind: "audio", title: r.title }]; }
     case "mediafire": { const r = await downloadMediafire(url); return [{ url: r.url, kind: "document", title: r.filename, filename: r.filename }]; }
-    case "direct": return [{ url, kind: audio ? "audio" : /\.(mp3|m4a|ogg)(\?|$)/i.test(url) ? "audio" : /\.(jpg|jpeg|png|webp)(\?|$)/i.test(url) ? "image" : "video" }];
+    case "direct": {
+      const pathOnly = (() => { try { return new URL(url).pathname; } catch { return url; } })();
+      const kind = audio || /\.(mp3|m4a|ogg|opus|wav)$/i.test(pathOnly) ? "audio"
+        : /\.(jpg|jpeg|png|webp|gif)$/i.test(pathOnly) ? "image"
+        : /\.(pdf|zip)$/i.test(pathOnly) ? "document" : "video";
+      return [{ url, kind, filename: (() => { try { return decodeURIComponent(pathOnly.split("/").pop() || "musashi"); } catch { return "musashi"; } })() }];
+    }
     default: return [];
   }
 }
@@ -39,22 +45,28 @@ const handler = async (m, { conn, text = "" }) => {
   if (first === "حالة" || first === "status") {
     const job = downloadQueue.get(jobsByChat.get(m.chat));
     if (!job) return m.reply("📥 لا يوجد تحميل جارٍ في هذه الدردشة.");
-    const pct = job.total ? Math.round((job.received / job.total) * 100) : 0;
-    return m.reply(`📥 الحالة: ${job.status}\nالتقدم: ${pct}% (${(job.received / 1048576).toFixed(1)}MB${job.total ? ` / ${(job.total / 1048576).toFixed(1)}MB` : ""})`);
+    const pct = job.total ? Math.min(100, Math.round((job.received / job.total) * 100)) : 0;
+    const label = { waiting: "في الانتظار", running: "جارٍ التنزيل", done: "اكتمل", failed: "فشل", cancelled: "أُلغي" }[job.status] || job.status;
+    return m.reply(`📥 الحالة: ${label}\nالتقدم: ${pct}% (${(job.received / 1048576).toFixed(1)}MB${job.total ? ` / ${(job.total / 1048576).toFixed(1)}MB` : ""})`);
   }
   if (first === "الغاء" || first === "إلغاء" || first === "cancel") {
     return m.reply(downloadQueue.cancel(jobsByChat.get(m.chat)) ? "🛑 جارٍ إلغاء التحميل…" : "لا يوجد تحميل جارٍ للإلغاء.");
   }
-  const url = input.match(/https?:\/\/\S+/)?.[0];
+  const url = cleanUrl(input.match(/https?:\/\/\S+/)?.[0] || "");
   if (!url) return m.reply(
     `📥 *تحميل موحّد*\n\n> *.تنزيل <رابط>* — يكتشف المصدر تلقائياً\n` +
     `> *.تنزيل <رابط> صوت* — صوت فقط\n> *.تنزيل <رابط> 480* — جودة أقل (أسرع/أصغر)\n` +
     `> *.تنزيل حالة* · *.تنزيل الغاء*\n\nالمصادر: يوتيوب، تيك توك، إنستغرام، فيسبوك، تويتر/X، ثريدز، سبوتيفاي، ميديافاير، روابط مباشرة.\n` +
     `الحد الأقصى: ${Math.round(DEFAULT_MAX_BYTES / 1048576)}MB. حمّل فقط ما تملك حق تنزيله.`);
   const source = detectSource(url);
+  if (source === "reddit") return m.reply("📥 روابط ريديت تُتصفّح بأمر *.رديت* — التحميل الموحّد لا يدعمها بعد، فلا نعدك بما لا يعمل.");
   if (!source) return m.reply("❌ لم أتعرف على مصدر هذا الرابط. المصادر المدعومة: يوتيوب/تيك توك/إنستغرام/فيسبوك/تويتر/ثريدز/سبوتيفاي/ميديافاير أو رابط ملف مباشر.");
-  const audio = /(^|\s)(صوت|mp3|audio)(\s|$)/i.test(input);
-  const quality = input.match(/\b(144|240|360|480|720|1080)p?\b/)?.[1];
+  const rest = input.replace(url, " "); // أرقام/كلمات داخل الرابط ليست خيارات
+  const audio = /(^|\s)(صوت|mp3|audio)(\s|$)/i.test(rest);
+  const quality = rest.match(/\b(144|240|360|480|720|1080)p?\b/)?.[1];
+  const existing = downloadQueue.get(jobsByChat.get(m.chat));
+  if (existing && ["waiting", "running"].includes(existing.status))
+    return m.reply("📥 يوجد تحميل جارٍ في هذه الدردشة — *.تنزيل حالة* للتقدم أو *.تنزيل الغاء* للإلغاء ثم أعد المحاولة.");
   const jobId = `${m.chat}:${Date.now()}`;
   jobsByChat.set(m.chat, jobId);
   await m.react?.("⏳");
@@ -65,7 +77,7 @@ const handler = async (m, { conn, text = "" }) => {
       if (signal.aborted) throw new Error("تم إلغاء التحميل.");
       await downloadAndSend(conn, m, {
         url: item.url, kind: item.kind, filename: item.filename || item.title || "musashi",
-        caption: item.title ? `📥 *${item.title}*\n> ${SOURCE_LABELS[source]}` : "",
+        caption: item.title ? `📥 *${String(item.title).replace(/\s+/g, " ").slice(0, 180)}*\n> ${SOURCE_LABELS[source]}` : "",
         signal, onProgress: (received, total) => { job.received = received; job.total = total; },
       });
     }
