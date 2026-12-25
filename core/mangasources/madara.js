@@ -5,6 +5,9 @@
  * إذا رد الموقع 403/503 يُرجع خطأ SOURCE_CHALLENGE بوضوح.
  */
 
+import { isIP } from "node:net";
+import { fetchChecked, isPrivateIp } from "../../lib/downloads/safeDownload.js";
+
 const UA =
   "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
 
@@ -65,14 +68,12 @@ export function normalizeOrigin(raw) {
     const u = new URL(s);
     if (!u.hostname || u.hostname.length < 3) return null;
     // block local/private
-    const h = u.hostname.toLowerCase();
+    if (u.username || u.password) return null;
+    const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
     if (
-      h === "localhost" ||
-      h.endsWith(".local") ||
-      /^127\./.test(h) ||
-      /^10\./.test(h) ||
-      /^192\.168\./.test(h) ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(h)
+      h === "localhost" || h.endsWith(".localhost") ||
+      h.endsWith(".local") || h.endsWith(".internal") ||
+      (isIP(h) && isPrivateIp(h))
     ) {
       return null;
     }
@@ -107,7 +108,7 @@ async function httpGet(origin, pathOrUrl, { accept = "text/html,*/*" } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DEFAULTS.timeoutMs);
   try {
-    const res = await fetch(url, {
+    const res = await fetchChecked(url, {
       headers: {
         "User-Agent": UA,
         Accept: accept,
@@ -115,7 +116,7 @@ async function httpGet(origin, pathOrUrl, { accept = "text/html,*/*" } = {}) {
         Referer: origin + "/",
       },
       signal: controller.signal,
-      redirect: "follow",
+      allowDowngrade: false,
     });
     if (res.status === 403 || res.status === 503) throw new Error("SOURCE_CHALLENGE");
     if (!res.ok) throw new Error(`MADARA_HTTP_${res.status}`);
@@ -132,7 +133,7 @@ async function httpPostForm(origin, path, fields) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DEFAULTS.timeoutMs);
   try {
-    const res = await fetch(origin + path, {
+    const res = await fetchChecked(origin + path, {
       method: "POST",
       headers: {
         "User-Agent": UA,
@@ -143,7 +144,7 @@ async function httpPostForm(origin, path, fields) {
       },
       body,
       signal: controller.signal,
-      redirect: "follow",
+      allowDowngrade: false,
     });
     if (res.status === 403 || res.status === 503) throw new Error("SOURCE_CHALLENGE");
     if (!res.ok) throw new Error(`MADARA_HTTP_${res.status}`);
@@ -355,7 +356,7 @@ export async function madaraSearch(origin, query, { limit = DEFAULTS.searchLimit
 
 export async function madaraDetails(origin, slug) {
   const s = String(slug || "").replace(/^\/+|\/+$/g, "");
-  const res = await httpGet(origin, `/manga/${s}/`);
+  const res = await httpGet(origin, `/manga/${s.split("/").map(encodeURIComponent).join("/")}/`);
   const html = await res.text();
   return parseMadaraDetailsHtml(html, origin, s);
 }
@@ -365,7 +366,7 @@ export async function madaraChapters(origin, slug, postId = null) {
   // 0) النمط الحديث (كما تفعل إضافات Mihon/Tachiyomi الرسمية):
   //    POST {origin}/manga/{slug}/ajax/chapters/ بجسم فارغ وترويسات XHR
   try {
-    const res = await httpPostForm(origin, `/manga/${s}/ajax/chapters/`, null);
+    const res = await httpPostForm(origin, `/manga/${s.split("/").map(encodeURIComponent).join("/")}/ajax/chapters/`, null);
     const html = await res.text();
     const chs = parseMadaraChaptersHtml(html, origin, s);
     if (chs.length) return chs;
@@ -386,7 +387,7 @@ export async function madaraChapters(origin, slug, postId = null) {
       if (e?.message === "SOURCE_CHALLENGE") throw e;
     }
   }
-  const res = await httpGet(origin, `/manga/${s}/`);
+  const res = await httpGet(origin, `/manga/${s.split("/").map(encodeURIComponent).join("/")}/`);
   const html = await res.text();
   let chs = parseMadaraChaptersHtml(html, origin, s);
   if (!chs.length) {
@@ -408,7 +409,7 @@ export async function madaraChapters(origin, slug, postId = null) {
 export async function madaraChapterPages(origin, slug, chapterKey) {
   const s = String(slug || "").replace(/^\/+|\/+$/g, "");
   const ch = String(chapterKey || "").replace(/^\/+|\/+$/g, "");
-  const path = `/manga/${s}/${ch}/`;
+  const path = `/manga/${s.split("/").map(encodeURIComponent).join("/")}/${ch.split("/").map(encodeURIComponent).join("/")}/`;
   const res = await httpGet(origin, path);
   const html = await res.text();
   const pages = parseMadaraPagesHtml(html, origin);
@@ -420,18 +421,22 @@ export async function madaraFetchImageBuffer(url, origin = null) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DEFAULTS.timeoutMs);
   try {
-    const res = await fetch(url, {
+    const res = await fetchChecked(url, {
       headers: {
         "User-Agent": UA,
         Accept: "image/avif,image/webp,image/*,*/*;q=0.8",
         Referer: origin ? origin + "/" : undefined,
       },
       signal: controller.signal,
-      redirect: "follow",
+      allowDowngrade: false,
     });
     if (res.status === 403 || res.status === 503) throw new Error("SOURCE_CHALLENGE");
     if (!res.ok) throw new Error(`IMAGE_HTTP_${res.status}`);
-    return Buffer.from(await res.arrayBuffer());
+    const cap = 25 * 1024 * 1024;
+    if (Number(res.headers.get("content-length") || 0) > cap) throw new Error("IMAGE_TOO_LARGE");
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > cap) throw new Error("IMAGE_TOO_LARGE");
+    return buf;
   } finally {
     clearTimeout(timer);
   }

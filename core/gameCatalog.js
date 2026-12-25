@@ -3,6 +3,7 @@ import dns from "node:dns/promises";
 import { isIP } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isPrivateIp } from "../lib/downloads/safeDownload.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const GAME_CATALOG_PATH = path.join(ROOT, "data", "games.json");
@@ -111,13 +112,7 @@ function assertPublicHttps(url) {
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || !host.includes(".")) {
     if (!isIP(host)) throw new Error("لا تقبل روابط المضيف المحلي أو الشبكة الخاصة.");
   }
-  const parts = host.split(".").map(Number);
-  if (isIP(host) === 4 && (parts[0] === 0 || parts[0] === 10 || parts[0] === 127 || parts[0] >= 224 ||
-      (parts[0] === 169 && parts[1] === 254) || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
-      (parts[0] === 192 && parts[1] === 168) || (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127))) {
-    throw new Error("لا تقبل روابط عناوين IP خاصة أو محلية.");
-  }
-  if (isIP(host) === 6 && (host === "::" || host === "::1" || /^f[cd]/i.test(host) || /^fe[89ab]/i.test(host) || /^ff/i.test(host) || host.toLowerCase().startsWith("::ffff:"))) {
+  if (isIP(host) && isPrivateIp(host)) {
     throw new Error("لا تقبل روابط عناوين IP خاصة أو محلية.");
   }
 }
