@@ -189,6 +189,21 @@ function applyBackup(data,mode){
  return backupCounts(makeBackup().data);
 }
 function downloadBlobFile(blob,filename){
+ /* داخل تطبيق الأندرويد: روابط blob لا يعرفها DownloadManager فيفشل
+    التنزيل بصمت — نمرّر الملف لجسر التطبيق ليحفظه في التنزيلات. */
+ if(typeof window!=='undefined'&&window.MusashiAndroid&&
+    typeof window.MusashiAndroid.saveBase64File==='function'&&
+    typeof FileReader!=='undefined'){
+  var reader=new FileReader();
+  reader.onload=function(){
+   var data=String(reader.result||'');
+   var comma=data.indexOf(',');
+   window.MusashiAndroid.saveBase64File(filename,
+    comma>=0?data.slice(comma+1):data,blob.type||'application/octet-stream');
+  };
+  reader.readAsDataURL(blob);
+  return;
+ }
  var url=URL.createObjectURL(blob);
  var a=document.createElement('a');
  a.href=url;a.download=filename;

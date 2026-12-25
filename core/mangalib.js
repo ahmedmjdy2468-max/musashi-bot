@@ -10,6 +10,7 @@ const SEARCH_TTL_MS = 30 * 60 * 1000;
 const SEARCH_LIMIT = 12;
 const DOWNLOADS_LIMIT = 50;
 const DOWNLOAD_FRESH_MS = 24 * 60 * 60 * 1000;
+const LIBRARY_LIMIT = 200; // سقف المفضلة/المتابعة/التقدم — بلا نمو غير محدود في DB
 
 function root() {
   if (!global.db) return null;
@@ -56,6 +57,7 @@ export function toggleFavorite(jid, mangaId, meta = {}) {
   }
   const entry = { id: mangaId, title: meta.title || mangaId, coverUrl: meta.coverUrl || "", at: Date.now() };
   u.favorites.unshift(entry);
+  if (u.favorites.length > LIBRARY_LIMIT) u.favorites.length = LIBRARY_LIMIT;
   global.db?.touch?.();
   return { favorited: true, entry };
 }
@@ -71,6 +73,7 @@ export function toggleFollow(jid, mangaId, meta = {}) {
   }
   const entry = { id: mangaId, title: meta.title || mangaId, lastChapterSeen: meta.lastChapter || null, at: Date.now() };
   u.following.unshift(entry);
+  if (u.following.length > LIBRARY_LIMIT) u.following.length = LIBRARY_LIMIT;
   global.db?.touch?.();
   return { following: true, entry };
 }
@@ -105,8 +108,15 @@ export function updateFollowChapter(jid, mangaId, chapter) {
 export function saveProgress(jid, mangaId, { chapter, page = 0, totalPages = 0, title = "" }) {
   const u = ensureMangaUser(jid);
   if (!u) return null;
-  const progress = { chapter: String(chapter), page: Number(page) || 0, totalPages: Number(totalPages) || 0, title, at: Date.now() };
+  const total = Math.max(0, Math.floor(Number(totalPages) || 0));
+  const rawPage = Math.max(0, Math.floor(Number(page) || 0));
+  const progress = { chapter: String(chapter), page: total ? Math.min(rawPage, total) : rawPage, totalPages: total, title, at: Date.now() };
   u.progress[mangaId] = progress;
+  const progressIds = Object.keys(u.progress);
+  if (progressIds.length > LIBRARY_LIMIT) {
+    progressIds.sort((a, b) => (u.progress[a]?.at || 0) - (u.progress[b]?.at || 0));
+    for (const id of progressIds.slice(0, progressIds.length - LIBRARY_LIMIT)) delete u.progress[id];
+  }
   u.history = u.history.filter((h) => h.id !== mangaId);
   u.history.unshift({ id: mangaId, title, chapter: progress.chapter, at: progress.at });
   if (u.history.length > 20) u.history.length = 20;

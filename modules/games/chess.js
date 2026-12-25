@@ -33,7 +33,17 @@ export function renderChessBoard(state) {
 const key = (chat) => `chess:${chat}`;
 const load = (chat) => gameSessions().get(key(chat));
 const save = (chat, s) => gameSessions().set(key(chat), s);
-const stateOf = (s) => { const st = chessFromFen(s.fen); if (st) st.sans = [...(s.sans || [])]; return st; };
+const stateOf = (s) => {
+  const st = chessFromFen(s.fen);
+  if (st) {
+    st.sans = [...(s.sans || [])];
+    // مفاتيح التكرار الثلاثي تُحفظ في الجلسة — FEN وحده يفقدها فلا يُكشف
+    // التكرار أبدًا عبر إعادة التحميل بين النقلات.
+    if (Array.isArray(s.keys) && s.keys.length) st.keys = [...s.keys];
+  }
+  return st;
+};
+const persistState = (s, st) => { s.sans = st.sans; s.fen = chessFen(st); s.keys = [...st.keys]; };
 
 function finish(m, conn, s, resultText, winnerJid) {
   gameSessions().delete(key(m.chat));
@@ -53,7 +63,11 @@ function finish(m, conn, s, resultText, winnerJid) {
 const handler = async (m, { conn, text = "" }) => {
   const args = String(text || "").trim().split(/\s+/).filter(Boolean);
   const sub = (args[0] || "").toLowerCase();
-  const s = load(m.chat);
+  let s = load(m.chat);
+  // طاولة انتظار منسية تنتهي بعد المهلة بدل حجز المحادثة للأبد
+  if (s?.status === "waiting" && Date.now() - (s.updatedAt || 0) > CHESS_WAITING_TIMEOUT_MS) {
+    gameSessions().delete(key(m.chat)); s = null;
+  }
 
   if (["حذف", "delete", "الغاء", "إلغاء"].includes(sub)) {
     if (!s) return m.reply("❌ لا توجد مباراة شطرنج نشطة.");
@@ -65,9 +79,11 @@ const handler = async (m, { conn, text = "" }) => {
 
   if (sub === "بوت" || sub === "bot") {
     if (s?.status === "playing") return m.reply("♟️ توجد مباراة جارية! *.شطرنج حذف* أولاً.");
+    if (s?.status === "waiting" && s.white !== m.sender)
+      return m.reply("♟️ توجد طاولة بانتظار خصم — اكتب *.شطرنج* للانضمام بدل إلغائها.");
     const level = Math.max(1, Math.min(10, parseInt(args[1], 10) || 3));
     const st = newChessGame();
-    save(m.chat, { white: m.sender, black: "bot", level, fen: chessFen(st), sans: [], status: "playing", drawOffer: null });
+    save(m.chat, { white: m.sender, black: "bot", level, fen: chessFen(st), sans: [], keys: [...st.keys], status: "playing", drawOffer: null });
     return conn.sendMessage(m.chat, {
       text: `🤖 *مباراة ضد المحرك (مستوى ${level}/10)*\nأنت الأبيض ♔\n${renderChessBoard(st)}\n🎯 نقلتك: *.شطرنج e2 e4*`,
       mentions: [m.sender],
@@ -81,13 +97,14 @@ const handler = async (m, { conn, text = "" }) => {
     return finish(m, conn, s, `🏳️ استسلم @${m.sender.split("@")[0]} — الفائز ${winner === "bot" ? "المحرك 🤖" : `@${winner.split("@")[0]}`}`, winner);
   }
   if (s?.status === "playing" && sub === "تعادل") {
-    if (s.black === "bot") { s.result = "1/2-1/2"; return finish(m, conn, s, "🤝 قبل المحرك التعادل.", null); }
     if (s.white !== m.sender && s.black !== m.sender) return m.reply("❌ لست لاعباً في هذه المباراة.");
+    if (s.black === "bot") { s.result = "1/2-1/2"; return finish(m, conn, s, "🤝 قبل المحرك التعادل.", null); }
     s.drawOffer = m.sender; save(m.chat, s);
     const other = s.white === m.sender ? s.black : s.white;
     return conn.sendMessage(m.chat, { text: `🤝 @${m.sender.split("@")[0]} يعرض التعادل على @${other.split("@")[0]} — *.شطرنج قبول* أو *.شطرنج رفض*`, mentions: [other] });
   }
   if (s?.status === "playing" && ["قبول", "رفض"].includes(sub)) {
+    if (s.white !== m.sender && s.black !== m.sender) return m.reply("❌ لست لاعباً في هذه المباراة.");
     if (!s.drawOffer || s.drawOffer === m.sender) return m.reply("❌ لا يوجد عرض تعادل موجّه إليك.");
     if (sub === "رفض") { s.drawOffer = null; save(m.chat, s); return m.reply("❌ رُفض عرض التعادل — تستمر المباراة."); }
     s.result = "1/2-1/2"; return finish(m, conn, s, "🤝 انتهت المباراة بالتعادل بالاتفاق.", null);
@@ -96,6 +113,7 @@ const handler = async (m, { conn, text = "" }) => {
   if (s && sub === "fen") return m.reply(`\`${s.fen}\``);
   if (s && ["رقعة", "board"].includes(sub)) {
     const st = stateOf(s);
+    if (!st) { gameSessions().delete(key(m.chat)); return m.reply("❌ جلسة الشطرنج تالفة وتم حذفها — ابدأ من جديد بـ *.شطرنج*."); }
     return m.reply(`${renderChessBoard(st)}\n${detectOpening(s.sans)?.ar ? `📖 الافتتاحية: ${detectOpening(s.sans).ar}\n` : ""}الدور: ${st.turn === 0 ? "الأبيض ♔" : "الأسود ♚"}${chessInCheck(st) ? " — كش!" : ""}`);
   }
 
@@ -103,21 +121,25 @@ const handler = async (m, { conn, text = "" }) => {
   if (args.length >= 2 && /^[a-h][1-8]$/i.test(args[0]) && /^[a-h][1-8]$/i.test(args[1])) {
     if (!s || s.status !== "playing") return m.reply("❌ لا توجد مباراة جارية. اكتب *.شطرنج* أو *.شطرنج بوت 5*.");
     const st = stateOf(s);
+    if (!st) { gameSessions().delete(key(m.chat)); return m.reply("❌ جلسة الشطرنج تالفة وتم حذفها — ابدأ من جديد بـ *.شطرنج*."); }
     const turnJid = st.turn === 0 ? s.white : s.black;
     if (m.sender !== turnJid) return m.reply(`⏳ ليس دورك! الدور لـ ${turnJid === "bot" ? "المحرك" : `@${turnJid.split("@")[0]}`}`, null, { mentions: turnJid === "bot" ? [] : [turnJid] });
+    // تحقق قانونية قبل حجز معرّف النقلة: نقلة خاطئة لا تستهلك الحجز
+    // ولا تمنع إعادة المحاولة الصحيحة، ولا تُسجَّل مرتين في moveIds.
+    const probe = chessPlayMove(structuredClone(st), { from: args[0].toLowerCase(), to: args[1].toLowerCase(), promo: args[2]?.toLowerCase() });
+    if (!probe.ok) return m.reply(`❌ ${probe.error} مثال: *.شطرنج e2 e4*`);
     const moveId = `${s.sans.length}:${args[0]}${args[1]}${args[2] || ""}:${m.sender}`;
     if (!gameSessions().claimMove(key(m.chat), moveId)) return m.reply("⚠️ نقلة مكررة — تم تجاهلها.");
-    (s.moveIds ??= []).push(moveId);
     const played = chessPlayMove(st, { from: args[0].toLowerCase(), to: args[1].toLowerCase(), promo: args[2]?.toLowerCase() });
     if (!played.ok) return m.reply(`❌ ${played.error} مثال: *.شطرنج e2 e4*`);
-    s.sans = st.sans; s.fen = chessFen(st); s.drawOffer = null;
+    persistState(s, st); s.drawOffer = null;
     let status = played.status;
     let botLine = "";
     if (!status.over && s.black === "bot") {
       const bm = chessBestMove(st, s.level || 3);
       if (bm) {
         const bp = chessPlayMove(st, bm);
-        if (bp.ok) { botLine = `\n🤖 المحرك: *${bp.san}*`; s.sans = st.sans; s.fen = chessFen(st); status = bp.status; }
+        if (bp.ok) { botLine = `\n🤖 المحرك: *${bp.san}*`; persistState(s, st); status = bp.status; }
       }
     }
     if (status.over) {
@@ -146,7 +168,7 @@ const handler = async (m, { conn, text = "" }) => {
   if (s?.status === "playing") return m.reply("♟️ مباراة جارية! النقلة: *.شطرنج e2 e4* · الرقعة: *.شطرنج رقعة* · إنهاء: *.شطرنج حذف*");
 
   const st = newChessGame();
-  save(m.chat, { white: m.sender, black: null, fen: chessFen(st), sans: [], status: "waiting", drawOffer: null });
+  save(m.chat, { white: m.sender, black: null, fen: chessFen(st), sans: [], keys: [...st.keys], status: "waiting", drawOffer: null });
   let roomCode = "";
   try {
     const made = createGameRoom("chess", { jid: m.sender, name: m.pushName, aliases: collectMessageSenderAliases(m) });

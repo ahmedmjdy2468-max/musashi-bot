@@ -63,10 +63,13 @@ function ensureProfile(jid, now = Date.now()) {
     };
   }
   const p = root[jid];
+  if (!Number.isFinite(p.points)) p.points = CHESS_POINTS_START;
+  p.points = clampPoints(p.points);
   for (const key of ["wins", "losses", "draws", "checkmates", "streak", "bestStreak"]) {
     if (!Number.isFinite(p[key])) p[key] = 0;
   }
   if (!p.vsBot || typeof p.vsBot !== "object") p.vsBot = { wins: 0, losses: 0, draws: 0 };
+  for (const key of ["wins", "losses", "draws"]) if (!Number.isFinite(p.vsBot[key])) p.vsBot[key] = 0;
   if (!Array.isArray(p.history)) p.history = [];
   return p;
 }

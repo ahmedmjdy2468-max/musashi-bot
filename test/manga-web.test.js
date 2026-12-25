@@ -264,7 +264,7 @@ test("MW8) مسارات تحقّق: http مرفوض واختبار فاشل مع
     global.fetch = async () => { throw new Error("network down"); };
     useFetchAsMangaHttp();
     const deadPing = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "src_add", baseUrl: "https://dead.example.com" }) });
-    assert.equal(deadPing.res.statusCode, 502);
+    assert.equal(deadPing.res.statusCode, 503);
     const st = await call("GET", `/api/manga/state?t=${encodeURIComponent(token)}`);
     assert.equal(st.json.sources.length, 0);
 
@@ -346,7 +346,7 @@ test("MW10) مانع SSRF يمنع المصادر التي تحل إلى عنو�
   useFetchAsMangaHttp();
   try {
     const r = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "src_add", baseUrl: "https://private.example.com" }) });
-    assert.equal(r.res.statusCode, 502);
+    assert.equal(r.res.statusCode, 503);
     const state = await call("GET", `/api/manga/state?t=${encodeURIComponent(token)}`);
     assert.equal(state.json.sources.length, 0);
   } finally {
@@ -487,7 +487,7 @@ test("MW10) مستودعات: http مرفوض + 18+ محظور + غير متوا
     assert.equal(nsfw.res.statusCode, 403);
 
     const broken = await call("POST", "/api/manga/action", { body: JSON.stringify({ token, op: "repo_enable", repoId, baseUrl: "https://broken.example.com" }) });
-    assert.equal(broken.res.statusCode, 502);
+    assert.equal(broken.res.statusCode, 503);
     const st = await call("GET", `/api/manga/state?t=${encodeURIComponent(token)}`);
     assert.equal(st.json.repoSources.length, 0);
 

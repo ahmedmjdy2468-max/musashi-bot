@@ -52,9 +52,22 @@ function rateLimited(map, ip, limit) {
   arr.push(now); map.set(ip, arr);
   return arr.length > limit;
 }
+const cacheRefreshing = new Set();
 async function cached(key, fn, ttl = CACHE_TTL) {
   const c = cache.get(key);
   if (c && Date.now() - c.at < ttl) return c.data;
+  if (c) {
+    /* Stale-while-revalidate: catalog data a few minutes old beats making
+       every visitor wait seconds on AniList (and on OPUS CPU contention)
+       when the 5-minute TTL expires. Refresh once in the background. */
+    if (!cacheRefreshing.has(key)) {
+      cacheRefreshing.add(key);
+      fn().then(data => cache.set(key, { at: Date.now(), data }))
+        .catch(() => { c.at = Date.now() - ttl + 60_000; }) // retry in ~1m, keep stale
+        .finally(() => cacheRefreshing.delete(key));
+    }
+    return c.data;
+  }
   const data = await fn();
   cache.set(key, { at: Date.now(), data });
   return data;
@@ -66,13 +79,38 @@ async function fetchJson(url, opts = {}, timeout = 12000) {
     const r = await fetch(url, { ...opts, signal: ctl.signal, headers: { 'User-Agent': 'MusashiAnime/2.0', ...(opts.headers || {}) } });
     const text = await r.text();
     let json = null; try { json = JSON.parse(text); } catch {}
-    if (!r.ok) throw new Error(`HTTP ${r.status} from ${new URL(url).host}`);
+    if (!r.ok) {
+      const e = new Error(`HTTP ${r.status} from ${new URL(url).host}`);
+      e.status = r.status; e.body = text.slice(0, 1000); // internal only, never sent to UI
+      throw e;
+    }
     return json;
   } finally { clearTimeout(t); }
 }
 
 /* ---------------- input hygiene ---------------- */
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, n);
+/* AniList descriptions carry markdown links [Name](https://anilist.co/…)
+   and spoiler markup ~! … !~. Feeding that raw to a translator garbles it
+   into "(https://anilist)" fragments and repeated-letter/slash gibberish.
+   Strip markup BEFORE translation and display; keep the link text. */
+const cleanDescription = (s, n = 6000) => clean(String(s ?? '')
+  .replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ')
+  .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+  .replace(/\[([^\]]+)\]\((?:https?:\/\/|www\.)[^)\s]+\)/gi, '$1')
+  .replace(/~!|!~/g, ' ')
+  .replace(/https?:\/\/\S+/gi, ' ')
+  .replace(/[*_`#>]+/g, ' ')
+  .replace(/([^\s])\1{5,}/g, '$1$1')
+  .replace(/([.!؟?،,؛:])\1{2,}/g, '$1')
+  .replace(/\s+([.!؟?،,؛:])/g, '$1')
+  .replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n'), n);
+/* Same hygiene for translated output / old cache entries. */
+const cleanTranslated = s => cleanDescription(s, 6000)
+  .replace(/\(\s*\)/g, ' ').replace(/\[\s*\]/g, ' ')
+  .replace(/(?:[^\s]\s*){0,2}(?:\b\w{1,2}\b[.\s]*){6,}/g, ' ')
+  .replace(/[ \t]+/g, ' ').trim();
+const isBadTranslation = ar => !ar || /anilist|https?:\/\/|\/{4,}|([^\s])\1{6,}|(?:\S{1,2}[.]\s*){6,}/i.test(String(ar));
 const cleanUrl = (s, n = 600) => {
   const v = clean(s, n);
   if (!v || /[\s"'<>\\]/.test(v)) return '';
@@ -319,19 +357,31 @@ function translateConfig() {
   };
 }
 const freeTranslateEnabled = () => envVal('TRANSLATE_FREE_FALLBACK') !== '0';
-const translationConfigured = () => {
+const aiTranslateConfigured = () => {
   const c = translateConfig();
-  return !!(c.customUrl || c.customKey || c.gemini || c.groq || c.openrouter || c.openai || c.generic) || freeTranslateEnabled();
+  return !!(c.customUrl || c.customKey || c.gemini || c.groq || c.openrouter || c.openai || c.generic
+    || envVal('LIBRETRANSLATE_URL') || envVal('DEEPL_API_KEY')
+    || envVal('MICROSOFT_TRANSLATOR_KEY', 'AZURE_TRANSLATOR_KEY'));
 };
-let translations = { entries: {}, overrides: {} };
+const translationConfigured = () => aiTranslateConfigured() || freeTranslateEnabled();
+let translations = { entries: {}, overrides: {}, meta: {} };
 function loadTranslations() {
   try {
     const j = JSON.parse(fs.readFileSync(TRANSLATIONS_FILE, 'utf8'));
     translations = {
       entries: isPlainObject(j?.entries) ? j.entries : {},
-      overrides: isPlainObject(j?.overrides) ? j.overrides : {}
+      overrides: isPlainObject(j?.overrides) ? j.overrides : {},
+      meta: isPlainObject(j?.meta) ? j.meta : {}
     };
-  } catch { translations = { entries: {}, overrides: {} }; }
+  } catch { translations = { entries: {}, overrides: {}, meta: {} }; }
+  // Drop garbled cached translations (raw anilist links / repeated gibberish
+  // from uncleaned markdown) so they retranslate from cleaned source text.
+  let pruned = 0;
+  for (const [k, v] of Object.entries(translations.entries)) {
+    if (isBadTranslation(v?.ar)) { delete translations.entries[k]; pruned++; }
+    else if (v?.ar) v.ar = cleanTranslated(v.ar);
+  }
+  if (pruned) { try { saveTranslations(); } catch {} }
   return translations;
 }
 function saveTranslations() {
@@ -392,7 +442,40 @@ async function translateViaGemini(key, text) {
    200 text). Attribution: translation memory data via MyMemory
    (mymemory.translated.net); never named in the public UI. */
 const MYMEMORY_URL = () => (envVal('MYMEMORY_API_URL') || 'https://api.mymemory.translated.net/get').replace(/\/$/, '');
-let mmQueue = Promise.resolve(), mmLastAt = 0, mmDay = '', mmChars = 0;
+/* Quota state is persisted in translations.json meta: a restart must not
+   forget that today's free allowance is gone and start hammering again
+   (live 2026-12-18: cached=0, every synopsis pending forever, lastError
+   "free translation daily budget reached" — the provider's HTTP 429 body
+   was discarded by fetchJson, so quota was never recognised, failed chunks
+   still burned the local daily budget, and the warm queue churned through
+   ~100 texts per home load re-failing each one). */
+let mmQueue = Promise.resolve(), mmLastAt = 0;
+let mmDay = String(translations.meta?.mmDay || '');
+let mmChars = Math.max(0, Number(translations.meta?.mmChars) || 0);
+let mmQuotaUntil = Math.max(0, Number(translations.meta?.quotaUntil) || 0);
+let mmEmailBad = false; // provider rejected the contact email: retry anonymous
+function saveTranslateMeta() {
+  translations.meta = { mmDay, mmChars, quotaUntil: mmQuotaUntil };
+  try { saveTranslations(); } catch {}
+}
+const nextUtcMidnight = (now = Date.now()) => {
+  const d = new Date(now); d.setUTCHours(24, 0, 0, 0); return d.getTime();
+};
+function quotaError(message, retryAt) {
+  const e = new Error(message);
+  e.quota = true; e.retryAt = retryAt || nextUtcMidnight();
+  return e;
+}
+function mmRetryAt(payloadText) {
+  const tuned = Number(envVal('TRANSLATE_QUOTA_COOLDOWN_MS'));
+  if (tuned > 0) return Date.now() + tuned; // owner/test override
+  const m = /NEXT AVAILABLE IN\s+(\d+)\s+HOURS?\s+(\d+)\s+MINUTES?/i.exec(String(payloadText || ''));
+  if (m) {
+    const wait = Math.min(24 * 3600_000, Math.max(60_000, (Number(m[1]) * 60 + Number(m[2])) * 60_000));
+    return Date.now() + wait;
+  }
+  return nextUtcMidnight();
+}
 function mmChunks(text) {
   const parts = String(text).match(/[^.!?؟\n]+[.!?؟]?\s*/g) || [String(text)];
   const chunks = []; let cur = '';
@@ -414,39 +497,96 @@ const translateContactEmail = () => {
   const m = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.exec(raw || '');
   return m ? m[0] : '';
 };
+const mmDailyCap = email =>
+  Math.max(500, Number(envVal('TRANSLATE_FREE_DAILY_CHARS')) || (email ? 45000 : 4500));
 async function translateViaMyMemory(text) {
-  const email = translateContactEmail();
-  const today = new Date().toISOString().slice(0, 10);
-  if (mmDay !== today) { mmDay = today; mmChars = 0; }
-  const cap = Math.max(500, Number(envVal('TRANSLATE_FREE_DAILY_CHARS')) || (email ? 45000 : 4500));
-  if (mmChars + text.length > cap) throw new Error('free translation daily budget reached');
   const run = async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (mmDay !== today) { mmDay = today; mmChars = 0; if (mmQuotaUntil <= Date.now()) mmQuotaUntil = 0; saveTranslateMeta(); }
+    if (Date.now() < mmQuotaUntil) throw quotaError('free translation daily quota exhausted', mmQuotaUntil);
     const out = [];
     for (const chunk of mmChunks(text)) {
       const chunkHash = 'chunk:' + crypto.createHash('sha256').update(chunk).digest('hex');
       const cachedChunk = translations.entries[chunkHash]?.ar;
       if (cachedChunk) { out.push(cachedChunk); continue; }
-      const wait = Math.max(0, 350 - (Date.now() - mmLastAt));
-      if (wait) await new Promise(r => setTimeout(r, wait));
-      mmLastAt = Date.now(); mmChars += chunk.length;
-      const u = new URL(MYMEMORY_URL());
-      u.searchParams.set('q', chunk); u.searchParams.set('langpair', 'en|ar');
-      if (email) u.searchParams.set('de', email);
-      const j = await fetchJson(u.toString(), { headers: { Accept: 'application/json' } }, 20000);
-      const t = String(j?.responseData?.translatedText || '').trim();
-      if (/MYMEMORY WARNING|USED ALL AVAILABLE/i.test(t) || Number(j?.responseStatus) === 429) {
-        const e = new Error('free translation daily quota exhausted'); e.quota = true; throw e;
+      // Per-chunk budget (not whole-text): a long synopsis makes partial
+      // progress, cached chunks survive, and the rest resumes after the
+      // daily reset instead of the whole text being rejected forever.
+      let email = mmEmailBad ? '' : translateContactEmail();
+      if (mmChars + chunk.length > mmDailyCap(email)) {
+        mmQuotaUntil = mmRetryAt(''); saveTranslateMeta();
+        throw quotaError('free translation daily budget reached', mmQuotaUntil);
       }
-      if (!t || /QUERY LENGTH LIMIT|INVALID EMAIL/i.test(t)
-        || Number(j?.responseStatus) >= 400) throw new Error('free translation unavailable');
+      let t = '';
+      for (;;) {
+        const wait = Math.max(0, 350 - (Date.now() - mmLastAt));
+        if (wait) await new Promise(r => setTimeout(r, wait));
+        mmLastAt = Date.now();
+        const u = new URL(MYMEMORY_URL());
+        u.searchParams.set('q', chunk); u.searchParams.set('langpair', 'en|ar');
+        if (email) u.searchParams.set('de', email);
+        let j = null, httpErr = null;
+        try {
+          j = await fetchJson(u.toString(), { headers: { Accept: 'application/json' } }, 20000);
+        } catch (e) { httpErr = e; try { j = JSON.parse(e?.body || ''); } catch {} }
+        t = String(j?.responseData?.translatedText || '').trim();
+        const detail = `${t} ${j?.responseDetails || ''} ${httpErr?.body || ''}`;
+        if (/MYMEMORY WARNING|USED ALL AVAILABLE/i.test(detail) || Number(j?.responseStatus) === 429 || httpErr?.status === 429) {
+          mmQuotaUntil = mmRetryAt(detail); saveTranslateMeta();
+          throw quotaError('free translation daily quota exhausted', mmQuotaUntil);
+        }
+        if (email && /INVALID EMAIL/i.test(detail)) {
+          // A rejected contact email must not kill all translation:
+          // drop it for this process and retry the chunk anonymously.
+          mmEmailBad = true; email = ''; continue;
+        }
+        if (httpErr) throw httpErr;
+        if (!t || /QUERY LENGTH LIMIT|INVALID EMAIL/i.test(t)
+          || Number(j?.responseStatus) >= 400) throw new Error('free translation unavailable');
+        break;
+      }
+      // Only successful chunks spend the local budget: counting failures
+      // burned the whole day on quota errors and masked the real cause.
+      mmChars += chunk.length;
       translations.entries[chunkHash] = { ar: t, updatedAt: Date.now() };
-      saveTranslations();
+      saveTranslateMeta();
       out.push(t);
     }
     return out.join(' ').replace(/\s+/g, ' ').trim();
   };
   const job = mmQueue.then(run, run);
   mmQueue = job.catch(() => {});
+  return job;
+}
+/* Offline open-source fallback (GitHub tools, no key, no quota):
+   Helsinki-NLP OPUS-MT en->ar (Apache-2.0 model) via Transformers.js
+   (Apache-2.0, github.com/huggingface/transformers.js), quantized q8.
+   Optional dependency: only loads when TRANSLATE_OFFLINE_OPUS=1 and
+   @huggingface/transformers is installed on that hosting (heavy:
+   ~740MB package + ~235MB model cache, CPU seconds per text), so the
+   main hosting is never forced to carry it. Serial queue protects RAM. */
+let opusPipe = null, opusQueue = Promise.resolve();
+async function translateViaOpus(text) {
+  const run = async () => {
+    if (!opusPipe) {
+      const { pipeline, env } = await import('@huggingface/transformers');
+      env.cacheDir = envVal('TRANSLATE_OPUS_CACHE') || './.opus-cache';
+      opusPipe = await pipeline('translation',
+        envVal('TRANSLATE_OPUS_MODEL') || 'onnx-community/opus-mt-en-ar', { dtype: 'q8' });
+    }
+    const sentences = String(text).match(/[^.!?\n]+[.!?]?/g) || [text];
+    const parts = [];
+    for (const s of sentences) {
+      const t = s.trim(); if (!t) continue;
+      const out = await opusPipe(t.slice(0, 900));
+      const ar = Array.isArray(out) ? out[0]?.translation_text : out?.translation_text;
+      if (!ar || !String(ar).trim()) throw new Error('empty translation');
+      parts.push(String(ar).trim());
+    }
+    return parts.join(' ');
+  };
+  const job = opusQueue.then(run, run);
+  opusQueue = job.catch(() => {});
   return job;
 }
 async function callTranslator(text) {
@@ -468,30 +608,95 @@ async function callTranslator(text) {
   if (c.openrouter) attempts.push(() => translateViaOpenAiCompatible('https://openrouter.ai/api/v1', c.openrouter, envVal('OPENROUTER_MODEL') || 'openai/gpt-4o-mini', text));
   if (c.openai) attempts.push(() => translateViaOpenAiCompatible('https://api.openai.com/v1', c.openai, envVal('OPENAI_MODEL') || 'gpt-4o-mini', text));
   if (c.generic) attempts.push(() => translateViaOpenAiCompatible(c.base || 'https://api.openai.com/v1', c.generic, c.model || 'gpt-4o-mini', text));
-  const ltUrl = envVal('LIBRETRANSLATE_URL');
-  if (ltUrl) attempts.push(async () => {
-    const j = await fetchJson(ltUrl.replace(/\/$/, '') + '/translate', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: text, source: 'en', target: 'ar', format: 'text',
-        ...(envVal('LIBRETRANSLATE_API_KEY') ? { api_key: envVal('LIBRETRANSLATE_API_KEY') } : {}) })
+  /* Extra legitimate providers (Ahmed asked for an unlimited quota):
+     no external free service is truly unlimited, so the chain stacks
+     independent allowances and the permanent cache means each text is
+     paid for once. DeepL Developer/free key (DEEPL_API_KEY, ':fx' keys
+     use api-free) and Microsoft Translator free tier
+     (MICROSOFT_TRANSLATOR_KEY + optional MICROSOFT_TRANSLATOR_REGION)
+     join when Ahmed adds his own keys in hosting .env only. */
+  const deeplKey = envVal('DEEPL_API_KEY');
+  if (deeplKey) attempts.push(async () => {
+    const host = envVal('DEEPL_API_URL')
+      || (deeplKey.endsWith(':fx') ? 'https://api-free.deepl.com' : 'https://api.deepl.com');
+    const j = await fetchJson(host.replace(/\/$/, '') + '/v2/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `DeepL-Auth-Key ${deeplKey}` },
+      body: JSON.stringify({ text: [text], source_lang: 'EN', target_lang: 'AR' })
     }, 30000);
-    const out = j?.translatedText;
+    const out = j?.translations?.[0]?.text;
     if (!out || !String(out).trim()) throw new Error('empty translation');
     return String(out).trim();
   });
+  const msKey = envVal('MICROSOFT_TRANSLATOR_KEY', 'AZURE_TRANSLATOR_KEY');
+  if (msKey) attempts.push(async () => {
+    const host = envVal('MICROSOFT_TRANSLATOR_URL') || 'https://api.cognitive.microsofttranslator.com';
+    const region = envVal('MICROSOFT_TRANSLATOR_REGION', 'AZURE_TRANSLATOR_REGION');
+    const j = await fetchJson(host.replace(/\/$/, '') + '/translate?api-version=3.0&from=en&to=ar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Ocp-Apim-Subscription-Key': msKey,
+        ...(region ? { 'Ocp-Apim-Subscription-Region': region } : {}) },
+      body: JSON.stringify([{ text }])
+    }, 30000);
+    const out = Array.isArray(j) ? j[0]?.translations?.[0]?.text : '';
+    if (!out || !String(out).trim()) throw new Error('empty translation');
+    return String(out).trim();
+  });
+  /* LibreTranslate: comma-separated LIBRETRANSLATE_URL accepts several
+     instances tried in order. A self-hosted instance (open source,
+     Argos models) on Ahmed's second hosting is the only genuinely
+     unlimited route: no per-character quota, bounded only by his CPU.
+     Public no-key mirrors listed by the project join only when
+     TRANSLATE_PUBLIC_MIRRORS=1, respecting their rate limits through
+     the existing hourly budget + permanent cache. */
+  const ltUrls = envVal('LIBRETRANSLATE_URL').split(',').map(s => s.trim()).filter(Boolean);
+  if (envVal('TRANSLATE_PUBLIC_MIRRORS') === '1') {
+    for (const m of ['https://translate.argosopentech.com', 'https://lt.vern.cc'])
+      if (!ltUrls.includes(m)) ltUrls.push(m);
+  }
+  for (const ltUrl of ltUrls) attempts.push(async () => {
+    const parts = [];
+    for (const chunk of mmChunks(text).length && text.length > 1800
+      ? text.match(/[\s\S]{1,1800}(?=\s|$)/g) || [text] : [text]) {
+      const j = await fetchJson(ltUrl.replace(/\/$/, '') + '/translate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: chunk, source: 'en', target: 'ar', format: 'text',
+          ...(envVal('LIBRETRANSLATE_API_KEY') ? { api_key: envVal('LIBRETRANSLATE_API_KEY') } : {}) })
+      }, 30000);
+      const out = j?.translatedText;
+      if (!out || !String(out).trim()) throw new Error('empty translation');
+      parts.push(String(out).trim());
+    }
+    return parts.join(' ');
+  });
+  if (envVal('TRANSLATE_OFFLINE_OPUS') === '1') attempts.push(() => translateViaOpus(text));
   if (freeTranslateEnabled()) attempts.push(() => translateViaMyMemory(text));
-  let last;
+  let last, quota = null;
   for (const run of attempts) {
     try {
       const out = await run();
       if (!isArabicText(out)) throw new Error('translation not Arabic');
       return out;
-    } catch (e) { last = e; }
+    } catch (e) {
+      last = e;
+      if (e?.quota) quota = e;
+      else if (e?.status === 429 && !quota) {
+        quota = quotaError('translation quota exhausted',
+          Date.now() + Math.max(60_000, Number(envVal('TRANSLATE_QUOTA_COOLDOWN_MS')) || 1800_000));
+      }
+    }
   }
-  throw last || new Error('translation_not_configured');
+  throw quota || last || new Error('translation_not_configured');
 }
 const translateInflight = new Map();
 const translateFailAt = new Map();
+/* While every provider is quota-blocked, non-forced translation returns
+   'pending' immediately instead of re-running the whole provider chain
+   (invalid keys + dead free quota) for each of ~100 warm-queue texts on
+   every home load. A manual force still probes. If an AI key is set, a
+   persisted free-quota block alone does not block it (the key may work);
+   the block is then only set after a full chain failure in this process. */
+let translateBlockUntil = (aiTranslateConfigured() || envVal('TRANSLATE_OFFLINE_OPUS') === '1') ? 0 : mmQuotaUntil;
 let lastTranslateError = { at: 0, message: '' }; // hash -> ts (cooldown so a dead key is not hammered)
 /* Quota guard: uncached provider calls are budgeted globally (guests reading
    details auto-translate too, so per-endpoint limits alone are not enough).
@@ -505,13 +710,14 @@ function translateBudgetOk() {
 }
 /** -> { ar, status } status: original|cached|translated|unavailable|failed|empty */
 async function translateText(rawText, { force = false } = {}) {
-  const text = clean(String(rawText || '').replace(/<[^>]+>/g, ' '), 6000);
+  const text = cleanDescription(rawText);
   if (!text) return { ar: null, status: 'empty' };
   if (isArabicText(text)) return { ar: text, status: 'original' };
   const hash = crypto.createHash('sha256').update(text).digest('hex');
   const hit = translations.entries[hash];
   if (hit?.ar) return { ar: hit.ar, status: 'cached' };
   if (!translationConfigured()) return { ar: null, status: 'unavailable' };
+  if (!force && Date.now() < translateBlockUntil) return { ar: null, status: 'pending', retryAt: translateBlockUntil };
   // manual retry may shorten the failure cooldown, never remove it
   const cooldown = force ? 15_000 : Math.max(0, Number(envVal('TRANSLATE_FAIL_COOLDOWN_MS')) || 60_000); // failures retry soon, never cached as failed
   if (Date.now() - (translateFailAt.get(hash) || 0) < cooldown) return { ar: null, status: 'failed' };
@@ -520,20 +726,30 @@ async function translateText(rawText, { force = false } = {}) {
   translateCallAt.push(Date.now());
   const job = (async () => {
     try {
-      const ar = await callTranslator(text);
+      const ar = cleanTranslated(await callTranslator(text));
+      if (isBadTranslation(ar)) throw new Error('garbled translation rejected');
       translations.entries[hash] = { ar, updatedAt: Date.now() };
       // Permanent cache: never evict a finished translation, so the same
       // text is never translated (or paid for) twice. Entries are short
       // strings keyed by sha256; growth is bounded by distinct source texts.
       saveTranslations();
       translateFailAt.delete(hash);
+      translateBlockUntil = 0;
+      if (mmQuotaUntil) { mmQuotaUntil = 0; saveTranslateMeta(); }
       return { ar, status: 'translated' };
     } catch (e) {
       lastTranslateError = { at: Date.now(), message: String(e?.message || e).slice(0, 200) };
-      // quota exhaustion will not heal in a minute: back off for hours
-      // instead of burning every request against a dead allowance
-      translateFailAt.set(hash, Date.now() + (e?.quota ? Math.max(0, Number(envVal('TRANSLATE_QUOTA_COOLDOWN_MS')) || 1800_000) - cooldown : 0));
-      return { ar: null, status: e?.quota ? 'pending' : 'failed' };
+      if (e?.quota) {
+        // Quota will not heal in a minute: block the whole pipeline until
+        // the provider's stated reset; the warm queue keeps its jobs and
+        // a timer resumes it then, with no new page load needed.
+        translateBlockUntil = Math.max(translateBlockUntil,
+          Number(e.retryAt) || Date.now() + Math.max(60_000, Number(envVal('TRANSLATE_QUOTA_COOLDOWN_MS')) || 1800_000));
+        translateFailAt.set(hash, translateBlockUntil - cooldown - 1); // retry exactly when quota block lifts
+        return { ar: null, status: 'pending', retryAt: translateBlockUntil };
+      }
+      translateFailAt.set(hash, Date.now());
+      return { ar: null, status: 'failed' };
     } finally { translateInflight.delete(hash); }
   })();
   translateInflight.set(hash, job);
@@ -550,7 +766,7 @@ async function applyArabic(item, { translate = false, force = false } = {}) {
   if (!item || typeof item !== 'object') return item;
   const out = { ...item };
   const ov = overrideFor(out);
-  const original = clean(String(out.description || '').replace(/<[^>]+>/g, ' '), 6000);
+  const original = cleanDescription(out.description);
   out.descriptionOriginal = original || '';
   if (ov?.descriptionAr) {
     out.descriptionAr = ov.descriptionAr;
@@ -593,39 +809,112 @@ async function applyArabic(item, { translate = false, force = false } = {}) {
    before titles, deduped by text hash) so the next load is Arabic. */
 const warmQueue = [];
 const warmQueued = new Set();
-let warmRunning = 0;
-function pumpWarmQueue() {
-  while (warmRunning < 2 && warmQueue.length) {
+let warmRunning = 0, warmRetryTimer = null;
+function scheduleWarmRetry() {
+  if (warmRetryTimer || !warmQueue.length) return;
+  const delay = Math.min(2_147_000_000, Math.max(1000, translateBlockUntil - Date.now()));
+  warmRetryTimer = setTimeout(() => { warmRetryTimer = null; pumpWarmQueue(); }, delay);
+  warmRetryTimer.unref?.();
+}
+/* OPUS inference is CPU-seconds per text on a 1-CPU hosting: running it
+   flat-out starves page/API responses (site felt abnormally slow).
+   One job at a time, deferred start so the page that queued it finishes
+   first, and a breather between jobs so requests interleave. */
+const warmConcurrency = () => envVal('TRANSLATE_OFFLINE_OPUS') === '1' ? 1 : 2;
+let warmPumpTimer = null;
+function pumpWarmQueue(immediate = false) {
+  if (Date.now() < translateBlockUntil) { scheduleWarmRetry(); return; }
+  if (!immediate && !warmQueue[0]?.priority && !warmRunning && warmQueue.length && !warmPumpTimer) {
+    warmPumpTimer = setTimeout(() => { warmPumpTimer = null; pumpWarmQueueNow(); }, 8000);
+    warmPumpTimer.unref?.();
+    return;
+  }
+  pumpWarmQueueNow();
+}
+function pumpWarmQueueNow() {
+  if (Date.now() < translateBlockUntil) { scheduleWarmRetry(); return; }
+  while (warmRunning < warmConcurrency() && warmQueue.length) {
     const job = warmQueue.shift();
     warmRunning++;
-    translateText(job.text).catch(() => {}).finally(() => {
-      warmRunning--; warmQueued.delete(job.hash); pumpWarmQueue();
-    });
+    translateText(job.text).then(r => {
+      if (r?.status === 'pending' || (r?.status === 'failed' && Date.now() < translateBlockUntil)) {
+        // quota hit mid-queue: keep the job (and everything behind it)
+        // for the automatic resume instead of dropping it as "done"
+        warmQueue.unshift(job); scheduleWarmRetry();
+      } else warmQueued.delete(job.hash);
+    }).catch(() => warmQueued.delete(job.hash))
+      .finally(() => {
+        warmRunning--;
+        if (warmQueue.length) { const t = setTimeout(pumpWarmQueueNow, envVal('TRANSLATE_OFFLINE_OPUS')==='1'?1500:400); t.unref?.(); }
+      });
   }
 }
+/* Priority warm for a detail page the visitor is looking at right now:
+   its synopsis + character descriptions jump ahead of home-page titles,
+   but still run in the background — the detail response never waits. */
+function scheduleWarmTexts(texts) {
+  if (!translationConfigured()) return;
+  const jobs = [];
+  for (const raw of texts || []) {
+    const text = cleanDescription(raw);
+    if (!text || isArabicText(text)) continue;
+    const hash = crypto.createHash('sha256').update(text).digest('hex');
+    if (translations.entries[hash]?.ar || warmQueued.has(hash)) continue;
+    warmQueued.add(hash); jobs.push({ hash, text, priority: true });
+  }
+  if (jobs.length) { warmQueue.unshift(...jobs); const t=setTimeout(()=>pumpWarmQueue(true),1500); t.unref?.(); }
+}
+const cachedAr = raw => {
+  const text = cleanDescription(raw);
+  if (!text) return { ar: null, status: 'empty' };
+  if (isArabicText(text)) return { ar: text, status: 'original' };
+  const hit = translations.entries[crypto.createHash('sha256').update(text).digest('hex')];
+  return hit?.ar ? { ar: hit.ar, status: 'cached' }
+    : { ar: null, status: translationConfigured() ? 'pending' : 'unavailable' };
+};
 function scheduleArabicWarm(items) {
   if (!translationConfigured()) return;
-  const texts = [];
-  for (const item of items || []) {
-    if (!item || typeof item !== 'object' || overrideFor(item)?.descriptionAr) continue;
-    const desc = clean(String(item.description || '').replace(/<[^>]+>/g, ' '), 6000);
-    if (desc && !isArabicText(desc)) texts.push(desc);
-  }
-  for (const item of items || []) {
-    if (!item || typeof item !== 'object' || overrideFor(item)?.titleAr) continue;
-    const title = clean(item.title?.english || item.title?.romaji || (typeof item.title === 'string' ? item.title : ''), 300);
-    if (title && !isArabicText(title)) texts.push(title);
-  }
+  const list = (items || []).filter(i => i && typeof i === 'object');
+  const descOf = item => overrideFor(item)?.descriptionAr ? ''
+    : cleanDescription(item.description);
+  const titleOf = item => overrideFor(item)?.titleAr ? ''
+    : clean(item.title?.english || item.title?.romaji || (typeof item.title === 'string' ? item.title : ''), 300);
+  /* Visible first within a small daily free budget: hero/top synopses,
+     then every short card title (cheap, seen everywhere), then the rest
+     of the synopses. The old all-descriptions-first order could spend
+     the whole day before a single title turned Arabic. */
+  /* With OPUS on 1 CPU, queueing ~180 full synopses saturates the server
+     for a long stretch. Bound the burst: hero synopses + titles only;
+     remaining synopses re-queue on later visits as the cache fills. */
+  const opus = envVal('TRANSLATE_OFFLINE_OPUS') === '1';
+  const texts = [
+    ...list.slice(0, 5).map(descOf),
+    ...list.map(titleOf),
+    ...(opus ? [] : list.slice(5).map(descOf))
+  ];
+  const cap = opus ? 60 : 400;
   for (const text of texts) {
+    if (!text || isArabicText(text)) continue;
     const hash = crypto.createHash('sha256').update(text).digest('hex');
-    if (translations.entries[hash]?.ar || warmQueued.has(hash) || warmQueue.length >= 400) continue;
+    if (translations.entries[hash]?.ar || warmQueued.has(hash) || warmQueue.length >= cap) continue;
     warmQueued.add(hash); warmQueue.push({ hash, text });
   }
   pumpWarmQueue();
 }
-const applyArabicList = items => {
+const applyArabicList = async items => {
   scheduleArabicWarm(items);
-  return Promise.all((items || []).map(i => applyArabic(i, { translate: false })));
+  const out = await Promise.all((items || []).map(i => applyArabic(i, { translate: false })));
+  /* Slim list payloads: cards/hero only show a short synopsis, but each
+     item carried the full English description TWICE (description +
+     descriptionOriginal) plus full Arabic — home was ~336KB. Detail
+     pages fetch the full text from /api/anime/:id. */
+  for (const i of out) {
+    if (!i || typeof i !== 'object') continue;
+    delete i.descriptionOriginal;
+    if (i.description) i.description = String(i.description).slice(0, 400);
+    if (i.descriptionAr) i.descriptionAr = String(i.descriptionAr).slice(0, 400);
+  }
+  return out;
 };
 
 /* ---------------- data sources: real last-known health ---------------- */
@@ -673,6 +962,14 @@ function sourcesPayload() {
     translation: {
       lastError: lastTranslateError.message || null, lastErrorAt: lastTranslateError.at || null,
       configured: translationConfigured(),
+      aiConfigured: aiTranslateConfigured(),
+      freeFallback: freeTranslateEnabled(),
+      contactEmailConfigured: !!translateContactEmail(),
+      dailyCharsUsed: mmDay === new Date().toISOString().slice(0, 10) ? mmChars : 0,
+      dailyCharCap: mmDailyCap(mmEmailBad ? '' : translateContactEmail()),
+      quotaRetryAt: Math.max(mmQuotaUntil, translateBlockUntil) > Date.now()
+        ? Math.max(mmQuotaUntil, translateBlockUntil) : null,
+      warmQueued: warmQueue.length, warmRunning,
       cached: Object.keys(translations.entries).length,
       overrides: Object.keys(translations.overrides).length,
       noteAr: 'قصص الأنمي ووصف الشخصيات تُترجم للعربية على الخادم وتُحفظ في كاش دائم، فلا تُترجم مرتين. التجاوز اليدوي من الإدارة يغلب الترجمة الآلية.',
@@ -707,7 +1004,7 @@ function normAniList(m) {
     title, titles: title,
     cover: m.coverImage?.extraLarge || m.coverImage?.large || '',
     banner: m.bannerImage || '', color: m.coverImage?.color || '#7c5cff',
-    description: (m.description || '').replace(/<[^>]+>/g, ''),
+    description: cleanDescription(m.description || ''),
     score: m.averageScore ?? m.meanScore ?? null, popularity: m.popularity || 0,
     favourites: m.favourites || 0,
     trending: m.trending || 0, episodes: m.episodes ?? null, duration: m.duration ?? null,
@@ -749,7 +1046,7 @@ function normJikan(a) {
     title, titles: title,
     cover: a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || '',
     banner: a.trailer?.images?.maximum_image_url || '', color: '#7c5cff',
-    description: a.synopsis || '', score: a.score ? Math.round(a.score * 10) : null,
+    description: cleanDescription(a.synopsis || ''), score: a.score ? Math.round(a.score * 10) : null,
     popularity: a.members || 0, favourites: a.favorites || 0, trending: 0,
     episodes: a.episodes ?? null, duration: null,
     season: a.season ? a.season.toUpperCase() : null, seasonYear: a.year || null,
@@ -783,7 +1080,7 @@ function normKitsu(a) {
     titles: { romaji: at.canonicalTitle || '', english: at.titles?.en || '', native: at.titles?.ja_jp || '' },
     cover: at.posterImage?.large || at.posterImage?.medium || '',
     banner: at.coverImage?.large || at.coverImage?.original || '', color: '#7c5cff',
-    description: (at.synopsis || '').replace(/<[^>]+>/g, ''),
+    description: cleanDescription(at.synopsis || ''),
     score: at.averageRating ? Math.round(Number(at.averageRating)) : null,
     popularity: at.popularityRank || 0, favourites: at.favoritesCount || 0, trending: 0,
     episodes: at.episodeCount ?? null, duration: at.episodeLength ?? null,
@@ -864,8 +1161,8 @@ async function getHome() {
         .map(s => ({ ...normAniList(s.media), nextAiring: { episode: s.episode, airingAt: s.airingAt } }));
       const seasonItems = list('currentSeason');
       return {
-        trending: list('trending'), latest, updated: latest,
-        currentSeason: seasonItems, season: seasonItems, seasonMeta: cur,
+        trending: list('trending'), latest,
+        currentSeason: seasonItems, seasonMeta: cur,
         upcoming: list('upcoming'), popular: list('popular'), topRated: list('topRated'),
         newest: list('newest'), manga: list('manga'),
         characters: (d.characters?.characters || []).map(normCharacter),
@@ -887,8 +1184,8 @@ async function getHome() {
       ]);
       if (!trend.length && !season.length) throw new Error('empty jikan home');
       return {
-        trending: trend, latest: trend, updated: trend,
-        currentSeason: season, season, seasonMeta: cur, upcoming, popular, topRated, newest,
+        trending: trend, latest: trend,
+        currentSeason: season, seasonMeta: cur, upcoming, popular, topRated, newest,
         manga, characters, genres: FALLBACK_GENRES,
         updates: buildUpdates([], trend).map(u => ({ ...u, source: 'jikan-airing' }))
       };
@@ -898,7 +1195,7 @@ async function getHome() {
   // Hero + lists: cached/manual Arabic instantly, background warming fills
   // the persistent cache. Awaiting translation here timed /api/home out.
   out.featured = await applyArabicList(out.featured || []);
-  for (const k of ['trending', 'latest', 'updated', 'currentSeason', 'season', 'upcoming', 'popular', 'topRated', 'newest', 'manga']) {
+  for (const k of ['trending', 'latest', 'currentSeason', 'upcoming', 'popular', 'topRated', 'newest', 'manga']) {
     if (Array.isArray(out[k])) out[k] = await applyArabicList(out[k]);
   }
   return out;
@@ -1070,7 +1367,7 @@ async function getDetails(id, { forceTranslate = false } = {}) {
         id: e.node?.id ? `char-${e.node.id}` : null,
         role: e.role, name: e.node?.name?.full || '', native: e.node?.name?.native || '',
         image: e.node?.image?.large || '', favourites: e.node?.favourites || 0,
-        description: (e.node?.description || '').replace(/<[^>]+>/g, ''),
+        description: cleanDescription(e.node?.description || ''),
         voices: (e.voiceActors || []).map(v => ({ id: v.id ? `staff-${v.id}` : null, name: v.name?.full || '', image: v.image?.large || '' })).filter(v => v.name),
         voice: e.voiceActors?.[0] ? { id: e.voiceActors[0].id ? `staff-${e.voiceActors[0].id}` : null, name: e.voiceActors[0].name?.full || '', image: e.voiceActors[0].image?.large || '' } : null
       }));
@@ -1098,7 +1395,7 @@ async function getDetails(id, { forceTranslate = false } = {}) {
       base.characters = (chars.data || []).slice(0, 12).map(c => ({
         id: c.character?.mal_id ? `jk-char-${c.character.mal_id}` : null,
         role: c.role, name: c.character?.name || '', image: c.character?.images?.jpg?.image_url || '',
-        description: c.character?.about || '',
+        description: cleanDescription(c.character?.about || ''),
         voice: (c.voice_actors || []).find(v => v.language === 'Japanese')
           ? { id: c.voice_actors.find(v => v.language === 'Japanese').person?.mal_id ? `jk-staff-${c.voice_actors.find(v => v.language === 'Japanese').person.mal_id}` : null, name: c.voice_actors.find(v => v.language === 'Japanese').person?.name || '', image: c.voice_actors.find(v => v.language === 'Japanese').person?.images?.jpg?.image_url || '' } : null
       }));
@@ -1112,14 +1409,22 @@ async function getDetails(id, { forceTranslate = false } = {}) {
       return { item: base };
     }), 30 * 60 * 1000);
   // related local news is fresh (not cached with upstream payload)
-  const item = await applyArabic({ ...result.item }, { translate: true, force: forceTranslate });
+  /* Detail pages must never wait on translation: synopsis + up to 18
+     character descriptions through the serial OPUS queue took minutes
+     of skeleton. Return cached Arabic instantly, queue the rest at the
+     front of the warm queue; the page polls and fills in place. */
+  const item = await applyArabic({ ...result.item }, { translate: false });
+  const warmTexts = [];
+  if (!item.descriptionAr && item.descriptionOriginal) warmTexts.push(item.descriptionOriginal);
+  if (!item.titleAr) warmTexts.push(item.title?.english || item.title?.romaji || '');
   if (Array.isArray(item.characters)) {
-    item.characters = await Promise.all(item.characters.map(async c => {
-      if (!c.description) return { ...c, descriptionAr: null, translationStatus: 'empty' };
-      const r = await translateText(c.description, { force: forceTranslate });
+    item.characters = item.characters.map(c => {
+      const r = cachedAr(c.description);
+      if (!r.ar && c.description) warmTexts.push(c.description);
       return { ...c, descriptionAr: r.ar, translationStatus: r.status };
-    }));
+    });
   }
+  scheduleWarmTexts(warmTexts);
   return { provider: result.provider, item: { ...item, relatedNews: relatedNewsFor(result.item) } };
 }
 
@@ -1168,7 +1473,7 @@ async function getCharacter(id) {
       const c = d.Character; if (!c) throw new Error('not found');
       return { item: { id: `char-${c.id}`, sourceId: c.id, name: c.name?.full || '', native: c.name?.native || '',
         alternative: c.name?.alternative || [], image: c.image?.large || '', favourites: c.favourites || 0,
-        description: (c.description || '').replace(/<[^>]+>/g, ''),
+        description: cleanDescription(c.description || ''),
         media: (c.media?.edges || []).filter(e => e.node).map(e => ({ role: e.characterRole,
           id: `al-${e.node.id}`, title: e.node.title?.english || e.node.title?.romaji || '',
           cover: e.node.coverImage?.large || '', format: e.node.format, status: e.node.status,
@@ -1183,7 +1488,7 @@ async function getCharacter(id) {
       const seen = new Set();
       return { item: { id: `jk-char-${c.mal_id}`, sourceId: c.mal_id, name: c.name || '', native: c.name_kanji || '',
         alternative: c.nicknames || [], image: c.images?.jpg?.image_url || '', favourites: c.favorites || 0,
-        description: c.about || '',
+        description: cleanDescription(c.about || ''),
         media: [...(c.anime || []).map(e => ({ role: e.role, id: `jk-${e.anime?.mal_id}`, title: e.anime?.title || '',
             cover: e.anime?.images?.jpg?.image_url || '', format: 'TV', status: null, score: null })),
           ...(c.manga || []).map(e => ({ role: e.role, id: null, title: e.manga?.title || '',
@@ -1194,8 +1499,9 @@ async function getCharacter(id) {
     }), 30 * 60 * 1000);
   const item = { ...result.item };
   if (item.description) {
-    const r = await translateText(item.description);
+    const r = cachedAr(item.description);
     item.descriptionAr = r.ar; item.translationStatus = r.status;
+    if (!r.ar) scheduleWarmTexts([item.description]);
   }
   return { provider: result.provider, item };
 }
@@ -1220,7 +1526,7 @@ async function getStaff(id) {
       return { item: { id: `staff-${st.id}`, sourceId: st.id, name: st.name?.full || '', native: st.name?.native || '',
         alternative: st.name?.alternative || [], image: st.image?.large || '', favourites: st.favourites || 0,
         occupations: st.primaryOccupations || [],
-        description: (st.description || '').replace(/<[^>]+>/g, ''),
+        description: cleanDescription(st.description || ''),
         media: [...mediaOf(st.characterMedia?.edges), ...mediaOf(st.staffMedia?.edges)]
           .filter((m, i, a) => a.findIndex(x => x.id === m.id) === i).slice(0, 16),
         characters: (st.characters?.edges || []).filter(e => e.node).map(e => ({ id: `char-${e.node.id}`,
@@ -1233,7 +1539,7 @@ async function getStaff(id) {
       return { item: { id: `jk-staff-${c.mal_id}`, sourceId: c.mal_id, name: c.name || '',
         native: (c.alternate_names || [])[0] || '', alternative: c.alternate_names || [],
         image: c.images?.jpg?.image_url || '', favourites: c.favorites || 0, occupations: [],
-        description: c.about || '',
+        description: cleanDescription(c.about || ''),
         media: [...(c.voices || []).map(v => ({ role: v.role, id: v.anime?.mal_id ? `jk-${v.anime.mal_id}` : null,
             title: v.anime?.title || '', cover: v.anime?.images?.jpg?.image_url || '', format: 'TV', status: null, score: null })),
           ...(c.anime || []).map(v => ({ role: v.position, id: v.anime?.mal_id ? `jk-${v.anime.mal_id}` : null,
@@ -1244,8 +1550,9 @@ async function getStaff(id) {
     }), 30 * 60 * 1000);
   const item = { ...result.item };
   if (item.description) {
-    const r = await translateText(item.description);
+    const r = cachedAr(item.description);
     item.descriptionAr = r.ar; item.translationStatus = r.status;
+    if (!r.ar) scheduleWarmTexts([item.description]);
   }
   return { provider: result.provider, item };
 }
@@ -1262,7 +1569,7 @@ function teamPayload() {
 const SMTP = { host: process.env.SMTP_HOST || '', port: Number(process.env.SMTP_PORT || 587),
   secure: process.env.SMTP_SECURE === '1' || process.env.SMTP_SECURE === 'true'
     || Number(process.env.SMTP_PORT || 587) === 465,
-  user: process.env.SMTP_USER || '', pass: process.env.SMTP_PASS || '',
+  user: process.env.SMTP_USER || '', pass: (process.env.SMTP_PASS || '').replace(/\s+/g, ''),
   from: process.env.MAIL_FROM || process.env.SMTP_USER || '' };
 const smtpConfigured = () => !!(SMTP.host && SMTP.user && SMTP.pass);
 /* Last delivery outcome for the admin health indicator. Reply codes only —
@@ -1788,7 +2095,7 @@ function importBackup(b) {
         }
       }
     }
-    translations = { entries, overrides };
+    translations = { entries, overrides, meta: translations.meta || {} };
     saveTranslations();
   }
   return { news: news ? news.length : readNews().length, users: store.users.length,
@@ -1832,12 +2139,22 @@ const SECURITY_HEADERS = {
 };
 /* gzip for JSON/text payloads (home was ~290KB uncompressed = slow on
    mobile). Only when the client accepts it and the body is worth it. */
+const gzCache = new Map(); // sha1(body) -> gzipped buffer (bounded)
 function sendBody(res, code, buf, headers) {
   const req = res.__req;
   const accept = String(req?.headers?.['accept-encoding'] || '');
   const headOnly = req?.method === 'HEAD';
   if (!headOnly && buf.length > 1024 && /\bgzip\b/.test(accept)) {
-    const gz = zlib.gzipSync(buf, { level: 6 });
+    /* gzipSync on every request (336KB home, 289KB app.js) burned the
+       same single CPU OPUS translation needs. Cache by content hash:
+       static assets and repeated catalog payloads compress once. */
+    const key = crypto.createHash('sha1').update(buf).digest('hex');
+    let gz = gzCache.get(key);
+    if (!gz) {
+      gz = zlib.gzipSync(buf, { level: 5 });
+      if (gzCache.size >= 48) gzCache.delete(gzCache.keys().next().value);
+      gzCache.set(key, gz);
+    }
     if (gz.length < buf.length) {
       res.writeHead(code, { ...headers, ...SECURITY_HEADERS,
         'Content-Encoding': 'gzip', 'Content-Length': gz.length, Vary: 'Accept-Encoding' });

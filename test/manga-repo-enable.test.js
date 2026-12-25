@@ -112,7 +112,7 @@ test("MR1) repo_enable ناجح يرد JSON 200 مع المصدر المفعّل
   }
 });
 
-test("MR2) repo_enable بفشل التوافق يرد JSON 502 برسالة إرشادية (وليس HTML)", async () => {
+test("MR2) repo_enable بفشل التوافق يرد JSON 503 برسالة إرشادية (وليس HTML)", async () => {
   seedDb();
   resetMangaReposForTests();
   await resetMangaWebForTests();
@@ -124,7 +124,7 @@ test("MR2) repo_enable بفشل التوافق يرد JSON 502 برسالة إر
     const r = await call("POST", "/api/manga/action", {
       body: JSON.stringify({ token, op: "repo_enable", repoId: REPO_URL, baseUrl: SOURCE_BASE }),
     });
-    assert.equal(r.res.statusCode, 502);
+    assert.equal(r.res.statusCode, 503);
     assert.equal(r.json.ok, false);
     assert.match(r.json.error, /مرآة MangaDex/);
   } finally {

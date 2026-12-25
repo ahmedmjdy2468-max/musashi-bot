@@ -363,7 +363,7 @@ function createRemoteCatalog(opts = {}) {
       const check = loc ? validateCatalogUrl(new URL(loc, url).href) : { ok: false };
       if (!check.ok) {
         throw Object.assign(new Error('تحويل الكتالوج خارج raw.githubusercontent.com مرفوض.'),
-          { httpStatus: 502 });
+          { httpStatus: 503 });
       }
       return fetchOnce(check.url);
     }
