@@ -108,9 +108,10 @@ if (params.get("t")) {
   history.replaceState(null, "", location.pathname + location.hash);
 }
 
+// عقد v3: توكن panel للوحة وحدها — التنقل السريع بلا توكن، وكل قسم
+// يُفتح برابطه المقيّد الخاص من واتساب (الأوامر مذكورة أعلى الصفحة).
 document.querySelectorAll("[data-go]").forEach(a => {
-  const base = a.getAttribute("data-go");
-  a.href = ctx.token ? base + "?t=" + encodeURIComponent(ctx.token) : base;
+  a.href = a.getAttribute("data-go");
 });
 let role = ctx.token ? "registered" : "guest";
 let roleNote = ctx.token ? "رابط موقّع من واتساب" : "";

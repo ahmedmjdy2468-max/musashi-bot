@@ -17,8 +17,8 @@ const handler = async (m, { conn, bot }) => {
   if (!acc) return m.reply("⚠️ تعذّر فتح حساب بنكي لهذا الرقم.");
   const user = global.db?.users?.[m.sender] || {};
   const wallet = walletOf(user);
-  const url = scopedWebLink(publicWebBase(), "/bank", { u: m.sender, c: m.chat, scope: "bank" });
-  const urlLabel = url
+  const bankLink = scopedWebLink(publicWebBase(), "/bank", { u: m.sender, c: m.chat, scope: "bank" });
+  const urlLabel = bankLink
     ? "> 🔐 رابط آمن ينتهي بعد ساعة — اطلب .بنك من جديد عند الحاجة"
     : "> ⚙️ خدمة ويب البنك غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)";
 
@@ -61,7 +61,7 @@ const handler = async (m, { conn, bot }) => {
 
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
-  const fallbackText = url ? webCtaFallback(bodyText, ".بنك") : bodyText;
+  const fallbackText = bankLink ? webCtaFallback(bodyText, ".بنك") : bodyText;
   try {
     await sendInteractiveCard(
       conn,
@@ -72,7 +72,7 @@ const handler = async (m, { conn, bot }) => {
         fallbackBody: fallbackText,
         footer: IDENTITY.signature,
         buttons: [
-          ...(url ? [openWebviewButton("🏦 افتح البنك", url)] : []),
+          ...(bankLink ? [openWebviewButton("🏦 افتح البنك", bankLink)] : []),
           ...(publicWebBase() ? [ctaUrlButton("👑 قائمة top", scopedWebLink(publicWebBase(), "/top", { u: m.sender, c: m.chat, scope: "top" }))] : []),
           ...(publicWebBase() ? [ctaUrlButton("🎴 الغاتشا", scopedWebLink(publicWebBase(), "/games/gacha", { u: m.sender, c: m.chat, scope: "gacha" }))] : []),
           ...(publicWebBase() ? [ctaUrlButton("🗡️ الأسلحة", scopedWebLink(publicWebBase(), "/weapons", { u: m.sender, c: m.chat, scope: "weapons" }))] : []),
