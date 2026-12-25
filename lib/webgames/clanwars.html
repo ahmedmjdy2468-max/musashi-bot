@@ -294,7 +294,7 @@ const token = new URLSearchParams(location.search).get("t") || "";
 let S = null, busy = false, TAB = (new URLSearchParams(location.search).get("tab")||"clans");
 if (TAB === "gacha") { // رابط قديم محفوظ: الغاتشا رسميًا في /games/gacha مع حفظ t/c/u/n
   const q = new URLSearchParams(location.search), out = new URLSearchParams();
-  for (const k of ["c","u","n","t"]) if (q.get(k)) out.set(k, q.get(k));
+  if (q.get("t")) out.set("t", q.get("t"));
   location.replace("/games/gacha" + (out.toString() ? "?" + out.toString() : ""));
 }
 if (!["clans","weapons"].includes(TAB)) TAB = "clans";
@@ -370,7 +370,7 @@ async function act(action, payload){
       body: JSON.stringify({ token, action, payload, idempotencyKey: (crypto.randomUUID ? crypto.randomUUID() : Date.now()+"-"+Math.random()) }) });
     const data = await r.json();
     if(data.redirect){ const q=new URLSearchParams(location.search),out=new URLSearchParams();
-      for(const k of ["c","u","n","t"]) if(q.get(k)) out.set(k,q.get(k));
+      if(q.get("t")) out.set("t",q.get("t"));
       location.href=data.redirect+(out.toString()?"?"+out.toString():""); return; }
     if(!data.ok) toast(data.error || "فشلت العملية");
     else if(data.pulls && data.pulls.length) showReveal(data.pulls);

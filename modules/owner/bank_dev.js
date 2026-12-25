@@ -7,15 +7,13 @@
 import { IDENTITY } from "../../core/theme.js";
 import { isDevOwnerJid } from "../../core/devpanel.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
-import { signWebToken, publicWebBase } from "../../lib/bankWeb.js";
+import { publicWebBase } from "../../lib/bankWeb.js";
+import { scopedWebLink } from "../../lib/bank/webToken.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
 function bankDevLink(sender, chatId) {
-  const base = publicWebBase();
-  if (!base) return null;
-  const token = signWebToken({ u: sender, c: chatId });
-  const params = new URLSearchParams({ c: String(chatId || ""), u: String(sender || ""), t: token });
-  return `${base}/bankdev?${params.toString()}`;
+  // توكن مقيّد بنطاق dev (v3) — التوكن الداخلي لا يُرسل للمستخدم أبداً
+  return scopedWebLink(publicWebBase(), "/bankdev", { u: sender, c: chatId, scope: "dev" });
 }
 
 const handler = async (m, { conn }) => {
@@ -31,7 +29,7 @@ const handler = async (m, { conn }) => {
     "> 🎯 أهداف الادخار · 📜 الشهادات · 🛡️ التأمين · ⏰ الحوالات المجدولة · 💸 القروض",
     "> 💎 كبار المودعين وأحدث العمليات",
     "",
-    url ? "> ♾️ الرابط مفتوح دائماً — لا تنتهي صلاحيته" : "> ⚙️ خدمة الويب غير مهيأة — اضبط GAMES_URL (HTTPS عام)",
+    url ? "> ⏳ الرابط صالح ساعة واحدة — اطلب رابطاً جديداً بعد انتهائه" : "> ⚙️ خدمة الويب غير مهيأة — اضبط GAMES_URL (HTTPS عام)",
     MENU_BORDER,
     `> *${creditLine()}*`,
   ].join("\n");

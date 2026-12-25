@@ -7,7 +7,8 @@
  */
 import { topWhatsAppText, topCardSvg, buildTop } from "../../lib/bank/leaderboard.js";
 import { avatarDataUris } from "../../lib/bank/avatars.js";
-import { publicWebBase, signWebToken } from "../../lib/bankWeb.js";
+import { publicWebBase } from "../../lib/bankWeb.js";
+import { scopedWebLink } from "../../lib/bank/webToken.js";
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 
@@ -36,7 +37,7 @@ const handler = async (m, { conn, command, args }) => {
   }
   const base = publicWebBase();
   if (!base) return conn.sendMessage(m.chat, { text, mentions }, { quoted: m });
-  const url = `${base}/top?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), kind, t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`;
+  const url = `${scopedWebLink(base, "/top", { u: m.sender, c: m.chat, scope: "top" })}&kind=${encodeURIComponent(kind)}`;
   const body = `${text}\n\n👇 افتح قائمة top كاملة من الزر الأخضر بالأسفل.`;
   const isGroup = String(m.chat || "").endsWith("@g.us");
   // الرابط الموقّع داخل زر CTA فقط، وفي الخاص عند المجموعات — لا نص خام أبدًا

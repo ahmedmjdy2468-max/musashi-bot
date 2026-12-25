@@ -79,6 +79,7 @@
   const CHAT = qs.get("c") || "", PLAYER = qs.get("u") || "", NAME = qs.get("n") || "لاعب";
   if (TOKEN) setInterval(() => { try { fetch("/api/games/heartbeat", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ game:"trivia", token:TOKEN }) }).catch(() => {}); } catch {} }, 60000);
   const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let roomId = "", pollTimer = null, lastState = null, myIndex = -1, finishedShown = false, revealedQi = -1;
 
   async function api(payload) {
@@ -95,7 +96,7 @@
     const rows = players.map((p, i) => ({ name: p.name, me: p.me, score: scores[i] || 0 }))
       .sort((a, b) => b.score - a.score);
     $("standings").innerHTML = rows.map((r, i) =>
-      `<div>${["🥇","🥈","🥉"][i] || "▫️"} ${r.me ? "⬅ " : ""}${r.name} — <b>${r.score}</b> نقطة</div>`).join("");
+      `<div>${["🥇","🥈","🥉"][i] || "▫️"} ${r.me ? "⬅ " : ""}${esc(r.name)} — <b>${Number(r.score) || 0}</b> نقطة</div>`).join("");
   }
 
   function render(room) {
@@ -192,7 +193,7 @@
     const data = await r.json().catch(() => null);
     const rooms = (data?.rooms || []).filter((x) => x.status === "waiting" || x.players < x.maxPlayers);
     $("lobby").innerHTML = rooms.length ? rooms.map((x) =>
-      `<div class="lobbyitem"><span>${x.host} • ${x.players}/${x.maxPlayers}</span><button data-id="${x.id}">انضم</button></div>`).join("")
+      `<div class="lobbyitem"><span>${esc(x.host)} • ${Number(x.players) || 0}/${Number(x.maxPlayers) || 0}</span><button data-id="${esc(x.id)}">انضم</button></div>`).join("")
       : '<div class="hint">لا غرف مفتوحة الآن — أنشئ واحدة!</div>';
     $("lobby").querySelectorAll("button").forEach((b) => {
       b.onclick = async () => {
