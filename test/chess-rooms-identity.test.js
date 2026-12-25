@@ -22,6 +22,7 @@ import {
   resetGameRoomsForTests,
 } from "../core/gameRooms.js";
 import { chessStandaloneLink } from "../lib/gamesWeb.js";
+import { verifyScopedWebToken } from "../lib/bank/webToken.js";
 import { verifyWebToken } from "../lib/bankWeb.js";
 
 const PN = "96892800531@s.whatsapp.net";
@@ -111,12 +112,12 @@ test("CR-ID5: رابط الشطرنج الموحّد يوقّع الأسماء �
   const link = chessStandaloneLink("120363@g.us", PN, "Art", [LID]);
   assert.ok(link, "الرابط يُولَّد");
   assert.ok(link.includes("/chess/"));
-  const payload = verifyWebToken(new URL(link).searchParams.get("t")).payload;
+  const payload = verifyScopedWebToken(new URL(link).searchParams.get("t")).payload;
   assert.equal(payload.u, PN);
   assert.deepEqual(payload.a, [LID], "بدائل الهوية داخل التوكن");
   // بلا بدائل: الحقل فارغ والرابط يعمل كما السابق
   const plain = chessStandaloneLink("120363@g.us", PN, "Art");
-  const plainPayload = verifyWebToken(new URL(plain).searchParams.get("t")).payload;
+  const plainPayload = verifyScopedWebToken(new URL(plain).searchParams.get("t")).payload;
   assert.equal(plainPayload.u, PN);
   assert.deepEqual(plainPayload.a || [], []);
 });

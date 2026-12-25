@@ -135,7 +135,7 @@ test("LC6) رسالة واحدة بوصف واضح: بطاقة تفاعلية م
     ["modules/games/casino.js", '"roulette"'],
     ["modules/games/casino.js", '"mines"'],
     ["modules/games/hub.js", "hubLink"],
-    ["modules/bank/portal.js", "bankLink"],
+    ["modules/bank/portal.js", 'scope: "bank"'],
     ["modules/manga/manga_web.js", "mangaSiteLink"],
     ["modules/duels/arena_web.js", "arenaLink"],
     ["modules/weapons/portal.js", "weaponsLink"],

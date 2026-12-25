@@ -97,9 +97,6 @@
 (() => {
   const qs = new URLSearchParams(location.search);
   const TOKEN = qs.get("t") || "";
-  const CHAT = qs.get("c") || "";
-  const USER = qs.get("u") || "";
-  const NAME = qs.get("n") || "";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>\"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmt = (n) => Number(n || 0).toLocaleString("ar-EG");
@@ -107,9 +104,10 @@
 
   function link(path) {
     const [base, hash] = String(path).split("#");
-    // التوكن لا يذهب لموقعي المانجا والأنمي (عمليتان منفصلتان) — كما في لوحة التحكم
-    if (!TOKEN || /^\/(manga|anime)(\/|$)/.test(base)) return path; // تصفح الزائر يعمل؛ النقاط/الحساب تحتاج رابطًا موقّعًا من .مركز_الألعاب
-    const p = new URLSearchParams({ c: CHAT, u: USER, n: NAME, t: TOKEN });
+    // توكن games للألعاب والشطرنج والمركز فقط — لا يُرفق للبنك/الغاتشا/الأسلحة/
+    // العشائر/الكازينو/اللوحة/المانجا/الأنمي؛ كل قسم برابطه المقيّد من واتساب.
+    if (!TOKEN || !/^\/(hub|chess\/?|games\/(?!gacha(?:[?#]|$))[a-z0-9]+)(\?|$)/.test(base)) return path;
+    const p = new URLSearchParams({ t: TOKEN });
     const sep = base.includes("?") ? "&" : "?"; // مسار فيه ?mode= لا يأخذ ? ثانية
     return base + sep + p.toString() + (hash ? "#" + hash : "");
   }

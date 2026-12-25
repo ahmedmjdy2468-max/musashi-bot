@@ -44,19 +44,19 @@ test("البحث العربي: تطبيع همزات وتاء مربوطة وك�
   assert.equal(searchSections("كلمة-لا-وجود-لها").length, 0);
 });
 
-test("التوكن يُرفق لأقسام الألعاب فقط ولا يتسرب للتنصيب/المانجا", () => {
+test("توكن اللوحة لا يتجاوز اللوحة ولا يتسرب لأي قسم أو للتنصيب/المانجا", () => {
   const ctx = { token: "TOK", chat: "c1", user: "u1", name: "ن" };
   const clan = SECTIONS.find((s) => s.id === "clans").links[0];
-  assert.match(buildLink(clan, ctx), /^\/clanwars\?c=c1&u=u1&n=.+&t=TOK$/);
-  for (const id of ["install", "groups", "manga", "anime", "assistant"])
+  // عقد v3: كل قسم برابطه المقيّد الخاص من واتساب؛ توكن panel للوحة وحدها
+  // وبلا c/u/n في أي رابط.
+  assert.equal(buildLink(clan, ctx), "/clanwars");
+  assert.equal(buildLink({ href: "/panel", token: true }, ctx), "/panel?t=TOK");
+  for (const id of ["install", "groups", "manga", "anime", "assistant", "games", "gacha", "weapons", "clans", "bank"])
     for (const l of SECTIONS.find((s) => s.id === id).links)
       assert.ok(!buildLink(l, ctx).includes("TOK"), `${id}:${l.href}`);
-  // PR32/AW4 مقصود: /dev (و/bankdev) صفحتا مطوّر على خادم الألعاب تحتاجان
-  // التوكن الموقّع — يُرفق لهما فقط داخل settings، ولا يتسرب لبقية روابطه.
-  for (const l of SECTIONS.find((s) => s.id === "settings").links) {
-    if (l.href === "/dev") assert.match(buildLink(l, ctx), /^\/dev\?.*t=TOK$/);
-    else assert.ok(!buildLink(l, ctx).includes("TOK"), `settings:${l.href}`);
-  }
+  // /dev و/bankdev برابط dev مقيّد منفصل — لا توكن اللوحة.
+  for (const l of SECTIONS.find((s) => s.id === "settings").links)
+    assert.ok(!buildLink(l, ctx).includes("TOK"), `settings:${l.href}`);
   // حتى لو وُسم رابط تنصيب خطأً token:true يمنعه allowlist المسارات
   assert.equal(buildLink({ href: "/#dashboard", token: true }, ctx), "/#dashboard");
   assert.equal(buildLink(clan, {}), "/clanwars"); // بلا توكن: رابط نظيف

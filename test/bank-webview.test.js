@@ -10,7 +10,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { openWebviewButton, ctaUrlButton } from "../lib/interactive.js";
-import { bankLink, signWebToken, verifyWebToken } from "../lib/bankWeb.js";
+import { bankLink } from "../lib/bankWeb.js";
+import { verifyScopedWebToken } from "../lib/bank/webToken.js";
 import portal from "../modules/bank/portal.js";
 
 const CHAT = "120363000000000888@g.us";
@@ -51,16 +52,21 @@ test("زر cta_url الاحتياطي يُبنى بنفس الرابط", () => {
   assert.equal(params.landing_page_url, "https://musashi.spcfy.eu/bank?x=1");
 });
 
-test("bankLink يبني رابط HTTPS عام من GAMES_URL بتوكين HMAC صالح", () => {
+test("bankLink يبني رابط HTTPS عام من GAMES_URL بتوكين مقيّد صالح و?t= فقط", () => {
   process.env.GAMES_URL = "https://musashi.spcfy.eu";
   const url = bankLink(CHAT, USER, "Art");
   assert.ok(url.startsWith("https://musashi.spcfy.eu/bank?"));
   const params = new URL(url).searchParams;
-  assert.equal(params.get("u"), USER);
-  assert.equal(params.get("c"), CHAT);
+  assert.equal(params.get("u"), null, "لا رقم في الرابط");
+  assert.equal(params.get("c"), null, "لا محادثة في الرابط");
+  assert.equal(params.get("n"), null, "لا اسم في الرابط");
   const token = params.get("t");
-  assert.equal(verifyWebToken(token, { u: USER, c: CHAT }).ok, true);
-  assert.equal(verifyWebToken(token, { u: "attacker@s.whatsapp.net", c: CHAT }).ok, false);
+  const v = verifyScopedWebToken(token);
+  assert.equal(v.ok, true);
+  assert.equal(v.payload.scope, "bank");
+  assert.equal(v.payload.u, USER);
+  assert.equal(v.payload.c, CHAT);
+  assert.ok(v.payload.exp - v.payload.iat <= 60 * 60 * 1000, "انتهاء ساعة كحد أقصى لا سنة");
   delete process.env.GAMES_URL;
 });
 

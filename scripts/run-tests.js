@@ -77,6 +77,8 @@ const tasks = [
       "test/weapons-web.test.js",
       "test/bank-savings.test.js",
       "test/bank-savings-loans-safety.test.js",
+      "test/bank-idempotency-teamc.test.js",
+      "test/web-token-scope-teamc.test.js",
       "test/gacha-web-develop.test.js",
       "test/games-web-active.test.js",
       "test/hub.test.js",
@@ -165,6 +167,7 @@ const tasks = [
     "test/unslop-design.test.js",
     "test/web-music-player.test.js",
     "test/study-system.test.js",
+    "test/tasks-board.test.js",
     ],
   ],
   [
