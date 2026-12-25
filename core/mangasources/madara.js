@@ -466,6 +466,8 @@ export async function testMadaraSite(rawOrigin) {
       return { ok: false, error: "الموقع محمي (Cloudflare/تحدّي) — لا يمكن إضافته حالياً." };
     }
     if (e?.name === "AbortError") return { ok: false, error: "انتهت مهلة الاتصال بالموقع." };
+    if (e?.code === "blocked_host") return { ok: false, error: "هذا العنوان يشير إلى شبكة داخلية/خاصة وتم رفضه لأسباب أمنية." };
+    if (e?.code === "network") return { ok: false, error: "لم أستطع الوصول للموقع — تعذّر حل عنوانه. تأكد أن الرابط مكتوب صحيحاً." };
     const cause = String(e?.cause?.code || e?.code || "");
     if (/ENOTFOUND|EAI_AGAIN/i.test(cause)) return { ok: false, error: "لم أستطع الوصول للموقع — تعذّر حل عنوانه. تأكد أن الرابط مكتوب صحيحاً." };
     if (/ECONNREFUSED/i.test(cause)) return { ok: false, error: "الموقع رفض الاتصال — قد يكون معطلاً أو يحجب السيرفرات." };

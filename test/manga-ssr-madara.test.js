@@ -21,6 +21,11 @@ import {
 import { signWebToken } from "../lib/bankWeb.js";
 import { addFreeRepo, resetFreeReposForTests } from "../core/mangaFreeRepos.js";
 import fs from "node:fs";
+import { setSafeDownloadLookupForTests } from "../lib/downloads/safeDownload.js";
+// شبكة مُزوَّرة بالكامل: DNS يعيد عنواناً عاماً ثابتاً بدل حلّ حقيقي
+setSafeDownloadLookupForTests(async () => [{ address: "93.184.216.34", family: 4 }]);
+test.after(() => setSafeDownloadLookupForTests(null));
+
 
 const JID = "966500000011@s.whatsapp.net";
 const CHAT = "966500000011@s.whatsapp.net";
