@@ -164,6 +164,7 @@ const tasks = [
     "test/unslop-design.test.js",
     "test/web-music-player.test.js",
     "test/study-system.test.js",
+    "test/tasks-board.test.js",
     ],
   ],
   [
