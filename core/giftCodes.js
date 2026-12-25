@@ -12,6 +12,7 @@
 
 import crypto from "node:crypto";
 import { withLock } from "./locks.js";
+import { giftAttemptState, recordGiftFailure, clearGiftFailures, giftLockMessage } from "./giftCodeRateLimit.js";
 import { ensureUserRecord, syncUserRank } from "./samurai.js";
 import { recordTransaction } from "./transactions.js";
 import { earnCookies } from "./economy.js";
@@ -298,17 +299,26 @@ async function grantOneReward(jid, item) {
 export async function redeemGiftCode(jid, code, { now = Date.now(), chatJid = null } = {}) {
   const norm = normalizeCode(code);
   if (!norm) return { ok: false, error: "اكتب الكود بعد الأمر. مثال: *.استخدام_كود MUSASHI-GIFT-2026*" };
+  // قفل تخمين: محاولات فاشلة متكررة تقفل الاستبدال مؤقتاً (دائم في UltraDB)
+  const attempt = giftAttemptState(global.db, jid, { now });
+  if (attempt.locked) return { ok: false, code: "gift_locked", error: giftLockMessage(attempt.retryAfterMs) };
+  const failAttempt = (error) => {
+    const state = recordGiftFailure(global.db, jid, { now });
+    return state.locked
+      ? { ok: false, code: "gift_locked", error: giftLockMessage(state.retryAfterMs) }
+      : { ok: false, error };
+  };
 
   const { locked, result } = await withLock(`giftcode:redeem:${norm}`, async () => {
     const store = ensureCodesStore();
     const info = store[norm];
-    if (!info) return { ok: false, error: `❌ الكود *${norm}* غير موجود. تأكد من كتابته بشكل صحيح.` };
-    if (info.cancelled) return { ok: false, error: `⛔ الكود *${norm}* أُلغي من قبل المطور.` };
+    if (!info) return failAttempt(`❌ الكود *${norm}* غير موجود. تأكد من كتابته بشكل صحيح.`);
+    if (info.cancelled) return failAttempt(`⛔ الكود *${norm}* أُلغي من قبل المطور.`);
     if (info.startsAt && now < info.startsAt) {
-      return { ok: false, error: `⏳ الكود *${norm}* يبدأ العمل في <t:${Math.floor(info.startsAt / 1000)}:f> (لم يُفعَّل بعد).` };
+      return failAttempt(`⏳ الكود *${norm}* يبدأ العمل في <t:${Math.floor(info.startsAt / 1000)}:f> (لم يُفعَّل بعد).`);
     }
     if (info.endsAt && now > info.endsAt) {
-      return { ok: false, error: `⛔ الكود *${norm}* انتهت صلاحيته.` };
+      return failAttempt(`⛔ الكود *${norm}* انتهت صلاحيته.`);
     }
     // 🛡️ منع تكرار الجائزة لنفس المستخدم (يفحص قبل استنفاد الحد) + قوائم الاستهداف
     if (!Array.isArray(info.usedBy)) info.usedBy = [];
@@ -323,13 +333,13 @@ export async function redeemGiftCode(jid, code, { now = Date.now(), chatJid = nu
       return { ok: false, error: `🏁 الكود *${norm}* استُهلك بالكامل (${info.usedBy.length}/${info.maxUses}).` };
     }
     if (info.singleUser && info.singleUser !== jid) {
-      return { ok: false, error: `🔒 هذا الكود مخصص لمستخدم آخر.` };
+      return failAttempt(`🔒 هذا الكود مخصص لمستخدم آخر.`);
     }
     if (Array.isArray(info.targets) && info.targets.length && !info.targets.includes(jid)) {
-      return { ok: false, error: `🔒 هذا الكود غير مخصص لحسابك.` };
+      return failAttempt(`🔒 هذا الكود غير مخصص لحسابك.`);
     }
     if (info.chatScope && chatJid && String(chatJid) !== String(info.chatScope)) {
-      return { ok: false, error: `🔒 هذا الكود يعمل في مجموعة محددة فقط.` };
+      return failAttempt(`🔒 هذا الكود يعمل في مجموعة محددة فقط.`);
     }
 
     // الحد الأدنى للمستوى (من جهة الخادم عبر سجل الساموراي)
@@ -386,6 +396,7 @@ export async function redeemGiftCode(jid, code, { now = Date.now(), chatJid = nu
     global.db?.touch?.();
     try { global.db?.flushSync?.(); } catch {}
 
+    clearGiftFailures(global.db, jid);
     return {
       ok: true,
       code: norm,
