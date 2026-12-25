@@ -111,7 +111,7 @@ const heartFill = () => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidde
 
 /* ---------- i18n ---------- */
 const I18N = {
-ar:{brand:'أخبار أنمي موساشي',navHome:'الرئيسية',navNews:'الأخبار',navArticles:'المقالات',navSeason:'الموسم',navSchedule:'جدول البث',navTop:'Top 10',navLibrary:'مكتبتي',navProfile:'ملفي',navAdmin:'الإدارة',
+ar:{skip:'تخطَّ إلى المحتوى',brand:'أخبار أنمي موساشي',navHome:'الرئيسية',navNews:'الأخبار',navArticles:'المقالات',navSeason:'الموسم',navSchedule:'جدول البث',navTop:'Top 10',navLibrary:'مكتبتي',navProfile:'ملفي',navAdmin:'الإدارة',
 searchPh:'ابحث عن أنمي أو خبر أو شخصية أو استوديو…',footerNote:'بيتٌ عربي لعشّاق الأنمي: أخبار ومقالات ومواسم وشخصيات وقوائمك الخاصة، بروح موساشي ولمسة تليق بذوقك. الصور والعناوين لأصحابها.',footerRights:'المحتوى التحريري بحقوق موساشي.',
 breaking:'عاجل',featured:'المميز الآن',viewAnime:'عرض الأنمي',fav:'المفضلة',more:'عرض الكل',details:'التفاصيل',
 latestNews:'أحدث الأخبار',latestArticles:'أحدث المقالات',airingNow:'يُعرض حاليًا',comingSoon:'قادم قريبًا',miniSchedule:'جدول اليوم وغدًا',
@@ -149,7 +149,7 @@ noData:'لا بيانات بعد.',adminError:'تعذّر الوصول لهذا 
 seasons:{WINTER:'شتاء',SPRING:'ربيع',SUMMER:'صيف',FALL:'خريف'},
 statuses:{RELEASING:'يُعرض الآن',FINISHED:'منتهي',NOT_YET_RELEASED:'لم يصدر بعد',CANCELLED:'ملغي',HIATUS:'متوقف مؤقتًا'},
 days:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']},
-en:{brand:'Musashi Anime News',navHome:'Home',navNews:'News',navArticles:'Articles',navSeason:'Season',navSchedule:'Schedule',navTop:'Top 10',navLibrary:'My Library',navProfile:'Profile',navAdmin:'Admin',
+en:{skip:'Skip to content',brand:'Musashi Anime News',navHome:'Home',navNews:'News',navArticles:'Articles',navSeason:'Season',navSchedule:'Schedule',navTop:'Top 10',navLibrary:'My Library',navProfile:'Profile',navAdmin:'Admin',
 searchPh:'Search anime, news, characters, studios…',footerNote:'A home for anime fans: news, articles, seasons, characters and your own lists, with the Musashi spirit. Artwork and titles belong to their owners.',footerRights:'Editorial content © Musashi.',
 breaking:'Breaking',featured:'Featured now',viewAnime:'View anime',fav:'Favorite',more:'View all',details:'Details',
 latestNews:'Latest news',latestArticles:'Latest articles',airingNow:'Airing now',comingSoon:'Coming soon',miniSchedule:'Today & tomorrow',
@@ -1013,10 +1013,11 @@ async function viewHome(app) {
 }
 function startHero(list) {
   const hero = $('#hero'); if (!hero || !list.length) { if (hero) hero.remove(); return; }
-  let i = 0;
+  let i = 0, firstDraw = true;
   const draw = () => {
     const a = list[i], sc = scoreOf(a), fav = library[a.id]?.fav;
-    hero.innerHTML = `<img class="hero-bg" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" data-fallback="${BASE}/hero-art.webp">
+    // First hero image is the LCP candidate: fetch it first; later slides are auto.
+    hero.innerHTML = `<img class="hero-bg" fetchpriority="${firstDraw ? 'high' : 'auto'}" decoding="async" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" data-fallback="${BASE}/hero-art.webp">
       <div class="hero-shade"></div>
       <div class="hero-body">
         <span class="hero-kicker">${icon('flame')} ${t().featured}</span>
@@ -1040,15 +1041,19 @@ function startHero(list) {
       ${list.length > 1 ? `<div class="hero-nav">
         <button type="button" class="hero-arrow" data-step="1" aria-label="${lang === 'ar' ? 'السابق' : 'Previous'}">${icon('chev', 'ic chev-prev')}</button>
         <button type="button" class="hero-arrow" data-step="-1" aria-label="${lang === 'ar' ? 'التالي' : 'Next'}">${icon('chev','ic chev-next')}</button></div>
-      <div class="hero-thumbs">${list.map((s, j) => `<button class="${j === i ? 'on' : ''}" data-slide="${j}" aria-label="${esc(titleOf(s))}"><img loading="lazy" src="${esc(s.cover || fallbackPoster(s.id))}" alt=""></button>`).join('')}</div>
-      <div class="hero-dots">${list.map((_, j) => `<button class="${j === i ? 'on' : ''}" data-slide="${j}" aria-label="slide ${j + 1}"></button>`).join('')}</div>` : ''}`;
+      <div class="hero-thumbs">${list.map((s, j) => `<button type="button" class="${j === i ? 'on' : ''}" data-slide="${j}" aria-label="${esc(titleOf(s))}"${j === i ? ' aria-current="true"' : ''}><img loading="lazy" decoding="async" src="${esc(s.cover || fallbackPoster(s.id))}" alt=""></button>`).join('')}</div>
+      <div class="hero-dots">${list.map((_, j) => `<button type="button" class="${j === i ? 'on' : ''}" data-slide="${j}" aria-label="${lang === 'ar' ? 'شريحة' : 'Slide'} ${j + 1}"${j === i ? ' aria-current="true"' : ''}></button>`).join('')}</div>` : ''}`;
+    firstDraw = false;
     hero.querySelectorAll('[data-slide]').forEach(b => b.onclick = () => { i = Number(b.dataset.slide); draw(); restart(); });
     hero.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { i = (i + Number(b.dataset.step) + list.length) % list.length; draw(); restart(); });
     startCountdowns();
   };
-  const restart = () => { clearInterval(heroTimer); if (list.length > 1) heroTimer = setInterval(() => { if ($('#hero')) { i = (i + 1) % list.length; draw(); } }, 6500); };
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const restart = () => { clearInterval(heroTimer); if (list.length > 1 && !reduceMotion) heroTimer = setInterval(() => { if ($('#hero')) { i = (i + 1) % list.length; draw(); } }, 6500); };
   hero.onmouseenter = () => clearInterval(heroTimer);
   hero.onmouseleave = restart;
+  hero.onfocusin = () => clearInterval(heroTimer);
+  hero.onfocusout = restart;
   draw(); restart();
 }
 
