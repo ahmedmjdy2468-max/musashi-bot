@@ -153,7 +153,7 @@ test("legacy مقطوع عالميًا: verifyWebToken وكل أسطح البو�
     assert.equal(res.status, 401, path);
     assert.match(res.body, /رابطاً جديداً/, path);
   }
-  assert.equal(pathRequiresScopedToken(["manga"]), false);
+  assert.equal(pathRequiresScopedToken(["manga"]), true);
   assert.equal(pathRequiresScopedToken(["anime"]), false);
   assert.equal(pathRequiresScopedToken(["api", "auth", "login"]), false);
 });
