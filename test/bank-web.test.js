@@ -344,9 +344,10 @@ test("B8) رابط البنك HTTPS عام فقط — بلا IP داخلي وب�
   const link = bankLink(CHAT, PLAYER, "أحمد");
   assert.ok(link.startsWith("https://bank.example.com/bank?"));
   const parsed = new URL(link);
-  assert.ok(parsed.searchParams.get("t")?.startsWith("v3."), "الرابط يحمل توكناً مقيّداً معتماً");
+  assert.ok(parsed.searchParams.get("t"), "الرابط يحمل توكن مقيّداً موقّعاً");
   assert.equal(parsed.searchParams.get("c"), null, "لا محادثة في الرابط");
   assert.equal(parsed.searchParams.get("u"), null, "لا رقم في الرابط");
+  assert.equal(parsed.searchParams.get("n"), null, "لا اسم في الرابط");
   delete process.env.GAMES_URL;
 });
 

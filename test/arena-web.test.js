@@ -12,7 +12,6 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 
 import { arenaLink, arenaState, handleArenaWebRequest } from "../lib/arenaWeb.js";
-import { signWebToken } from "../lib/bankWeb.js";
 import { verifyScopedWebToken } from "../lib/bank/webToken.js";
 
 const JID = "966500000006@s.whatsapp.net";
@@ -70,12 +69,13 @@ test("AW1) الرابط الموقّع: null بلا GAMES_URL وصحيح معه"
   const link = arenaLink("chat", JID, "أحمد");
   assert.ok(link.startsWith("https://musashi.example.com/arena?"));
   const parsed = new URL(link);
-  assert.equal(parsed.searchParams.get("u"), null);
-  assert.equal(parsed.searchParams.get("c"), null);
+  assert.equal(parsed.searchParams.get("u"), null, "لا رقم في الرابط");
+  assert.equal(parsed.searchParams.get("c"), null, "لا محادثة في الرابط");
+  assert.equal(parsed.searchParams.get("n"), null, "لا اسم في الرابط");
   const v = verifyScopedWebToken(parsed.searchParams.get("t"));
   assert.equal(v.ok, true);
-  assert.equal(v.payload.u, JID);
   assert.equal(v.payload.scope, "arena");
+  assert.equal(v.payload.u, JID);
   delete process.env.GAMES_URL;
 });
 

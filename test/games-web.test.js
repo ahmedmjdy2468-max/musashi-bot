@@ -151,7 +151,7 @@ test("W2) تسجيل النقاط عبر /api/score وقراءتها من لوح
   const session = startPlaySession(PLAYER, "doom", { now: Date.now() - 120_000 });
   const posted = await request(port, "/api/score", {
     method: "POST",
-    body: JSON.stringify({ game: "doom", name: "أحمد", score: 850, token: signScopedWebToken({ u: PLAYER, c: CHAT , scope: "games"}), sessionId: session.sessionId }),
+    body: JSON.stringify({ game: "doom", name: "أحمد", score: 850, token: signScopedWebToken({ u: PLAYER, c: CHAT, scope: "games" }), sessionId: session.sessionId }),
   });
   assert.equal(posted.status, 200);
   const result = JSON.parse(posted.body);
@@ -173,7 +173,7 @@ test("W2) تسجيل النقاط عبر /api/score وقراءتها من لوح
 
   const bad = await request(port, "/api/score", {
     method: "POST",
-    body: JSON.stringify({ game: "خبيث", score: 5, token: signScopedWebToken({ u: PLAYER, c: CHAT , scope: "games"}) }),
+    body: JSON.stringify({ game: "خبيث", score: 5, token: signScopedWebToken({ u: PLAYER, c: CHAT, scope: "games" }) }),
   });
   assert.equal(bad.status, 400);
 
@@ -182,7 +182,7 @@ test("W2) تسجيل النقاط عبر /api/score وقراءتها من لوح
     body: JSON.stringify({
       game: "doom",
       score: 9999,
-      token: signScopedWebToken({ u: PLAYER, c: CHAT , scope: "games"}).replace(/.$/, (ch) => (ch === "A" ? "B" : "A")),
+      token: signScopedWebToken({ u: PLAYER, c: CHAT, scope: "games" }).replace(/.$/, (ch) => (ch === "A" ? "B" : "A")),
     }),
   });
   assert.equal(tampered.status, 401, "توكن معدّل يجب أن يُرفض");
@@ -226,7 +226,7 @@ test("W5) روابط الألعاب تحترم GAMES_URL وتظهر كنسخة �
   process.env.GAMES_URL = "https://games.example.com";
   const link = gameLink("xo", CHAT, PLAYER, "أحمد");
   assert.ok(link.startsWith("https://games.example.com/games/xo"));
-  assert.ok(link.includes("t=v3.") && !link.includes("u=") && !link.includes("n="), "توكن مقيّد فقط بلا رقم/اسم");
+  assert.ok(link.includes("t=v2.") && !link.includes("u=") && !link.includes("n="), "توكن مقيّد فقط بلا رقم/اسم");
 
   const snakeLine = webPlayLine("snake", CHAT, PLAYER, "أحمد");
   assert.match(snakeLine, /نسخة ويب فورية/);

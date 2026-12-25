@@ -17,6 +17,7 @@ import {
 import { addStudyTask } from "../core/studySystem.js";
 import { boardLink, boardPageHtml, handleBoardWebRequest } from "../lib/tasksBoardWeb.js";
 import { signWebToken } from "../lib/bankWeb.js";
+import { verifyScopedWebToken } from "../lib/bank/webToken.js";
 import { getCommandDoc } from "../core/commandDocs.js";
 import boardHandler from "../modules/tools/tasks_board.js";
 
@@ -203,7 +204,18 @@ test("TB9) التوصيل: موجّه الويب + توثيق الأمر + را�
   assert.ok(router.includes("handleBoardWebRequest"), "gamesWeb router must route /board");
   assert.ok(getCommandDoc("لوحتي").includes("لوحة موساشي الموحدة"));
   assert.ok(getCommandDoc("لوحة_مهامي").includes(".لوحتي"));
+  process.env.GAMES_URL = "https://musashi.example.com";
   const link = boardLink(JID, JID, "ساموراي");
-  if (link) assert.ok(!link.includes("966500000022"), "لا رقم هاتف في الرابط");
+  delete process.env.GAMES_URL;
+  assert.ok(link, "رابط اللوحة يُبنى مع GAMES_URL");
+  assert.ok(!link.includes("966500000022"), "لا رقم هاتف في الرابط");
+  const parsed = new URL(link);
+  assert.equal(parsed.searchParams.get("u"), null);
+  assert.equal(parsed.searchParams.get("c"), null);
+  assert.equal(parsed.searchParams.get("n"), null);
+  const v = verifyScopedWebToken(parsed.searchParams.get("t"));
+  assert.equal(v.ok, true);
+  assert.equal(v.payload.scope, "board");
+  assert.equal(v.payload.u, JID);
   assert.equal(boardDayKey(NOW), "2026-12-25");
 });

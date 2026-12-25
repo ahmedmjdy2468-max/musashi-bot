@@ -52,18 +52,21 @@ test("زر cta_url الاحتياطي يُبنى بنفس الرابط", () => {
   assert.equal(params.landing_page_url, "https://musashi.spcfy.eu/bank?x=1");
 });
 
-test("bankLink يبني رابط HTTPS عام من GAMES_URL بتوكين HMAC صالح", () => {
+test("bankLink يبني رابط HTTPS عام من GAMES_URL بتوكين مقيّد صالح و?t= فقط", () => {
   process.env.GAMES_URL = "https://musashi.spcfy.eu";
   const url = bankLink(CHAT, USER, "Art");
   assert.ok(url.startsWith("https://musashi.spcfy.eu/bank?"));
   const params = new URL(url).searchParams;
   assert.equal(params.get("u"), null, "لا رقم في الرابط");
   assert.equal(params.get("c"), null, "لا محادثة في الرابط");
+  assert.equal(params.get("n"), null, "لا اسم في الرابط");
   const token = params.get("t");
   const v = verifyScopedWebToken(token);
   assert.equal(v.ok, true);
-  assert.equal(v.payload.u, USER);
   assert.equal(v.payload.scope, "bank");
+  assert.equal(v.payload.u, USER);
+  assert.equal(v.payload.c, CHAT);
+  assert.ok(v.payload.exp - v.payload.iat <= 60 * 60 * 1000, "انتهاء ساعة كحد أقصى لا سنة");
   delete process.env.GAMES_URL;
 });
 

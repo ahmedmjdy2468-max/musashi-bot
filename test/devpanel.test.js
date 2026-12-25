@@ -223,7 +223,7 @@ test("D5) الويب: /dev تُخدم + /api/dev/state للمالك 200 وغير
     assert.equal((await request(port, `/api/dev/state?token=${encodeURIComponent(userToken)}`)).status, 403);
 
     // منتهٍ → 401
-    const expired = signWebToken({ u: OWNER, c: "dev", ttlMs: -1000 });
+    const expired = signScopedWebToken({ u: OWNER, c: "dev", scope: "dev", ttlMs: -1000 });
     assert.equal((await request(port, `/api/dev/state?token=${encodeURIComponent(expired)}`)).status, 401);
   } finally { server.close(); }
 });

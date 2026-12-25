@@ -57,7 +57,7 @@ function request(port, path, { method = "GET", body } = {}) {
   });
 }
 
-function dev(port, action, selector, { token = signScopedWebToken({ u: PLAYER, c: CHAT , scope: "gacha"}) } = {}) {
+function dev(port, action, selector, { token = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "gacha" }) } = {}) {
   return request(port, "/api/gacha/develop", {
     method: "POST",
     body: JSON.stringify({ token, action, selector: String(selector ?? "") }),
@@ -77,9 +77,9 @@ test("G1) توكن مرفوض (منتهٍ/مزوّر/مفقود) → 401", async
   try {
     const port = server.address().port;
     assert.equal((await request(port, "/api/gacha/develop", { method: "POST", body: "{}" })).status, 401);
-    const expired = signScopedWebToken({ u: PLAYER, c: CHAT, ttlMs: -1000 , scope: "gacha"});
+    const expired = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "gacha", ttlMs: -1000 });
     assert.equal((await dev(port, "upgrade", "1", { token: expired })).status, 401);
-    const good = signScopedWebToken({ u: PLAYER, c: CHAT , scope: "gacha"});
+    const good = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "gacha" });
     const tampered = good.replace(/.$/, (ch) => (ch === "A" ? "B" : "A"));
     assert.equal((await dev(port, "upgrade", "1", { token: tampered })).status, 401);
   } finally { server.close(); }

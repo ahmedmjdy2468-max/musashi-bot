@@ -67,9 +67,14 @@ test("MW1) الرابط الموقّع: null بلا GAMES_URL وصحيح معه"
   process.env.GAMES_URL = "https://musashi.example.com";
   const link = mangaLink(CHAT, JID, "أحمد");
   assert.ok(link.startsWith("https://musashi.example.com/manga?"));
-  const token = new URL(link).searchParams.get("t");
-  const v = verifyWebToken(token, { u: JID, c: CHAT });
+  const parsed = new URL(link);
+  assert.equal(parsed.searchParams.get("u"), null, "لا رقم في الرابط");
+  assert.equal(parsed.searchParams.get("c"), null, "لا محادثة في الرابط");
+  assert.equal(parsed.searchParams.get("n"), null, "لا اسم في الرابط");
+  const token = parsed.searchParams.get("t");
+  const v = verifyWebToken(token, { u: JID, c: CHAT, allowManga: true });
   assert.equal(v.ok, true);
+  assert.equal(verifyWebToken(token, { u: JID, c: CHAT }).ok, false, "توكن المانجا لا يفتح أسطح البوت");
   assert.ok(v.payload.exp - Date.now() <= MANGA_LINK_TTL_MS);
   delete process.env.GAMES_URL;
 });
@@ -542,13 +547,13 @@ test("MW-F1) رابط ويب المانجا دائم بلا تاريخ انته�
   try {
     const link = mangaLink(CHAT, JID, "أحمد");
     const token = new URL(link).searchParams.get("t");
-    const v = verifyWebToken(token, { u: JID, c: CHAT });
+    const v = verifyWebToken(token, { u: JID, c: CHAT, allowManga: true });
     assert.equal(v.ok, true);
     const years = (v.payload.exp - Date.now()) / (365 * 24 * 3600 * 1000);
     assert.ok(years >= 99, `الرابط يجب أن يكون عملياً دائماً (العمر ${years.toFixed(0)} سنة)`);
     // وصلاحيته تُقبل حتى بعد 99 سنة
     const in99y = Date.now() + 99 * 365 * 24 * 3600 * 1000;
-    assert.equal(verifyWebToken(token, { u: JID, c: CHAT, now: in99y }).ok, true);
+    assert.equal(verifyWebToken(token, { u: JID, c: CHAT, now: in99y, allowManga: true }).ok, true);
   } finally {
     delete process.env.GAMES_URL;
   }

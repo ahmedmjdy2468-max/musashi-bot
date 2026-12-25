@@ -15,6 +15,7 @@ import {
   startFocusSession, finishFocusSession, studyDayKey,
 } from "../core/studySystem.js";
 import { studyLink, studyPageHtml, handleStudyWebRequest } from "../lib/studyWeb.js";
+import { signWebToken } from "../lib/bankWeb.js";
 import { verifyScopedWebToken } from "../lib/bank/webToken.js";
 import { getCommandDoc } from "../core/commandDocs.js";
 import studyHandler from "../modules/tools/study.js";
@@ -143,11 +144,16 @@ test("ST6) الويب: رابط موقّع، صفحة RTL، حالة وإجرا�
   process.env.GAMES_URL = "https://musashi.example.com";
   const link = studyLink("chat", JID, "أحمد");
   assert.ok(link.startsWith("https://musashi.example.com/study?"));
-  const token = new URL(link).searchParams.get("t");
-  const v = verifyScopedWebToken(token);
+  const parsed = new URL(link);
+  assert.equal(parsed.searchParams.get("u"), null, "لا رقم في الرابط");
+  assert.equal(parsed.searchParams.get("c"), null, "لا محادثة في الرابط");
+  const linkToken = parsed.searchParams.get("t");
+  const v = verifyScopedWebToken(linkToken);
   assert.equal(v.ok, true);
-  assert.equal(v.payload.u, JID);
   assert.equal(v.payload.scope, "study");
+  assert.equal(v.payload.u, JID);
+  // المعالج مباشرة يستقبل التوكن الداخلي الذي تبدّله البوابة من المقيّد
+  const token = signWebToken({ u: JID, c: "chat" });
   delete process.env.GAMES_URL;
 
   const html = studyPageHtml();

@@ -75,8 +75,8 @@ test("RC3) لقطة الغرفة واللوبي يكشفان الكود", () => 
 
 test("RC4) POST /api/rooms يقبل الانضمام بالكود القصير", async () => {
   resetGameRoomsForTests();
-  const tokenA = signScopedWebToken({ u: A, c: "chat-x@g.us", ttlMs: 3_600_000 , scope: "games"});
-  const tokenB = signScopedWebToken({ u: B, c: "chat-x@g.us", ttlMs: 3_600_000 , scope: "games"});
+  const tokenA = signScopedWebToken({ u: A, c: "chat-x@g.us", scope: "games" });
+  const tokenB = signScopedWebToken({ u: B, c: "chat-x@g.us", scope: "games" });
 
   function fakeReq(method, url, body) {
     const req = new EventEmitter();

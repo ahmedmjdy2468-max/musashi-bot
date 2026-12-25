@@ -88,7 +88,7 @@ test("X2) فتح رابط الويب بتوكن صالح يوسم اللعبة �
   const server = await startTestServer();
   try {
     const port = server.address().port;
-    const token = signScopedWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 , scope: "games"});
+    const token = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "games" });
     assert.equal(wasWebGameActiveRecently("xo", CHAT), false);
     const res = await request(port, `/games/xo?c=${encodeURIComponent(CHAT)}&u=${encodeURIComponent(PLAYER)}&t=${encodeURIComponent(token)}`);
     assert.equal(res.status, 200);
@@ -137,7 +137,7 @@ test("X5) POST /api/games/heartbeat بتوكن صالح يُبقي الجلسة 
   const server = await startTestServer();
   try {
     const port = server.address().port;
-    const token = signScopedWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 , scope: "games"});
+    const token = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "games" });
     assert.equal(wasWebGameActiveRecently("xo", CHAT), false);
     const res = await requestPost(port, "/api/games/heartbeat", { game: "xo", token });
     assert.equal(res.status, 200);
@@ -149,7 +149,7 @@ test("X5) POST /api/games/heartbeat بتوكن صالح يُبقي الجلسة 
     assert.equal(noToken.status, 401, "نبض بلا توكن يجب أن يُرفض");
     assert.equal(wasWebGameActiveRecently("xo", CHAT), false, "نبض بلا توكن لا يوسم النشاط");
 
-    const token2 = signScopedWebToken({ u: PLAYER, c: "120363000000000099@g.us", ttlMs: 6 * 60 * 60 * 1000 , scope: "games"});
+    const token2 = signScopedWebToken({ u: PLAYER, c: "120363000000000099@g.us", scope: "games" });
     const res2 = await requestPost(port, "/api/games/heartbeat", { game: "لعبة_مجهولة", token: token2 });
     assert.equal(res2.status, 400, "لعبة غير معروفة يجب أن تُرفض");
     assert.equal(wasWebGameActiveRecently("xo", "120363000000000099@g.us"), false);
@@ -161,7 +161,7 @@ test("X6) POST /api/score يوسم نشاط الويب أيضاً (تسجيل ن
   const server = await startTestServer();
   try {
     const port = server.address().port;
-    const token = signScopedWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 , scope: "games"});
+    const token = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "games" });
     assert.equal(wasWebGameActiveRecently("snake", CHAT), false);
     const res = await requestPost(port, "/api/score", { game: "snake", token, score: 15, player: PLAYER, name: "لاعب" });
     assert.equal(res.status, 200);

@@ -64,7 +64,7 @@ function request(port, path, { method = "GET", body } = {}) {
   });
 }
 
-function act(port, action, selector, { token = signScopedWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 , scope: "weapons"}) } = {}) {
+function act(port, action, selector, { token = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "weapons" }) } = {}) {
   return request(port, `/api/weapons/${action}`, {
     method: "POST",
     body: JSON.stringify({ token, selector }),
@@ -90,10 +90,10 @@ test("W1) صفحة /weapons تُخدم + التوكن المنتهي/المزو�
     const noToken = await request(port, "/api/weapons/state");
     assert.equal(noToken.status, 401);
 
-    const expired = signScopedWebToken({ u: PLAYER, c: CHAT, ttlMs: -1000 , scope: "weapons"});
+    const expired = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "weapons", ttlMs: -1000 });
     assert.equal((await request(port, `/api/weapons/state?token=${encodeURIComponent(expired)}`)).status, 401);
 
-    const good = signScopedWebToken({ u: PLAYER, c: CHAT , scope: "weapons"});
+    const good = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "weapons" });
     const tampered = good.replace(/.$/, (ch) => (ch === "A" ? "B" : "A"));
     const forged = await request(port, `/api/weapons/state?token=${encodeURIComponent(tampered)}`);
     assert.equal(forged.status, 401);

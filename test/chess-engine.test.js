@@ -19,6 +19,7 @@ import {
   chessRoomAction, listPublicRooms, resetGameRoomsForTests,
 } from "../core/gameRooms.js";
 import { handleGamesWebRequest } from "../lib/gamesWeb.js";
+import { signWebToken } from "../lib/bankWeb.js";
 import { signScopedWebToken } from "../lib/bank/webToken.js";
 
 const A = "playerA@s.whatsapp.net";

@@ -87,7 +87,7 @@ test("unified: ريديت إرشاد صادق بلا محاولة تحميل م�
 
 test("hub: لا توكن للمانجا/الأنمي، بحث، وبلا منع تكبير", () => {
   const hub = fs.readFileSync(path.join(ROOT, "lib/webgames/hub.html"), "utf8");
-  assert.match(hub, /توكن games للألعاب والشطرنج والمركز فقط/);
+  assert.match(hub, /hub\|chess\\\/?\|games\\\/\(\?!gacha/, "قائمة سماح صريحة بلا مانجا/أنمي/غاتشا");
   assert.doesNotMatch(hub, /user-scalable=no/);
   assert.match(hub, /id="gameSearch"/);
   assert.match(hub, /data-search=/);
