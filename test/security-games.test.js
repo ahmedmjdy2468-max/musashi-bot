@@ -18,7 +18,7 @@ import {
   handleGamesWebRequest, startPlaySession, resetWebScoresRuntime,
   GAME_REWARD_MAX_PER_SCORE,
 } from "../lib/gamesWeb.js";
-import { signWebToken } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 import {
   normalizeBetAmount, minesStartShared, minesRevealShared, minesCashoutShared,
   rouletteSpinShared, resetCasinoRate,
@@ -27,7 +27,7 @@ import { resetGameRoomsForTests } from "../core/gameRooms.js";
 import { getChessProfile, resetChessProfilesForTests } from "../core/chessProfile.js";
 import { getBalance } from "../lib/economy/currency.js";
 
-const tok = (u) => signWebToken({ u, c: "chat-sec@g.us", ttlMs: 3_600_000 });
+const tok = (u, scope = "games") => signScopedWebToken({ u, c: "chat-sec@g.us", scope });
 
 function setupDb(users = {}) {
   global.db = { users, bank: { accounts: {} }, games: {}, touch: () => {}, flushSync: () => {} };
@@ -70,7 +70,7 @@ test("SG1) مواقع الألغام لا تتسرب أثناء الجولة و�
   const minePositions = [...global.db.games.mines[P].mines];
   assert.equal(minePositions.length, 3);
 
-  const state = await call("GET", `/api/casino/state?token=${encodeURIComponent(tok(P))}`);
+  const state = await call("GET", `/api/casino/state?token=${encodeURIComponent(tok(P, "casino"))}`);
   assert.equal(state.status, 200);
   assert.equal(state.json.mines.active, true, "الجولة نشطة في الحالة");
   assert.equal("lastMines" in state.json, false, "لا lastMines في حالة الكازينو");
@@ -92,7 +92,7 @@ test("SG1) مواقع الألغام لا تتسرب أثناء الجولة و�
   const boom = await minesRevealShared(P, mines2[0] + 1);
   assert.equal(boom.exploded, true);
   assert.deepEqual([...boom.mines].sort((a, b) => a - b), mines2);
-  const after = await call("GET", `/api/casino/state?token=${encodeURIComponent(tok(P))}`);
+  const after = await call("GET", `/api/casino/state?token=${encodeURIComponent(tok(P, "casino"))}`);
   assert.equal(after.json.mines.active, false);
   assert.equal("lastMines" in after.json, false);
 });
@@ -273,7 +273,7 @@ test("SG5) مبالغ بأنواع شاذة تُرفض في الكازينو و�
   const score = await call("POST", "/api/score", { game: "doom", score: [100], token: tok(P) });
   assert.equal(score.status, 400, "نتيجة [100] مرفوضة");
   const roulette = await call("POST", "/api/casino/roulette", {
-    token: tok(P), betType: "number", betValue: [7], amount: 100,
+    token: tok(P, "casino"), betType: "number", betValue: [7], amount: 100,
   });
   assert.equal(roulette.status, 400, "رقم روليت [7] مرفوض");
 });

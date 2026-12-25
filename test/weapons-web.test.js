@@ -16,6 +16,7 @@ process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 process.env.GAMES_URL = "https://weapons.example.com";
 
 import { signWebToken, clearBankWebState, ensureBankAccount } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 import { handleGamesWebRequest, resetWebScoresRuntime } from "../lib/gamesWeb.js";
 import { resetWeaponsRate } from "../core/weapons.js";
 import { grantMaterials } from "../core/gacha.js";
@@ -63,7 +64,7 @@ function request(port, path, { method = "GET", body } = {}) {
   });
 }
 
-function act(port, action, selector, { token = signWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 }) } = {}) {
+function act(port, action, selector, { token = signScopedWebToken({ u: PLAYER, c: CHAT, ttlMs: 6 * 60 * 60 * 1000 , scope: "weapons"}) } = {}) {
   return request(port, `/api/weapons/${action}`, {
     method: "POST",
     body: JSON.stringify({ token, selector }),
@@ -89,10 +90,10 @@ test("W1) صفحة /weapons تُخدم + التوكن المنتهي/المزو�
     const noToken = await request(port, "/api/weapons/state");
     assert.equal(noToken.status, 401);
 
-    const expired = signWebToken({ u: PLAYER, c: CHAT, ttlMs: -1000 });
+    const expired = signScopedWebToken({ u: PLAYER, c: CHAT, ttlMs: -1000 , scope: "weapons"});
     assert.equal((await request(port, `/api/weapons/state?token=${encodeURIComponent(expired)}`)).status, 401);
 
-    const good = signWebToken({ u: PLAYER, c: CHAT });
+    const good = signScopedWebToken({ u: PLAYER, c: CHAT , scope: "weapons"});
     const tampered = good.replace(/.$/, (ch) => (ch === "A" ? "B" : "A"));
     const forged = await request(port, `/api/weapons/state?token=${encodeURIComponent(tampered)}`);
     assert.equal(forged.status, 401);

@@ -18,6 +18,7 @@ import {
 } from "../core/gameRooms.js";
 import { handleGamesWebRequest } from "../lib/gamesWeb.js";
 import { signWebToken } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 
 const A = "codeA@s.whatsapp.net";
 const B = "codeB@s.whatsapp.net";
@@ -74,8 +75,8 @@ test("RC3) لقطة الغرفة واللوبي يكشفان الكود", () => 
 
 test("RC4) POST /api/rooms يقبل الانضمام بالكود القصير", async () => {
   resetGameRoomsForTests();
-  const tokenA = signWebToken({ u: A, c: "chat-x@g.us", ttlMs: 3_600_000 });
-  const tokenB = signWebToken({ u: B, c: "chat-x@g.us", ttlMs: 3_600_000 });
+  const tokenA = signScopedWebToken({ u: A, c: "chat-x@g.us", ttlMs: 3_600_000 , scope: "games"});
+  const tokenB = signScopedWebToken({ u: B, c: "chat-x@g.us", ttlMs: 3_600_000 , scope: "games"});
 
   function fakeReq(method, url, body) {
     const req = new EventEmitter();

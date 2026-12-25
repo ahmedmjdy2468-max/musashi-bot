@@ -12,6 +12,7 @@ import http from "node:http";
 process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 
 import { signWebToken, clearBankWebState } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 import { handleGamesWebRequest, resetWebScoresRuntime } from "../lib/gamesWeb.js";
 import { upgradeCharacter, getCollection } from "../core/gacha.js";
 import { ensureUserRecord } from "../core/samurai.js";
@@ -56,7 +57,7 @@ function request(port, path, { method = "GET", body } = {}) {
   });
 }
 
-function dev(port, action, selector, { token = signWebToken({ u: PLAYER, c: CHAT }) } = {}) {
+function dev(port, action, selector, { token = signScopedWebToken({ u: PLAYER, c: CHAT , scope: "gacha"}) } = {}) {
   return request(port, "/api/gacha/develop", {
     method: "POST",
     body: JSON.stringify({ token, action, selector: String(selector ?? "") }),
@@ -76,9 +77,9 @@ test("G1) توكن مرفوض (منتهٍ/مزوّر/مفقود) → 401", async
   try {
     const port = server.address().port;
     assert.equal((await request(port, "/api/gacha/develop", { method: "POST", body: "{}" })).status, 401);
-    const expired = signWebToken({ u: PLAYER, c: CHAT, ttlMs: -1000 });
+    const expired = signScopedWebToken({ u: PLAYER, c: CHAT, ttlMs: -1000 , scope: "gacha"});
     assert.equal((await dev(port, "upgrade", "1", { token: expired })).status, 401);
-    const good = signWebToken({ u: PLAYER, c: CHAT });
+    const good = signScopedWebToken({ u: PLAYER, c: CHAT , scope: "gacha"});
     const tampered = good.replace(/.$/, (ch) => (ch === "A" ? "B" : "A"));
     assert.equal((await dev(port, "upgrade", "1", { token: tampered })).status, 401);
   } finally { server.close(); }

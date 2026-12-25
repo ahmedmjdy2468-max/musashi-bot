@@ -15,7 +15,7 @@ import {
   startFocusSession, finishFocusSession, studyDayKey,
 } from "../core/studySystem.js";
 import { studyLink, studyPageHtml, handleStudyWebRequest } from "../lib/studyWeb.js";
-import { verifyWebToken, signWebToken } from "../lib/bankWeb.js";
+import { verifyScopedWebToken } from "../lib/bank/webToken.js";
 import { getCommandDoc } from "../core/commandDocs.js";
 import studyHandler from "../modules/tools/study.js";
 
@@ -144,7 +144,10 @@ test("ST6) الويب: رابط موقّع، صفحة RTL، حالة وإجرا�
   const link = studyLink("chat", JID, "أحمد");
   assert.ok(link.startsWith("https://musashi.example.com/study?"));
   const token = new URL(link).searchParams.get("t");
-  assert.equal(verifyWebToken(token, { u: JID }).ok, true);
+  const v = verifyScopedWebToken(token);
+  assert.equal(v.ok, true);
+  assert.equal(v.payload.u, JID);
+  assert.equal(v.payload.scope, "study");
   delete process.env.GAMES_URL;
 
   const html = studyPageHtml();

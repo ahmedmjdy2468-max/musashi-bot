@@ -22,6 +22,7 @@ import {
 } from "../core/gameRooms.js";
 import { handleGamesWebRequest, WEB_GAMES } from "../lib/gamesWeb.js";
 import { signWebToken } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 
 const A = "playerA@s.whatsapp.net";
 const B = "playerB@s.whatsapp.net";
@@ -259,8 +260,8 @@ test("GR5) تكامل handleGamesWebRequest — صفحات الألعاب الج
       assert.ok(fs.existsSync(filePath), `ملف ${g} مفقود على القرص`);
     }
 
-    const tokenA = signWebToken({ u: A, c: "chat1@g.us", ttlMs: 3_600_000 });
-    const tokenB = signWebToken({ u: B, c: "chat1@g.us", ttlMs: 3_600_000 });
+    const tokenA = signScopedWebToken({ u: A, c: "chat1@g.us", ttlMs: 3_600_000 , scope: "games"});
+    const tokenB = signScopedWebToken({ u: B, c: "chat1@g.us", ttlMs: 3_600_000 , scope: "games"});
 
     let res = await call("POST", "/api/rooms", JSON.stringify({ op: "create", game: "xo", token: tokenA, name: "أحمد" }));
     assert.equal(res.statusCode, 200, "إنشاء غرفة عبر الـ API فشل");

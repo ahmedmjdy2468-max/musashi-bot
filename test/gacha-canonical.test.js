@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 process.env.WEB_SECRET ||= "musashi-test-secret-0123456789";
 
 import { signWebToken, clearBankWebState } from "../lib/bankWeb.js";
+import { signScopedWebToken } from "../lib/bank/webToken.js";
 import { handleGamesWebRequest, resetWebScoresRuntime } from "../lib/gamesWeb.js";
 import { getCollection, getPullHistory } from "../core/gacha.js";
 import { ensureUserRecord } from "../core/samurai.js";
@@ -72,26 +73,27 @@ test.afterEach(() => {
   global.__mstNotify = undefined;
 });
 
-test("تحويل الرابط القديم يحفظ t/c/u/n ويسقط tab وغيرها", async () => {
+test("تحويل الرابط القديم يحفظ t فقط ويسقط c/u/n/tab وغيرها", async () => {
   setupDb();
   const server = await startServer();
   try {
     const port = server.address().port;
-    const token = signWebToken({ u: PLAYER, c: CHAT });
+    const token = signScopedWebToken({ u: PLAYER, c: CHAT , scope: "gacha"});
     const qs = new URLSearchParams({ tab: "gacha", c: CHAT, u: PLAYER, n: "مختبر", t: token, evil: "1" });
     const r = await request(port, `/clanwars?${qs}`);
     assert.equal(r.status, 302);
     const loc = new URL(r.headers.location, "http://x");
     assert.equal(loc.pathname, "/games/gacha");
     assert.equal(loc.searchParams.get("t"), token);
-    assert.equal(loc.searchParams.get("c"), CHAT);
-    assert.equal(loc.searchParams.get("u"), PLAYER);
-    assert.equal(loc.searchParams.get("n"), "مختبر");
+    assert.equal(loc.searchParams.get("c"), null);
+    assert.equal(loc.searchParams.get("u"), null);
+    assert.equal(loc.searchParams.get("n"), null);
     assert.equal(loc.searchParams.get("tab"), null);
     assert.equal(loc.searchParams.get("evil"), null);
     // تبويبا العشائر/الأسلحة لا يُحوَّلان
+    const clanToken = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "clan" });
     for (const tab of ["clans", "weapons"]) {
-      const ok = await request(port, `/clanwars?tab=${tab}&t=${encodeURIComponent(token)}`);
+      const ok = await request(port, `/clanwars?tab=${tab}&t=${encodeURIComponent(clanToken)}`);
       assert.equal(ok.status, 200, tab);
       assert.ok(!ok.body.includes('id="tab-gacha"'), "لا تبويب غاتشا في الصفحة");
       assert.ok(ok.body.includes('id="tab-weapons"'), "تبويب الأسلحة باقٍ");
@@ -104,7 +106,7 @@ test("الحالة الرسمية: نسب مجموعها 100 + pity + سجل + �
   const server = await startServer();
   try {
     const port = server.address().port;
-    const token = signWebToken({ u: PLAYER, c: CHAT });
+    const token = signScopedWebToken({ u: PLAYER, c: CHAT , scope: "gacha"});
 
     const st = JSON.parse((await request(port, `/api/gacha/state?token=${encodeURIComponent(token)}`)).body);
     assert.equal(st.ok, true);
@@ -161,7 +163,8 @@ test("الحالة الرسمية: نسب مجموعها 100 + pity + سجل + �
     assert.equal(st3.collection[0].isFavorite, true);
 
     // حالة العشائر: بلا بيانات غاتشا، الأسلحة باقية
-    const clan = JSON.parse((await request(port, `/api/clanwars/state?t=${encodeURIComponent(token)}`)).body);
+    const clanToken2 = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "clan" });
+    const clan = JSON.parse((await request(port, `/api/clanwars/state?t=${encodeURIComponent(clanToken2)}`)).body);
     assert.equal(clan.ok, true);
     assert.equal(clan.arsenal.gacha, undefined);
     assert.ok(clan.arsenal.weaponPull, "سحب الأسلحة باقٍ");

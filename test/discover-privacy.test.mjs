@@ -85,9 +85,9 @@ test("اكتشاف: كل قسم ظاهر في المركز واللوحة وال
   const panelLink = read("modules/bank/panel_link.js");
   for (const s of ["/panel", "/hub", "/games/gacha", "/weapons", "/bank", "/top"])
     assert.ok(panelLink.includes(s), `لوحة_البوت يفتقد زر ${s}`);
-  // روابط اللوحة الموقّعة تصل فعلًا
+  // توكن اللوحة لا يتسرب لأقسام أخرى — كل قسم برابطه المقيّد من واتساب
   const gacha = SECTIONS.find((s) => s.id === "gacha").links[0];
-  assert.match(buildLink(gacha, { token: "T", user: "u", chat: "c" }), /^\/games\/gacha\?.*t=T/);
+  assert.equal(buildLink(gacha, { token: "T", user: "u", chat: "c" }), "/games/gacha");
 });
 
 test("«حسابي» لا يفرغ ولا يعلق: مهلة + إعادة محاولة + تطبيع قبل الإخفاء", () => {
