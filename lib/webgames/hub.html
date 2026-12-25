@@ -2,47 +2,56 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مركز ألعاب MUSASHI</title>
 <style>
   :root {
     --bg1:#0B0906; --bg2:#14100B; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.12);
-    --gold:#f0b429; --crimson:#e0455e; --violet:#8b5cf6; --txt:#eef1f8; --dim:rgba(238,241,248,.55);
+    --gold:#f0b429; --green:#22c55e; --green2:#15803d; --crimson:#fb7185; --txt:#f4f6fb; --dim:rgba(238,241,248,.78);
   }
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body {
     min-height:100vh; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:var(--txt);
     background:radial-gradient(860px 440px at 82% -14%, rgba(240,180,41,.07), transparent 58%),
                linear-gradient(160deg, var(--bg1), var(--bg2));
-    padding:16px 14px 90px; max-width:560px; margin:0 auto;
+    padding:16px 14px 28px; max-width:640px; margin:0 auto; overflow-x:hidden;
   }
   .logo { text-align:center; padding:10px 0 4px; }
   .logo .mark { font-size:34px; }
   .logo h1 { font-size:22px; letter-spacing:0; color:var(--gold); }
-  .logo p { font-size:11px; color:var(--dim); margin-top:2px; }
+  .logo p { font-size:13px; line-height:1.7; color:var(--dim); margin-top:4px; overflow-wrap:anywhere; }
   .glass { background:var(--card); border:1px solid var(--line); border-radius:18px; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
   .stats { display:flex; gap:10px; margin-top:12px; }
   .stat { flex:1; padding:10px 6px; text-align:center; }
-  .stat b { display:block; font-size:15px; color:var(--gold); }
-  .stat span { font-size:10px; color:var(--dim); }
+  .stat b { display:block; font-size:17px; color:var(--gold); overflow-wrap:anywhere; }
+  .stat span { font-size:12px; color:var(--dim); }
   .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-top:14px; }
-  .tile { display:block; text-decoration:none; color:var(--txt); padding:17px 11px; text-align:center; transition:transform .16s, border-color .16s, box-shadow .16s; min-height:112px; }
+  .tile { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; text-decoration:none; color:var(--txt); padding:16px 10px; text-align:center; transition:transform .16s, border-color .16s, box-shadow .16s; min-height:118px; }
   .tile:active { transform:scale(.97); }
-  .tile:hover { border-color:rgba(240,180,41,.4); box-shadow:0 12px 32px rgba(0,0,0,.28); }
-  .tile:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+  .tile:hover { border-color:rgba(34,197,94,.55); box-shadow:0 12px 32px rgba(0,0,0,.28); }
+  .tile:focus-visible, .search input:focus-visible, .join:focus-visible { outline:3px solid var(--green); outline-offset:3px; }
   @media (min-width:460px) { .grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
   .tile .ic { font-size:26px; }
-  .tile b { display:block; font-size:13px; margin-top:6px; }
-  .tile span { display:block; font-size:10px; color:var(--dim); margin-top:2px; line-height:1.5; }
+  .tile b { display:block; font-size:14px; line-height:1.45; margin-top:7px; overflow-wrap:anywhere; }
+  .tile span { display:block; font-size:12px; color:var(--dim); margin-top:3px; line-height:1.6; overflow-wrap:anywhere; }
   .tile.system { border-color:rgba(240,180,41,.35); }
-  .sechead { margin-top:18px; font-size:12px; color:var(--dim); display:flex; align-items:center; gap:8px; }
+  .sechead { margin-top:22px; font-size:14px; font-weight:800; color:var(--txt); display:flex; align-items:center; gap:8px; line-height:1.6; }
   .sechead::after { content:""; flex:1; height:1px; background:var(--line); }
   .log { margin-top:14px; }
-  .entry { padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; font-size:12px; }
+  .entry { padding:12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; min-width:0; }
+  .entry > span { min-width:0; overflow-wrap:anywhere; }
+  .entry .res { flex:0 0 auto; }
+  .search { margin-top:16px; padding:8px; }
+  .search label { display:block; font-size:13px; font-weight:800; margin:2px 4px 8px; }
+  .search input { width:100%; min-height:48px; border:1px solid rgba(34,197,94,.45); border-radius:12px; background:rgba(0,0,0,.35); color:var(--txt); padding:10px 14px; font:inherit; font-size:16px; }
+  .search input::placeholder { color:var(--dim); }
+  .empty { display:none; text-align:center; padding:22px 14px; color:var(--dim); line-height:1.8; margin-top:14px; }
+  .join { display:inline-flex; align-items:center; min-height:44px; text-decoration:none; font-size:13px; font-weight:900; padding:8px 18px; border-radius:999px; color:#fff; background:linear-gradient(90deg,var(--green2),var(--green)); }
+  .retry { min-height:48px; padding:10px 22px; border-radius:999px; border:0; background:linear-gradient(90deg,var(--green2),var(--green)); color:#fff; font:inherit; font-weight:900; cursor:pointer; }
   .entry .res { font-weight:800; }
   .entry .win { color:var(--gold); } .entry .lose { color:var(--crimson); }
   .entry small { color:var(--dim); display:block; margin-top:2px; }
-  .credit { position:fixed; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.35); z-index:5; }
+  .credit { text-align:center; font-size:11px; color:rgba(255,255,255,.5); margin-top:26px; }
   .err { text-align:center; padding:40px 16px; color:var(--dim); }
 </style>
 </head>
@@ -57,6 +66,8 @@
 
   <div id="app" style="display:none">
     <div class="stats glass" id="stats"></div>
+    <div class="search glass"><label for="gameSearch">ابحث عن لعبة</label><input id="gameSearch" type="search" inputmode="search" autocomplete="off" placeholder="مثال: ثعبان، سودوكو، بنك…"></div>
+    <div class="empty glass" id="searchEmpty">لا لعبة بهذا الاسم — جرّب كلمة أقصر أو امسح البحث.</div>
 
     <div class="sechead">🆕 الأركيد الجديد — اضغط لعبة وابدأ فورًا</div>
     <div class="grid" id="arcadeGrid"></div>
@@ -97,7 +108,7 @@
   function link(path) {
     const [base, hash] = String(path).split("#");
     // التوكن لا يذهب لموقعي المانجا والأنمي (عمليتان منفصلتان) — كما في لوحة التحكم
-    if (!TOKEN || base === "/manga" || base === "/manga/download" || base === "/anime") return path; // تصفح الزائر يعمل؛ النقاط/الحساب تحتاج رابطًا موقّعًا من .مركز_الألعاب
+    if (!TOKEN || /^\/(manga|anime)(\/|$)/.test(base)) return path; // تصفح الزائر يعمل؛ النقاط/الحساب تحتاج رابطًا موقّعًا من .مركز_الألعاب
     const p = new URLSearchParams({ c: CHAT, u: USER, n: NAME, t: TOKEN });
     const sep = base.includes("?") ? "&" : "?"; // مسار فيه ?mode= لا يأخذ ? ثانية
     return base + sep + p.toString() + (hash ? "#" + hash : "");
@@ -162,7 +173,7 @@
   ];
 
   function tile(label, href, icon, desc) {
-    return '<a class="glass tile" href="' + esc(href) + '">' +
+    return '<a class="glass tile" data-search="' + esc((label + " " + desc).toLowerCase()) + '" href="' + esc(href) + '">' +
       '<div class="ic">' + icon + '</div><b>' + esc(label) + '</b><span>' + esc(desc) + '</span></a>';
   }
 
@@ -176,16 +187,29 @@
     $("arcadeGrid").innerHTML = ARCADE.map(([p, l, ic, d]) => tile(l, link(p), ic, d)).join("");
     $("gamesGrid").innerHTML = GAMES.map(([p, l, ic, d]) => tile(l, link(p), ic, d)).join("");
     $("textGames").innerHTML = TEXT_GAMES.map(([cmd, l]) =>
-      '<div class="glass entry"><span>' + esc(l) + '</span><b dir="rtl">' + esc(cmd) + '</b></div>').join("");
+      '<div class="glass entry" data-search="' + esc((l + " " + cmd).toLowerCase()) + '"><span>' + esc(l) + '</span><b dir="rtl">' + esc(cmd) + '</b></div>').join("");
     $("systemsGrid").innerHTML = SYSTEMS.map(([l, p, ic, d]) => tile(l, link(p), ic, d)).join("");
     $("casinoGrid").innerHTML = CASINO.map(([l, p, ic, d]) => tile(l, link(p), ic, d)).join("");
 
     const rows = STATE.history || [];
     $("logList").innerHTML = rows.map((e) =>
-      '<div class="glass entry"><span>' + esc(e.game) + '<small>' + new Date(e.at).toLocaleString("ar-EG") + '</small></span>' +
-      '<span class="res ' + (e.delta >= 0 ? "win" : "lose") + '">' + (e.delta >= 0 ? "+" : "") + fmt(e.delta) + ' 🪙</span></div>'
+      '<div class="glass entry"><span>' + esc(e.game || "لعبة") + '<small>' + (Number.isFinite(Date.parse(e.at)) ? new Date(e.at).toLocaleString("ar-EG") : "") + '</small></span>' +
+      '<span class="res ' + (Number(e.delta) >= 0 ? "win" : "lose") + '">' + (e.delta >= 0 ? "+" : "") + fmt(e.delta) + ' 🪙</span></div>'
     ).join("") || '<div class="glass entry" style="justify-content:center;color:var(--dim)">لا جولات بعد — ابدأ من الأعلى!</div>';
   }
+
+  function applySearch() {
+    const q = $("gameSearch").value.trim().toLowerCase();
+    let visible = 0;
+    document.querySelectorAll("[data-search]").forEach((el) => {
+      const show = !q || el.dataset.search.includes(q);
+      el.style.display = show ? "" : "none";
+      if (show) visible++;
+    });
+    document.querySelectorAll(".sechead").forEach((h) => { h.style.display = q ? "none" : ""; });
+    $("searchEmpty").style.display = q && !visible ? "block" : "none";
+  }
+  $("gameSearch").addEventListener("input", applySearch);
 
   async function load() {
     let r;
@@ -194,7 +218,7 @@
         { signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined });
     } catch {
       $("root").innerHTML = "⚠️ تعذّر الاتصال بالخادم أو تأخر رده — قد يكون البوت يُقلع. " +
-        '<button onclick="location.reload()" style="padding:8px 18px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-weight:800;cursor:pointer">🔄 إعادة المحاولة</button>' +
+        '<br><button class="retry" onclick="location.reload()">إعادة المحاولة</button><br>' +
         "<br>أو أرسل <b>.مركز_الألعاب</b> في واتساب وافتح الرابط الجديد.";
       return;
     }
@@ -220,12 +244,14 @@
     try {
       const r = await fetch("/api/rooms?t=" + encodeURIComponent(TOKEN));
       const data = await r.json().catch(() => null);
-      const rooms = (data?.rooms || []).filter((x) => x.status === "waiting" || x.players < x.maxPlayers);
+      const rooms = (data?.rooms || []).filter((x) => GAME_TITLES[x.game] && (x.status === "waiting" || x.players < x.maxPlayers));
       $("roomsList").innerHTML = rooms.length ? rooms.map((x) =>
         '<div class="glass entry"><span>' + esc(GAME_TITLES[x.game] || x.game) + '<small>مضيف: ' + esc(x.host) + ' • ' + x.players + '/' + x.maxPlayers + '</small></span>' +
-        '<a class="res win" style="text-decoration:none;font-size:12px;padding:6px 14px;border:1px solid rgba(240,180,41,.4);border-radius:8px;color:var(--gold)" href="' + esc(link("/games/" + x.game + "?room=" + x.id)) + '">انضم</a></div>'
+        '<a class="join" href="' + esc(link("/games/" + x.game + "?room=" + encodeURIComponent(x.id))) + '">انضم</a></div>'
       ).join("") : '<div class="glass entry" style="justify-content:center;color:var(--dim)">لا غرف مفتوحة — افتح أي لعبة جماعية وأنشئ غرفتك!</div>';
-    } catch {}
+    } catch {
+      $("roomsList").innerHTML = '<div class="glass entry" style="justify-content:center;color:var(--dim)">تعذّر جلب الغرف الآن — حدّث الصفحة بعد قليل.</div>';
+    }
   }
 
   load().catch(() => {});
