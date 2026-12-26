@@ -8,7 +8,8 @@
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { hubLink } from "../../lib/gamesWeb.js";
-import { publicWebBase, signWebToken } from "../../lib/bankWeb.js";
+import { publicWebBase } from "../../lib/bankWeb.js";
+import { scopedWebLink } from "../../lib/bank/webToken.js";
 import { displayJid } from "../../core/privacy.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
 import { getGameHistory } from "../../core/casino.js";
@@ -50,7 +51,7 @@ async function sendHub(m, conn) {
     "> 🆕 *ألعاب ويب جديدة:* الطائر · كسر الطوب · قاطع الفواكه · سباق الطريق · برج المكعبات · دفاع النجوم · لغز الانزلاقي (أو *.العاب_ويب_جديدة*)",
     "> 🏦 *أنظمة بأمر واحد:* 🎴 *.غاتشا* · 🗡️ *.الاسلحة* · 🏦 *.بنك* · 👑 *.توب* · ⚔️ *.عشيرة* · 🎛️ *.لوحة_البوت*",
     "> 🎰 *كازينو:* روليت · ألغام",
-    url ? "> ♾️ الرابط مفتوح دائماً — لا تنتهي صلاحيته" : "> ⚙️ خدمة ويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
+    url ? "> ⏳ الرابط صالح ساعة واحدة — اطلب رابطاً جديداً بعد انتهائه" : "> ⚙️ خدمة ويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
     MENU_BORDER,
     `> *${creditLine()}*`,
   ].join("\n");
@@ -68,9 +69,9 @@ async function sendHub(m, conn) {
         footer: IDENTITY.signature,
         buttons: [
           ...(url ? [openWebviewButton("🎮 افتح مركز الألعاب", url)] : []),
-          ...(publicWebBase() ? [ctaUrlButton("🎴 الغاتشا", `${publicWebBase()}/games/gacha?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
-          ...(publicWebBase() ? [ctaUrlButton("🗡️ الأسلحة", `${publicWebBase()}/weapons?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
-          ...(publicWebBase() ? [ctaUrlButton("🎛️ لوحة التحكم", `${publicWebBase()}/panel?${new URLSearchParams({ c: String(m.chat || ""), u: String(m.sender || ""), t: signWebToken({ u: m.sender, c: m.chat }) }).toString()}`)] : []),
+          ...(publicWebBase() ? [ctaUrlButton("🎴 الغاتشا", scopedWebLink(publicWebBase(), "/games/gacha", { u: m.sender, c: m.chat, scope: "gacha" }))] : []),
+          ...(publicWebBase() ? [ctaUrlButton("🗡️ الأسلحة", scopedWebLink(publicWebBase(), "/weapons", { u: m.sender, c: m.chat, scope: "weapons" }))] : []),
+          ...(publicWebBase() ? [ctaUrlButton("🎛️ لوحة التحكم", scopedWebLink(publicWebBase(), "/panel", { u: m.sender, c: m.chat, scope: "panel" }))] : []),
           quickReplyButton("🏦 البنك", ".بنك"),
           quickReplyButton("👑 الصدارة", ".توب"),
           quickReplyButton("🎴 غاتشا", ".غاتشا"),

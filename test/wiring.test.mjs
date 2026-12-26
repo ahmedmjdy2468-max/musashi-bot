@@ -39,7 +39,7 @@ test("واتساب: .بنك بالممون و.لوحة_البوت و.توب بر
   const portal = read("modules/bank/portal.js");
   assert.ok(!portal.includes("كوكيز") && portal.includes("مون"));
   assert.match(read("modules/bank/panel_link.js"), /لوحة_البوت[\s\S]*\/panel/);
-  assert.match(read("modules/bank/top.js"), /\/top\?/);
+  assert.match(read("modules/bank/top.js"), /scopedWebLink\(base, "\/top"/);
 });
 
 test("لا تعارض أوامر بنك/top مع الوحدات القديمة", () => {

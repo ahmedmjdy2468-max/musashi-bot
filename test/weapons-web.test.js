@@ -94,7 +94,9 @@ test("W1) صفحة /weapons تُخدم + التوكن المنتهي/المزو�
     assert.equal((await request(port, `/api/weapons/state?token=${encodeURIComponent(expired)}`)).status, 401);
 
     const good = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "weapons" });
-    const tampered = good.replace(/.$/, (ch) => (ch === "A" ? "B" : "A"));
+    // عبث حرف أوسط: آخر حرف base64url قد يكون بتات حشو فقط فلا يتغيّر فكّ الترميز
+    const mid = Math.floor(good.length / 2);
+    const tampered = good.slice(0, mid) + (good[mid] === "A" ? "B" : "A") + good.slice(mid + 1);
     const forged = await request(port, `/api/weapons/state?token=${encodeURIComponent(tampered)}`);
     assert.equal(forged.status, 401);
   } finally { server.close(); }
