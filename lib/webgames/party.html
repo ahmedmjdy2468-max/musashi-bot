@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ألعاب موساشي — MUSASHI BOT</title><style>
+:root{--g:#22c55e;--g2:#15803d;--gold:#f5c542}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{overflow-x:hidden}
+body{min-height:100dvh;color:#fff;font-family:'Tajawal','Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px 20px;background:radial-gradient(900px 480px at 90% -10%,rgba(34,197,94,.22),transparent 55%),radial-gradient(700px 400px at 5% 110%,rgba(245,197,66,.12),transparent 55%),linear-gradient(168deg,#07040f,#0a1510)}
+h1{font-size:23px;font-weight:900;text-align:center;background:linear-gradient(90deg,#4ade80,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:14px;max-width:96vw}
+#hud>div{background:rgba(255,255,255,.06);border:1px solid rgba(74,222,128,.35);border-radius:999px;padding:6px 14px}
+#msg{min-height:24px;font-weight:800;color:#bbf7d0;text-align:center;padding:0 8px}
+#stage{position:relative;width:min(96vw,400px);min-height:340px;border-radius:20px;border:1px solid rgba(74,222,128,.4);box-shadow:0 14px 40px rgba(0,0,0,.5);background:linear-gradient(170deg,rgba(255,255,255,.05),rgba(0,0,0,.25));padding:12px;overflow:hidden;touch-action:manipulation}
+.bar{display:flex;gap:8px}.bar button{background:rgba(34,197,94,.14);border:1px solid rgba(74,222,128,.5);color:#86efac;border-radius:999px;padding:10px 22px;font-size:15px;font-weight:900;font-family:inherit;cursor:pointer;min-height:44px}
+.bar button:active{transform:scale(.95)}
+.go{background:linear-gradient(90deg,var(--g2),var(--g));border:none;color:#fff;font-size:17px;font-weight:900;padding:14px 38px;border-radius:999px;cursor:pointer;font-family:inherit;box-shadow:0 0 20px rgba(34,197,94,.4);min-height:50px}
+#overlay{position:fixed;inset:0;z-index:20;background:rgba(4,10,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+#overlay h1{font-size:29px}#overlay p{line-height:1.95;color:rgba(255,255,255,.88);max-width:340px}
+.credit{font-size:10px;color:rgba(255,255,255,.35)}
+.star{position:absolute;border:none;background:none;cursor:pointer;line-height:1;filter:drop-shadow(0 0 10px rgba(245,197,66,.8));animation:pop .18s ease;padding:6px}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.grid{display:grid;gap:6px;width:100%}
+.cell{aspect-ratio:1;border:none;border-radius:14px;font-size:26px;cursor:pointer;font-family:inherit;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .12s,outline .12s;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28)}
+.cell:active{transform:scale(.92)}.cell.sel{outline:3px solid #fff;outline-offset:-3px;transform:scale(1.06)}
+.pad{aspect-ratio:1.25;border:none;border-radius:18px;cursor:pointer;font-size:30px;opacity:.55;transition:opacity .12s,transform .12s}
+.pad.lit{opacity:1;transform:scale(1.05);box-shadow:0 0 26px currentColor}
+.choice{border:none;border-radius:16px;padding:16px 8px;font-size:17px;font-weight:900;font-family:inherit;color:#fff;cursor:pointer;min-height:56px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.3)}
+.choice:active{transform:scale(.95)}
+#bigword{font-size:52px;font-weight:900;text-align:center;padding:34px 0 26px}
+canvas{display:block;width:100%;border-radius:14px;touch-action:none}
+.dpad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin-top:10px}
+.dpad button{height:52px;border-radius:14px;border:1px solid rgba(74,222,128,.5);background:rgba(34,197,94,.15);color:#fff;font-size:22px;cursor:pointer;font-family:inherit}
+.dpad button:active{background:rgba(34,197,94,.45)}
+.num{background:linear-gradient(145deg,#14532d,#166534)}
+.num.done{background:rgba(255,255,255,.08);color:rgba(255,255,255,.35)}
+.num.bad{animation:shake .25s}
+@keyframes shake{25%{transform:translateX(4px)}75%{transform:translateX(-4px)}}
+</style></head><body>
+<h1 id="title">🎮 ألعاب موساشي</h1>
+<div id="hud"><div>⭐ النقاط: <span id="score">0</span></div><div>⏱ <span id="time">0</span></div><div>🏆 الأفضل: <span id="best">0</span></div></div>
+<div id="msg"></div>
+<div id="stage"></div>
+<div class="bar"><button id="pause" type="button">⏸ إيقاف</button><button id="restart" type="button">🔄 من جديد</button></div>
+<div class="credit">MUSASHI BOT • © AHMED MAGDI</div>
+<div id="overlay"></div>
+<script>
+(() => {
+const qs=new URLSearchParams(location.search);
+const GAME=(location.pathname.split("/").filter(Boolean).pop()||"stars").toLowerCase();
+const TOKEN=qs.get("t")||"",CHAT=qs.get("c")||"",PLAYER=qs.get("u")||"",NAME=qs.get("n")||"لاعب";
+if(TOKEN)setInterval(()=>{try{fetch("/api/games/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,token:TOKEN})}).catch(()=>{})}catch{}},60000);
+const $=id=>document.getElementById(id),stage=$("stage"),ov=$("overlay");
+const META={
+ stars:{t:"⭐ صيد النجوم",d:"النجوم تظهر وتختفي بسرعة — انقرها قبل أن تهرب! النجمة الذهبية بخمس نقاط، وتجنّب القنبلة. عندك ٣٠ ثانية."},
+ gems:{t:"💎 جواهر موساشي",d:"بدّل جوهرتين متجاورتين لتصنع صفًا من ثلاث أو أكثر. كل سلسلة إضافية تضاعف نقاطك. عندك ٦٠ ثانية."},
+ simon:{t:"🎨 ذاكرة الألوان",d:"شاهد تسلسل الألوان ثم كرّره بنفس الترتيب. كل مستوى يضيف لونًا ويسرّع الإيقاع. خطأ واحد وينتهي التحدي!"},
+ basket:{t:"🏀 رميات السلة",d:"اسحب من الكرة لتحديد الاتجاه والقوة ثم أفلت لترمي. عندك ١٠ رميات — التسديدة النظيفة بنقاط مضاعفة."},
+ maze:{t:"🗺️ متاهة الكنز",d:"اجمع الجواهر الخمس ثم اصل إلى الباب. تحرّك بالأزرار أو اسحب على المتاهة. الأسرع يكسب أكثر!"},
+ stroop:{t:"🌈 ألوان مخادعة",d:"انقر لون الحبر لا معنى الكلمة! كلمة «أحمر» مكتوبة بالأزرق؟ الجواب أزرق. عندك ٤٥ ثانية."},
+ numbers:{t:"🔢 ترتيب الأرقام",d:"انقر الأرقام من ١ إلى ٢٥ بالترتيب بأسرع ما يمكن. كل خطأ يخصم من نقاطك."}
+};
+const meta=META[GAME]||META.stars;
+document.title=meta.t+" — MUSASHI BOT";$("title").textContent=meta.t;
+let score=0,best=+(localStorage.getItem(GAME+"_best")||0),sent=false,playing=false,paused=false;
+let timers=[],raf=0;
+$("best").textContent=best;
+const every=(fn,ms)=>{const id=setInterval(()=>{if(playing&&!paused)fn()},ms);timers.push(id);return id};
+const after=(fn,ms)=>{const id=setTimeout(()=>{if(playing&&!paused)fn()},ms);timers.push(id);return id};
+function clearTimers(){timers.forEach(id=>{clearInterval(id);clearTimeout(id)});timers=[];cancelAnimationFrame(raf)}
+function hud(){$("score").textContent=score}
+function msg(s){$("msg").textContent=s||""}
+function setTime(s){$("time").textContent=s}
+function submit(){if(sent||score<=0)return;sent=true;
+ fetch("/api/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:GAME,chat:CHAT,player:PLAYER,name:NAME,score,token:TOKEN})}).catch(()=>{})}
+function finish(title){playing=false;clearTimers();submit();
+ if(score>best){best=score;localStorage.setItem(GAME+"_best",best);$("best").textContent=best}
+ show(title,"نقاطك: <b>"+score+"</b>"+(score>=best&&score>0?" 🏆 رقم قياسي جديد!":"")+"<br>أفضل نتيجة محفوظة في لوحة الصدارة، وقد تمنحك مون.","🔄 العب مرة ثانية",start)}
+function show(title,desc,btn,fn){ov.innerHTML="<h1>"+title+"</h1><p>"+desc+"</p><button class='go' id='ovb' type='button'>"+btn+"</button>";ov.style.display="flex";$("ovb").onclick=()=>{ov.style.display="none";fn()}}
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ⭐ صيد النجوم */
+function initStars(){let left=30,combo=0;setTime(left);msg("انقر النجوم بسرعة!");
+ every(()=>{left--;setTime(Math.max(0,left));if(left<=0)finish("⏰ انتهى الوقت!")},1000);
+ const spawn=()=>{if(!playing)return;
+  const bomb=Math.random()<0.16,gold=!bomb&&Math.random()<0.14;
+  const b=document.createElement("button");b.type="button";b.className="star";
+  b.textContent=bomb?"💣":gold?"🌟":"⭐";b.style.fontSize=(gold?44:36+rnd(14))+"px";
+  const w=stage.clientWidth-80,h=stage.clientHeight-80;
+  b.style.left=(8+rnd(Math.max(10,w)))+"px";b.style.top=(8+rnd(Math.max(10,h)))+"px";
+  b.onclick=()=>{b.remove();if(bomb){score=Math.max(0,score-30);combo=0;msg("💥 قنبلة! ‎-30")}else{combo++;score+=(gold?50:10)+Math.min(20,combo);msg(combo>4?"🔥 سلسلة ×"+combo:"")}hud()};
+  stage.appendChild(b);after(()=>{b.remove();if(!bomb)combo=0},Math.max(550,1150-left*14));
+  after(spawn,Math.max(280,640-left*10))};
+ spawn()}
+
+/* 💎 جواهر */
+function initGems(){const N=6,ICONS=["💎","🔶","🟢","🔴","🟣","⭐"],BG=["#155e75","#92400e","#14532d","#7f1d1d","#581c87","#713f12"];
+ let left=60,sel=-1,busy=false,board=[];setTime(left);msg("بدّل جوهرتين لتصنع صفًا من ثلاث");
+ const grid=document.createElement("div");grid.className="grid";grid.style.gridTemplateColumns="repeat("+N+",1fr)";stage.appendChild(grid);
+ const matches=()=>{const m=new Set();
+  for(let r=0;r<N;r++)for(let c=0;c<N-2;c++){const v=board[r*N+c];if(v===board[r*N+c+1]&&v===board[r*N+c+2]){m.add(r*N+c);m.add(r*N+c+1);m.add(r*N+c+2)}}
+  for(let c=0;c<N;c++)for(let r=0;r<N-2;r++){const v=board[r*N+c];if(v===board[(r+1)*N+c]&&v===board[(r+2)*N+c]){m.add(r*N+c);m.add((r+1)*N+c);m.add((r+2)*N+c)}}
+  return m};
+ const fill=()=>{board=Array.from({length:N*N},()=>rnd(ICONS.length));while(matches().size)board=Array.from({length:N*N},()=>rnd(ICONS.length))};
+ const render=()=>{grid.innerHTML="";board.forEach((v,i)=>{const b=document.createElement("button");b.type="button";
+  b.className="cell"+(i===sel?" sel":"");b.textContent=ICONS[v];b.style.background=BG[v];b.onclick=()=>tap(i);grid.appendChild(b)})};
+ const resolve=chain=>{const m=matches();if(!m.size){busy=false;render();return}
+  score+=m.size*10*chain;hud();msg(chain>1?"🔥 سلسلة ×"+chain+"!":"");m.forEach(i=>board[i]=-1);render();
+  after(()=>{for(let c=0;c<N;c++){const col=[];for(let r=N-1;r>=0;r--)if(board[r*N+c]>=0)col.push(board[r*N+c]);
+    while(col.length<N)col.push(rnd(ICONS.length));for(let r=N-1;r>=0;r--)board[r*N+c]=col[N-1-r]}
+   render();resolve(chain+1)},240)};
+ const tap=i=>{if(busy||!playing)return;
+  if(sel<0){sel=i;render();return}
+  const a=sel;sel=-1;
+  if(Math.abs(a-i)!==1&&Math.abs(a-i)!==N){sel=i;render();return}
+  if(Math.abs(a-i)===1&&Math.floor(a/N)!==Math.floor(i/N)){render();return}
+  [board[a],board[i]]=[board[i],board[a]];render();
+  if(!matches().size){busy=true;after(()=>{[board[a],board[i]]=[board[i],board[a]];busy=false;render();msg("لا تطابق — جرّب غيرها")},220);return}
+  busy=true;resolve(1)};
+ fill();render();
+ every(()=>{left--;setTime(Math.max(0,left));if(left<=0)finish("⏰ انتهى الوقت!")},1000)}
+
+/* 🎨 ذاكرة الألوان */
+function initSimon(){const PADS=[["🟢","#16a34a"],["🔴","#dc2626"],["🟡","#ca8a04"],["🔵","#2563eb"]];
+ let seq=[],input=0,accept=false;setTime("—");
+ const grid=document.createElement("div");grid.className="grid";grid.style.gridTemplateColumns="1fr 1fr";stage.appendChild(grid);
+ const pads=PADS.map(([ic,col],i)=>{const b=document.createElement("button");b.type="button";b.className="pad";
+  b.textContent=ic;b.style.background=col;b.style.color=col;b.onclick=()=>tap(i);grid.appendChild(b);return b});
+ const flash=i=>{pads[i].classList.add("lit");setTimeout(()=>pads[i].classList.remove("lit"),Math.max(180,420-seq.length*18))};
+ const playback=()=>{accept=false;msg("👀 شاهد التسلسل… مستوى "+seq.length);
+  seq.forEach((v,k)=>after(()=>flash(v),500+k*Math.max(320,620-seq.length*26)));
+  after(()=>{accept=true;input=0;msg("🎯 دورك! كرّر التسلسل")},500+seq.length*Math.max(320,620-seq.length*26))};
+ const next=()=>{seq.push(rnd(4));score=(seq.length-1)*100;hud();playback()};
+ const tap=i=>{if(!accept||!playing)return;flash(i);
+  if(i!==seq[input]){finish("💥 تسلسل خاطئ! وصلت للمستوى "+seq.length);return}
+  input++;if(input===seq.length){accept=false;msg("✅ أحسنت!");after(next,650)}};
+ next()}
+
+/* 🏀 رميات السلة */
+function initBasket(){let shots=10,made=0;setTime(shots+" رميات");msg("اسحب من الكرة ثم أفلت");
+ const cv=document.createElement("canvas");cv.width=376;cv.height=380;stage.appendChild(cv);
+ const ctx=cv.getContext("2d");
+ let hoopY=110,ball=null,drag=null;
+ const home={x:56,y:320};
+ const draw=()=>{ctx.clearRect(0,0,376,380);
+  ctx.fillStyle="rgba(255,255,255,.08)";ctx.fillRect(0,352,376,28);
+  ctx.strokeStyle="#f5c542";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(318,hoopY-52);ctx.lineTo(318,hoopY+8);ctx.stroke();
+  ctx.strokeStyle="#fb923c";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(272,hoopY);ctx.lineTo(318,hoopY);ctx.stroke();
+  ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=2;
+  for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(274+i*11,hoopY+3);ctx.lineTo(282+i*7,hoopY+34);ctx.stroke()}
+  const b=ball||home;
+  ctx.font="34px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("🏀",b.x,b.y);
+  if(drag){ctx.strokeStyle="#4ade80";ctx.lineWidth=3;ctx.setLineDash([6,6]);ctx.beginPath();
+   ctx.moveTo(home.x,home.y);ctx.lineTo(home.x+(home.x-drag.x)*1.6,home.y+(home.y-drag.y)*1.6);ctx.stroke();ctx.setLineDash([])}};
+ const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*376/r.width,y:(e.clientY-r.top)*380/r.height}};
+ cv.addEventListener("pointerdown",e=>{if(ball||!playing)return;drag=pos(e);cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener("pointermove",e=>{if(drag){drag=pos(e);draw()}});
+ cv.addEventListener("pointerup",()=>{if(!drag)return;
+  const vx=(home.x-drag.x)*0.11,vy=(home.y-drag.y)*0.11;drag=null;
+  if(Math.hypot(vx,vy)<2){draw();return}
+  ball={x:home.x,y:home.y,vx,vy,scored:false,touched:false};
+  const step=()=>{if(!playing||!ball)return;if(paused){raf=requestAnimationFrame(step);return}
+   ball.vy+=0.32;ball.x+=ball.vx;ball.y+=ball.vy;
+   if(ball.x>360){ball.x=360;ball.vx*=-0.55;ball.touched=true}
+   if(ball.x<16){ball.x=16;ball.vx*=-0.55}
+   if(!ball.scored&&ball.vy>0&&ball.y>hoopY-8&&ball.y<hoopY+14&&ball.x>276&&ball.x<314){
+    ball.scored=true;made++;const pts=ball.touched?100:200;score+=pts;hud();msg(ball.touched?"🏀 سلة! +100":"🎯 نظيفة! +200")}
+   draw();
+   if(ball.y>370||ball.x<-30){ball=null;shots--;setTime(Math.max(0,shots)+" رميات");hoopY=80+rnd(110);draw();
+    if(shots<=0){finish("🏁 انتهت الرميات! سجلت "+made+" من ١٠");return}msg("رميات متبقية: "+shots);return}
+   raf=requestAnimationFrame(step)};
+  step()});
+ draw()}
+
+/* 🗺️ متاهة الكنز */
+function initMaze(){const N=11;let px=0,py=0,gems=new Set(),got=0,secs=0,level=1;
+ setTime("0:00");msg("اجمع الجواهر الخمس ثم اخرج من الباب 🚪");
+ const cv=document.createElement("canvas");cv.width=376;cv.height=376;stage.appendChild(cv);
+ const ctx=cv.getContext("2d");let walls=[];
+ const gen=()=>{walls=Array.from({length:N*N},()=>({n:1,e:1,s:1,w:1,v:0}));
+  const stack=[0];walls[0].v=1;
+  while(stack.length){const cur=stack[stack.length-1],x=cur%N,y=(cur/N)|0,opts=[];
+   if(y>0&&!walls[cur-N].v)opts.push([cur-N,"n","s"]);
+   if(x<N-1&&!walls[cur+1].v)opts.push([cur+1,"e","w"]);
+   if(y<N-1&&!walls[cur+N].v)opts.push([cur+N,"s","n"]);
+   if(x>0&&!walls[cur-1].v)opts.push([cur-1,"w","e"]);
+   if(!opts.length){stack.pop();continue}
+   const[nx,a,b]=opts[rnd(opts.length)];walls[cur][a]=0;walls[nx][b]=0;walls[nx].v=1;stack.push(nx)}
+  gems=new Set();while(gems.size<5){const g=rnd(N*N);if(g!==0&&g!==N*N-1)gems.add(g)}
+  px=0;py=0;got=0};
+ const draw=()=>{const c=376/N;ctx.clearRect(0,0,376,376);ctx.fillStyle="rgba(0,0,0,.35)";ctx.fillRect(0,0,376,376);
+  ctx.strokeStyle="#4ade80";ctx.lineWidth=3;ctx.lineCap="round";
+  walls.forEach((w,i)=>{const x=(i%N)*c,y=((i/N)|0)*c;ctx.beginPath();
+   if(w.n){ctx.moveTo(x,y);ctx.lineTo(x+c,y)}if(w.s){ctx.moveTo(x,y+c);ctx.lineTo(x+c,y+c)}
+   if(w.w){ctx.moveTo(x,y);ctx.lineTo(x,y+c)}if(w.e){ctx.moveTo(x+c,y);ctx.lineTo(x+c,y+c)}ctx.stroke()});
+  ctx.font=(c*0.62)+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  gems.forEach(g=>ctx.fillText("💎",(g%N)*c+c/2,((g/N)|0)*c+c/2));
+  ctx.fillText("🚪",(N-1)*c+c/2,(N-1)*c+c/2);
+  ctx.fillText("🥷",px*c+c/2,py*c+c/2)};
+ const move=(dx,dy)=>{if(!playing)return;const w=walls[py*N+px];
+  if(dx===1&&w.e||dx===-1&&w.w||dy===1&&w.s||dy===-1&&w.n)return;
+  px+=dx;py+=dy;const i=py*N+px;
+  if(gems.has(i)){gems.delete(i);got++;score+=50;hud();msg("💎 جوهرة! "+got+" من ٥")}
+  if(i===N*N-1){if(got<5){msg("🔒 الباب مقفل — اجمع الجواهر أولًا ("+got+"/٥)")}
+   else{score+=Math.max(100,600-secs*5)+level*50;hud();level++;secs=0;gen();msg("🎉 مستوى "+level+" — متاهة جديدة!")}}
+  draw()};
+ const pad=document.createElement("div");pad.className="dpad";
+ pad.innerHTML="<span></span><button type='button' data-d='0,-1'>⬆️</button><span></span>"+
+  "<button type='button' data-d='1,0'>➡️</button><button type='button' data-d='0,1'>⬇️</button><button type='button' data-d='-1,0'>⬅️</button>";
+ pad.querySelectorAll("button").forEach(b=>b.onclick=()=>{const[x,y]=b.dataset.d.split(",").map(Number);move(x,y)});
+ stage.appendChild(pad);
+ let tx=0,ty=0;
+ cv.addEventListener("pointerdown",e=>{tx=e.clientX;ty=e.clientY});
+ cv.addEventListener("pointerup",e=>{const dx=e.clientX-tx,dy=e.clientY-ty;
+  if(Math.hypot(dx,dy)<24)return;
+  if(Math.abs(dx)>Math.abs(dy))move(dx>0?-1:1,0);else move(0,dy>0?1:-1)});
+ every(()=>{secs++;setTime(((secs/60)|0)+":"+String(secs%60).padStart(2,"0"))},1000);
+ gen();draw()}
+
+/* 🌈 ألوان مخادعة */
+function initStroop(){const C=[["أحمر","#ef4444"],["أزرق","#3b82f6"],["أخضر","#22c55e"],["أصفر","#eab308"],["بنفسجي","#a855f7"],["برتقالي","#f97316"]];
+ let left=45,streak=0,ink=0;setTime(left);msg("انقر لون الحبر لا الكلمة!");
+ const word=document.createElement("div");word.id="bigword";stage.appendChild(word);
+ const grid=document.createElement("div");grid.className="grid";grid.style.gridTemplateColumns="1fr 1fr 1fr";stage.appendChild(grid);
+ const round=()=>{ink=rnd(C.length);let w=rnd(C.length);if(Math.random()<0.85&&w===ink)w=(w+1+rnd(C.length-1))%C.length;
+  word.textContent=C[w][0];word.style.color=C[ink][1];
+  grid.innerHTML="";shuffle([...C.keys()]).forEach(i=>{const b=document.createElement("button");b.type="button";
+   b.className="choice";b.textContent=C[i][0];b.style.background=C[i][1];
+   b.onclick=()=>{if(!playing)return;
+    if(i===ink){streak++;score+=20+Math.min(30,streak*2);msg(streak>4?"🔥 سلسلة ×"+streak:"✅")}
+    else{streak=0;left=Math.max(1,left-3);score=Math.max(0,score-10);msg("❌ هذا معنى الكلمة! ‎-٣ ثوانٍ")}
+    hud();round()};
+   grid.appendChild(b)})};
+ round();
+ every(()=>{left--;setTime(Math.max(0,left));if(left<=0)finish("⏰ انتهى الوقت!")},1000)}
+
+/* 🔢 ترتيب الأرقام */
+function initNumbers(){let next=1,secs=0,mistakes=0;setTime("0:00");msg("ابدأ من ١");
+ const grid=document.createElement("div");grid.className="grid";grid.style.gridTemplateColumns="repeat(5,1fr)";stage.appendChild(grid);
+ shuffle(Array.from({length:25},(_,i)=>i+1)).forEach(n=>{const b=document.createElement("button");b.type="button";
+  b.className="cell num";b.textContent=n.toLocaleString("ar-EG");b.style.fontSize="21px";
+  b.onclick=()=>{if(!playing||b.classList.contains("done"))return;
+   if(n===next){b.classList.add("done");next++;score=Math.max(0,next*40-secs*8-mistakes*60);hud();
+    msg(next>25?"":("التالي: "+next.toLocaleString("ar-EG")));
+    if(next>25){score=Math.max(100,2500-secs*18-mistakes*80);hud();finish("🎉 أكملتها في "+secs+" ثانية!")}}
+   else{mistakes++;b.classList.add("bad");setTimeout(()=>b.classList.remove("bad"),280);msg("❌ ليس دوره — التالي "+next.toLocaleString("ar-EG"))}};
+  grid.appendChild(b)});
+ every(()=>{secs++;setTime(((secs/60)|0)+":"+String(secs%60).padStart(2,"0"))},1000)}
+
+const INIT={stars:initStars,gems:initGems,simon:initSimon,basket:initBasket,maze:initMaze,stroop:initStroop,numbers:initNumbers};
+function start(){clearTimers();stage.innerHTML="";score=0;sent=false;paused=false;playing=true;
+ $("pause").textContent="⏸ إيقاف";hud();msg("");(INIT[GAME]||initStars)()}
+$("restart").onclick=()=>{ov.style.display="none";start()};
+$("pause").onclick=()=>{if(!playing)return;paused=!paused;$("pause").textContent=paused?"▶️ متابعة":"⏸ إيقاف";msg(paused?"⏸ متوقف مؤقتًا":"")};
+show(meta.t,meta.d+"<br>🏆 نقاطك تُحفظ في لوحة الصدارة وقد تمنحك مون.","🎮 العب الآن",start);
+})();
+</script>
+<script src="/ui/musashi-ui.js" defer></script>
+</body></html>
