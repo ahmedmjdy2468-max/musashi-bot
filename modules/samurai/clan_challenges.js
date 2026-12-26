@@ -13,7 +13,6 @@ import {
   declineClanChallenge,
   clanPower,
   CLAN_CHALLENGE_EXPIRY_MS,
-  CLAN_WIN_POINTS,
 } from "../../core/clanWars.js";
 import { getUserClan } from "../../core/samurai.js";
 import { formatBox } from "../../core/theme.js";
@@ -63,17 +62,23 @@ const handler = async (m, { conn, args = [], command }) => {
     const res = await acceptClanChallenge(m.sender, { now });
     if (!res.ok) return m.reply(`❌ ${res.error}`);
     const { winner, loser, winnerGrant } = res;
+    const lines = res.draw
+      ? [
+          "🤝 *تعادل* — تساوت قوة العشيرتين، بلا نقاط عشيرة.",
+          "",
+          `🎁 مكافأة التعادل: *+${winnerGrant?.xpAdded || 0}* XP · *+${winnerGrant?.cookiesAdded || 0}* مون`,
+        ]
+      : [
+          `🏆 الفائز: *${winner.name}* (قوة *${winner.power}*)`,
+          `💀 الخاسر: *${loser.name}* (قوة *${loser.power}*)`,
+          "",
+          // النقاط الفعلية بعد السقف اليومي، لا الثابت دائمًا
+          `🎖️ +${Math.max(res.points?.from || 0, res.points?.to || 0)} نقطة عشيرة للفائز`,
+          `🎁 غنيمة بطل المعركة: *+${winnerGrant?.xpAdded || 0}* XP · *+${winnerGrant?.cookiesAdded || 0}* مون`,
+        ];
     const card = formatBox(
       "⚔️ حُسم التحدي العشائري!",
-      [
-        `🏆 الفائز: *${winner.name}* (قوة *${winner.power}*)`,
-        `💀 الخاسر: *${loser.name}* (قوة *${loser.power}*)`,
-        "",
-        `🎖️ +${CLAN_WIN_POINTS} نقطة عشيرة للفائز`,
-        `🎁 غنيمة بطل المعركة: *+${winnerGrant?.xpAdded || 0}* XP · *+${winnerGrant?.cookiesAdded || 0}* مون`,
-        "",
-        "📜 سُجّلت المعركة في سجل الحروب للعشيرتين.",
-      ],
+      [...lines, "", "📜 سُجّلت المعركة في سجل الحروب للعشيرتين."],
       "⚔️"
     );
     return conn.sendMessage(m.chat, { text: card }, { quoted: m }).catch(() => m.reply(card));
