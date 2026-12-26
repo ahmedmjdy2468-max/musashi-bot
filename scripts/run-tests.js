@@ -174,6 +174,7 @@ const tasks = [
     "test/study-system.test.js",
     "test/tasks-board.test.js",
     "test/smoke-boot.test.js",
+    "test/owner-api.test.js",
     ],
   ],
   [
