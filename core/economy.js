@@ -14,9 +14,43 @@
  *   أي مستدعٍ لم يُحدَّث بعد.
  */
 
+import { createHash } from "node:crypto";
 import { ensureUserRecord } from "./samurai.js";
 import { recordTransaction } from "./transactions.js";
 import { creditBalance, debitBalance, getBalance, MAX_SINGLE_DELTA, setBalance } from "../lib/economy/currency.js";
+
+
+// ─── Idempotency لائتمان earnMon ───
+// السجل والرصيد في نفس UltraDB: حجز pending يُحفظ flushSync قبل الائتمان،
+// ثم completed+الرصيد في حفظ واحد. انهيار قبل الحفظ الثاني يترك على القرص
+// pending ورصيدًا قديمًا فتُنفَّذ المحاولة بأمان؛ وبعده تعيد duplicate بلا ائتمان.
+const EARN_IDEM_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+const EARN_IDEM_MIN_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const EARN_IDEM_MAX = 20000;
+
+function earnIdemStore() {
+  if (!global.db || typeof global.db !== "object") return null;
+  if (!global.db.earnIdempotency || typeof global.db.earnIdempotency !== "object" ||
+      Array.isArray(global.db.earnIdempotency)) global.db.earnIdempotency = {};
+  return global.db.earnIdempotency;
+}
+function pruneEarnIdem(store, now) {
+  const entries = Object.entries(store);
+  for (const [hash, rec] of entries) {
+    const at = Number(rec?.at) || 0;
+    if (rec?.status === "completed" && at && now - at > EARN_IDEM_TTL_MS) delete store[hash];
+  }
+  let size = Object.keys(store).length;
+  if (size < EARN_IDEM_MAX) return true;
+  const evictable = Object.entries(store)
+    .filter(([, rec]) => rec?.status === "completed" && now - (Number(rec.at) || now) > EARN_IDEM_MIN_KEEP_MS)
+    .sort((a, b) => (Number(a[1].at) || 0) - (Number(b[1].at) || 0));
+  for (const [hash] of evictable) {
+    if (size < EARN_IDEM_MAX) break;
+    delete store[hash]; size--;
+  }
+  return size < EARN_IDEM_MAX;
+}
 
 /** حساب المستخدم مع تهيئة المحفظة إن لزم (قراءة/كتابة داخل قفل المستدعي). */
 export function ensureEconomyUser(jid) {
@@ -58,22 +92,63 @@ export function earnMon(jid, amount, opts = {}) {
   const amt = strictMonAmount(amount);
   if (!jid || typeof jid !== "string") return { ok: false, error: "معرّف مستخدم غير صالح." };
   if (amt === null) return { ok: false, error: "المبلغ يجب أن يكون عدداً صحيحاً موجباً." };
+  const type = String(opts.type || "earn").slice(0, 40);
+  const rawKey = opts.idempotencyKey ?? opts.eventId;
+  let store = null, hash = null, record = null;
+  if (rawKey !== undefined && rawKey !== null && rawKey !== "") {
+    if (typeof rawKey !== "string" || rawKey.length > 200) {
+      return { ok: false, error: "مفتاح idempotency غير صالح." };
+    }
+    store = earnIdemStore();
+    if (!store || typeof global.db.flushSync !== "function") {
+      return { ok: false, error: "تعذّر حفظ سجل idempotency." };
+    }
+    hash = createHash("sha256").update(rawKey).digest("hex");
+    record = store[hash];
+    if (record && (record.jid !== jid || record.amount !== amt || record.type !== type)) {
+      return { ok: false, conflict: true, error: "مفتاح idempotency مستخدم لعملية مختلفة." };
+    }
+    if (record?.status === "completed") {
+      const user = ensureEconomyUser(jid);
+      return { ok: true, duplicate: true, amount: amt,
+        balance: user ? Math.floor(getBalance(user) || 0) : record.balance };
+    }
+    if (!record) {
+      if (!pruneEarnIdem(store, Date.now())) {
+        return { ok: false, error: "سجل idempotency ممتلئ مؤقتًا." };
+      }
+      record = { status: "pending", jid, amount: amt, type, at: Date.now() };
+      store[hash] = record;
+      if (global.db.flushSync() !== true) {
+        delete store[hash];
+        return { ok: false, error: "تعذّر حفظ حجز idempotency." };
+      }
+    }
+  }
 
   const user = ensureEconomyUser(jid);
   if (!user) return { ok: false, error: "تعذّر الوصول إلى الحساب." };
 
-  const credited = creditBalance(user, amt, { source: String(opts.type || "earn").slice(0, 40) });
+  const credited = creditBalance(user, amt, { source: type });
   if (!credited.ok) return { ok: false, error: credited.error || "تعذّر إضافة المبلغ.", balance: credited.balance };
   recordTransaction(jid, {
-    type: String(opts.type || "earn").slice(0, 40),
+    type,
     direction: "in",
     amount: amt,
     counterparty: opts.counterparty || "",
     note: String(opts.note || opts.source || "").slice(0, 120),
     at: opts.at || Date.now(),
   });
-  global.db?.touch?.();
-  return { ok: true, amount: amt, balance: Math.floor(getBalance(user) || 0) };
+  const balance = Math.floor(getBalance(user) || 0);
+  if (record) {
+    record.status = "completed"; record.balance = balance; record.at = Date.now();
+    // فشل هذا الحفظ لا يلغي نجاحًا في الذاكرة: على القرص يبقى pending مع
+    // الرصيد القديم، فاستئناف ما بعد الانهيار ينفّذ مرة واحدة فقط.
+    global.db.flushSync();
+  } else {
+    global.db?.touch?.();
+  }
+  return { ok: true, amount: amt, balance };
 }
 
 /**
@@ -167,7 +242,9 @@ export function distributeMon(jids, amount, opts = {}) {
       results.push({ jid: String(jid || ""), ok: false, error: "معرّف غير صالح." });
       continue;
     }
-    const r = earnMon(jid, amount, { ...opts, type: opts.type || "distribute" });
+    const key = opts.idempotencyKey ?? opts.eventId;
+    const r = earnMon(jid, amount, { ...opts, type: opts.type || "distribute",
+      ...(key ? { idempotencyKey: `${key}:${jid}` } : {}) });
     results.push({ jid, ...r });
   }
   return results;

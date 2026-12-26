@@ -2,6 +2,7 @@
  * ⚔️ مكافآت العشائر — إعادة بناء PR #90 من main مع إصلاح الموانع B1..B6:
  * شبح يُسوّى ماليًا، طباعة غير ممولة، هوية lid/PN وعضوية مزدوجة، دفع مكرر
  * عند الانهيار، خانة جائزة الموسم، وتوحيد تعريف الشبح/التعادل في core.
+ * دعم مفتاح earnMon الحقيقي مغطى في economy-earn-idempotency.test.js.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
