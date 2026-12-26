@@ -11,7 +11,7 @@ export const GAME_CATALOG_PATH = path.join(ROOT, "data", "games.json");
 // حتى لا يتعطل دليل الألعاب بـ ENOENT. ملف المستخدم الحقيقي له الأولوية دائماً.
 export const GAME_CATALOG_DEFAULT_PATH = path.join(ROOT, "data", "games.default.json");
 export const GAME_CATEGORIES = ["ألغاز", "أركيد", "سباق", "تفكير", "مهارة", "ألعاب نصية"];
-export const TEXT_GAME_ENGINES = new Set(["guess-number", "text-rps", "riddle", "quiz", "math-sprint"]);
+export const TEXT_GAME_ENGINES = new Set(["guess-number", "text-rps", "riddle", "quiz", "math-sprint", "trivia-league", "word-bomb", "emoji-story", "drawing-guess"]);
 const LOCAL_LINK_RE = /^\/games\/[a-z0-9-]{1,48}$/;
 let cache = { mtime: -1, games: [] };
 
