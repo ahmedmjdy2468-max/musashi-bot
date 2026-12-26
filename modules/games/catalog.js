@@ -3,6 +3,10 @@ import { loadGameCatalog, GAME_CATEGORIES } from "../../core/gameCatalog.js";
 import { gameLink } from "../../lib/gamesWeb.js";
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, quickReplyButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
+import {
+  createLeague, leagueCurrent, leagueAnswer, createWordBomb, wordBombSubmit,
+  createEmojiStory, emojiStorySubmit, createDrawing, drawingGuess,
+} from "../../core/groupPartyGames.js";
 
 const PAGE_SIZE = 8;
 const SESSION_TTL = 10 * 60_000;
@@ -70,6 +74,23 @@ function launchTextGame(game, key) {
     const item = pick(game.id === "riddle" ? RIDDLES : QUIZZES);
     state = { id: game.id, answers: item.a.map(normalize) };
     prompt = `${game.id === "riddle" ? "🧩 لغز" : "❔ سؤال"}: ${item.q}\nأرسل إجابتك: *.game إجابتك*`;
+  } else if (game.id === "trivia-league") {
+    const league = createLeague();
+    state = { id: game.id, league };
+    const cur = leagueCurrent(league);
+    prompt = `🏆 الجولة ${cur.round} من ${cur.total}: ${cur.question}\n${cur.options.map((o, i) => `${i + 1}️⃣ ${o}`).join("\n")}\nأجب برقم الخيار: *.game 2* (جماعيًا: *.دوري_الأسئلة*)`;
+  } else if (game.id === "word-bomb") {
+    const bomb = createWordBomb();
+    state = { id: game.id, bomb };
+    prompt = `💣 اكتب كلمات تحوي «${bomb.fragment}» خلال ٦٠ ثانية، كلمة في كل رسالة: *.game <كلمة>* (جماعيًا: *.كلمة_ملغومة*)`;
+  } else if (game.id === "emoji-story") {
+    const story = createEmojiStory();
+    state = { id: game.id, story };
+    prompt = `📖 اكتب قصة قصيرة تجمع: ${story.emojis.join(" ")}\nأرسلها: *.game <قصتك>* (للتصويت الجماعي: *.قصة_الإيموجي*)`;
+  } else if (game.id === "drawing-guess") {
+    const drawing = createDrawing();
+    state = { id: game.id, drawing };
+    prompt = `🎨 ما هذا؟\n${drawing.art}\nخمّن: *.game <تخمينك>* (جماعيًا: *.خمن_الرسمة*)`;
   } else {
     const a = 2 + Math.floor(Math.random() * 18), b = 2 + Math.floor(Math.random() * 18);
     const op = Math.random() < 0.5 ? "+" : "×";
@@ -99,6 +120,33 @@ function answerTextGame(state, input, key) {
     global.gameCatalogSessions.delete(key);
     const outcome = mine === bot ? "تعادل 🤝" : ({ حجر: "مقص", ورقة: "حجر", مقص: "ورقة" })[mine] === bot ? "فزت 🎉" : "فاز البوت 🤖";
     return `${outcome} — أنت: ${mine} · البوت: ${bot}`;
+  }
+  if (state.id === "trivia-league") {
+    const r = leagueAnswer(state.league, key, Number(answer));
+    if (!r.ok) return r.error;
+    if (!r.right) return "❌ ليست الصحيحة — حاول مرة أخرى: *.game <رقم>*";
+    if (r.done) { global.gameCatalogSessions.delete(key); return `🏁 انتهى الدوري! نقاطك: ${state.league.scores[key] || 0} 🏆`; }
+    const cur = r.next;
+    return `✅ صحيحة! +${r.gained} نقطة\n🏆 الجولة ${cur.round} من ${cur.total}: ${cur.question}\n${cur.options.map((o, i) => `${i + 1}️⃣ ${o}`).join("\n")}`;
+  }
+  if (state.id === "word-bomb") {
+    const r = wordBombSubmit(state.bomb, key, input);
+    if (!r.ok) { if (r.done) global.gameCatalogSessions.delete(key); return `❌ ${r.error}`; }
+    if (r.already) return "♻️ هذه الكلمة استُخدمت — جرّب غيرها.";
+    return `✅ +${r.gained} · كلمات مقبولة: ${r.count} · متبقٍ ${r.secondsLeft} ثانية 💣`;
+  }
+  if (state.id === "emoji-story") {
+    const r = emojiStorySubmit(state.story, key, input);
+    if (!r.ok) return `❌ ${r.error}`;
+    global.gameCatalogSessions.delete(key);
+    return `📖 قصة جميلة! العبها جماعيًا مع التصويت: *.قصة_الإيموجي*`;
+  }
+  if (state.id === "drawing-guess") {
+    const r = drawingGuess(state.drawing, key, input);
+    if (!r.ok) return `❌ ${r.error}`;
+    if (!r.right) return `❌ ليس هذا (محاولة ${r.attempts})${r.hint ? `\n💡 تلميح: ${r.hint}` : ""}`;
+    global.gameCatalogSessions.delete(key);
+    return `🎉 خمّنتها! الجواب: *${r.answer}* · +${r.gained} نقطة`;
   }
   const correct = state.id === "math-sprint" ? answer === String(state.answer) : state.answers.includes(answer);
   global.gameCatalogSessions.delete(key);

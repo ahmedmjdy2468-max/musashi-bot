@@ -246,5 +246,85 @@
     "type": "link",
     "url": "/games/numbers",
     "description": "انقر ١ إلى ٢٥ بالترتيب بسرعة"
+  },
+  {
+    "id": "penalty",
+    "name": "ركلات الجزاء",
+    "category": "مهارة",
+    "type": "link",
+    "url": "/games/penalty",
+    "description": "اختر زاوية التسديد وخادع الحارس في خمس ركلات"
+  },
+  {
+    "id": "archery",
+    "name": "رماية القوس",
+    "category": "مهارة",
+    "type": "link",
+    "url": "/games/archery",
+    "description": "أطلق السهم حين يمر التصويب فوق مركز الهدف"
+  },
+  {
+    "id": "bubbles",
+    "name": "فقاعات موساشي",
+    "category": "ألغاز",
+    "type": "link",
+    "url": "/games/bubbles",
+    "description": "فجّر مجموعات الفقاعات المتصلة من نفس اللون"
+  },
+  {
+    "id": "whack",
+    "name": "صيد الخلد",
+    "category": "مهارة",
+    "type": "link",
+    "url": "/games/whack",
+    "description": "اضرب الخلد حين يطل من الحفرة وتجنّب القنبلة"
+  },
+  {
+    "id": "reaction",
+    "name": "سرعة البرق",
+    "category": "مهارة",
+    "type": "link",
+    "url": "/games/reaction",
+    "description": "انقر عند اللون الأخضر بأسرع رد فعل دون انطلاق مبكر"
+  },
+  {
+    "id": "fishing",
+    "name": "صيد السمك",
+    "category": "مهارة",
+    "type": "link",
+    "url": "/games/fishing",
+    "description": "أوقف المؤشر داخل المنطقة الخضراء لاصطياد السمكة"
+  },
+  {
+    "id": "trivia-league",
+    "name": "دوري الأسئلة",
+    "category": "ألعاب نصية",
+    "type": "text",
+    "url": null,
+    "description": "دوري جماعي من خمس جولات، أول إجابة صحيحة تحسم الجولة"
+  },
+  {
+    "id": "word-bomb",
+    "name": "كلمة ملغومة",
+    "category": "ألعاب نصية",
+    "type": "text",
+    "url": null,
+    "description": "اكتب كلمات تحوي المقطع المطلوب قبل انتهاء الوقت"
+  },
+  {
+    "id": "emoji-story",
+    "name": "قصة الإيموجي",
+    "category": "ألعاب نصية",
+    "type": "text",
+    "url": null,
+    "description": "اكتب قصة من أربعة إيموجي ثم صوّتوا لأفضل قصة"
+  },
+  {
+    "id": "drawing-guess",
+    "name": "خمّن الرسمة",
+    "category": "ألعاب نصية",
+    "type": "text",
+    "url": null,
+    "description": "خمّن الفن النصي الأصلي مع تلميحات تدريجية"
   }
 ]
