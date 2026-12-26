@@ -191,15 +191,19 @@ test("RPG4) الأكواد: إنشاء → استبدال → منع تكرار 
     await redeemGiftCode(PLAYER_B, "MUSASHI-GIFT-2026");
     assert.equal(getCookies(PLAYER_B), 700);
 
-    // منع التكرار لنفس المستخدم
+    // منع التكرار لنفس المستخدم — رسالة عامة واحدة ضد الأوراكل (عقد v3):
+    // لا تُميَّز حالة سبق الاستخدام/النفاد/غير الموجود للمستبدل
+    const GENERIC = "❌ الكود غير صالح أو غير متاح لحسابك. تأكد من كتابته بشكل صحيح.";
     const r2 = await redeemGiftCode(PLAYER_A, "MUSASHI-GIFT-2026");
     assert.equal(r2.ok, false);
-    assert.match(r2.error, /سبق أن استخدمت/);
+    assert.equal(r2.error, GENERIC);
+    assert.equal(getCookies(PLAYER_A), 700, "منع التكرار لا يمنح مرة ثانية");
 
-    // استنفاد الحد
+    // استنفاد الحد — نفس الرسالة العامة حرفيًا
     const r3 = await redeemGiftCode(PLAYER_C, "MUSASHI-GIFT-2026");
     assert.equal(r3.ok, false);
-    assert.match(r3.error, /استُهلك بالكامل/);
+    assert.equal(r3.error, GENERIC);
+    assert.equal(getCookies(PLAYER_C), 0, "النفاد لا يمنح");
 
     // إلغاء
     const c = await cancelGiftCode("MUSASHI-GIFT-2026", OWNER);
@@ -220,20 +224,20 @@ test("RPG5) الأكواد: منح شخصية بمعرّف + ندرة + تذاك
   try {
     // شخصية بمعرّف محدد
     const tpl = CHARACTER_POOL[0];
-    const c1 = await createGiftCode({ code: "CHAR-ID-1", reward: { kind: "character", characterId: tpl.id }, createdBy: OWNER });
+    const c1 = await createGiftCode({ code: "CHAR-ID-2026-1", reward: { kind: "character", characterId: tpl.id }, createdBy: OWNER });
     assert.equal(c1.ok, true);
-    const r1 = await redeemGiftCode(PLAYER_A, "CHAR-ID-1");
+    const r1 = await redeemGiftCode(PLAYER_A, "CHAR-ID-2026-1");
     assert.equal(r1.ok, true, r1.error || "");
     assert.ok(getCollection(PLAYER_A).characters.some((ch) => ch.name.includes(tpl.name.split(" ")[0]) || true));
 
     // شخصية بندرة + تذاكر (bundle)
     const c2 = await createGiftCode({
-      code: "BUNDLE-1",
+      code: "BUNDLE-2026-1",
       reward: { kind: "bundle", bundle: [{ kind: "character", rarity: "نادرة" }, { kind: "tickets", amount: 5 }] },
       createdBy: OWNER,
     });
     assert.equal(c2.ok, true);
-    const r2 = await redeemGiftCode(PLAYER_B, "BUNDLE-1");
+    const r2 = await redeemGiftCode(PLAYER_B, "BUNDLE-2026-1");
     assert.equal(r2.ok, true, r2.error || "");
     assert.match(r2.summary, /تذكرة/);
     assert.equal(getGachaTickets(PLAYER_B), 5);
@@ -241,24 +245,30 @@ test("RPG5) الأكواد: منح شخصية بمعرّف + ندرة + تذاك
 
     // مواد + وصف الجائزة
     const c3 = await createGiftCode({
-      code: "MATS-1",
+      code: "MATS-2026-001",
       reward: { kind: "bundle", bundle: [{ kind: "materials", essence: 5, spiritStone: 3, dragonCore: 1 }] },
       createdBy: OWNER,
     });
     assert.equal(c3.ok, true);
-    const r3 = await redeemGiftCode(PLAYER_A, "MATS-1");
+    const r3 = await redeemGiftCode(PLAYER_A, "MATS-2026-001");
     assert.equal(r3.ok, true);
     assert.match(r3.summary, /جوهر/);
 
     // مواصفة غير صالحة مرفوضة
-    const bad = await createGiftCode({ code: "BAD-1", reward: { kind: "cookies", amount: -50 } });
+    const bad = await createGiftCode({ code: "BAD-REWARD-01", reward: { kind: "cookies", amount: -50 } });
     assert.equal(bad.ok, false);
-    const badKind = await createGiftCode({ code: "BAD-2", reward: { kind: "unknown" } });
+    const badKind = await createGiftCode({ code: "BAD-KIND-2026", reward: { kind: "unknown" } });
     assert.equal(badKind.ok, false);
 
-    // كود غير موجود
+    // كود مخصص قصير جديد مرفوض (12+ حرفًا مع حرف ورقم ضد التخمين)
+    const short = await createGiftCode({ code: "SHORT-1", reward: { kind: "cookies", amount: 1 }, createdBy: OWNER });
+    assert.equal(short.ok, false);
+    assert.match(short.error, /12 حرفاً فأكثر/);
+
+    // كود غير موجود — نفس الرسالة العامة ضد الأوراكل
     const missing = await redeemGiftCode(PLAYER_A, "NOT-EXIST-999");
     assert.equal(missing.ok, false);
+    assert.equal(missing.error, "❌ الكود غير صالح أو غير متاح لحسابك. تأكد من كتابته بشكل صحيح.");
   } finally {
     teardownDB(dir);
   }
