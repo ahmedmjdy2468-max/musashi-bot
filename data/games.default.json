@@ -190,5 +190,61 @@
     "type": "link",
     "url": "/games/slide",
     "description": "رتّب البلاطات المنزلقة بالترتيب الصحيح"
+  },
+  {
+    "id": "stars",
+    "name": "صيد النجوم",
+    "category": "مهارة",
+    "type": "link",
+    "url": "/games/stars",
+    "description": "انقر النجوم قبل أن تختفي وتجنّب القنبلة"
+  },
+  {
+    "id": "gems",
+    "name": "جواهر موساشي",
+    "category": "ألغاز",
+    "type": "link",
+    "url": "/games/gems",
+    "description": "طابِق ثلاث جواهر أو أكثر بالتبديل"
+  },
+  {
+    "id": "simon",
+    "name": "ذاكرة الألوان",
+    "category": "تفكير",
+    "type": "link",
+    "url": "/games/simon",
+    "description": "كرّر تسلسل الألوان بنفس الترتيب"
+  },
+  {
+    "id": "basket",
+    "name": "رميات السلة",
+    "category": "مهارة",
+    "type": "link",
+    "url": "/games/basket",
+    "description": "اسحب من الكرة وارمِ في السلة"
+  },
+  {
+    "id": "maze",
+    "name": "متاهة الكنز",
+    "category": "ألغاز",
+    "type": "link",
+    "url": "/games/maze",
+    "description": "اجمع الجواهر الخمس واخرج من المتاهة"
+  },
+  {
+    "id": "stroop",
+    "name": "ألوان مخادعة",
+    "category": "مهارة",
+    "type": "link",
+    "url": "/games/stroop",
+    "description": "انقر لون الحبر لا معنى الكلمة"
+  },
+  {
+    "id": "numbers",
+    "name": "ترتيب الأرقام",
+    "category": "مهارة",
+    "type": "link",
+    "url": "/games/numbers",
+    "description": "انقر ١ إلى ٢٥ بالترتيب بسرعة"
   }
 ]

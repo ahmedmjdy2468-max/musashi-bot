@@ -162,6 +162,7 @@ const tasks = [
     "test/codenames.test.mjs",
     "test/gacha-canonical.test.js",
     "test/games-plus.test.mjs",
+    "test/web-games-party.test.mjs",
     "test/glass-sidebar.test.mjs",
     "test/legal-command.test.js",
     "test/manga-app-download.test.js",
