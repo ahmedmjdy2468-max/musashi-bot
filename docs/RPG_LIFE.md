@@ -55,3 +55,5 @@ Clean-room: فكرة RPG life-sim العامة من قوائم ملفات بوت
 - `core/rpgLife.js` المحرك · `modules/rpg/rpg_life.js` الأوامر
 - `test/rpg-life.test.js` (10 اختبارات، مسجلة في `scripts/run-tests.js`)
 - توثيق: `core/commandDocs.js` + `docs/COMMANDS.md`
+
+- فئة القائمة: «🌿 حياة موساشي» (id 23) في `modules/system/menu.js`.
