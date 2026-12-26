@@ -173,6 +173,7 @@ const tasks = [
     "test/unslop-design.test.js",
     "test/web-music-player.test.js",
     "test/study-system.test.js",
+    "test/education-utilities.test.js",
     "test/tasks-board.test.js",
     "test/smoke-boot.test.js",
     "test/owner-api.test.js",
