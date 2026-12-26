@@ -21,6 +21,13 @@ export const GAME_NAMES = {
   word_chain: "⛓️ سلسلة الكلمات",
   millionaire: "💰 من سيربح المليون",
   xo: "❌⭕ إكس أو",
+  hangman: "🪢 المشنقة",
+  ships: "🚢 حرب السفن",
+  mafia: "🕵️ المافيا",
+  uno: "🃏 بطاقات موساشي",
+  emoji: "😀 خمن الإيموجي",
+  capital: "🏛️ خمّن العاصمة",
+  bomb: "💣 مرّر القنبلة",
 };
 
 export const GAME_DAILY_LIMIT = 20;
