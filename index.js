@@ -22,6 +22,7 @@ import { restoreScheduledMessages } from "./core/groupTools.js";
 import { startOptionalDashboard } from "./core/webDashboard.js";
 import { startWebBridge } from "./core/webBridge.js";
 import { startGamesWebServer } from "./lib/gamesWeb.js";
+import { startTelegramBot } from "./lib/telegram.js";
 import { attachStickerApi } from "./lib/stickerApi.js";
 import { classifyDisconnect, memorySnapshot } from "./core/connPerf.js";
 import { attachStickerPackApi } from "./lib/stickerPackApi.js";
@@ -345,6 +346,7 @@ async function startPublicWebEarly() {
   } catch (error) { logError("SITE", error); }
 }
 void startPublicWebEarly();
+try { const tg = startTelegramBot(); if (tg.enabled) logInfo("TELEGRAM", "✈️ بوت تيليجرام يعمل"); } catch (e) { logError("TELEGRAM", e); }
 
 const bootSpinner = await createSpinner("جاري تهيئة نواة MUSASHI BOT وتحميل الوحدات...");
 const startPromise = client.start();
