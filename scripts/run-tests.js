@@ -180,6 +180,7 @@ const tasks = [
     "test/tasks-board.test.js",
     "test/smoke-boot.test.js",
     "test/owner-api.test.js",
+    "test/telegram.test.js",
     "test/world-tools.test.js",
     "test/world-games.test.js",
     ],
