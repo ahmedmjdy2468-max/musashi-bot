@@ -153,11 +153,11 @@ test("W2) تسجيل النقاط عبر /api/score وقراءتها من لوح
     method: "POST",
     body: JSON.stringify({ game: "doom", name: "أحمد", score: 850, token: signScopedWebToken({ u: PLAYER, c: CHAT, scope: "games" }), sessionId: session.sessionId }),
   });
-  assert.equal(posted.status, 200);
+  assert.equal(posted.status, 200, posted.body);
   const result = JSON.parse(posted.body);
   assert.equal(result.ok, true);
   assert.equal(result.rank, 1);
-  assert.ok(result.reward >= 5, "النقاط القياسية الجديدة تمنح كوكيز");
+  assert.ok(result.reward >= 5, `النقاط القياسية الجديدة تمنح كوكيز: ${posted.body}`);
   assert.equal(global.db.users[PLAYER].mon, result.reward);
 
   const listed = await request(port, `/api/scores?game=doom&chat=${encodeURIComponent(CHAT)}`);
