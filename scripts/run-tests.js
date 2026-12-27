@@ -231,6 +231,7 @@ const tasks = [
       "anime-site/test/auto-translate-layout.test.js",
       "anime-site/test/description-clean.test.js",
       "test/ping-card.test.js",
+      "test/casino-mines-economy-teamc.test.js",
     ],
   ],
 ];
