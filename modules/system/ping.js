@@ -73,9 +73,10 @@ const handler = async (m, { conn, bot }) => {
     const card = await renderPingCard({ pingMs: ping, uptimeSeconds: process.uptime() });
     if (card) {
       const cardCaption = [
-        "⚔️ *MUSASHI PING* — الحالة: *نشط* 🟢",
+        "⚔️ *MUSASHI PING* · 🟢 SERVER LIVE — الحالة: *نشط*",
+        "⚙️ المعالج: *" + cores + " نواة* (تحميل " + cpuPct + "%) · 💻 " + os.platform() + " " + os.arch() + " · Node *" + process.version + "*",
         "⚡ الاستجابة: *" + ping.toFixed(0) + " ms* — " + quality,
-        "⏱️ مدة التشغيل: *" + formatUptimeHMS(process.uptime()) + "*",
+        "⏱️ تشغيل البوت: *" + formatUptimeHMS(process.uptime()) + "*",
         "🧠 الرام: *" + mb(rss) + "* / " + mb(totalMem) + " (" + ramPct + "%)",
         "> *" + IDENTITY.signature + "*",
       ].join("\n");
