@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { searchTiktokVideos } from "../modules/search/tiktok.js";
 import handler from "../modules/downloads/x_and_edits.js";
+import { setSafeDownloadLookupForTests } from "../lib/downloads/safeDownload.js";
 
 const NEXRAY_URL = (q) => `https://api.nexray.web.id/search/tiktok?q=${encodeURIComponent(q)}`;
 
@@ -28,8 +29,12 @@ function streamResponse(buffer, contentType = "video/mp4") {
 function installFetchMock(t, { apiHits = [], videoBuffer = Buffer.alloc(2048, 7) } = {}) {
   const calls = [];
   const realFetch = global.fetch;
+  // safeDownload يفحص DNS قبل fetch (حماية SSRF): المضيف الوهمي mock.cdn
+  // لا وجود له في DNS الحقيقي، فنحقن محلّلاً يعيد عنواناً عاماً للاختبار.
+  setSafeDownloadLookupForTests(async () => [{ address: "93.184.216.34", family: 4 }]);
   t.after(() => {
     global.fetch = realFetch;
+    setSafeDownloadLookupForTests(null);
   });
   global.fetch = async (url) => {
     calls.push(String(url));
@@ -79,7 +84,7 @@ test("edit search: no text and no quoted media shows usage", async () => {
   assert.match(state.replies[0], /ايدات|ايدت/);
 });
 
-test("edit search: keyword with count searches tiktok and sends N videos", { skip: process.env.CI ? "media pipeline depends on runner ffmpeg — skipped in CI" : false }, async (t) => {
+test("edit search: keyword with count searches tiktok and sends N videos", async (t) => {
   installFetchMock(t, {
     apiHits: [fakeApiHit(1, "تانجيرو"), fakeApiHit(2, "تانجيرو"), fakeApiHit(3, "تانجيرو")],
   });
