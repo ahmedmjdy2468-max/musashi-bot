@@ -81,10 +81,15 @@ function casinoPost(port, path, payload) {
   return request(port, `/api/casino/${path}`, { method: "POST", body: JSON.stringify(payload) });
 }
 
-function makeM({ chat = CHAT, sender = PLAYER, command = "روليت", text = "" } = {}) {
+let msgSeq = 0;
+function makeM({ chat = CHAT, sender = PLAYER, command = "روليت", text = "", id } = {}) {
   const m = {
     command, chat, sender, isGroup: String(chat).endsWith("@g.us"), pushName: "مختبر",
-    key: { id: "wamid_casino", fromMe: false, remoteJid: chat },
+    // معرّف فريد لكل رسالة كما في واتساب فعلياً: معالج الألغام يستخدم
+    // key.id مفتاحَ عدم تكرار، فإعادة استخدام نفس المعرّف لأوامر مختلفة
+    // (بدء/فك/سحب) تعارضُ بصمةٍ صريح لا سيناريو واقعي. إعادة تسليم نفس
+    // الرسالة تُحاكى بإعادة تمرير نفس كائن m (نفس المعرّف والنص).
+    key: { id: id ?? `wamid_casino_${++msgSeq}`, fromMe: false, remoteJid: chat },
     message: { conversation: "" }, replies: [],
     reply: async (t) => { m.replies.push(String(t)); },
   };
@@ -261,12 +266,23 @@ test("C5) .روليت 500 رقم 5 من المحادثة: نفس الدوال ا
   assert.match(mS.replies[0] || "", /ألغام|جولة|⛏️/u);
   assert.equal(getMinesState(PLAYER).active, true);
 
+  // إعادة تسليم نفس رسالة البدء (نفس key.id): ردّ أصلي بلا خصم ثانٍ
+  const balanceAfterStart = (global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies);
+  await casinoHandler(mS, { conn, command: "الغام", text: "500" });
+  assert.equal((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies), balanceAfterStart, "إعادة تسليم البدء خصمت مرتين!");
+  assert.equal(getMinesState(PLAYER).active, true);
+
   // فك خانة آمنة (نقرأ الألغام من القاعدة كي نضمن الأمان)
   const minesPos = global.db.games.mines[PLAYER].mines;
   const safePos = [...Array(MINES_SIZE).keys()].filter((p) => !minesPos.includes(p));
   const mR2 = makeM({ command: "الغام", text: `فك ${safePos[0] + 1}` });
   await casinoHandler(mR2, { conn, command: "الغام", text: `فك ${safePos[0] + 1}` });
   assert.match(mR2.replies[0] || "", /آمنة|مضاعف/u);
+  assert.equal(getMinesState(PLAYER).revealedCount, 1);
+
+  // إعادة تسليم نفس رسالة الفك: لا كشف ثانٍ ولا تغيير في الجولة
+  await casinoHandler(mR2, { conn, command: "الغام", text: `فك ${safePos[0] + 1}` });
+  assert.equal(getMinesState(PLAYER).revealedCount, 1, "إعادة تسليم الفك كشفت مرتين!");
 
   // سحب
   const cookiesBefore = (global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies);
