@@ -50,6 +50,9 @@
   .result { text-align:center; margin-top:12px; font-size:14px; min-height:22px; }
   .result .win { color:var(--gold); font-weight:800; }
   .result .lose { color:var(--crimson); }
+  .warn { display:none; margin-top:10px; padding:10px 12px; border-radius:12px; font-size:12px; line-height:1.7;
+    color:#ffd166; background:rgba(240,180,41,.12); border:1px solid rgba(240,180,41,.45); }
+  .warn.show { display:block; }
   .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:rgba(10,10,16,.92); border:1px solid var(--line); color:var(--txt); padding:11px 18px; border-radius:14px; font-size:13px; z-index:50; max-width:88vw; text-align:center; display:none; }
   .credit { position:fixed; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:rgba(255,255,255,.35); z-index:5; }
   .err { text-align:center; padding:40px 16px; color:var(--dim); }
@@ -60,7 +63,8 @@
   <div class="logo">
     <div class="mark">⛏️</div>
     <h1>ألغام MUSASHI</h1>
-    <p>شبكة 5×5 فيها 3 ألغام · كل خانة آمنة ×1.18 · اسحب قبل الانهيار!</p>
+    <p>شبكة 5×5 فيها 3 ألغام · المضاعف لا يقل عن ×1.18 لكل خانة آمنة ويزيد بعمق الجولة · اسحب قبل اللغم!</p>
+    <p>⚠️ عند 20 خانة آمنة سحب تلقائي إجباري — لا استمرار بعدها لأن المضاعف مُسقَّف وتنهار قيمته.</p>
   </div>
 
   <div id="root" class="err">⏳ جاري فتح قناة آمنة مع السقّي...</div>
@@ -74,6 +78,7 @@
     </div>
 
     <div class="grid" id="grid"></div>
+    <div class="warn" id="tailWarn">⚠️ اقتربت من نهاية الجولة: الخانة الآمنة التالية هي العشرون وتُنهي الجولة بسحب تلقائي إجباري — لا استمرار بعد 20 لأن المضاعف مُسقَّف وتنهار قيمته. يمكنك السحب الآن بدل المخاطرة.</div>
     <div class="result" id="result"></div>
 
     <div class="glass amount" id="amountBox">
@@ -98,6 +103,9 @@
   const esc = (s) => String(s ?? "").replace(/[&<>\"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmt = (n) => Number(n || 0).toLocaleString("ar-EG");
   let STATE = null;
+  let BUSY = false; // منع النقر المزدوج أثناء طلب جارٍ
+  const AUTO_CASHOUT_AT = 20;
+  const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
 
   function toast(msg) {
     const el = $("toast");
@@ -127,6 +135,7 @@
       $("mult").textContent = "×" + s.multiplier;
       $("payout").textContent = "السحب الآن = " + fmt(s.potentialPayout) + " مون";
       $("cashBtn").disabled = !s.revealed.length;
+      $("tailWarn").classList.toggle("show", (s.revealed || []).length >= AUTO_CASHOUT_AT - 1);
       $("startBtn").disabled = true;
       $("amountBox").classList.remove("show");
       $("grid").innerHTML = Array.from({ length: s.size || 25 }, (_, i) => {
@@ -134,6 +143,7 @@
         return '<div class="cell' + (shown ? " safe" : "") + '" data-tile="' + (i + 1) + '">' + (shown ? "💎" : "") + '</div>';
       }).join("");
     } else {
+      $("tailWarn").classList.remove("show");
       $("startBtn").disabled = false;
       $("cashBtn").disabled = true;
       $("amountBox").classList.add("show");
@@ -155,9 +165,11 @@
 
   $("grid").addEventListener("click", async (e) => {
     const el = e.target.closest("[data-tile]");
-    if (!el || !STATE?.active) return;
-    const res = await api("/api/casino/mines", { action: "reveal", tile: Number(el.dataset.tile) });
-    if (!res.ok) return toast(res.error || "فشل الكشف");
+    if (!el || !STATE?.active || BUSY) return;
+    BUSY = true;
+    try {
+    const res = await api("/api/casino/mines", { action: "reveal", tile: Number(el.dataset.tile), roundId: STATE.roundId, idempotencyKey: newKey() });
+    if (!res.ok) { toast(res.error || "فشل الكشف"); await refreshState(); return; }
     renderStats({ cookies: res.remainingCookies, bank: res.remainingBank });
     if (res.exploded) {
       $("result").innerHTML = '<span class="lose">' + esc(res.message) + "</span>";
@@ -170,31 +182,40 @@
       else $("result").innerHTML = "";
       await refreshState();
     }
+    } finally { BUSY = false; }
   });
 
   $("startBtn").addEventListener("click", async () => {
+    if (BUSY) return;
+    BUSY = true;
+    try {
     const amount = Number($("amount").value || 0);
-    const res = await api("/api/casino/mines", { action: "start", amount });
+    const res = await api("/api/casino/mines", { action: "start", amount, idempotencyKey: newKey() });
     if (!res.ok) return toast(res.error || "فشل بدء الجولة");
     $("result").innerHTML = "";
     await refreshState();
     renderStats({ cookies: res.remainingCookies, bank: res.remainingBank });
+    } finally { BUSY = false; }
   });
 
   $("cashBtn").addEventListener("click", async () => {
-    const res = await api("/api/casino/mines", { action: "cashout" });
-    if (!res.ok) return toast(res.error || "فشل السحب");
+    if (BUSY || !STATE?.active) return;
+    BUSY = true;
+    try {
+    const res = await api("/api/casino/mines", { action: "cashout", roundId: STATE.roundId, idempotencyKey: newKey() });
+    if (!res.ok) { toast(res.error || "فشل السحب"); await refreshState(); return; }
     if (typeof MusashiUI !== "undefined") MusashiUI.victory();
     $("result").innerHTML = '<span class="win">' + esc(res.message) + "</span>";
     await refreshState();
     renderStats({ cookies: res.remainingCookies, bank: res.remainingBank });
+    } finally { BUSY = false; }
   });
 
   async function refreshState() {
     const r = await fetch("/api/casino/state?token=" + encodeURIComponent(TOKEN));
     const data = await r.json().catch(() => ({ ok: false }));
     if (!r.ok || !data.ok) return null;
-    STATE = { active: data.mines.active, bet: data.mines.bet, multiplier: data.mines.multiplier,
+    STATE = { active: data.mines.active, roundId: data.mines.roundId || null, bet: data.mines.bet, multiplier: data.mines.multiplier,
       revealed: data.mines.revealed || [], potentialPayout: data.mines.potentialPayout, size: data.mines.size || 25 };
     paint();
     return data;
@@ -210,7 +231,7 @@
     $("root").style.display = "none";
     $("app").style.display = "block";
     renderStats(data.user);
-    STATE = { active: data.mines.active, bet: data.mines.bet, multiplier: data.mines.multiplier,
+    STATE = { active: data.mines.active, roundId: data.mines.roundId || null, bet: data.mines.bet, multiplier: data.mines.multiplier,
       revealed: data.mines.revealed || [], potentialPayout: data.mines.potentialPayout, size: data.mines.size || 25 };
     paint();
   }

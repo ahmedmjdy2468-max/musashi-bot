@@ -25,6 +25,7 @@ import {
   CASINO_MAX_BET,
   MINES_SIZE,
   MINES_SAFE,
+  MINES_AUTO_CASHOUT_AT,
 } from "../../core/casino.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
@@ -100,7 +101,8 @@ function minesCard(m, conn, isGroup) {
     MENU_BORDER,
     liveLine,
     `> 🕸️ *الشبكة:* ${MINES_SIZE} خانة (5×5) · 3 ألغام مخبأة · ${MINES_SAFE} خانة آمنة`,
-    `> 📈 كل خانة آمنة ترفع المضاعف ×1.18 — إكمال ${MINES_SAFE} خانة = سحب تلقائي بأقصى مضاعف`,
+    `> 📈 المضاعف لا يقل عن ×1.18 لكل خانة آمنة ويزيد بعمق الجولة (عائد متوقع ≥102% حتى ${MINES_AUTO_CASHOUT_AT} خانة)`,
+    `> ⚠️ عند ${MINES_AUTO_CASHOUT_AT} خانة آمنة سحب تلقائي إجباري — لا استمرار بعدها لأن المضاعف مُسقَّف وتنهار قيمته`,
     `> 👛 *المحفظة:* ${Number(user.cookies || 0)} · 🏦 *البنك:* ${Number(acc?.balance || 0)}`,
     "",
     `> 📌 الصيغ:`,
@@ -184,9 +186,15 @@ const handler = async (m, { command, text = "", conn }) => {
     const rate = checkCasinoRate(m.sender);
     if (!rate.allowed) return m.reply("⏳ عمليات كثيرة في دقيقة واحدة — انتظر لحظة.");
 
+    // معرّف الجولة الحالية + معرّف رسالة واتساب كمفتاح عدم تكرار:
+    // إعادة تسليم نفس الرسالة لا تسحب/تكشف مرتين، وأمر قديم لا يمسّ
+    // جولة جديدة بدأت بعده.
+    const chatRoundId = getMinesState(m.sender).roundId || undefined;
+    const chatKey = /^[A-Za-z0-9._:\-]{8,160}$/.test(String(m.key?.id || "")) ? String(m.key.id) : undefined;
+
     // .الغام سحب
     if (["سحب", "اسحب", "انهاء", "انهي"].includes(first)) {
-      const res = await minesCashoutShared(m.sender);
+      const res = await minesCashoutShared(m.sender, { roundId: chatRoundId, requireRoundId: Boolean(chatRoundId), idempotencyKey: chatKey });
       if (!res.ok) return m.reply(res.error);
       return m.reply([
         MENU_BORDER,
@@ -205,7 +213,7 @@ const handler = async (m, { command, text = "", conn }) => {
       if (!Number.isInteger(tile)) {
         return m.reply(`💣 حدّد رقم الخانة: *.الغام فك <1-${MINES_SIZE}>*`);
       }
-      const res = await minesRevealShared(m.sender, tile);
+      const res = await minesRevealShared(m.sender, tile, { roundId: chatRoundId, requireRoundId: Boolean(chatRoundId), idempotencyKey: chatKey });
       if (!res.ok) return m.reply(res.error);
       if (res.exploded) {
         return m.reply([
@@ -235,7 +243,7 @@ const handler = async (m, { command, text = "", conn }) => {
     }
 
     // .الغام <مبلغ> — بدء جولة
-    const res = await minesStartShared(m.sender, raw);
+    const res = await minesStartShared(m.sender, raw, { idempotencyKey: chatKey });
     if (!res.ok) return m.reply(res.error);
     return m.reply([
       MENU_BORDER,
@@ -260,7 +268,7 @@ handler.usage = [
 ];
 handler.example = ".روليت 500 احمر";
 handler.category = "games";
-handler.desc = "كازينو MUSASHI — روليت (أحمر/أسود ×2، رقم محدد ×36) وألغام 5×5 بمضاعف يكبر مع كل خانة آمنة وسحب قبل اللغم. نفس منطق الويب حرفياً: حدها 50–20,000 مون و20 لفّة بالدقيقة.";
+handler.desc = "كازينو MUSASHI — روليت (أحمر/أسود ×2، رقم محدد ×36) وألغام 5×5 بمضاعف لا يقل عن ×1.18 لكل خانة آمنة ويزيد بعمق الجولة، وسحب تلقائي إجباري عند 20 خانة آمنة. نفس منطق الويب حرفياً: حدها 50–20,000 مون و20 عملية بالدقيقة.";
 handler.usePrefix = true;
 
 export default handler;

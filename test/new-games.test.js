@@ -3,8 +3,8 @@
  * الكازينو الجديد (روليت + ألغام) — المنطق المشترك core/casino.js + أوامر المحادثة + مسارات الويب:
  * - روليت: لفّة تخصم، ربح رقم ×36، ألوان ×2، رصيد ناقص → رفض ذري، حدود 50–20000.
  * - parseRouletteBet: نص عربي حر (احمر/اسود/زوجي/فردي/رقم N).
- * - ألغام: بدء يخصم، كشف آمن يرفع المضاعف، انفجار يخسر، سحب = رهان×مضاعف،
- *   جولة نشطة تمنع بدء ثانية، خانة 0 أو 26 تُرفض، شبكة كاملة → سحب تلقائي.
+ * - ألغام: بدء يخصم، كشف آمن يرفع المضاعف، انفجار يخسر، سحب = ceil(رهان×مضاعف)،
+ *   جولة نشطة تمنع بدء ثانية، خانة 0 أو 26 تُرفض، 20 خانة آمنة → سحب تلقائي إجباري.
  * - حد المعدل: 20 عملية/دقيقة → 429.
  * - أوامر المحادثة: .روليت و .الغام (فك/سحب) عبر modules/games/casino.js.
  * - بوابة الكازينو في المجموعة: بلا روابط + إشعار «في الخاص».
@@ -32,6 +32,7 @@ import {
   CASINO_MAX_BET,
   MINES_SAFE,
   MINES_SIZE,
+  MINES_AUTO_CASHOUT_AT,
 } from "../core/casino.js";
 import casinoHandler from "../modules/games/casino.js";
 import hubHandler from "../modules/games/hub.js";
@@ -80,10 +81,15 @@ function casinoPost(port, path, payload) {
   return request(port, `/api/casino/${path}`, { method: "POST", body: JSON.stringify(payload) });
 }
 
-function makeM({ chat = CHAT, sender = PLAYER, command = "روليت", text = "" } = {}) {
+let msgSeq = 0;
+function makeM({ chat = CHAT, sender = PLAYER, command = "روليت", text = "", id } = {}) {
   const m = {
     command, chat, sender, isGroup: String(chat).endsWith("@g.us"), pushName: "مختبر",
-    key: { id: "wamid_casino", fromMe: false, remoteJid: chat },
+    // معرّف فريد لكل رسالة كما في واتساب فعلياً: معالج الألغام يستخدم
+    // key.id مفتاحَ عدم تكرار، فإعادة استخدام نفس المعرّف لأوامر مختلفة
+    // (بدء/فك/سحب) تعارضُ بصمةٍ صريح لا سيناريو واقعي. إعادة تسليم نفس
+    // الرسالة تُحاكى بإعادة تمرير نفس كائن m (نفس المعرّف والنص).
+    key: { id: id ?? `wamid_casino_${++msgSeq}`, fromMe: false, remoteJid: chat },
     message: { conversation: "" }, replies: [],
     reply: async (t) => { m.replies.push(String(t)); },
   };
@@ -193,7 +199,7 @@ test("C3) ألغام: بدء يخصم + كشف آمن يرفع المضاعف + 
   // سحب = رهان×مضاعف
   const cash = await minesCashoutShared(PLAYER);
   assert.equal(cash.ok, true, cash.error);
-  assert.equal(cash.payout, Math.floor(500 * r2.multiplier), "السحب لم يدفع رهان×مضاعف");
+  assert.equal(cash.payout, Math.ceil(500 * r2.multiplier), "السحب لم يدفع ceil(رهان×مضاعف)");
   assert.equal((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies), 49_500 + cash.payout);
   assert.equal(getMinesState(PLAYER).active, false);
 
@@ -208,7 +214,7 @@ test("C3) ألغام: بدء يخصم + كشف آمن يرفع المضاعف + 
   assert.equal(getMinesState(PLAYER).active, false, "الجولة لم تُغلق بعد الانفجار");
 });
 
-test("C4) ألغام: خانة 0 أو فوق الشبكة تُرفض + شبكة كاملة → سحب تلقائي بأقصى دفع", async () => {
+test("C4) ألغام: خانة 0 أو فوق الشبكة تُرفض + 20 خانة آمنة → سحب تلقائي إجباري", async () => {
   setupDb();
   ensureBankAccount(PLAYER);
   global.db.users[PLAYER] = { name: "مختبر", cookies: 200_000 };
@@ -226,13 +232,13 @@ test("C4) ألغام: خانة 0 أو فوق الشبكة تُرفض + شبكة 
   const safePos = [...Array(MINES_SIZE).keys()].filter((p) => !minesPos.includes(p));
 
   let last = null;
-  for (let i = 0; i < MINES_SAFE; i++) {
+  for (let i = 0; i < MINES_AUTO_CASHOUT_AT; i++) {
     last = await minesRevealShared(PLAYER, safePos[i] + 1);
     assert.equal(last.ok, true, last.error);
     assert.equal(last.exploded, false, `انفجرت خانة آمنة عند i=${i}`);
   }
-  assert.ok(last.autoCashout, "إكمال كل الخانات الآمنة يجب أن يسحب تلقائياً");
-  assert.equal(last.autoCashout.payout, Math.floor(100 * last.multiplier));
+  assert.ok(last.autoCashout, "عند 20 خانة آمنة يجب أن يسحب تلقائياً إجبارياً قبل ذيل 21/22");
+  assert.equal(last.autoCashout.payout, Math.ceil(100 * last.multiplier));
   assert.equal(getMinesState(PLAYER).active, false);
   const cookiesAfter = (global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies);
   const cashAgain = await minesCashoutShared(PLAYER);
@@ -260,12 +266,23 @@ test("C5) .روليت 500 رقم 5 من المحادثة: نفس الدوال ا
   assert.match(mS.replies[0] || "", /ألغام|جولة|⛏️/u);
   assert.equal(getMinesState(PLAYER).active, true);
 
+  // إعادة تسليم نفس رسالة البدء (نفس key.id): ردّ أصلي بلا خصم ثانٍ
+  const balanceAfterStart = (global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies);
+  await casinoHandler(mS, { conn, command: "الغام", text: "500" });
+  assert.equal((global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies), balanceAfterStart, "إعادة تسليم البدء خصمت مرتين!");
+  assert.equal(getMinesState(PLAYER).active, true);
+
   // فك خانة آمنة (نقرأ الألغام من القاعدة كي نضمن الأمان)
   const minesPos = global.db.games.mines[PLAYER].mines;
   const safePos = [...Array(MINES_SIZE).keys()].filter((p) => !minesPos.includes(p));
   const mR2 = makeM({ command: "الغام", text: `فك ${safePos[0] + 1}` });
   await casinoHandler(mR2, { conn, command: "الغام", text: `فك ${safePos[0] + 1}` });
   assert.match(mR2.replies[0] || "", /آمنة|مضاعف/u);
+  assert.equal(getMinesState(PLAYER).revealedCount, 1);
+
+  // إعادة تسليم نفس رسالة الفك: لا كشف ثانٍ ولا تغيير في الجولة
+  await casinoHandler(mR2, { conn, command: "الغام", text: `فك ${safePos[0] + 1}` });
+  assert.equal(getMinesState(PLAYER).revealedCount, 1, "إعادة تسليم الفك كشفت مرتين!");
 
   // سحب
   const cookiesBefore = (global.db.users[PLAYER].mon ?? global.db.users[PLAYER].cookies);
@@ -380,19 +397,20 @@ test("C9) ألغام من الويب: بدء/كشف/سحب عبر /api/casino/mi
     const bad = await casinoPost(port, "mines", { token, action: "سرقة" });
     assert.equal(bad.status, 400);
 
-    const start = JSON.parse((await casinoPost(port, "mines", { token, action: "start", amount: 500 })).body);
+    const start = JSON.parse((await casinoPost(port, "mines", { token, action: "start", amount: 500, idempotencyKey: "c9-start-key-000001" })).body);
     assert.equal(start.ok, true, start.error);
     assert.equal(start.bet, 500);
+    assert.ok(start.roundId, "بدء الويب يعيد roundId");
 
     const minesPos = global.db.games.mines[PLAYER].mines;
     const safePos = [...Array(MINES_SIZE).keys()].filter((p) => !minesPos.includes(p));
-    const reveal = JSON.parse((await casinoPost(port, "mines", { token, action: "reveal", tile: safePos[0] + 1 })).body);
+    const reveal = JSON.parse((await casinoPost(port, "mines", { token, action: "reveal", tile: safePos[0] + 1, roundId: start.roundId, idempotencyKey: "c9-reveal-key-00001" })).body);
     assert.equal(reveal.ok, true, reveal.error);
     assert.equal(reveal.exploded, false);
 
-    const cash = JSON.parse((await casinoPost(port, "mines", { token, action: "cashout" })).body);
+    const cash = JSON.parse((await casinoPost(port, "mines", { token, action: "cashout", roundId: start.roundId, idempotencyKey: "c9-cash-key-0000001" })).body);
     assert.equal(cash.ok, true, cash.error);
-    assert.equal(cash.payout, Math.floor(500 * reveal.multiplier));
+    assert.equal(cash.payout, Math.ceil(500 * reveal.multiplier));
   } finally { server.close(); }
 });
 
