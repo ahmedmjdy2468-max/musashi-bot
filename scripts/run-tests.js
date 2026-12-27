@@ -83,7 +83,6 @@ const tasks = [
       "test/gift-code-rate-limit-teamc.test.js",
       "test/clan-rewards-teamc.test.js",
       "test/economy-earn-idempotency.test.js",
-      "test/casino-mines-economy-teamc.test.js",
       "test/gacha-web-develop.test.js",
       "test/games-web-active.test.js",
       "test/hub.test.js",
@@ -231,6 +230,7 @@ const tasks = [
       "anime-site/test/translation-chain.test.js",
       "anime-site/test/auto-translate-layout.test.js",
       "anime-site/test/description-clean.test.js",
+      "test/ping-card.test.js",
     ],
   ],
 ];

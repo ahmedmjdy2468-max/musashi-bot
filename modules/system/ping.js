@@ -11,6 +11,7 @@ import {
   getRandomMusashiVideo,
   ensureOptimizedVideo,
 } from "../../core/theme.js";
+import { renderPingCard, formatUptimeHMS } from "../../lib/pingCard.js";
 
 function formatUptime(seconds) {
   const total = Math.max(0, Math.floor(seconds));
@@ -67,6 +68,39 @@ const handler = async (m, { conn, bot }) => {
     "> *" + IDENTITY.signature + "*",
   ].join("\n");
 
+  // بطاقة بينق مصوّرة بهوية موساشي + زر إعادة فحص (قيم حقيقية مقاسة)
+  try {
+    const card = await renderPingCard({ pingMs: ping, uptimeSeconds: process.uptime() });
+    if (card) {
+      const cardCaption = [
+        "⚔️ *MUSASHI PING* — الحالة: *نشط* 🟢",
+        "⚡ الاستجابة: *" + ping.toFixed(0) + " ms* — " + quality,
+        "⏱️ مدة التشغيل: *" + formatUptimeHMS(process.uptime()) + "*",
+        "🧠 الرام: *" + mb(rss) + "* / " + mb(totalMem) + " (" + ramPct + "%)",
+        "> *" + IDENTITY.signature + "*",
+      ].join("\n");
+      if (typeof conn.sendButtonNormal === "function") {
+        return await conn.sendButtonNormal(
+          m.chat,
+          {
+            media: card,
+            mediaType: "image",
+            caption: cardCaption,
+            buttons: [
+              { name: "quick_reply", params: { display_text: "🔄 إعادة فحص السرعة", id: ".بينق" } },
+            ],
+          },
+          global.reply_status || m
+        );
+      }
+      return await conn.sendMessage(
+        m.chat,
+        { image: card, caption: cardCaption + "\n🔄 لإعادة الفحص اكتب: *.بينق*" },
+        { quoted: m }
+      );
+    }
+  } catch {}
+
   const videoCandidate = getRandomMusashiVideo();
   if (videoCandidate && fs.existsSync(videoCandidate)) {
     try {
@@ -100,9 +134,10 @@ const handler = async (m, { conn, bot }) => {
   return m.reply(caption);
 };
 
-handler.command = ["بنج", "بوم", "تست"];
+handler.command = ["بينق", "بنج", "بوم", "تست"];
+handler.aliases = ["ping"];
 handler.category = "info";
-handler.usage = ["بنج", "بوم"];
-handler.desc = "حالة السيرفر المباشرة SERVER LIVE — زمن الاستجابة ومدة التشغيل والرام والمعالج والنظام ونسخة Node";
+handler.usage = ["بينق", "بنج"];
+handler.desc = "بطاقة MUSASHI PING المصوّرة — زمن الاستجابة الحقيقي والحالة ومدة التشغيل مع زر إعادة فحص السرعة";
 
 export default handler;
