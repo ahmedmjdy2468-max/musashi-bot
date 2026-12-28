@@ -233,6 +233,7 @@ const tasks = [
       "anime-site/test/description-clean.test.js",
       "test/ping-card.test.js",
       "test/casino-mines-economy-teamc.test.js",
+      "test/identity-merge-teamc.test.js",
     ],
   ],
 ];

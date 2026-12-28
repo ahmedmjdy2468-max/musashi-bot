@@ -35,7 +35,7 @@ function canonicalDbKey(dbPath) {
 const OBJECT_FIELDS = [
     'groups', 'users', 'settings', 'subConfigs', 'subBotSpaces', 'clans',
     'transactions', 'gameStats', 'gameDaily', 'manga', 'analytics',
-    'tournaments', 'bossRaids', 'bank', '_meta',
+    'tournaments', 'bossRaids', 'bank', '_meta', 'identityAliases', 'identityMerges',
 ];
 const ARRAY_FIELDS = [
     'securityLogs', 'recentTransactions', 'duelHistory',
@@ -109,6 +109,8 @@ function defaultDatabase() {
         scheduledMessages: [],
         tournaments: {},
         dev: false,
+        identityAliases: {},
+        identityMerges: {},
         _meta: { version: 3, createdAt: Date.now(), updatedAt: Date.now() },
     };
 }
@@ -128,6 +130,8 @@ function normalizeDatabase(parsed) {
     if (!parsed.gameStats) parsed.gameStats = {};
     if (!parsed.gameDaily) parsed.gameDaily = {};
     if (!parsed.manga) parsed.manga = {};
+    if (!parsed.identityAliases) parsed.identityAliases = {};
+    if (!parsed.identityMerges) parsed.identityMerges = {};
     if (!parsed.analytics) parsed.analytics = {};
     if (!parsed.duelHistory) parsed.duelHistory = [];
     if (!parsed.bossRaids) parsed.bossRaids = { active: {}, cooldowns: {} };

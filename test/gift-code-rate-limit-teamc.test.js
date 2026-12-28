@@ -108,13 +108,14 @@ test("نجاح يصفّر الفشل، وكود مخصص قصير يُرفض ع�
 test("بدائل موثقة فقط: LID مع PN موثق يستبدل مرة واحدة لا مرتين", async () => {
   freshDb();
   const now = 40_000_000;
-  const lid = "999@lid";
-  await createGiftCode({ code: "ALIAS-GIFT-2026", reward: { kind: "cookies", amount: 10 }, singleUser: A, maxUses: 5 });
+  const lid = "123456789012345@lid";
+  const pn = "966500000001@s.whatsapp.net";
+  await createGiftCode({ code: "ALIAS-GIFT-2026", reward: { kind: "cookies", amount: 10 }, singleUser: pn, maxUses: 5 });
   // بلا بدائل موثقة: LID وحده لا يطابق الاستهداف
   assert.equal((await redeemGiftCode(lid, "ALIAS-GIFT-2026", { now })).ok, false);
-  const ok = await redeemGiftCode(lid, "ALIAS-GIFT-2026", { now, aliases: [A, lid] });
+  const ok = await redeemGiftCode(lid, "ALIAS-GIFT-2026", { now, aliases: [pn, lid] });
   assert.equal(ok.ok, true);
-  const again = await redeemGiftCode(A, "ALIAS-GIFT-2026", { now, aliases: [A, lid] });
+  const again = await redeemGiftCode(pn, "ALIAS-GIFT-2026", { now, aliases: [pn, lid] });
   assert.equal(again.ok, false);
 });
 
