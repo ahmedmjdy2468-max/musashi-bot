@@ -106,17 +106,18 @@ test("merge: same-day daily summed with unpadded day normalized", () => {
 });
 
 test("merge rejects: no proof, wrong direction, corrupt/negative/weak numeric", () => {
-  for (const mutate of [
-    (db) => mergeVerifiedIdentity(db, { canonicalJid: PN, aliasJid: LID, now: NOW }),
-    (db) => mergeVerifiedIdentity(db, { canonicalJid: LID, aliasJid: PN, proof, now: NOW }),
-    (db) => { db.users[LID].mon = [100]; return mergeVerifiedIdentity(db, { canonicalJid: PN, aliasJid: LID, proof, now: NOW }); },
-    (db) => { db.bank.accounts[LID].balance = -5; return mergeVerifiedIdentity(db, { canonicalJid: PN, aliasJid: LID, proof, now: NOW }); },
-    (db) => { db.users[PN].mon = "1e3"; return mergeVerifiedIdentity(db, { canonicalJid: PN, aliasJid: LID, proof, now: NOW }); },
-    (db) => { db.users[PN].loan = { debt: 10 }; db.users[LID].loan = { debt: 5 };
-      return mergeVerifiedIdentity(db, { canonicalJid: PN, aliasJid: LID, proof, now: NOW }); },
+  for (const [setup, call] of [
+    [() => {}, (db) => mergeVerifiedIdentity(db, { canonicalJid: PN, aliasJid: LID, now: NOW })],
+    [() => {}, (db) => mergeVerifiedIdentity(db, { canonicalJid: LID, aliasJid: PN, proof, now: NOW })],
+    [(db) => { db.users[LID].mon = [100]; }, (db) => mergeVerifiedIdentity(db, { canonicalJid: PN, aliasJid: LID, proof, now: NOW })],
+    [(db) => { db.bank.accounts[LID].balance = -5; }, (db) => mergeVerifiedIdentity(db, { canonicalJid: PN, aliasJid: LID, proof, now: NOW })],
+    [(db) => { db.users[PN].mon = "1e3"; }, (db) => mergeVerifiedIdentity(db, { canonicalJid: PN, aliasJid: LID, proof, now: NOW })],
+    [(db) => { db.users[PN].loan = { debt: 10 }; db.users[LID].loan = { debt: 5 }; },
+      (db) => mergeVerifiedIdentity(db, { canonicalJid: PN, aliasJid: LID, proof, now: NOW })],
   ]) {
-    const db = dbFixture(); const before = JSON.stringify(db.users);
-    assert.equal(mutate(db).ok, false);
+    const db = dbFixture(); setup(db);
+    const before = JSON.stringify(db.users);
+    assert.equal(call(db).ok, false);
     assert.equal(JSON.stringify(db.users), before);
   }
   assert.equal(strictStoredInt(true), null); assert.equal(strictStoredInt("0x10"), null);

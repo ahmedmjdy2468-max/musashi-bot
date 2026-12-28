@@ -62,7 +62,10 @@ export function findRecordByAliases(map, senderAliases, groupJid = null) {
   for (const alias of senders) {
     if (!Object.prototype.hasOwnProperty.call(map, alias)) continue;
     const direct = map[alias];
-    if (direct && (!groupJid || direct.receptionGroupJid === groupJid)) return direct;
+    // Records stored in a group's own map (e.g. linkedReceptionMembers on the
+    // primary group) may carry no receptionGroupJid, or only a source group;
+    // absence is not a mismatch. A present, different receptionGroupJid is.
+    if (direct && (!groupJid || !direct.receptionGroupJid || direct.receptionGroupJid === groupJid)) return direct;
   }
   const seen = new Set();
   for (const record of Object.values(map)) {
@@ -70,7 +73,7 @@ export function findRecordByAliases(map, senderAliases, groupJid = null) {
     const key = record.userJid || record.participantJids?.[0];
     if (key && seen.has(key)) continue;
     if (key) seen.add(key);
-    if (groupJid && record.receptionGroupJid !== groupJid) continue;
+    if (groupJid && record.receptionGroupJid && record.receptionGroupJid !== groupJid) continue;
     const recordAliases = collectAliases(null, [record.userJid,
       ...(Array.isArray(record.participantJids) ? record.participantJids : [])]);
     if (identitiesMatch([...senders], recordAliases)) return record;
