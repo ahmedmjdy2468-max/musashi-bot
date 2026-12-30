@@ -21,7 +21,7 @@ function fakeM() {
 
 test("html20: 20 games, files, rtl, new-game button, no external refs", () => {
   assert.equal(HTML_GAMES.length, 20);
-  assert.equal(handler.command.length, 19); // الدومينو وحدتها الخاصة
+  assert.equal(handler.command.length, 20); // الدومينو وحدتها الخاصة + شطرنج_المطور
   for (const g of HTML_GAMES) {
     const file = path.join(HTML_GAMES_DIR, g.file);
     assert.ok(fs.existsSync(file), g.file);

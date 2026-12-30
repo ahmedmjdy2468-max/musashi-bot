@@ -14,6 +14,8 @@ import { displayJid } from "../../core/privacy.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
 import { getGameHistory } from "../../core/casino.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
+import { buildSectionHtml, sendHtmlAppMessage } from "../../lib/htmlApp.js";
+import { HTML_GAMES } from "./htmlGames.js";
 
 const HUB_COMMANDS = ["هاب", "المركز", "مركز_الألعاب", "مركز_الالعاب", "العاب_ويب", "ألعاب_ويب"];
 
@@ -59,6 +61,31 @@ async function sendHub(m, conn) {
 
   const fallbackText = url ? webCtaFallback(body, ".مركز_الألعاب") : body;
   const targetJid = isGroup ? m.sender : m.chat;
+  const htmlOk = await sendHtmlAppMessage(m, conn, {
+    jid: targetJid, title: "مركز ألعاب MUSASHI", label: "🎮 اضغط لفتح مركز الألعاب",
+    html: buildSectionHtml({
+      icon: "🎮", title: "مركز الألعاب", subtitle: "كل الألعاب والأنظمة بمكان واحد",
+      stats: [
+        { label: "👛 المحفظة (مون)", value: wallet },
+        { label: "🏦 البنك (مون)", value: bank },
+        { label: "🎮 جولاتك", value: history.length },
+        { label: "🏆 انتصاراتك", value: wins },
+      ],
+      sections: [
+        { title: "🕹️ ألعاب HTML داخل واتساب", lines: HTML_GAMES.map((g) => `${g.icon} .${g.command} — ${g.title}`) },
+        { title: "🏦 أنظمة", lines: ["🎴 .غاتشا · 🗡️ .الاسلحة · 🏦 .بنك · 👑 .توب · ⚔️ .عشيرة · 🎛️ .لوحة_البوت"] },
+      ],
+      commands: [
+        { cmd: ".العاب", label: "كل الألعاب" }, { cmd: ".شطرنج", label: "الشطرنج" },
+        { cmd: ".دومينو", label: "دومينو" }, { cmd: ".غاتشا", label: "الغاتشا" },
+        { cmd: ".الاسلحة", label: "الأسلحة" }, { cmd: ".بنك", label: "البنك" },
+      ],
+    }),
+  });
+  if (htmlOk) {
+    if (isGroup) return m.reply("📩 أرسلت لك مركز الألعاب في الخاص — افتحه من هناك 🕹️");
+    return;
+  }
   try {
     await sendInteractiveCard(
       conn,
