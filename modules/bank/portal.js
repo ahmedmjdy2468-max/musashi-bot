@@ -11,7 +11,7 @@ import { walletOf } from "../../lib/bank/bankCore.js";
 import { savingsDailyInterest } from "../../lib/economy/balance.js";
 import { bankPortalFeatureLines } from "../../lib/bank/features.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
-import { buildSectionHtml, sendHtmlAppMessage } from "../../lib/htmlApp.js";
+import { sendShinyLauncher } from "../../lib/htmlApp.js";
 
 const handler = async (m, { conn, bot }) => {
   const acc = ensureBankAccount(m.sender);
@@ -62,30 +62,7 @@ const handler = async (m, { conn, bot }) => {
 
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
-  // تطبيق HTML داخل واتساب مثل الشطرنج — لقطة حية، والعمليات بالأوامر
-  const htmlOk = await sendHtmlAppMessage(m, conn, {
-    jid: targetJid, title: "بنك MUSASHI", label: "🏦 اضغط لفتح البنك",
-    html: buildSectionHtml({
-      icon: "🏦", title: "بنك MUSASHI", subtitle: `رقم الحساب: ${acc.number}`,
-      stats: [
-        { label: "👛 المحفظة (مون)", value: wallet },
-        { label: "🏦 البنك (مون)", value: Number(acc.balance || 0) },
-        { label: "🌱 الوديعة (مون)", value: Number(savings.savings || 0) },
-        { label: "📊 دخل 7 أيام", value: `+${Number(weekly.income)}` },
-      ],
-      sections: [
-        { title: "🧾 آخر العمليات", lines: logLines.map((l) => l.replace(/^> /, "")) },
-        { title: "🏦 خدمات البنك", lines: bankPortalFeatureLines().map((l) => l.replace(/^> /, "")) },
-      ],
-      commands: [
-        { cmd: ".رصيدي", label: "رصيدي" }, { cmd: ".إيداع 100", label: "إيداع" },
-        { cmd: ".سحب_بنك 100", label: "سحب" }, { cmd: ".تحويل_مون", label: "تحويل" },
-        { cmd: ".وظائف", label: "وظائف" }, { cmd: ".يومي", label: "يومي" },
-        { cmd: ".المتجر", label: "المتجر" }, { cmd: ".توب", label: "الصدارة" },
-      ],
-    }),
-  });
-  if (htmlOk) {
+  if (await sendShinyLauncher(m, conn, { jid: targetJid, icon: "🏦", title: "بنك MUSASHI", label: "🏦 اضغط لفتح البنك", url: bankLink, button: "🏦 افتح البنك" })) {
     if (isGroup) return m.reply("📨 أرسلت لك بنكك في الخاص — افتحه من هناك 🏦");
     return;
   }

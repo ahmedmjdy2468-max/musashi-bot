@@ -11,7 +11,7 @@ import { publicWebBase } from "../../lib/bankWeb.js";
 import { scopedWebLink } from "../../lib/bank/webToken.js";
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
-import { buildSectionHtml, sendHtmlAppMessage } from "../../lib/htmlApp.js";
+import { sendShinyLauncher } from "../../lib/htmlApp.js";
 
 const handler = async (m, { conn, command, args }) => {
   const cmd = String(command || "").trim();
@@ -36,20 +36,15 @@ const handler = async (m, { conn, command, args }) => {
       }
     } catch { /* يسقط للنص */ }
   }
-  const htmlOk = await sendHtmlAppMessage(m, conn, {
-    title: "صدارة MUSASHI", label: "👑 اضغط لفتح الصدارة",
-    html: buildSectionHtml({
-      icon: "👑", title: kind === "power" ? "صدارة الأقوى" : "صدارة الأغنياء",
-      sections: [{ title: "🏆 الترتيب الحي", lines: text.split("\n").map((l) => l.replace(/\*/g, "").trim()).filter(Boolean) }],
-      commands: [{ cmd: ".توب", label: "الأغنياء" }, { cmd: ".الأقوى", label: "الأقوى" }, { cmd: ".بنك", label: "البنك" }],
-    }),
-  });
-  if (htmlOk) return;
   const base = publicWebBase();
   if (!base) return conn.sendMessage(m.chat, { text, mentions }, { quoted: m });
   const url = `${scopedWebLink(base, "/top", { u: m.sender, c: m.chat, scope: "top" })}&kind=${encodeURIComponent(kind)}`;
   const body = `${text}\n\n👇 افتح قائمة top كاملة من الزر الأخضر بالأسفل.`;
   const isGroup = String(m.chat || "").endsWith("@g.us");
+  if (await sendShinyLauncher(m, conn, { jid: isGroup ? m.sender : m.chat, icon: "👑", title: "صدارة MUSASHI", label: "👑 اضغط لفتح الصدارة", url, button: "👑 افتح الصدارة" })) {
+    if (isGroup) return conn.sendMessage(m.chat, { text: `${text}\n\n📩 أرسلت لك زر الصدارة في الخاص 👑`, mentions }, { quoted: m });
+    return;
+  }
   // الرابط الموقّع داخل زر CTA فقط، وفي الخاص عند المجموعات — لا نص خام أبدًا
   await sendInteractiveCard(conn, isGroup ? m.sender : m.chat, {
     title: "👑 قائمة top",

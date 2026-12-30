@@ -10,27 +10,9 @@ import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { publicWebBase } from "../../lib/bankWeb.js";
 import { scopedWebLink } from "../../lib/bank/webToken.js";
-import { buildSectionHtml, sendHtmlAppMessage } from "../../lib/htmlApp.js";
+import { sendShinyLauncher } from "../../lib/htmlApp.js";
 
 const handler = async (m, { conn }) => {
-  const isGroup0 = String(m.chat || "").endsWith("@g.us");
-  const htmlOk = await sendHtmlAppMessage(m, conn, {
-    jid: isGroup0 ? m.sender : m.chat, title: "لوحة تحكم MUSASHI", label: "🎛️ اضغط لفتح اللوحة",
-    html: buildSectionHtml({
-      icon: "🎛️", title: "لوحة تحكم البوت", subtitle: "كل الأقسام تفتح داخل واتساب بأوامرها",
-      sections: [{ title: "🧭 الأقسام", lines: ["🎮 الألعاب والشطرنج والدومينو", "🏦 بنك المون والصدارة", "🎴 الغاتشا و🗡️ الأسلحة", "⚔️ العشائر · 📚 المانجا · ⚙️ التنصيب"] }],
-      commands: [
-        { cmd: ".العاب", label: "الألعاب" }, { cmd: ".بنك", label: "البنك" },
-        { cmd: ".غاتشا", label: "الغاتشا" }, { cmd: ".الاسلحة", label: "الأسلحة" },
-        { cmd: ".توب", label: "الصدارة" }, { cmd: ".مركز_الألعاب", label: "المركز" },
-        { cmd: ".عشيرة", label: "العشائر" }, { cmd: ".شطرنج", label: "الشطرنج" },
-      ],
-    }),
-  });
-  if (htmlOk) {
-    if (isGroup0) return m.reply("📩 أرسلت لك لوحة تحكم البوت في الخاص 🕹️");
-    return;
-  }
   const base = publicWebBase();
   if (!base) {
     return m.reply([
@@ -50,8 +32,12 @@ const handler = async (m, { conn }) => {
     "> *.غاتشا* · *.الاسلحة* · *.بنك* · *.توب* · *.مركز_الألعاب* · *.عشيرة*",
     "> 👇 اضغط الزر الأخضر بالأسفل لفتح لوحتك — بلا روابط مكشوفة.",
   ].join("\n");
-  const fallbackBody = webCtaFallback(body, ".لوحة_البوت");
   const isGroup = String(m.chat || "").endsWith("@g.us");
+  if (await sendShinyLauncher(m, conn, { jid: isGroup ? m.sender : m.chat, icon: "🎛️", title: "لوحة تحكم البوت", label: "🎛️ اضغط لفتح اللوحة", url: link("/panel", "panel"), button: "🎛️ افتح لوحة التحكم" })) {
+    if (isGroup) return m.reply("📩 أرسلت لك لوحة تحكم البوت في الخاص 🕹️");
+    return;
+  }
+  const fallbackBody = webCtaFallback(body, ".لوحة_البوت");
   const target = isGroup ? m.sender : m.chat;
   try {
     await sendInteractiveCard(conn, target, {
