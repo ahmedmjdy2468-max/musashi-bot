@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>إكس-أو | موساشي</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,Tahoma,Arial,sans-serif;background:radial-gradient(circle at top,#5b0f14,#1a0507 70%);color:#f7e7b4;min-height:100vh;overflow-x:hidden}
+.wrap{max-width:480px;margin:0 auto;padding:18px 14px 28px;text-align:center}
+h1{margin:6px 0 4px;font-size:32px;color:#f2c94c;text-shadow:0 2px 12px #000}
+.sub{color:#e8c9a0;margin:0 0 14px;font-size:15px}
+.status{background:#2a0a0d;border:1px solid #d4af37;border-radius:14px;padding:12px;font-size:18px;font-weight:700;min-height:50px}
+.score{display:flex;gap:8px;margin:12px 0}
+.score div{flex:1;background:#2a0a0d;border:1px solid #7f1d1d;border-radius:12px;padding:9px}
+.score b{display:block;font-size:22px;color:#f2c94c}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px auto;max-width:360px}
+.cell{aspect-ratio:1;border:2px solid #d4af37;background:linear-gradient(145deg,#4a0e13,#24070a);color:#fff;border-radius:16px;font-size:52px;font-weight:900;cursor:pointer}
+.cell.x{color:#f2c94c}.cell.o{color:#ff8a80}.cell.win{background:#7f1d1d;box-shadow:0 0 18px #d4af37}
+.cell:disabled{opacity:1}
+.btn{background:linear-gradient(#b91c1c,#7f1d1d);color:#ffe9a8;border:2px solid #d4af37;border-radius:999px;padding:13px 28px;font-size:18px;font-weight:800;cursor:pointer;width:100%;max-width:360px}
+.btn:active{transform:scale(.98)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>⚔️ إكس - أو</h1>
+<p class="sub">أنت ❌ والكمبيوتر ⭕ — اصنع صفًا من ثلاثة!</p>
+<div class="status" id="status">دورك! اختر مربعًا</div>
+<div class="score"><div>أنت<b id="sx">0</b></div><div>تعادل<b id="sd">0</b></div><div>الكمبيوتر<b id="so">0</b></div></div>
+<div class="board" id="board"></div>
+<button class="btn" id="newBtn">🔄 لعبة جديدة</button>
+</div>
+<script>
+let board=Array(9).fill(''),over=false,sx=0,so=0,sd=0;
+const boardEl=document.getElementById('board'),statusEl=document.getElementById('status');
+const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function winner(b){for(const l of lines){if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[1]]===b[l[2]])return{w:b[l[0]],line:l}}return b.every(v=>v)?{w:'draw'}:null}
+function minimax(b,isMax){const r=winner(b);if(r)return r.w==='O'?10:r.w==='X'?-10:0;let best=isMax?-99:99;for(let i=0;i<9;i++){if(!b[i]){b[i]=isMax?'O':'X';const s=minimax(b,!isMax);b[i]='';best=isMax?Math.max(best,s):Math.min(best,s)}}return best}
+function cpuMove(){if(over)return;let best=-99,move=-1;for(let i=0;i<9;i++){if(!board[i]){board[i]='O';const s=minimax(board,false);board[i]='';if(s>best){best=s;move=i}}}if(move>=0)board[move]='O';render();check()}
+function render(winLine=[]){boardEl.innerHTML='';board.forEach((v,i)=>{const c=document.createElement('button');c.className='cell '+(v?v.toLowerCase():'')+(winLine.includes(i)?' win':'');c.textContent=v==='X'?'✕':v==='O'?'○':'';c.disabled=!!v||over;c.onclick=()=>play(i);boardEl.appendChild(c)})}
+function check(){const r=winner(board);if(!r){statusEl.textContent='دورك! اختر مربعًا';return false}over=true;if(r.w==='X'){sx++;statusEl.textContent='🎉 فزت! أحسنت يا بطل'}else if(r.w==='O'){so++;statusEl.textContent='💀 فاز الكمبيوتر! حاول مجددًا'}else{sd++;statusEl.textContent='🤝 تعادل!'}document.getElementById('sx').textContent=sx;document.getElementById('so').textContent=so;document.getElementById('sd').textContent=sd;render(r.line||[]);return true}
+function play(i){if(over||board[i])return;board[i]='X';render();if(check())return;statusEl.textContent='🤖 الكمبيوتر يفكر...';setTimeout(cpuMove,450)}
+function newGame(){board=Array(9).fill('');over=false;statusEl.textContent='دورك! اختر مربعًا';render()}
+document.getElementById('newBtn').onclick=newGame;render();
+</script>
+</body>
+</html>

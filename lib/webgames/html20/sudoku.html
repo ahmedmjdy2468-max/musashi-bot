@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>سودوكو | Musashi</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#4a0d0d 0%,#2b0606 45%,#160202 100%);color:#f7e7c3;min-height:100vh;display:flex;justify-content:center;padding:14px 10px 28px}
+.wrap{width:100%;max-width:480px;text-align:center}
+h1{margin:6px 0 2px;font-size:28px;color:#e9c766;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.sub{color:#d8b98a;font-size:14px;margin:0 0 14px}
+.card{background:linear-gradient(180deg,rgba(90,16,16,.85),rgba(45,7,7,.92));border:1px solid #8a6a1f;border-radius:18px;padding:16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.board{display:grid;grid-template-columns:repeat(9,1fr);width:min(94vw,400px);margin:0 auto;direction:ltr;border:3px solid #c9a227;border-radius:8px;overflow:hidden;background:#2b0d05}
+.cell{appearance:none;aspect-ratio:1/1;border:1px solid #5a2a14;background:#3d0f0f;color:#ffe9b0;font-size:clamp(16px,5vw,23px);font-weight:700;cursor:pointer;padding:0;touch-action:manipulation;display:flex;align-items:center;justify-content:center}
+.cell.given{background:#571313;color:#e9c766;font-weight:900;cursor:default}
+.cell.sel{background:#8a5f06;color:#fff8e1;box-shadow:inset 0 0 0 2px #ffd76f}
+.cell.same{background:#6b3a10}
+.cell.err{background:#8f1010;color:#ffd2c9}
+.cell.br{border-right:3px solid #c9a227}
+.cell.bb{border-bottom:3px solid #c9a227}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(94vw,400px);margin:14px auto 0}
+.num{appearance:none;border:1px solid #8a6a1f;background:linear-gradient(180deg,#6b1414,#430a0a);color:#ffe9b0;font-size:22px;font-weight:800;border-radius:12px;padding:13px 0;cursor:pointer;touch-action:manipulation}
+.num:active{transform:scale(.93)}
+.num.erase{font-size:16px;color:#ffb35c}
+.msg{min-height:26px;font-size:16px;font-weight:700;margin:12px 0 0}
+.msg.win{color:#8fe388}.msg.bad{color:#ff8a7a}
+.row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{appearance:none;border:1px solid #e9c766;background:linear-gradient(180deg,#b8860b,#8a5f06);color:#1d0d00;font-size:16px;font-weight:800;border-radius:999px;padding:12px 26px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.5);touch-action:manipulation}
+.btn.alt{background:#430a0a;color:#ffe9b0;border-color:#8a6a1f}
+.btn:active{transform:scale(.96)}
+.stats{color:#d8b98a;font-size:14px;margin-top:12px}.stats b{color:#e9c766}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🔢 سودوكو</h1>
+<p class="sub">املأ كل صف وعمود ومربّع ٣×٣ بالأرقام من ١ إلى ٩ دون تكرار.</p>
+<div class="card">
+<div class="board" id="board"></div>
+<div class="pad" id="pad"></div>
+<div class="msg" id="msg">اختر خانة فارغة ثم اضغط رقماً</div>
+<div class="row">
+<button class="btn alt" id="checkBtn" type="button">✔ فحص</button>
+<button class="btn alt" id="hintBtn" type="button">💡 تلميح</button>
+<button class="btn" id="newBtn" type="button">لعبة جديدة</button>
+</div>
+<div class="stats">أخطاء: <b id="mistakes">0</b> &nbsp;•&nbsp; خانات باقية: <b id="remaining">0</b></div>
+</div>
+</div>
+<script>
+"use strict";
+/* ألغاز معروفة قابلة للحل، لكل لغز حلّه */
+var PUZZLES=[
+{p:"530070000600195000098000060800060003400803001700020006060000280000419005000080079",
+ s:"534678912672195348198342567859761423426853791713924856961537284287419635345286179"},
+{p:"003020600900305001001806400008102900700000008006708200002609500800203009005010300",
+ s:"483921657967345821251876493548132976729564138136798245372689514814253769695417382"},
+{p:"200080300060070084030500209000105408000000000402706000301007040720040060004010003",
+ s:"245981376169273584837564219976125438513498627482736951391657842728349165654812793"},
+{p:"000260701680070090190004500820100040004602900050003028009300074040050036703018000",
+ s:"435269781682571493197834562826195347374682915951743628519326874248957136763418259"}
+];
+var given=[],vals=[],solution="",selected=-1,mistakes=0,lastIdx=-1,checkedErr={};
+var boardEl=document.getElementById("board"),padEl=document.getElementById("pad"),msgEl=document.getElementById("msg");
+function render(){
+ boardEl.innerHTML="";
+ var selVal=selected>=0?vals[selected]:0,remaining=0;
+ for(var i=0;i<81;i++){
+  (function(i){
+   var r=Math.floor(i/9),c=i%9;
+   var b=document.createElement("button");b.type="button";b.className="cell";
+   if(c===2||c===5)b.classList.add("br");
+   if(r===2||r===5)b.classList.add("bb");
+   if(given[i])b.classList.add("given");
+   if(i===selected)b.classList.add("sel");
+   else if(selVal&&vals[i]===selVal)b.classList.add("same");
+   if(checkedErr[i])b.classList.add("err");
+   b.textContent=vals[i]?String(vals[i]):"";
+   if(!vals[i])remaining++;
+   b.addEventListener("click",function(){selected=i;render();});
+   boardEl.appendChild(b);
+  })(i);
+ }
+ document.getElementById("remaining").textContent=String(remaining);
+ document.getElementById("mistakes").textContent=String(mistakes);
+}
+function setMsg(t,cls){msgEl.textContent=t;msgEl.className="msg"+(cls?" "+cls:"");}
+function isComplete(){
+ for(var i=0;i<81;i++)if(String(vals[i])!==solution[i])return false;
+ return true;
+}
+function input(n){
+ if(selected<0){setMsg("اختر خانة أولاً 👆");return;}
+ if(given[selected]){setMsg("هذه خانة ثابتة لا تتغيّر");return;}
+ delete checkedErr[selected];
+ vals[selected]=n;
+ if(n!==0&&String(n)!==solution[selected]){mistakes++;setMsg("❌ هذا الرقم غير صحيح هنا","bad");}
+ else if(n!==0)setMsg("✅ أحسنت، أكمل!");
+ if(isComplete())setMsg("🎉 مبروك! حللت السودوكو كاملاً بأخطاء: "+mistakes,"win");
+ render();
+}
+function buildPad(){
+ padEl.innerHTML="";
+ for(var n=1;n<=9;n++)(function(n){
+  var b=document.createElement("button");b.type="button";b.className="num";b.textContent=String(n);
+  b.addEventListener("click",function(){input(n);});padEl.appendChild(b);
+ })(n);
+ var e=document.createElement("button");e.type="button";e.className="num erase";e.textContent="⌫ مسح";
+ e.addEventListener("click",function(){input(0);});padEl.appendChild(e);
+}
+document.getElementById("checkBtn").addEventListener("click",function(){
+ checkedErr={};var wrong=0,filled=0;
+ for(var i=0;i<81;i++){if(vals[i]){filled++;if(String(vals[i])!==solution[i]){checkedErr[i]=1;wrong++;}}}
+ if(isComplete())setMsg("🎉 اللوحة كاملة وصحيحة!","win");
+ else if(wrong)setMsg("🔍 وجدت "+wrong+" خانة خاطئة مظللة بالأحمر","bad");
+ else setMsg("✅ كل ما ملأته صحيح حتى الآن ("+filled+" خانة)","win");
+ render();
+});
+document.getElementById("hintBtn").addEventListener("click",function(){
+ var empty=[];
+ for(var i=0;i<81;i++)if(!given[i]&&String(vals[i])!==solution[i])empty.push(i);
+ if(!empty.length){setMsg("🎉 لا شيء باقياً، اللوحة كاملة!","win");return;}
+ var i=empty[Math.floor(Math.random()*empty.length)];
+ selected=i;vals[i]=Number(solution[i]);delete checkedErr[i];
+ setMsg("💡 كشفنا لك خانة واحدة، أكمل الباقي!");
+ if(isComplete())setMsg("🎉 مبروك! اكتملت اللوحة","win");
+ render();
+});
+function newGame(){
+ var idx;do{idx=Math.floor(Math.random()*PUZZLES.length);}while(idx===lastIdx&&PUZZLES.length>1);
+ lastIdx=idx;
+ var pz=PUZZLES[idx];solution=pz.s;given=[];vals=[];
+ for(var i=0;i<81;i++){var d=Number(pz.p[i]);given[i]=d!==0;vals[i]=d;}
+ selected=-1;mistakes=0;checkedErr={};
+ setMsg("اختر خانة فارغة ثم اضغط رقماً");
+ render();
+}
+document.getElementById("newBtn").addEventListener("click",newGame);
+buildPad();newGame();
+</script>
+</body>
+</html>

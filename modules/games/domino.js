@@ -3,7 +3,7 @@
  * لعبة دومينو تفاعلية ضد الكمبيوتر داخل واتساب (.دومينو / .domino).
  *
  * الإرسال بأقل تغيير آمن على اتصال Musashi الحالي
- * (@whiskeysockets/baileys عبر core/meowsab — لا استبدال للمكتبة):
+ * (@yydz/baileys عبر core/meowsab):
  *  1) إن وفّر الاتصال sendHtmlApp (نسخة @yydz/baileys الموثقة:
  *     sendHtmlApp(sock, jid, html, { title, label, height, trustedSources })
  *     — richResponseMessage / HTML Mini App) تُرسل اللعبة به.
@@ -41,24 +41,17 @@ export const DOMINO_BODY = [
 export async function sendDomino(m, conn, deps = {}) {
   const html = deps.html ?? loadDominoHtml();
   const sock = conn?.sock || conn;
-  const sendHtmlApp =
-    typeof conn?.sendHtmlApp === "function"
-      ? conn.sendHtmlApp.bind(conn)
-      : typeof sock?.sendHtmlApp === "function"
-        ? sock.sendHtmlApp.bind(sock)
-        : null;
-
-  if (sendHtmlApp) {
-    try {
-      // توقيع موثق في @yydz/baileys: sendHtmlApp(sock, jid, html, options)
-      await sendHtmlApp(sock, m.chat, html, {
-        title: "دومينو MUSASHI",
-        label: "🁢 اضغط للعب • دومينو MUSASHI",
-        height: 640,
-      });
-      return "rich";
-    } catch {}
-  }
+  const opts = { title: "دومينو MUSASHI", label: "🁢 اضغط للعب • دومينو MUSASHI", height: 640, trustedSources: [] };
+  try {
+    // توقيع موثق في @yydz/baileys: sendHtmlApp(sock, jid, html, options)
+    // وحقن الاختبار conn.sendHtmlApp بنفس التوقيع.
+    if (typeof deps.sendHtmlApp === "function") { await deps.sendHtmlApp(sock, m.chat, html, opts); return "rich"; }
+    if (typeof conn?.sendHtmlApp === "function" && conn !== sock) { await conn.sendHtmlApp(sock, m.chat, html, opts); return "rich"; }
+    const mod = await import("@whiskeysockets/baileys").catch(() => null);
+    if (typeof mod?.sendHtmlApp === "function") { await mod.sendHtmlApp(sock, m.chat, html, opts); return "rich"; }
+    // shim موثق على السوكت: sock.sendHtmlApp(jid, html, options)
+    if (typeof sock?.sendHtmlApp === "function") { await sock.sendHtmlApp(m.chat, html, opts); return "rich"; }
+  } catch {}
 
   let link = deps.link ?? null;
   if (link === null && !deps.skipLink) {
@@ -95,7 +88,8 @@ const handler = async (m, { conn }) => {
 
 handler.usage = ["دومينو"];
 handler.category = "games";
-handler.command = ["دومينو", "domino"];
+handler.command = ["دومينو"];
+handler.aliases = ["domino"];
 handler.desc =
   "لعبة دومينو تفاعلية ضد الكمبيوتر تُفتح داخل واتساب بزر «افتح للعب» — 7 قطع لكل لاعب وقطعة على الطاولة، إبراز القطع القابلة للعب، تمرير ولعبة جديدة (.domino أيضًا)";
 export default handler;

@@ -30,6 +30,7 @@ import { attachStickerPackApi } from "./lib/stickerPackApi.js";
 import { startAntiBotVerificationSweeper } from "./core/antiBot.js";
 import { startTrustedAdminSweeper } from "./core/trustedAdmins.js";
 import { startErrorWatcher } from "./lib/errorWatcher.js";
+import { notifyCommandError } from "./lib/commandErrorAlert.js";
 import { installMediaQueue } from "./lib/mediaQueue.js";
 import { installProcessGuards } from "./web/server/resilience.js";
 
@@ -183,6 +184,22 @@ client.onMessage = (handler) =>
       console.error(`[MUSASHI] Message handler error:`, e?.message || e);
     }
   });
+
+// تنبيه أخطاء الأوامر للمالك بنفس شكل «أمر وقع»: النواة تسجّل الخطأ في
+// client.errors() وتبتلعه، فالوسيط يقارن السجل قبل/بعد التنفيذ.
+try {
+  client.useMiddleware(async (m, next) => {
+    const before = client.errors?.()?.[0] || null;
+    await next();
+    try {
+      const rec = client.errors?.()?.[0] || null;
+      if (rec && rec !== before) {
+        recordCommandError({ command: rec.command, file: rec.file, error: rec.error });
+        notifyCommandError(rec, m?.chat || m?.from || m?.key?.remoteJid || "");
+      }
+    } catch {}
+  });
+} catch {}
 
 client.onGroupEvent(group);
 client.onCommandAccess(access);

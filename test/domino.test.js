@@ -16,7 +16,8 @@ function fakeM() {
 }
 
 test("domino: command metadata and bundled single-file game", () => {
-  assert.deepEqual(handler.command, ["دومينو", "domino"]);
+  assert.deepEqual(handler.command, ["دومينو"]);
+  assert.deepEqual(handler.aliases, ["domino"]);
   assert.equal(handler.category, "games");
   assert.ok(fs.existsSync(DOMINO_HTML_PATH));
   const html = loadDominoHtml();

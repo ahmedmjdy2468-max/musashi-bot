@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>دومينو</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --gold: #d9a93b;
+    --gold-bright: #f3d67c;
+    --gold-dim: #9a742a;
+    --cream: #fff6df;
+    --ink: #331a05;
+    --muted: #e6c491;
+    --panel: rgba(0,0,0,.28);
+    --line: rgba(217,169,59,.55);
+  }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: system-ui, "Segoe UI", Tahoma, Arial, sans-serif;
+    color: var(--cream);
+    background:
+      radial-gradient(120% 70% at 50% 0%, #7d1620 0%, #4a0a10 45%, #22040a 100%);
+    padding: 14px 12px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  }
+  .frame {
+    max-width: 560px;
+    margin: 0 auto;
+    border: 2px solid var(--gold);
+    border-radius: 26px;
+    padding: 20px 16px 18px;
+    background:
+      radial-gradient(90% 40% at 50% 0%, rgba(255,190,90,.14), rgba(0,0,0,0) 60%),
+      linear-gradient(180deg, #64121b 0%, #4c0b12 55%, #38070d 100%);
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.35), inset 0 0 60px rgba(0,0,0,.35);
+  }
+
+  /* ===== Header ===== */
+  .head { text-align: center; }
+  .logo-tile {
+    width: 40px; height: 56px; margin: 0 auto 8px;
+    background: linear-gradient(180deg, #fffaf0, #f3e3ba);
+    border: 2px solid var(--gold); border-radius: 8px;
+    display: flex; flex-direction: column; overflow: hidden;
+    transform: rotate(-4deg);
+    box-shadow: 0 6px 14px rgba(0,0,0,.45);
+  }
+  .logo-tile .half { flex: 1; display: grid; place-items: center; }
+  .logo-tile .half + .half { border-top: 2px solid #8a6a2f; }
+  .pips { display: grid; grid-template-columns: repeat(3, 7px); grid-template-rows: repeat(3, 7px); gap: 1px; }
+  .pips i { width: 7px; height: 7px; border-radius: 50%; }
+  .pips i.on { background: #7d1620; }
+  h1 {
+    margin: 0; font-size: clamp(34px, 9vw, 46px); line-height: 1.15; font-weight: 900;
+    color: var(--gold-bright);
+    text-shadow: 0 2px 0 rgba(0,0,0,.45), 0 0 26px rgba(217,169,59,.35);
+  }
+  .subtitle {
+    margin-top: 2px; direction: ltr;
+    font-family: Georgia, "Times New Roman", serif;
+    letter-spacing: .35em; font-size: 13px; color: var(--muted);
+  }
+
+  /* ===== Stats ===== */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+  .stat {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 8px 4px 9px; text-align: center;
+  }
+  .stat .label { font-size: 13px; color: var(--muted); }
+  .stat .value { font-size: 24px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .score-strip {
+    margin-top: 8px; text-align: center; font-size: 14px; color: var(--muted);
+    background: rgba(0,0,0,.18); border: 1px solid rgba(217,169,59,.3);
+    border-radius: 999px; padding: 7px 10px; line-height: 1.7;
+  }
+  .score-strip b { color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+
+  /* ===== Modes ===== */
+  .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; direction: ltr; }
+  .mode {
+    min-height: 44px; border-radius: 12px; cursor: pointer;
+    border: 1.5px solid var(--line); background: rgba(0,0,0,.25);
+    color: var(--cream); font: inherit; font-weight: 800; font-size: 15px; letter-spacing: .06em;
+  }
+  .mode.active { border-color: var(--gold-bright); background: linear-gradient(180deg, #8c1d28, #5f1019); color: var(--gold-bright); box-shadow: 0 0 14px rgba(217,169,59,.35); }
+  .mode:disabled { opacity: .42; cursor: not-allowed; }
+
+  .instruction { text-align: center; margin: 14px 0 2px; font-size: 16px; font-weight: 700; }
+  .status { text-align: center; margin: 2px 0 0; font-size: 17px; font-weight: 900; color: var(--gold-bright); min-height: 26px; }
+  .message { text-align: center; margin: 2px 0 0; font-size: 14px; color: var(--muted); min-height: 21px; }
+
+  /* ===== CPU hand ===== */
+  .cpu-row { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 12px; min-height: 40px; flex-wrap: wrap; }
+  .cpu-label { font-size: 13px; color: var(--muted); margin-inline-end: 4px; }
+  .back-tile {
+    width: 26px; height: 38px; border-radius: 6px; flex: none;
+    background: linear-gradient(160deg, #8c1d28, #4c0b12);
+    border: 1.5px solid var(--gold-dim);
+    display: grid; place-items: center; color: var(--gold); font-size: 12px;
+    box-shadow: 0 3px 8px rgba(0,0,0,.4);
+  }
+  .back-tile.revealed {
+    background: linear-gradient(180deg, #fffaf0, #f3e3ba); color: var(--ink);
+    font-weight: 800; font-size: 12px; direction: ltr;
+  }
+
+  /* ===== Board ===== */
+  .board-wrap {
+    margin-top: 10px; border: 1px solid rgba(217,169,59,.35); border-radius: 20px;
+    background: radial-gradient(80% 90% at 50% 45%, rgba(140,29,40,.55), rgba(0,0,0,.32) 78%);
+    padding: 14px 12px 12px;
+  }
+  .ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .ends b { color: var(--gold-bright); font-size: 16px; }
+  .board {
+    direction: ltr; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 5px; min-height: 132px; align-content: center;
+    --bw: 74px; --bh: 40px; --bfont: 21px;
+  }
+  .board.size-m { --bw: 60px; --bh: 33px; --bfont: 18px; }
+  .board.size-s { --bw: 48px; --bh: 27px; --bfont: 15px; }
+  .btile {
+    width: var(--bw); height: var(--bh); flex: none;
+    background: linear-gradient(180deg, #fffaf0, #f1deb2);
+    border: 2px solid var(--gold-dim); border-radius: 8px;
+    display: flex; overflow: hidden; color: var(--ink);
+    box-shadow: 0 4px 10px rgba(0,0,0,.45);
+    animation: pop .25s ease;
+  }
+  .btile .half { flex: 1; display: grid; place-items: center; font-weight: 900; font-size: var(--bfont); }
+  .btile .half + .half { border-left: 2px solid #8a6a2f; }
+  .btile.double { width: var(--bh); height: var(--bw); flex-direction: column; }
+  .btile.double .half + .half { border-left: none; border-top: 2px solid #8a6a2f; }
+  .btile .half.open { background: rgba(217,169,59,.45); }
+  .btile.last { border-color: var(--gold-bright); box-shadow: 0 0 0 2px rgba(243,214,124,.55), 0 4px 10px rgba(0,0,0,.45); }
+  @keyframes pop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .side-chooser { display: none; gap: 8px; margin-top: 12px; }
+  .side-chooser.show { display: flex; }
+  .side-chooser button {
+    flex: 1; min-height: 48px; border-radius: 12px; cursor: pointer; font: inherit;
+    font-weight: 800; font-size: 16px; color: var(--ink);
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+    border: 1.5px solid #8a6a2f;
+  }
+  .side-chooser button.cancel { flex: 0 0 76px; background: rgba(0,0,0,.3); color: var(--cream); border-color: var(--line); }
+
+  /* ===== Player hand ===== */
+  .hand-wrap {
+    margin-top: 12px; border: 1px solid rgba(217,169,59,.35); border-radius: 20px;
+    background: var(--panel); padding: 12px 12px 10px;
+  }
+  .hand-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 800; }
+  .hand-head .sum { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 10px; }
+  .tile {
+    width: min(52px, calc((100% - 42px) / 7)); height: 84px; flex: none; padding: 0; cursor: pointer;
+    background: linear-gradient(180deg, #fffaf0, #f1deb2);
+    border: 2px solid var(--gold-dim); border-radius: 10px; overflow: hidden;
+    display: flex; flex-direction: column; color: var(--ink); font: inherit;
+    box-shadow: 0 5px 12px rgba(0,0,0,.45);
+    transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+  }
+  .tile .half { flex: 1; display: grid; place-items: center; font-size: 24px; font-weight: 900; }
+  .tile .half + .half { border-top: 2px solid #8a6a2f; }
+  .tile.playable { border-color: var(--gold-bright); transform: translateY(-7px); box-shadow: 0 0 18px rgba(243,214,124,.75), 0 8px 14px rgba(0,0,0,.45); animation: glow 1.4s ease-in-out infinite; }
+  .tile.selected { outline: 3px solid #fff; outline-offset: 1px; transform: translateY(-11px); }
+  .tile.dim { opacity: .45; }
+  .tile:disabled { cursor: default; }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 10px rgba(243,214,124,.45), 0 8px 14px rgba(0,0,0,.45); }
+    50% { box-shadow: 0 0 22px rgba(243,214,124,.9), 0 8px 14px rgba(0,0,0,.45); }
+  }
+  .hint { text-align: center; font-size: 14px; color: var(--muted); margin: 10px 0 0; min-height: 21px; }
+
+  /* ===== End banner ===== */
+  .banner {
+    display: none; margin-top: 12px; text-align: center; border-radius: 16px; padding: 14px 12px;
+    border: 1.5px solid var(--gold-bright);
+    background: linear-gradient(180deg, rgba(217,169,59,.22), rgba(0,0,0,.3));
+  }
+  .banner.show { display: block; }
+  .banner .big { font-size: 26px; font-weight: 900; color: var(--gold-bright); }
+  .banner .detail { margin-top: 4px; font-size: 15px; color: var(--cream); line-height: 1.7; }
+
+  /* ===== Actions ===== */
+  .actions { display: flex; gap: 10px; margin-top: 14px; }
+  .actions button {
+    flex: 1; min-height: 56px; border-radius: 14px; cursor: pointer; font: inherit;
+    font-size: 18px; font-weight: 900; color: var(--gold-bright);
+    background: linear-gradient(180deg, #7d1620, #4c0b12);
+    border: 2px solid var(--gold);
+    box-shadow: 0 6px 16px rgba(0,0,0,.45);
+  }
+  .actions button:active { transform: translateY(1px); }
+  .actions button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+  .actions .pass small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+  .reset-row { text-align: center; margin-top: 10px; }
+  .reset-row button {
+    min-height: 40px; padding: 6px 16px; background: none; border: none; cursor: pointer;
+    color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px;
+  }
+
+  @media (max-width: 400px) {
+    .frame { padding: 16px 11px 14px; border-radius: 20px; }
+    .tile { height: 76px; }
+    .tile .half { font-size: 21px; }
+    .hand { gap: 5px; }
+    .stat .value { font-size: 21px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tile.playable, .btile { animation: none; }
+    .tile { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="frame">
+  <div class="head">
+    <div class="logo-tile" aria-hidden="true">
+      <div class="half"><span class="pips" id="logoPipsTop"></span></div>
+      <div class="half"><span class="pips" id="logoPipsBottom"></span></div>
+    </div>
+    <h1>دومينو</h1>
+    <div class="subtitle">DOMINO &middot; BATTLE</div>
+  </div>
+
+  <section class="stats" aria-label="عدادات اللعبة">
+    <div class="stat"><div class="label">النقاط</div><div class="value" id="statScore">0</div></div>
+    <div class="stat"><div class="label">الطاولة</div><div class="value" id="statBoard">1</div></div>
+    <div class="stat"><div class="label">كروتك</div><div class="value" id="statHand">7</div></div>
+    <div class="stat"><div class="label">الدور</div><div class="value" id="statTurn">1</div></div>
+  </section>
+  <div class="score-strip" id="scoreStrip"></div>
+
+  <nav class="modes" aria-label="وضع اللعب">
+    <button type="button" class="mode active" aria-current="true">SOLO</button>
+    <button type="button" class="mode" disabled title="قريبًا">2P</button>
+    <button type="button" class="mode" disabled title="قريبًا">3P</button>
+    <button type="button" class="mode" disabled title="قريبًا">4P</button>
+  </nav>
+
+  <p class="instruction">طابق الرقم المفتوح والعب قطعتك</p>
+  <p class="status" id="status">دورك الآن</p>
+  <p class="message" id="message" aria-live="polite"></p>
+
+  <div class="cpu-row" id="cpuRow" aria-label="قطع الكمبيوتر"></div>
+
+  <section class="board-wrap" aria-label="طاولة اللعب">
+    <div class="ends">
+      <span>الطرف الأيمن <b id="endRight">6</b></span>
+      <span>الطرف الأيسر <b id="endLeft">6</b></span>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="side-chooser" id="sideChooser">
+      <button type="button" id="playRight"></button>
+      <button type="button" id="playLeft"></button>
+      <button type="button" class="cancel" id="cancelSide">إلغاء</button>
+    </div>
+  </section>
+
+  <section class="hand-wrap" aria-label="قطعك">
+    <div class="hand-head"><span>كروتك</span><span class="sum" id="handSum"></span></div>
+    <div class="hand" id="hand"></div>
+    <p class="hint" id="hint"></p>
+  </section>
+
+  <div class="banner" id="banner" role="status">
+    <div class="big" id="bannerTitle"></div>
+    <div class="detail" id="bannerDetail"></div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="pass" id="passBtn">تمرير الكرت<small id="passHint"></small></button>
+    <button type="button" id="newBtn">لعبة جديدة</button>
+  </div>
+  <div class="reset-row"><button type="button" id="resetScores">تصفير النقاط التراكمية</button></div>
+</main>
+
+<script>
+"use strict";
+/*
+  DominoGame — منطق لعبة دومينو كامل، يعمل دون واجهة عند الحاجة.
+
+  القطعة مصفوفة [a, b]. حالة اللعبة (state):
+    seed, board (سلسلة موجّهة: board[0][0] الطرف الأيسر، وآخر قطعة [1] الطرف الأيمن)،
+    playerHand, cpuHand, stock (مخزون السحب)، turn ("player" | "cpu")،
+    turnNumber, scores {player, cpu} (تراكمية)، consecutivePasses،
+    over, winner ("player" | "cpu" | null)، result، lastMove، lastResult، message
+  أسماء بديلة للقراءة: table=board، boneyard=stock، hands={player,cpu}،
+    left/right/openEnds، turnCount=turnNumber، score=scores.
+
+  الدوال (كلها تعدّل state وتعيدها نفسها ما عدا playable و sum):
+    createGame(seed, options?)  لعبة جديدة: 7 لك، 7 للكمبيوتر، [6,6] على الطاولة، 13 مخزون.
+                                options.scores لحمل نقاط تراكمية. البذرة رقم أو نص.
+    playable(state, who?)       [{index, tile, sides:["left","right"], left, right}]
+                                who: "player" | "cpu" | مصفوفة يد. الافتراضي صاحب الدور.
+    applyMove(state, move, side?)  move: رقم فهرس في يد صاحب الدور، أو قطعة [a,b]،
+                                أو {index|tile, side, player}. side: "left" | "right".
+                                دون side يختار الجهة المناسبة (اليسار عند مناسبة الطرفين).
+    applyPass(state)            صاحب الدور: يسحب قطعة من المخزون إن وجد ويبقى الدور له،
+                                وإلا يمرّر الدور. تمرير الطرفين مع نفاد المخزون = انسداد.
+    cpuMove(state)              دور كامل للكمبيوتر: يسحب حتى يجد قطعة مناسبة ثم يلعب
+                                أفضلها، أو يمرّر عند نفاد المخزون.
+    sum(hand)                   مجموع نقاط يد (أو قطعة واحدة، أو sum(state, "player")).
+    newGame(state, seed?)       لعبة جديدة مع حفظ النقاط التراكمية من state.
+
+  الفوز بخلو اليد: نقاط = مجموع يد الخصم. الانسداد: الأقل مجموعًا يفوز بالفرق،
+  والتعادل دون نقاط. lastResult = {ok, reason?} نتيجة آخر محاولة.
+*/
+(function (global) {
+  var START_TILE = [6, 6];
+
+  function hashSeed(seed) {
+    if (typeof seed === "number" && isFinite(seed)) return seed >>> 0;
+    var s = String(seed == null ? "" : seed), h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    var a = hashSeed(seed) || 1;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function allTiles() {
+    var tiles = [];
+    for (var a = 0; a <= 6; a++) for (var b = a; b <= 6; b++) tiles.push([a, b]);
+    return tiles;
+  }
+  function tileSum(tile) {
+    if (!tile) return 0;
+    if (Array.isArray(tile)) return (tile[0] || 0) + (tile[1] || 0);
+    var x = tile.a != null ? tile.a : tile.left, y = tile.b != null ? tile.b : tile.right;
+    return (x || 0) + (y || 0);
+  }
+  function sum(input, who) {
+    if (input && !Array.isArray(input) && (input.playerHand || input.cpuHand)) {
+      return sum(who === "cpu" || who === "computer" ? input.cpuHand : input.playerHand);
+    }
+    if (!Array.isArray(input) || input.length === 0) return 0;
+    if (typeof input[0] === "number") return tileSum(input);
+    var total = 0;
+    for (var i = 0; i < input.length; i++) total += tileSum(input[i]);
+    return total;
+  }
+  function handOf(state, who) {
+    if (Array.isArray(who)) return who;
+    if (who === "cpu" || who === "computer") return state.cpuHand;
+    if (who === "player" || who === "you" || who === "human") return state.playerHand;
+    return state.turn === "cpu" ? state.cpuHand : state.playerHand;
+  }
+  function leftEnd(state) { return state.board[0][0]; }
+  function rightEnd(state) { return state.board[state.board.length - 1][1]; }
+  function sidesFor(state, tile) {
+    var sides = [];
+    if (tile[0] === leftEnd(state) || tile[1] === leftEnd(state)) sides.push("left");
+    if (tile[0] === rightEnd(state) || tile[1] === rightEnd(state)) sides.push("right");
+    return sides;
+  }
+  function playable(state, who) {
+    if (!state || state.over) return [];
+    var hand = handOf(state, who), out = [];
+    for (var i = 0; i < hand.length; i++) {
+      var sides = sidesFor(state, hand[i]);
+      if (sides.length) {
+        out.push({
+          index: i,
+          tile: [hand[i][0], hand[i][1]],
+          sides: sides,
+          left: sides.indexOf("left") >= 0,
+          right: sides.indexOf("right") >= 0
+        });
+      }
+    }
+    return out;
+  }
+  function fail(state, reason) {
+    state.lastResult = { ok: false, reason: reason };
+    return state;
+  }
+  function finish(state, winner, points, type) {
+    state.over = true;
+    state.winner = winner;
+    if (winner && points > 0) state.scores[winner] += points;
+    state.result = {
+      type: type, winner: winner, points: points,
+      playerSum: sum(state.playerHand), cpuSum: sum(state.cpuHand)
+    };
+    state.message = winner === "player" ? "فزت بالجولة" :
+      winner === "cpu" ? "فاز الكمبيوتر بالجولة" : "تعادل";
+  }
+  function switchTurn(state) {
+    state.turn = state.turn === "player" ? "cpu" : "player";
+    state.turnNumber += 1;
+  }
+  function normalizeSide(side) {
+    if (side === "left" || side === "L" || side === 0 || side === "يسار") return "left";
+    if (side === "right" || side === "R" || side === 1 || side === "يمين") return "right";
+    return null;
+  }
+
+  function createGame(seed, options) {
+    options = options || {};
+    var scoresIn = options.scores || options.score || options;
+    var rand = rng(seed == null ? Math.floor(Math.random() * 4294967296) : seed);
+    var deck = allTiles().filter(function (t) {
+      return !(t[0] === START_TILE[0] && t[1] === START_TILE[1]);
+    });
+    for (var i = deck.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1)), tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp;
+    }
+    var state = {
+      seed: seed == null ? null : seed,
+      board: [[START_TILE[0], START_TILE[1]]],
+      playerHand: deck.slice(0, 7),
+      cpuHand: deck.slice(7, 14),
+      stock: deck.slice(14),
+      turn: "player",
+      turnNumber: 1,
+      scores: {
+        player: (scoresIn && scoresIn.player) || 0,
+        cpu: (scoresIn && scoresIn.cpu) || 0
+      },
+      consecutivePasses: 0,
+      over: false,
+      winner: null,
+      result: null,
+      lastMove: null,
+      lastResult: { ok: true },
+      message: "دورك الآن"
+    };
+    Object.defineProperties(state, {
+      table: { get: function () { return state.board; } },
+      boneyard: { get: function () { return state.stock; } },
+      hands: { get: function () { return { player: state.playerHand, cpu: state.cpuHand }; } },
+      left: { get: function () { return leftEnd(state); } },
+      right: { get: function () { return rightEnd(state); } },
+      openEnds: { get: function () { return [leftEnd(state), rightEnd(state)]; } },
+      score: { get: function () { return state.scores; } },
+      turnCount: {
+        get: function () { return state.turnNumber; },
+        set: function (v) { state.turnNumber = v; }
+      }
+    });
+    return state;
+  }
+
+  function applyMove(state, move, sideArg) {
+    if (!state || state.over) return fail(state, "game-over");
+    var player = state.turn, side = normalizeSide(sideArg), index = -1;
+    if (typeof move === "number") {
+      index = move;
+    } else if (Array.isArray(move)) {
+      var hand0 = handOf(state, player);
+      for (var k = 0; k < hand0.length; k++) {
+        if ((hand0[k][0] === move[0] && hand0[k][1] === move[1]) ||
+            (hand0[k][0] === move[1] && hand0[k][1] === move[0])) { index = k; break; }
+      }
+    } else if (move && typeof move === "object") {
+      if (move.player) player = move.player === "computer" ? "cpu" : move.player;
+      if (move.side != null) side = normalizeSide(move.side);
+      if (typeof move.index === "number") index = move.index;
+      else if (move.tile) return applyMove(state, move.tile, side);
+    }
+    if (player !== state.turn) return fail(state, "not-your-turn");
+    var hand = handOf(state, player);
+    if (index < 0 || index >= hand.length) return fail(state, "tile-not-in-hand");
+    var tile = hand[index], sides = sidesFor(state, tile);
+    if (!sides.length) return fail(state, "tile-does-not-match");
+    if (side && sides.indexOf(side) < 0) return fail(state, "side-does-not-match");
+    if (!side) side = sides[0];
+
+    hand.splice(index, 1);
+    var placed;
+    if (side === "left") {
+      var endL = leftEnd(state);
+      placed = tile[1] === endL ? [tile[0], tile[1]] : [tile[1], tile[0]];
+      state.board.unshift(placed);
+    } else {
+      var endR = rightEnd(state);
+      placed = tile[0] === endR ? [tile[0], tile[1]] : [tile[1], tile[0]];
+      state.board.push(placed);
+    }
+    state.consecutivePasses = 0;
+    state.lastMove = {
+      type: "move", player: player, tile: [tile[0], tile[1]],
+      placed: [placed[0], placed[1]], side: side, index: index, drawn: []
+    };
+    state.lastResult = { ok: true };
+    if (hand.length === 0) {
+      var opponent = player === "player" ? "cpu" : "player";
+      finish(state, player, sum(handOf(state, opponent)), "empty-hand");
+    } else {
+      switchTurn(state);
+      state.message = state.turn === "player" ? "دورك الآن" : "دور الكمبيوتر";
+    }
+    return state;
+  }
+
+  function applyPass(state, who) {
+    if (!state || state.over) return fail(state, "game-over");
+    var player = state.turn;
+    if (who && (who === "computer" ? "cpu" : who) !== player) return fail(state, "not-your-turn");
+    var hand = handOf(state, player);
+    if (state.stock.length > 0) {
+      var drawn = state.stock.pop();
+      hand.push(drawn);
+      state.consecutivePasses = 0;
+      state.lastMove = { type: "draw", player: player, tile: [drawn[0], drawn[1]], drawn: [[drawn[0], drawn[1]]] };
+      state.lastResult = { ok: true };
+      state.message = player === "player" ? "سحبت قطعة من المخزون" : "سحب الكمبيوتر قطعة";
+      return state;
+    }
+    state.consecutivePasses += 1;
+    state.lastMove = { type: "pass", player: player, drawn: [] };
+    state.lastResult = { ok: true };
+    if (state.consecutivePasses >= 2) {
+      var p = sum(state.playerHand), c = sum(state.cpuHand);
+      if (p === c) finish(state, null, 0, "blocked");
+      else finish(state, p < c ? "player" : "cpu", Math.abs(p - c), "blocked");
+    } else {
+      switchTurn(state);
+      state.message = state.turn === "player" ? "دورك الآن" : "دور الكمبيوتر";
+    }
+    return state;
+  }
+
+  function cpuChoice(state, options) {
+    var best = null, bestScore = -Infinity;
+    options.forEach(function (opt) {
+      opt.sides.forEach(function (side) {
+        var tile = opt.tile;
+        var openAfter = side === "left"
+          ? (tile[1] === leftEnd(state) ? tile[0] : tile[1])
+          : (tile[0] === rightEnd(state) ? tile[1] : tile[0]);
+        var keep = 0;
+        state.cpuHand.forEach(function (t, i) {
+          if (i !== opt.index && (t[0] === openAfter || t[1] === openAfter)) keep++;
+        });
+        var score = tile[0] + tile[1] + (tile[0] === tile[1] ? 3 : 0) + keep * 1.5;
+        if (state.cpuHand.length === 1) score += 100;
+        if (score > bestScore) { bestScore = score; best = { index: opt.index, side: side }; }
+      });
+    });
+    return best;
+  }
+
+  function cpuMove(state) {
+    if (!state || state.over) return fail(state, "game-over");
+    if (state.turn !== "cpu") return fail(state, "not-cpu-turn");
+    var drawn = [], options = playable(state, "cpu");
+    while (!options.length && state.stock.length > 0) {
+      var tile = state.stock.pop();
+      state.cpuHand.push(tile);
+      drawn.push([tile[0], tile[1]]);
+      options = playable(state, "cpu");
+    }
+    if (!options.length) {
+      applyPass(state);
+      if (state.lastMove) state.lastMove.drawn = drawn;
+      return state;
+    }
+    var choice = cpuChoice(state, options);
+    applyMove(state, choice.index, choice.side);
+    if (state.lastMove) state.lastMove.drawn = drawn;
+    return state;
+  }
+
+  function newGame(state, seed) {
+    return createGame(seed == null ? Math.floor(Math.random() * 4294967296) : seed,
+      { scores: state ? state.scores : null });
+  }
+
+  var api = {
+    createGame: createGame,
+    playable: playable,
+    applyMove: applyMove,
+    applyPass: applyPass,
+    cpuMove: cpuMove,
+    sum: sum,
+    newGame: newGame,
+    openEnds: function (state) { return [leftEnd(state), rightEnd(state)]; },
+    allTiles: allTiles
+  };
+  global.DominoGame = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+
+  /* ================= الواجهة ================= */
+  if (typeof document === "undefined") return;
+
+  var PIP_MAP = {
+    0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8],
+    4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
+  };
+  function fillPips(el, n) {
+    for (var i = 0; i < 9; i++) {
+      var dot = document.createElement("i");
+      if (PIP_MAP[n].indexOf(i) >= 0) dot.className = "on";
+      el.appendChild(dot);
+    }
+  }
+  fillPips(document.getElementById("logoPipsTop"), 6);
+  fillPips(document.getElementById("logoPipsBottom"), 6);
+
+  var els = {};
+  ["statScore", "statBoard", "statHand", "statTurn", "scoreStrip", "status", "message",
+   "cpuRow", "board", "endLeft", "endRight", "hand", "handSum", "hint", "banner",
+   "bannerTitle", "bannerDetail", "passBtn", "passHint", "newBtn", "resetScores",
+   "sideChooser", "playLeft", "playRight", "cancelSide"].forEach(function (id) {
+    els[id] = document.getElementById(id);
+  });
+
+  var state = createGame(Math.floor(Math.random() * 4294967296));
+  var selected = -1, busy = false, cpuTimer = null, flash = "";
+
+  function tileText(t) { return t[0] + "|" + t[1]; }
+  function describeMove(m) {
+    if (!m) return "";
+    var who = m.player === "player" ? "لعبت" : "لعب الكمبيوتر";
+    if (m.type === "move") {
+      var drew = m.drawn && m.drawn.length ? "بعد سحب " + m.drawn.length + "، " : "";
+      return drew + who + " " + tileText(m.tile) + (m.side === "left" ? " في اليسار" : " في اليمين");
+    }
+    if (m.type === "draw") return m.player === "player" ? "سحبت قطعة من المخزون" : "سحب الكمبيوتر قطعة";
+    if (m.type === "pass") return m.player === "player" ? "مرّرت الدور" : "مرّر الكمبيوتر الدور";
+    return "";
+  }
+
+  function render() {
+    var options = playable(state, "player");
+    var playableIdx = {};
+    options.forEach(function (o) { playableIdx[o.index] = o; });
+    var myTurn = !state.over && !busy && state.turn === "player";
+
+    els.statScore.textContent = state.scores.player;
+    els.statBoard.textContent = state.board.length;
+    els.statHand.textContent = state.playerHand.length;
+    els.statTurn.textContent = state.turnNumber;
+    els.scoreStrip.innerHTML = "";
+    els.scoreStrip.appendChild(document.createTextNode("أنت "));
+    var b1 = document.createElement("b"); b1.textContent = state.scores.player;
+    els.scoreStrip.appendChild(b1);
+    els.scoreStrip.appendChild(document.createTextNode(" × الكمبيوتر "));
+    var b2 = document.createElement("b"); b2.textContent = state.scores.cpu;
+    els.scoreStrip.appendChild(b2);
+    els.scoreStrip.appendChild(document.createTextNode(
+      "  •  المخزون " + state.stock.length + "  •  قطع الخصم " + state.cpuHand.length));
+
+    els.status.textContent = state.over ? "انتهت الجولة" :
+      busy || state.turn === "cpu" ? "دور الكمبيوتر…" : "دورك الآن";
+    els.message.textContent = flash || describeMove(state.lastMove);
+
+    /* قطع الكمبيوتر */
+    els.cpuRow.innerHTML = "";
+    var cpuLabel = document.createElement("span");
+    cpuLabel.className = "cpu-label";
+    cpuLabel.textContent = "الكمبيوتر";
+    els.cpuRow.appendChild(cpuLabel);
+    state.cpuHand.forEach(function (t) {
+      var d = document.createElement("div");
+      if (state.over) { d.className = "back-tile revealed"; d.textContent = tileText(t); }
+      else { d.className = "back-tile"; d.textContent = "◆"; }
+      els.cpuRow.appendChild(d);
+    });
+    if (!state.cpuHand.length) {
+      var none = document.createElement("span");
+      none.className = "cpu-label"; none.textContent = "لا قطع";
+      els.cpuRow.appendChild(none);
+    }
+
+    /* الطاولة */
+    els.endLeft.textContent = leftEnd(state);
+    els.endRight.textContent = rightEnd(state);
+    els.board.innerHTML = "";
+    els.board.className = "board" + (state.board.length > 10 ? " size-s" : state.board.length > 5 ? " size-m" : "");
+    state.board.forEach(function (t, i) {
+      var d = document.createElement("div");
+      d.className = "btile" + (t[0] === t[1] ? " double" : "");
+      if (state.lastMove && state.lastMove.type === "move" &&
+          ((state.lastMove.side === "left" && i === 0) ||
+           (state.lastMove.side === "right" && i === state.board.length - 1))) {
+        d.className += " last";
+      }
+      [0, 1].forEach(function (h) {
+        var half = document.createElement("div");
+        half.className = "half";
+        if ((i === 0 && h === 0) || (i === state.board.length - 1 && h === 1)) half.className += " open";
+        half.textContent = t[h];
+        d.appendChild(half);
+      });
+      els.board.appendChild(d);
+    });
+
+    /* اختيار الجهة */
+    var showChooser = myTurn && selected >= 0 && playableIdx[selected] && playableIdx[selected].sides.length === 2;
+    els.sideChooser.className = "side-chooser" + (showChooser ? " show" : "");
+    if (showChooser) {
+      els.playRight.textContent = "العب يمين • " + rightEnd(state);
+      els.playLeft.textContent = "العب يسار • " + leftEnd(state);
+    }
+
+    /* يد اللاعب */
+    els.hand.innerHTML = "";
+    els.handSum.textContent = "مجموعها " + sum(state.playerHand) + " نقطة";
+    state.playerHand.forEach(function (t, i) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      var isPlayable = myTurn && !!playableIdx[i];
+      btn.className = "tile" + (isPlayable ? " playable" : myTurn ? " dim" : "") +
+        (i === selected ? " selected" : "");
+      btn.setAttribute("aria-label", "قطعة " + tileText(t) + (isPlayable ? "، قابلة للعب" : ""));
+      [0, 1].forEach(function (h) {
+        var half = document.createElement("span");
+        half.className = "half";
+        half.textContent = t[h];
+        btn.appendChild(half);
+      });
+      btn.addEventListener("click", function () { onTile(i); });
+      els.hand.appendChild(btn);
+    });
+
+    els.hint.textContent = state.over ? "ابدأ لعبة جديدة، النقاط التراكمية محفوظة" :
+      !myTurn ? "انتظر حركة الكمبيوتر" :
+      selected >= 0 ? "هذه القطعة تناسب الطرفين، اختر الجهة" :
+      options.length ? "اختر قطعة مضيئة قابلة للعب" :
+      state.stock.length ? "لا قطعة مناسبة، مرّر لتسحب من المخزون" :
+      "لا قطعة مناسبة ولا مخزون، مرّر الدور";
+
+    /* لافتة النهاية */
+    if (state.over && state.result) {
+      var r = state.result;
+      els.banner.className = "banner show";
+      els.bannerTitle.textContent = state.winner === "player" ? "فزت بالجولة" :
+        state.winner === "cpu" ? "فاز الكمبيوتر" : "تعادل";
+      els.bannerDetail.textContent =
+        (r.type === "blocked" ? "انسدّت الطاولة. " : "خلت يد الفائز. ") +
+        "مجموعك " + r.playerSum + "، مجموع الكمبيوتر " + r.cpuSum +
+        (r.points ? "، نقاط الجولة +" + r.points + (state.winner === "player" ? " لك" : " للكمبيوتر") : "، دون نقاط") +
+        ". النتيجة التراكمية: أنت " + state.scores.player + " × الكمبيوتر " + state.scores.cpu;
+    } else {
+      els.banner.className = "banner";
+    }
+
+    /* زر التمرير */
+    var canPass = myTurn && options.length === 0;
+    els.passBtn.disabled = !canPass;
+    els.passHint.textContent = state.over ? "" :
+      options.length && state.turn === "player" ? "عندك قطعة قابلة للعب" :
+      state.stock.length ? "يسحب من المخزون (" + state.stock.length + ")" : "المخزون فارغ، يمرّر الدور";
+  }
+
+  function scheduleCpu() {
+    if (state.over || state.turn !== "cpu") { busy = false; render(); return; }
+    busy = true;
+    render();
+    cpuTimer = setTimeout(function () {
+      cpuTimer = null;
+      cpuMove(state);
+      busy = false;
+      selected = -1;
+      flash = "";
+      render();
+    }, 800);
+  }
+
+  function onTile(i) {
+    if (busy || state.over || state.turn !== "player") return;
+    var options = playable(state, "player");
+    var opt = null;
+    options.forEach(function (o) { if (o.index === i) opt = o; });
+    if (!opt) {
+      flash = "هذه القطعة لا تطابق الطرفين المفتوحين " + leftEnd(state) + " و" + rightEnd(state);
+      render();
+      return;
+    }
+    flash = "";
+    if (opt.sides.length === 2 && selected !== i) {
+      selected = i;
+      render();
+      return;
+    }
+    selected = -1;
+    applyMove(state, i, opt.sides[0]);
+    render();
+    scheduleCpu();
+  }
+
+  function playSelected(side) {
+    if (selected < 0) return;
+    var i = selected;
+    selected = -1;
+    flash = "";
+    applyMove(state, i, side);
+    render();
+    scheduleCpu();
+  }
+  els.playLeft.addEventListener("click", function () { playSelected("left"); });
+  els.playRight.addEventListener("click", function () { playSelected("right"); });
+  els.cancelSide.addEventListener("click", function () { selected = -1; render(); });
+
+  els.passBtn.addEventListener("click", function () {
+    if (busy || state.over || state.turn !== "player") return;
+    if (playable(state, "player").length) return;
+    selected = -1;
+    flash = "";
+    applyPass(state);
+    render();
+    if (!state.over && state.turn === "cpu") scheduleCpu();
+  });
+
+  els.newBtn.addEventListener("click", function () {
+    if (cpuTimer) { clearTimeout(cpuTimer); cpuTimer = null; }
+    busy = false; selected = -1; flash = "";
+    state = newGame(state);
+    render();
+  });
+
+  els.resetScores.addEventListener("click", function () {
+    state.scores.player = 0;
+    state.scores.cpu = 0;
+    flash = "صُفّرت النقاط التراكمية";
+    render();
+  });
+
+  render();
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+</body>
+</html>

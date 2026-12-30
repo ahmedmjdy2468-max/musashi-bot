@@ -1,4 +1,5 @@
 import { normalizeArabic } from "../../core/normalizeArabic.js";
+import { htmlGamesListText } from "./htmlGames.js";
 import { loadGameCatalog, GAME_CATEGORIES } from "../../core/gameCatalog.js";
 import { gameLink } from "../../lib/gamesWeb.js";
 import { IDENTITY } from "../../core/theme.js";
@@ -218,13 +219,13 @@ const handler = async (m, { conn, command = "", args = [] }) => {
       try {
         return await sendInteractiveCard(conn, m.chat, {
           title: "🎮 دليل الألعاب",
-          body: result.text,
-          fallbackBody: result.text,
+          body: `${result.text}\n\n${htmlGamesListText()}`,
+          fallbackBody: `${result.text}\n\n${htmlGamesListText()}`,
           footer: IDENTITY.signature,
           buttons: result.entries.map((g) => quickReplyButton(`${g.type === "link" ? "🎮" : "💬"} ${g.name}`, `.لعب ${g.id}`)),
         }, m);
       } catch {
-        return m.reply(result.text);
+        return m.reply(`${result.text}\n\n${htmlGamesListText()}`);
       }
     }
     if (!["لعب", "لعبه", "game", "randomgame"].includes(cmd)) return;
@@ -256,7 +257,7 @@ const handler = async (m, { conn, command = "", args = [] }) => {
   }
 };
 
-handler.command = ["الالعاب", "لعب", "بحث_لعبة"];
+handler.command = ["الالعاب", "العاب", "لعب", "بحث_لعبة"];
 handler.usage = ["الالعاب [صفحة]", "الالعاب [تصنيف] [صفحة]", "لعب [تصنيف]", "بحث_لعبة [اسم]"];
 handler.example = ".الالعاب 2";
 handler.category = "games";

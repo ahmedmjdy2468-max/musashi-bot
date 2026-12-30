@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>مسابقة ثقافية | موساشي</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,Tahoma,Arial,sans-serif;background:radial-gradient(circle at top,#5b0f14,#1a0507 70%);color:#f7e7b4;min-height:100vh;overflow-x:hidden}
+.wrap{max-width:500px;margin:0 auto;padding:18px 14px 28px;text-align:center}
+h1{margin:6px 0 4px;font-size:31px;color:#f2c94c}.sub{color:#e8c9a0;margin:0 0 14px}
+.stats{display:flex;gap:8px;margin:12px 0}.stats div{flex:1;background:#2a0a0d;border:1px solid #7f1d1d;border-radius:12px;padding:9px}.stats b{display:block;color:#f2c94c;font-size:21px}
+.bar{height:12px;background:#2a0a0d;border:1px solid #d4af37;border-radius:999px;overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#b91c1c,#f2c94c);width:0;transition:width .3s}
+.q{background:#2a0a0d;border:1px solid #d4af37;border-radius:16px;padding:20px 14px;font-size:21px;font-weight:800;line-height:1.7;min-height:96px;display:flex;align-items:center;justify-content:center}
+.opts{display:grid;gap:10px;margin:16px 0}
+.opt{background:#4a0e13;color:#ffe9a8;border:2px solid #d4af37;border-radius:14px;padding:15px;font-size:18px;font-weight:700;cursor:pointer;text-align:right}
+.opt:active{transform:scale(.99)}.opt.good{background:#14532d;border-color:#4ade80}.opt.bad{background:#7f1d1d;border-color:#f87171}
+.opt:disabled{opacity:.92;cursor:default}
+.status{min-height:34px;font-size:17px;font-weight:700;margin:8px 0}
+.btn{background:linear-gradient(#b91c1c,#7f1d1d);color:#ffe9a8;border:2px solid #d4af37;border-radius:999px;padding:13px 28px;font-size:18px;font-weight:800;cursor:pointer;width:100%;max-width:360px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🏆 مسابقة ثقافية</h1>
+<p class="sub">١٠ أسئلة عربية — كل إجابة صحيحة بـ١٠ نقاط!</p>
+<div class="stats"><div>السؤال<b id="qnum">1 / 10</b></div><div>النقاط<b id="score">0</b></div><div>الصحيحة<b id="correct">0</b></div></div>
+<div class="bar"><i id="fill"></i></div>
+<div class="q" id="question"></div>
+<div class="opts" id="opts"></div>
+<div class="status" id="status"></div>
+<button class="btn" id="newBtn">🔄 لعبة جديدة</button>
+</div>
+<script>
+const bank=[
+{q:'ما عاصمة سلطنة عُمان؟',o:['مسقط','صلالة','نزوى','صحار'],a:0},
+{q:'كم عدد أيام السنة الكبيسة؟',o:['٣٦٤','٣٦٥','٣٦٦','٣٦٠'],a:2},
+{q:'ما أكبر كوكب في المجموعة الشمسية؟',o:['زحل','المشتري','الأرض','المريخ'],a:1},
+{q:'من كتب مسرحية «هاملت»؟',o:['ديكنز','شكسبير','هوميروس','تولستوي'],a:1},
+{q:'ما أطول نهر في العالم؟',o:['الأمازون','النيل','الفرات','الدانوب'],a:1},
+{q:'كم عدد ألوان قوس قزح؟',o:['خمسة','ستة','سبعة','ثمانية'],a:2},
+{q:'ما عاصمة اليابان؟',o:['سيول','بكين','طوكيو','بانكوك'],a:2},
+{q:'ما العنصر الكيميائي الذي رمزه O؟',o:['الذهب','الأكسجين','الحديد','الهيدروجين'],a:1},
+{q:'في أي قارة تقع مصر؟',o:['آسيا','أوروبا','أفريقيا','أمريكا الجنوبية'],a:2},
+{q:'كم عدد لاعبي فريق كرة القدم داخل الملعب؟',o:['تسعة','عشرة','أحد عشر','اثنا عشر'],a:2},
+{q:'ما أكبر محيطات العالم؟',o:['الأطلسي','الهندي','الهادئ','المتجمد الشمالي'],a:2},
+{q:'ما لغة البرازيل الرسمية؟',o:['الإسبانية','البرتغالية','الفرنسية','الإنجليزية'],a:1},
+{q:'كم يساوي ١٥ × ٤؟',o:['٥٠','٥٥','٦٠','٦٥'],a:2},
+{q:'ما أسرع حيوان بري؟',o:['الأسد','الفهد','الحصان','الغزال'],a:1},
+{q:'أين يقع برج إيفل؟',o:['لندن','روما','باريس','مدريد'],a:2},
+{q:'ما الغاز الذي نتنفسه للبقاء؟',o:['ثاني أكسيد الكربون','النيتروجين','الأكسجين','الهيليوم'],a:2},
+{q:'كم عدد سور القرآن الكريم؟',o:['١١٠','١١٤','١٢٠','١٠٠'],a:1},
+{q:'ما عاصمة اليمن؟',o:['عدن','تعز','صنعاء','الحديدة'],a:2},
+{q:'ما أقرب كوكب إلى الشمس؟',o:['الزهرة','عطارد','المريخ','الأرض'],a:1},
+{q:'كم دقيقة في ساعتين ونصف؟',o:['١٢٠','١٤٠','١٥٠','١٦٠'],a:2}
+];
+let quiz=[],idx=0,score=0,correct=0,locked=false;
+const qEl=document.getElementById('question'),optsEl=document.getElementById('opts'),statusEl=document.getElementById('status');
+function shuffle(a){return a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])}
+function update(){document.getElementById('qnum').textContent=Math.min(idx+1,10)+' / 10';document.getElementById('score').textContent=score;document.getElementById('correct').textContent=correct;document.getElementById('fill').style.width=(idx/10*100)+'%'}
+function show(){locked=false;const item=quiz[idx];qEl.textContent=item.q;statusEl.textContent='';optsEl.innerHTML='';update();
+item.opts.forEach(opt=>{const b=document.createElement('button');b.className='opt';b.textContent=opt.text;b.onclick=()=>answer(b,opt.ok);optsEl.appendChild(b)})}
+function answer(btn,ok){if(locked)return;locked=true;const item=quiz[idx];
+[...optsEl.children].forEach((b,i)=>{b.disabled=true;if(item.opts[i].ok)b.classList.add('good')});
+if(ok){score+=10;correct++;statusEl.textContent='✅ إجابة صحيحة! +10 نقاط'}else{btn.classList.add('bad');statusEl.textContent='❌ خطأ! الإجابة الصحيحة مظللة بالأخضر'}
+idx++;update();
+setTimeout(()=>{if(idx<10)show();else finish()},1400)}
+function finish(){document.getElementById('fill').style.width='100%';document.getElementById('qnum').textContent='10 / 10';
+const msg=correct===10?'🏆 عبقري! علامة كاملة!':correct>=7?'🎉 ممتاز! ثقافة رائعة':correct>=4?'👏 جيد! واصل التعلم':'💪 حاول مجددًا وستتحسن!';
+qEl.textContent=msg;optsEl.innerHTML='';statusEl.textContent='نتيجتك: '+correct+' من ١٠ — '+score+' نقطة'}
+function newGame(){quiz=shuffle(bank).slice(0,10).map(item=>({q:item.q,opts:shuffle(item.o.map((text,i)=>({text,ok:i===item.a})))}));idx=0;score=0;correct=0;show()}
+document.getElementById('newBtn').onclick=newGame;newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>سرعة الحساب | Musashi</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden;background:#160607;color:#fff7e6;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+body{min-height:100dvh;background:radial-gradient(900px 500px at 50% -10%,#7f1d1d 0,#3b0a0d 45%,#160607 100%);padding:14px}
+.wrap{max-width:460px;margin:0 auto}
+h1{margin:4px 0 2px;text-align:center;font-size:30px;color:#f5c542;text-shadow:0 2px 14px #000}
+.sub{text-align:center;color:#f3d9a4;margin:0 0 12px;font-size:14px}
+.bar{display:flex;gap:8px;margin:10px 0}
+.pill{flex:1;text-align:center;background:rgba(0,0,0,.38);border:1px solid #b8860b;border-radius:14px;padding:8px 4px;font-weight:700}
+.pill b{color:#ffd76a;font-size:22px;display:block}
+.track{height:14px;background:rgba(0,0,0,.5);border:1px solid #b8860b;border-radius:99px;overflow:hidden;margin:12px 0}
+.fill{height:100%;width:100%;background:linear-gradient(90deg,#e63946,#f5c542);border-radius:99px;transition:width .2s linear}
+.card{background:rgba(0,0,0,.42);border:2px solid #d4a017;border-radius:22px;padding:26px 14px;text-align:center;box-shadow:0 12px 35px rgba(0,0,0,.55)}
+.q{font-size:clamp(40px,13vw,58px);font-weight:900;color:#ffe9ad;direction:ltr;letter-spacing:2px;line-height:1.2}
+.level{color:#f3d9a4;font-weight:700;margin-top:6px}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.ans{padding:20px 6px;border:1px solid #b8860b;border-radius:16px;background:linear-gradient(180deg,#8f1d22,#5c0e12);color:#ffe9ad;font-size:28px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #2b0507;touch-action:manipulation}
+.ans:active{transform:translateY(3px);box-shadow:0 2px 0 #2b0507}
+.ans.good{background:linear-gradient(180deg,#2e9e5b,#176b3a);color:#fff}
+.ans.bad{background:linear-gradient(180deg,#e63946,#8f1d22);color:#fff;animation:shake .3s}
+@keyframes shake{25%{transform:translateX(5px)}75%{transform:translateX(-5px)}}
+.new{width:100%;margin-top:14px;padding:15px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffd76a,#c9930a);color:#2b1400;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #7a5500}
+.new:active{transform:translateY(3px);box-shadow:0 3px 0 #7a5500}
+.msg{text-align:center;min-height:28px;margin:12px 0 0;color:#ffe9ad;font-weight:800;font-size:17px}
+.hint{text-align:center;color:#d8b98a;font-size:13px;margin-top:8px;line-height:1.7}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>🧮 سرعة الحساب</h1>
+<p class="sub">أجب بسرعة قبل انتهاء الوقت — الأسئلة تصعب مع تقدمك</p>
+<div class="bar">
+<div class="pill">النقاط<b id="score">0</b></div>
+<div class="pill">الوقت<b id="time">60</b></div>
+<div class="pill">سلسلة 🔥<b id="streak">0</b></div>
+</div>
+<div class="track"><div class="fill" id="fill"></div></div>
+<div class="card">
+<div class="q" id="question">؟</div>
+<div class="level" id="level">المستوى 1</div>
+</div>
+<div class="answers" id="answers"></div>
+<p class="msg" id="msg">اضغط «لعبة جديدة» للبدء</p>
+<button class="new" id="newGame" type="button">لعبة جديدة</button>
+<p class="hint">الإجابة الصحيحة: +10 نقاط و+ثانيتين. الخاطئة: −5 نقاط و−3 ثوانٍ. كل 5 إجابات صحيحة متتالية = مكافأة +20.</p>
+</main>
+<script>
+(function(){
+"use strict";
+var qEl=document.getElementById("question"),aEl=document.getElementById("answers"),scoreEl=document.getElementById("score"),
+timeEl=document.getElementById("time"),streakEl=document.getElementById("streak"),fill=document.getElementById("fill"),
+levelEl=document.getElementById("level"),msg=document.getElementById("msg");
+var score,streak,best,correctCount,answered,timeLeft,timer,playing,answer,locked;
+function rnd(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function makeQuestion(){
+ var level=Math.min(5,1+Math.floor(correctCount/6));
+ levelEl.textContent="المستوى "+level;
+ var ops=level===1?["+","-"]:level===2?["+","-","×"]:["+","-","×","÷"];
+ var op=ops[rnd(0,ops.length-1)],a,b;
+ if(op==="+"){a=rnd(3,15+level*18);b=rnd(3,15+level*18);answer=a+b;}
+ else if(op==="-"){a=rnd(8,20+level*20);b=rnd(2,a-1);answer=a-b;}
+ else if(op==="×"){a=rnd(2,4+level*2);b=rnd(2,9);answer=a*b;}
+ else{b=rnd(2,9);answer=rnd(2,4+level*2);a=b*answer;}
+ qEl.textContent=a+" "+op+" "+b+" = ؟";
+ var opts={};opts[answer]=true;
+ while(Object.keys(opts).length<4){
+   var d=answer+rnd(-12,12);
+   if(d!==answer&&d>=0)opts[d]=true;
+ }
+ var list=Object.keys(opts).map(Number).sort(function(){return Math.random()-.5;});
+ aEl.innerHTML="";locked=false;
+ list.forEach(function(v){
+   var btn=document.createElement("button");btn.type="button";btn.className="ans";btn.textContent=v;
+   btn.addEventListener("click",function(){pick(v,btn);});
+   aEl.appendChild(btn);
+ });
+}
+function sync(){
+ scoreEl.textContent=score;streakEl.textContent=streak;
+ timeEl.textContent=Math.max(0,Math.ceil(timeLeft));
+ fill.style.width=Math.max(0,Math.min(100,timeLeft/60*100))+"%";
+}
+function pick(v,btn){
+ if(!playing||locked)return;locked=true;answered++;
+ if(v===answer){
+   btn.classList.add("good");correctCount++;streak++;best=Math.max(best,streak);
+   score+=10;timeLeft=Math.min(60,timeLeft+2);
+   if(streak%5===0){score+=20;msg.textContent="🔥 سلسلة "+streak+"! مكافأة +20";}
+   else msg.textContent="صحيح! ⭐ +10";
+ }else{
+   btn.classList.add("bad");streak=0;score=Math.max(0,score-5);timeLeft-=3;
+   msg.textContent="خطأ! الإجابة الصحيحة: "+answer;
+   Array.prototype.forEach.call(aEl.children,function(b){if(Number(b.textContent)===answer)b.classList.add("good");});
+ }
+ sync();
+ if(timeLeft<=0){end();return;}
+ setTimeout(function(){if(playing)makeQuestion();},v===answer?280:750);
+}
+function end(){
+ playing=false;clearInterval(timer);timeLeft=0;sync();
+ qEl.textContent="🏁";levelEl.textContent="انتهى الوقت";
+ aEl.innerHTML="";
+ msg.textContent="نتيجتك: "+score+" نقطة · صحيحة "+correctCount+" من "+answered+" · أطول سلسلة 🔥"+best;
+}
+function newGame(){
+ clearInterval(timer);
+ score=0;streak=0;best=0;correctCount=0;answered=0;timeLeft=60;playing=true;
+ msg.textContent="هيّا! ⚡";sync();makeQuestion();
+ timer=setInterval(function(){
+   timeLeft-=.2;sync();
+   if(timeLeft<=0)end();
+ },200);
+}
+document.getElementById("newGame").addEventListener("click",newGame);
+score=0;streak=0;best=0;correctCount=0;answered=0;timeLeft=60;playing=false;sync();
+})();
+</script>
+</body>
+</html>

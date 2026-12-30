@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>لعبة الذاكرة | موساشي</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,Tahoma,Arial,sans-serif;background:radial-gradient(circle at top,#5b0f14,#1a0507 70%);color:#f7e7b4;min-height:100vh;overflow-x:hidden}
+.wrap{max-width:480px;margin:0 auto;padding:18px 14px 28px;text-align:center}
+h1{margin:6px 0 4px;font-size:31px;color:#f2c94c}.sub{color:#e8c9a0;margin:0 0 14px}
+.status{background:#2a0a0d;border:1px solid #d4af37;border-radius:14px;padding:12px;font-size:18px;font-weight:700}
+.stats{display:flex;gap:8px;margin:12px 0}.stats div{flex:1;background:#2a0a0d;border:1px solid #7f1d1d;border-radius:12px;padding:9px}.stats b{display:block;color:#f2c94c;font-size:22px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:400px;margin:14px auto}
+.card{aspect-ratio:.85;border:2px solid #d4af37;border-radius:14px;background:linear-gradient(145deg,#7f1d1d,#3b0a0e);color:#f2c94c;font-size:34px;cursor:pointer;transition:transform .25s}
+.card.open{background:#fff8e1;color:#7f1d1d;transform:rotateY(180deg)}
+.card.done{background:#14532d;border-color:#f2c94c;opacity:.85;cursor:default}
+.btn{background:linear-gradient(#b91c1c,#7f1d1d);color:#ffe9a8;border:2px solid #d4af37;border-radius:999px;padding:13px 28px;font-size:18px;font-weight:800;cursor:pointer;width:100%;max-width:360px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🧠 لعبة الذاكرة</h1>
+<p class="sub">اقلب بطاقتين وطابق الرموز المتشابهة بأقل محاولات!</p>
+<div class="status" id="status">ابدأ بقلب بطاقة</div>
+<div class="stats"><div>المحاولات<b id="moves">0</b></div><div>الأزواج<b id="pairs">0 / 8</b></div><div>الوقت<b id="time">0:00</b></div></div>
+<div class="board" id="board"></div>
+<button class="btn" id="newBtn">🔄 لعبة جديدة</button>
+</div>
+<script>
+const icons=['⚔️','🐉','🌙','⭐','🔥','💎','🏯','🎴'];
+let deck=[],first=null,lock=false,moves=0,pairs=0,seconds=0,timer=null,started=false;
+const boardEl=document.getElementById('board'),statusEl=document.getElementById('status');
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function update(){document.getElementById('moves').textContent=moves;document.getElementById('pairs').textContent=pairs+' / 8';document.getElementById('time').textContent=fmt(seconds)}
+function newGame(){clearInterval(timer);deck=[...icons,...icons].sort(()=>Math.random()-.5);first=null;lock=false;moves=0;pairs=0;seconds=0;started=false;statusEl.textContent='ابدأ بقلب بطاقة';boardEl.innerHTML='';
+deck.forEach((icon,i)=>{const b=document.createElement('button');b.className='card';b.textContent='؟';b.dataset.icon=icon;b.onclick=()=>flip(b);boardEl.appendChild(b)});update()}
+function flip(card){if(lock||card.classList.contains('open'))return;
+if(!started){started=true;timer=setInterval(()=>{seconds++;update()},1000)}
+card.classList.add('open');card.textContent=card.dataset.icon;
+if(!first){first=card;return}
+moves++;update();
+if(first.dataset.icon===card.dataset.icon){first.classList.add('done');card.classList.add('done');pairs++;first=null;statusEl.textContent=pairs===8?'🎉 مذهل! أكملتها في '+moves+' محاولة و '+fmt(seconds):'✅ زوج صحيح! أكمل';update();if(pairs===8)clearInterval(timer)}
+else{lock=true;statusEl.textContent='❌ ليست متطابقة، تذكّر مكانها!';const a=first;first=null;setTimeout(()=>{a.classList.remove('open');card.classList.remove('open');a.textContent='؟';card.textContent='؟';lock=false},800)}}
+document.getElementById('newBtn').onclick=newGame;newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>الثعبان | موساشي</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,Tahoma,Arial,sans-serif;background:radial-gradient(circle at top,#5b0f14,#1a0507 70%);color:#f7e7b4;min-height:100vh;overflow-x:hidden;touch-action:manipulation}
+.wrap{max-width:480px;margin:0 auto;padding:16px 14px 24px;text-align:center}
+h1{margin:4px 0;font-size:31px;color:#f2c94c}.sub{color:#e8c9a0;margin:0 0 12px}
+.status{background:#2a0a0d;border:1px solid #d4af37;border-radius:14px;padding:11px;font-size:17px;font-weight:700}
+.stats{display:flex;gap:8px;margin:11px 0}.stats div{flex:1;background:#2a0a0d;border:1px solid #7f1d1d;border-radius:12px;padding:8px}.stats b{display:block;color:#f2c94c;font-size:21px}
+canvas{display:block;width:min(92vw,400px);height:min(92vw,400px);margin:0 auto 14px;background:#170406;border:2px solid #d4af37;border-radius:16px;touch-action:none}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin:0 auto 14px;direction:ltr}
+.pad button{height:60px;font-size:26px;background:#4a0e13;color:#f2c94c;border:2px solid #d4af37;border-radius:14px;cursor:pointer}
+.pad button:active{background:#7f1d1d}.empty{visibility:hidden}
+.btn{background:linear-gradient(#b91c1c,#7f1d1d);color:#ffe9a8;border:2px solid #d4af37;border-radius:999px;padding:13px 28px;font-size:18px;font-weight:800;cursor:pointer;width:100%;max-width:360px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🐍 الثعبان</h1>
+<p class="sub">كُل التفاح الذهبي ولا تصطدم بالجدار أو بنفسك! أزرار اللمس أو الأسهم أو اسحب على اللوحة</p>
+<div class="status" id="status">اضغط «لعبة جديدة» للبدء</div>
+<div class="stats"><div>النقاط<b id="score">0</b></div><div>الطول<b id="len">3</b></div><div>الأفضل<b id="best">0</b></div></div>
+<canvas id="cv" width="400" height="400"></canvas>
+<div class="pad">
+<span class="empty"></span><button data-d="up" aria-label="أعلى">⬆️</button><span class="empty"></span>
+<button data-d="left" aria-label="يسار">⬅️</button><button data-d="down" aria-label="أسفل">⬇️</button><button data-d="right" aria-label="يمين">➡️</button>
+</div>
+<button class="btn" id="newBtn">🔄 لعبة جديدة</button>
+</div>
+<script>
+const N=20,S=20,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let snake,dir,nextDir,food,score,best=0,timer=null,running=false;
+const statusEl=document.getElementById('status');
+const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+function placeFood(){do{food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(p=>p.x===food.x&&p.y===food.y))}
+function draw(){ctx.fillStyle='#170406';ctx.fillRect(0,0,400,400);ctx.strokeStyle='rgba(212,175,55,.12)';for(let i=0;i<=N;i++){ctx.beginPath();ctx.moveTo(i*S,0);ctx.lineTo(i*S,400);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*S);ctx.lineTo(400,i*S);ctx.stroke()}
+ctx.font='17px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🍎',food.x*S+10,food.y*S+11);
+snake.forEach((p,i)=>{ctx.fillStyle=i===0?'#f2c94c':'#b91c1c';ctx.beginPath();ctx.roundRect(p.x*S+1,p.y*S+1,S-2,S-2,6);ctx.fill();if(i===0){ctx.fillStyle='#1a0507';ctx.fillRect(p.x*S+6,p.y*S+6,3,3);ctx.fillRect(p.x*S+12,p.y*S+6,3,3)}})}
+function update(){document.getElementById('score').textContent=score;document.getElementById('len').textContent=snake.length;document.getElementById('best').textContent=best}
+function setDir(name){const d=dirs[name];if(!d||!running)return;if(dir[0]+d[0]===0&&dir[1]+d[1]===0)return;nextDir=d}
+function step(){dir=nextDir;const head={x:snake[0].x+dir[0],y:snake[0].y+dir[1]};
+if(head.x<0||head.y<0||head.x>=N||head.y>=N||snake.some(p=>p.x===head.x&&p.y===head.y)){gameOver();return}
+snake.unshift(head);
+if(head.x===food.x&&head.y===food.y){score+=10;best=Math.max(best,score);placeFood();statusEl.textContent='🍎 لذيذ! +10 نقاط';restartTimer()}else snake.pop();
+draw();update()}
+function speed(){return Math.max(80,170-Math.floor(score/50)*12)}
+function restartTimer(){clearInterval(timer);timer=setInterval(step,speed())}
+function gameOver(){running=false;clearInterval(timer);statusEl.textContent='💀 انتهت اللعبة! نقاطك: '+score+' — اضغط لعبة جديدة';draw()}
+function newGame(){snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];dir=[1,0];nextDir=[1,0];score=0;running=true;placeFood();statusEl.textContent='🏃 انطلق! كُل التفاح';draw();update();restartTimer()}
+document.querySelectorAll('.pad button').forEach(b=>b.addEventListener('click',()=>setDir(b.dataset.d)));
+document.addEventListener('keydown',e=>{const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};if(m[e.key]){e.preventDefault();setDir(m[e.key])}});
+let tx=0,ty=0;cv.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+cv.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;setDir(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))},{passive:true});
+document.getElementById('newBtn').onclick=newGame;
+snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];food={x:14,y:10};score=0;draw();update();
+</script>
+</body>
+</html>

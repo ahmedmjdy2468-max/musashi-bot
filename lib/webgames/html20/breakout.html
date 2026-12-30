@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>تكسير الطوب | Musashi</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden;background:#160607;color:#fff7e6;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+body{min-height:100dvh;background:radial-gradient(900px 500px at 50% -10%,#7f1d1d 0,#3b0a0d 45%,#160607 100%);padding:14px}
+.wrap{max-width:520px;margin:0 auto}
+h1{margin:4px 0 2px;text-align:center;font-size:30px;color:#f5c542;text-shadow:0 2px 14px #000}
+.sub{text-align:center;color:#f3d9a4;margin:0 0 12px;font-size:14px}
+.bar{display:flex;gap:8px;justify-content:space-between;margin:10px 0}
+.pill{flex:1;text-align:center;background:rgba(0,0,0,.38);border:1px solid #b8860b;border-radius:14px;padding:8px 4px;font-weight:700}
+.pill b{color:#ffd76a;font-size:20px;display:block}
+canvas{display:block;width:100%;aspect-ratio:4/5;max-height:62dvh;background:linear-gradient(#2a080b,#120304);border:2px solid #d4a017;border-radius:18px;touch-action:none;box-shadow:0 12px 35px rgba(0,0,0,.55)}
+button{width:100%;margin-top:12px;padding:15px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffd76a,#c9930a);color:#2b1400;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #7a5500}
+button:active{transform:translateY(3px);box-shadow:0 3px 0 #7a5500}
+.msg{text-align:center;min-height:26px;margin:10px 0 0;color:#ffe9ad;font-weight:700}
+.hint{text-align:center;color:#d8b98a;font-size:13px;margin-top:8px;line-height:1.7}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>🧱 تكسير الطوب</h1>
+<p class="sub">حرّك المضرب بإصبعك واكسر كل الطوب</p>
+<div class="bar">
+<div class="pill">النقاط<b id="score">0</b></div>
+<div class="pill">الأرواح<b id="lives">3</b></div>
+<div class="pill">الطوب<b id="left">0</b></div>
+</div>
+<canvas id="game" width="400" height="500" aria-label="لعبة تكسير الطوب"></canvas>
+<p class="msg" id="msg">المس الشاشة للبدء</p>
+<button id="newGame" type="button">لعبة جديدة</button>
+<p class="hint">اسحب يمينًا ويسارًا لتحريك المضرب. زاوية الارتداد تتغير حسب مكان ضرب الكرة.</p>
+</main>
+<script>
+(function(){
+"use strict";
+var c=document.getElementById("game"),x=c.getContext("2d");
+var scoreEl=document.getElementById("score"),livesEl=document.getElementById("lives"),leftEl=document.getElementById("left"),msg=document.getElementById("msg");
+var W=400,H=500,rows=6,cols=8,bw=44,bh=18,gap=4,top=52,leftPad=14;
+var paddle,ball,bricks,score,lives,running,over,raf,last;
+var colors=["#f5c542","#e63946","#ff8c42","#ffd76a","#c1121f","#f4a261"];
+function resetBall(){ball={x:200,y:420,vx:(Math.random()<.5?-1:1)*170,vy:-240,r:8};}
+function newGame(){
+ paddle={x:150,y:462,w:100,h:14};score=0;lives=3;running=false;over=false;bricks=[];
+ for(var r=0;r<rows;r++)for(var col=0;col<cols;col++)bricks.push({x:leftPad+col*(bw+gap),y:top+r*(bh+gap),w:bw,h:bh,alive:true,color:colors[r]});
+ resetBall();msg.textContent="المس الشاشة للبدء";sync();draw();
+}
+function sync(){scoreEl.textContent=score;livesEl.textContent=lives;leftEl.textContent=bricks.filter(function(b){return b.alive}).length;}
+function draw(){
+ x.clearRect(0,0,W,H);
+ x.fillStyle="rgba(245,197,66,.08)";x.fillRect(0,0,W,H);
+ bricks.forEach(function(b){if(!b.alive)return;x.fillStyle=b.color;x.beginPath();x.roundRect(b.x,b.y,b.w,b.h,5);x.fill();x.fillStyle="rgba(255,255,255,.25)";x.fillRect(b.x+4,b.y+3,b.w-8,4);});
+ x.fillStyle="#f5c542";x.beginPath();x.roundRect(paddle.x,paddle.y,paddle.w,paddle.h,8);x.fill();
+ x.fillStyle="#7f1d1d";x.fillRect(paddle.x+8,paddle.y+5,paddle.w-16,4);
+ var g=x.createRadialGradient(ball.x-3,ball.y-3,1,ball.x,ball.y,10);g.addColorStop(0,"#fff");g.addColorStop(1,"#f5c542");
+ x.fillStyle=g;x.beginPath();x.arc(ball.x,ball.y,ball.r,0,Math.PI*2);x.fill();
+ if(!running&&!over){x.fillStyle="rgba(0,0,0,.35)";x.fillRect(0,0,W,H);x.fillStyle="#ffe9ad";x.font="bold 26px system-ui";x.textAlign="center";x.fillText("المس للبدء ▶",200,270);}
+}
+function step(t){
+ if(!running)return;
+ var dt=Math.min(.033,(t-last)/1000||.016);last=t;
+ ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+ if(ball.x<ball.r){ball.x=ball.r;ball.vx=Math.abs(ball.vx);}
+ if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx=-Math.abs(ball.vx);}
+ if(ball.y<ball.r){ball.y=ball.r;ball.vy=Math.abs(ball.vy);}
+ if(ball.vy>0&&ball.y+ball.r>=paddle.y&&ball.y-ball.r<=paddle.y+paddle.h&&ball.x>=paddle.x&&ball.x<=paddle.x+paddle.w){
+   var rel=(ball.x-(paddle.x+paddle.w/2))/(paddle.w/2),speed=Math.min(390,Math.hypot(ball.vx,ball.vy)*1.025);
+   ball.vx=rel*speed*.82;ball.vy=-Math.sqrt(Math.max(12000,speed*speed-ball.vx*ball.vx));ball.y=paddle.y-ball.r-1;
+ }
+ for(var i=0;i<bricks.length;i++){var b=bricks[i];if(!b.alive)continue;
+   if(ball.x+ball.r>b.x&&ball.x-ball.r<b.x+b.w&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+b.h){
+     b.alive=false;score+=10;
+     var overlapTop=Math.abs((ball.y+ball.r)-b.y),overlapBottom=Math.abs(b.y+b.h-(ball.y-ball.r));
+     var overlapLeft=Math.abs((ball.x+ball.r)-b.x),overlapRight=Math.abs(b.x+b.w-(ball.x-ball.r));
+     if(Math.min(overlapLeft,overlapRight)<Math.min(overlapTop,overlapBottom))ball.vx*=-1;else ball.vy*=-1;
+     break;
+   }
+ }
+ if(ball.y>H+20){
+   lives--;
+   if(lives<=0){running=false;over=true;msg.textContent="انتهت اللعبة! نقاطك: "+score+" 🏁";}
+   else{running=false;resetBall();msg.textContent="خسرت روحًا! المس للمتابعة";}
+ }
+ if(bricks.every(function(b){return !b.alive})){running=false;over=true;score+=lives*50;msg.textContent="أحسنت! كسرت كل الطوب 🎉 نقاطك: "+score;}
+ sync();draw();
+ if(running)raf=requestAnimationFrame(step);
+}
+function pos(e){var r=c.getBoundingClientRect(),p=e.touches?e.touches[0]:e;return (p.clientX-r.left)/r.width*W;}
+function move(e){e.preventDefault();var px=pos(e);paddle.x=Math.max(0,Math.min(W-paddle.w,px-paddle.w/2));if(!running&&!over){ball.x=px;}draw();}
+function start(e){move(e);if(!running&&!over){running=true;last=performance.now();msg.textContent="";cancelAnimationFrame(raf);raf=requestAnimationFrame(step);}}
+c.addEventListener("touchstart",start,{passive:false});
+c.addEventListener("touchmove",move,{passive:false});
+c.addEventListener("mousedown",start);
+c.addEventListener("mousemove",function(e){if(e.buttons)move(e);});
+document.getElementById("newGame").addEventListener("click",newGame);
+newGame();
+})();
+</script>
+</body>
+</html>

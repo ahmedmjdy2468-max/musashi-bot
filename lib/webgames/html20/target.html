@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>اضرب الهدف | Musashi</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden;background:#160607;color:#fff7e6;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+body{min-height:100dvh;background:radial-gradient(900px 500px at 50% -10%,#7f1d1d 0,#3b0a0d 45%,#160607 100%);padding:14px}
+.wrap{max-width:500px;margin:0 auto}
+h1{margin:4px 0 2px;text-align:center;font-size:30px;color:#f5c542;text-shadow:0 2px 14px #000}
+.sub{text-align:center;color:#f3d9a4;margin:0 0 12px;font-size:14px}
+.bar{display:flex;gap:8px;margin:10px 0}
+.pill{flex:1;text-align:center;background:rgba(0,0,0,.38);border:1px solid #b8860b;border-radius:14px;padding:8px 4px;font-weight:700}
+.pill b{color:#ffd76a;font-size:22px;display:block}
+.track{height:14px;background:rgba(0,0,0,.5);border:1px solid #b8860b;border-radius:99px;overflow:hidden;margin:12px 0}
+.fill{height:100%;width:100%;background:linear-gradient(90deg,#e63946,#f5c542);border-radius:99px;transition:width .2s linear}
+.arena{position:relative;width:100%;height:min(58dvh,460px);min-height:320px;background:radial-gradient(circle at 50% 40%,#3b0a0d,#120304 75%);border:2px solid #d4a017;border-radius:20px;overflow:hidden;touch-action:manipulation;box-shadow:0 12px 35px rgba(0,0,0,.55)}
+.target{position:absolute;border:0;border-radius:50%;cursor:pointer;padding:0;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff 0 18%,#e63946 19% 38%,#fff 39% 58%,#c1121f 59% 80%,#f5c542 81% 100%);box-shadow:0 0 24px rgba(245,197,66,.65);animation:pop .16s ease-out}
+.target.golden{background:radial-gradient(circle,#fff8dc 0 20%,#ffd76a 21% 55%,#c9930a 56% 100%);box-shadow:0 0 34px 6px rgba(255,215,106,.9)}
+.target.bomb{background:radial-gradient(circle at 35% 30%,#6b7280,#111 65%);box-shadow:0 0 18px rgba(230,57,70,.8);font-size:26px}
+@keyframes pop{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
+.float{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:22px;color:#ffd76a;text-shadow:0 2px 8px #000;pointer-events:none;animation:rise .7s ease-out forwards}
+.float.bad{color:#ff6b7a}
+@keyframes rise{to{transform:translate(-50%,-160%);opacity:0}}
+.center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#ffe9ad;font-size:21px;font-weight:800;line-height:1.8}
+.new{width:100%;margin-top:14px;padding:15px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffd76a,#c9930a);color:#2b1400;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #7a5500}
+.new:active{transform:translateY(3px);box-shadow:0 3px 0 #7a5500}
+.msg{text-align:center;min-height:28px;margin:12px 0 0;color:#ffe9ad;font-weight:800;font-size:17px}
+.hint{text-align:center;color:#d8b98a;font-size:13px;margin-top:8px;line-height:1.7}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>🎯 اضرب الهدف</h1>
+<p class="sub">المس الأهداف قبل أن تختفي — وتجنّب القنابل 💣</p>
+<div class="bar">
+<div class="pill">النقاط<b id="score">0</b></div>
+<div class="pill">الوقت<b id="time">30</b></div>
+<div class="pill">سلسلة 🔥<b id="streak">0</b></div>
+</div>
+<div class="track"><div class="fill" id="fill"></div></div>
+<div class="arena" id="arena" aria-label="ساحة الأهداف">
+<div class="center" id="center">اضغط «لعبة جديدة»<br>وعندك 30 ثانية 🎯</div>
+</div>
+<p class="msg" id="msg"></p>
+<button class="new" id="newGame" type="button">لعبة جديدة</button>
+<p class="hint">الهدف العادي +10 · الذهبي الصغير +30 · القنبلة −20 وتكسر السلسلة · الهدف الفائت يكسر السلسلة أيضًا. الأهداف تصغر وتسرع مع الوقت.</p>
+</main>
+<script>
+(function(){
+"use strict";
+var arena=document.getElementById("arena"),center=document.getElementById("center"),
+scoreEl=document.getElementById("score"),timeEl=document.getElementById("time"),streakEl=document.getElementById("streak"),
+fill=document.getElementById("fill"),msg=document.getElementById("msg");
+var score,streak,best,hits,misses,timeLeft,playing,timer,spawnTimer,elapsed;
+function sync(){
+ scoreEl.textContent=score;streakEl.textContent=streak;
+ timeEl.textContent=Math.max(0,Math.ceil(timeLeft));
+ fill.style.width=Math.max(0,timeLeft/30*100)+"%";
+}
+function floatText(x,y,text,bad){
+ var s=document.createElement("span");s.className="float"+(bad?" bad":"");
+ s.textContent=text;s.style.left=x+"px";s.style.top=y+"px";
+ arena.appendChild(s);setTimeout(function(){s.remove();},720);
+}
+function spawn(){
+ if(!playing)return;
+ var w=arena.clientWidth,h=arena.clientHeight;
+ var roll=Math.random();
+ var kind=roll<.14?"bomb":roll<.30?"golden":"normal";
+ var size=kind==="golden"?46:kind==="bomb"?58:Math.max(48,76-elapsed*1.1);
+ var btn=document.createElement("button");btn.type="button";
+ btn.className="target"+(kind!=="normal"?" "+kind:"");
+ btn.style.width=size+"px";btn.style.height=size+"px";
+ var px=size/2+Math.random()*(w-size),py=size/2+Math.random()*(h-size);
+ btn.style.left=px+"px";btn.style.top=py+"px";
+ if(kind==="bomb"){btn.textContent="💣";btn.setAttribute("aria-label","قنبلة");}
+ else btn.setAttribute("aria-label",kind==="golden"?"هدف ذهبي":"هدف");
+ var life=kind==="golden"?950:Math.max(750,1500-elapsed*28);
+ var gone=setTimeout(function(){
+   if(!btn.isConnected)return;
+   btn.remove();
+   if(kind!=="bomb"&&playing){streak=0;misses++;sync();}
+ },life);
+ btn.addEventListener("pointerdown",function(e){
+   e.preventDefault();clearTimeout(gone);btn.remove();
+   if(!playing)return;
+   if(kind==="bomb"){
+     score=Math.max(0,score-20);streak=0;misses++;
+     floatText(px,py,"💥 −20",true);
+   }else{
+     var pts=kind==="golden"?30:10;
+     streak++;best=Math.max(best,streak);hits++;
+     if(streak>0&&streak%8===0){pts+=20;floatText(px,py-34,"🔥 مكافأة",false);}
+     score+=pts;floatText(px,py,"+"+pts,false);
+   }
+   sync();
+ });
+ arena.appendChild(btn);
+ var delay=Math.max(330,760-elapsed*16);
+ spawnTimer=setTimeout(spawn,delay);
+}
+function end(){
+ playing=false;clearInterval(timer);clearTimeout(spawnTimer);timeLeft=0;sync();
+ arena.querySelectorAll(".target").forEach(function(t){t.remove();});
+ center.style.display="flex";
+ center.innerHTML="🏁 انتهى الوقت!<br>نقاطك: "+score;
+ msg.textContent="إصابات "+hits+" · أخطاء "+misses+" · أطول سلسلة 🔥"+best;
+}
+function newGame(){
+ clearInterval(timer);clearTimeout(spawnTimer);
+ arena.querySelectorAll(".target,.float").forEach(function(t){t.remove();});
+ score=0;streak=0;best=0;hits=0;misses=0;timeLeft=30;elapsed=0;playing=true;
+ center.style.display="none";msg.textContent="هيّا! 🎯";sync();spawn();
+ timer=setInterval(function(){
+   timeLeft-=.2;elapsed+=.2;sync();
+   if(timeLeft<=0)end();
+ },200);
+}
+document.getElementById("newGame").addEventListener("click",newGame);
+score=0;streak=0;best=0;hits=0;misses=0;timeLeft=30;elapsed=0;playing=false;sync();
+})();
+</script>
+</body>
+</html>

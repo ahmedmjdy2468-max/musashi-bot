@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>بينغ بونغ | Musashi</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden;background:#160607;color:#fff7e6;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+body{min-height:100dvh;background:radial-gradient(900px 500px at 50% -10%,#7f1d1d 0,#3b0a0d 45%,#160607 100%);padding:14px}
+.wrap{max-width:520px;margin:0 auto}
+h1{margin:4px 0 2px;text-align:center;font-size:30px;color:#f5c542;text-shadow:0 2px 14px #000}
+.sub{text-align:center;color:#f3d9a4;margin:0 0 12px;font-size:14px}
+.bar{display:flex;gap:8px;justify-content:space-between;margin:10px 0}
+.pill{flex:1;text-align:center;background:rgba(0,0,0,.38);border:1px solid #b8860b;border-radius:14px;padding:8px 4px;font-weight:700}
+.pill b{color:#ffd76a;font-size:24px;display:block}
+canvas{display:block;width:100%;aspect-ratio:4/5;max-height:62dvh;background:linear-gradient(#2a080b,#120304);border:2px solid #d4a017;border-radius:18px;touch-action:none;box-shadow:0 12px 35px rgba(0,0,0,.55)}
+button{width:100%;margin-top:12px;padding:15px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffd76a,#c9930a);color:#2b1400;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #7a5500}
+button:active{transform:translateY(3px);box-shadow:0 3px 0 #7a5500}
+.msg{text-align:center;min-height:26px;margin:10px 0 0;color:#ffe9ad;font-weight:700}
+.hint{text-align:center;color:#d8b98a;font-size:13px;margin-top:8px;line-height:1.7}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>🏓 بينغ بونغ</h1>
+<p class="sub">أنت في الأسفل ضد الكمبيوتر — أول من يصل إلى 7 يفوز</p>
+<div class="bar">
+<div class="pill">أنت<b id="you">0</b></div>
+<div class="pill">الهدف<b>7</b></div>
+<div class="pill">الكمبيوتر<b id="cpu">0</b></div>
+</div>
+<canvas id="game" width="400" height="500" aria-label="لعبة بينغ بونغ"></canvas>
+<p class="msg" id="msg">المس الشاشة للبدء</p>
+<button id="newGame" type="button">لعبة جديدة</button>
+<p class="hint">اسحب بإصبعك يمينًا ويسارًا. اضرب الكرة بطرف المضرب لتغيير زاويتها.</p>
+</main>
+<script>
+(function(){
+"use strict";
+var c=document.getElementById("game"),x=c.getContext("2d");
+var youEl=document.getElementById("you"),cpuEl=document.getElementById("cpu"),msg=document.getElementById("msg");
+var W=400,H=500,WIN=7;
+var player,cpu,ball,you,cpuScore,running,over,raf,last,serveTimer;
+function serve(toPlayer){
+ ball={x:200,y:250,vx:(Math.random()<.5?-1:1)*130,vy:(toPlayer?1:-1)*230,r:9};
+ serveTimer=.55;
+}
+function newGame(){
+ player={x:150,y:462,w:100,h:14};cpu={x:150,y:24,w:100,h:14};
+ you=0;cpuScore=0;running=false;over=false;serve(true);
+ msg.textContent="المس الشاشة للبدء";sync();draw();
+}
+function sync(){youEl.textContent=you;cpuEl.textContent=cpuScore;}
+function draw(){
+ x.clearRect(0,0,W,H);
+ x.strokeStyle="rgba(245,197,66,.45)";x.lineWidth=3;x.setLineDash([12,12]);
+ x.beginPath();x.moveTo(0,250);x.lineTo(W,250);x.stroke();x.setLineDash([]);
+ x.strokeStyle="rgba(245,197,66,.18)";x.beginPath();x.arc(200,250,58,0,Math.PI*2);x.stroke();
+ x.fillStyle="#e63946";x.beginPath();x.roundRect(cpu.x,cpu.y,cpu.w,cpu.h,8);x.fill();
+ x.fillStyle="#f5c542";x.beginPath();x.roundRect(player.x,player.y,player.w,player.h,8);x.fill();
+ var g=x.createRadialGradient(ball.x-3,ball.y-3,1,ball.x,ball.y,11);g.addColorStop(0,"#fff");g.addColorStop(1,"#f5c542");
+ x.fillStyle=g;x.beginPath();x.arc(ball.x,ball.y,ball.r,0,Math.PI*2);x.fill();
+ x.fillStyle="rgba(255,233,173,.75)";x.font="bold 15px system-ui";x.textAlign="center";
+ x.fillText("الكمبيوتر",200,62);x.fillText("أنت",200,452);
+ if(!running&&!over){x.fillStyle="rgba(0,0,0,.35)";x.fillRect(0,0,W,H);x.fillStyle="#ffe9ad";x.font="bold 26px system-ui";x.fillText("المس للبدء ▶",200,270);}
+}
+function bounce(p,dir){
+ var rel=(ball.x-(p.x+p.w/2))/(p.w/2);
+ var speed=Math.min(430,Math.hypot(ball.vx,ball.vy)*1.045+6);
+ ball.vx=rel*speed*.78;
+ ball.vy=dir*Math.sqrt(Math.max(26000,speed*speed-ball.vx*ball.vx));
+}
+function point(playerScored){
+ if(playerScored)you++;else cpuScore++;
+ sync();
+ if(you>=WIN||cpuScore>=WIN){
+   running=false;over=true;
+   msg.textContent=you>=WIN?"فزت على الكمبيوتر! 🎉":"فاز الكمبيوتر، حاول مرة أخرى 💪";
+   draw();return;
+ }
+ msg.textContent=playerScored?"نقطة لك! ⭐":"نقطة للكمبيوتر";
+ serve(!playerScored);
+}
+function step(t){
+ if(!running)return;
+ var dt=Math.min(.033,(t-last)/1000||.016);last=t;
+ // ذكاء الكمبيوتر: يلاحق الكرة بسرعة محدودة مع خطأ بسيط
+ var target=(ball.vy<0?ball.x:200)-cpu.w/2;
+ var maxMove=(205+cpuScore*8)*dt;
+ cpu.x+=Math.max(-maxMove,Math.min(maxMove,target-cpu.x));
+ cpu.x=Math.max(0,Math.min(W-cpu.w,cpu.x));
+ if(serveTimer>0){serveTimer-=dt;}
+ else{
+   ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+   if(ball.x<ball.r){ball.x=ball.r;ball.vx=Math.abs(ball.vx);}
+   if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx=-Math.abs(ball.vx);}
+   if(ball.vy>0&&ball.y+ball.r>=player.y&&ball.y-ball.r<=player.y+player.h&&ball.x>=player.x-4&&ball.x<=player.x+player.w+4){
+     ball.y=player.y-ball.r-1;bounce(player,-1);
+   }
+   if(ball.vy<0&&ball.y-ball.r<=cpu.y+cpu.h&&ball.y+ball.r>=cpu.y&&ball.x>=cpu.x-4&&ball.x<=cpu.x+cpu.w+4){
+     ball.y=cpu.y+cpu.h+ball.r+1;bounce(cpu,1);
+   }
+   if(ball.y>H+20)point(false);
+   else if(ball.y<-20)point(true);
+ }
+ draw();
+ if(running)raf=requestAnimationFrame(step);
+}
+function pos(e){var r=c.getBoundingClientRect(),p=e.touches?e.touches[0]:e;return (p.clientX-r.left)/r.width*W;}
+function move(e){e.preventDefault();player.x=Math.max(0,Math.min(W-player.w,pos(e)-player.w/2));draw();}
+function start(e){move(e);if(!running&&!over){running=true;last=performance.now();msg.textContent="";cancelAnimationFrame(raf);raf=requestAnimationFrame(step);}}
+c.addEventListener("touchstart",start,{passive:false});
+c.addEventListener("touchmove",move,{passive:false});
+c.addEventListener("mousedown",start);
+c.addEventListener("mousemove",function(e){if(e.buttons)move(e);});
+document.getElementById("newGame").addEventListener("click",newGame);
+newGame();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>كاسحة الألغام | Musashi</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#4a0d0d 0%,#2b0606 45%,#160202 100%);color:#f7e7c3;min-height:100vh;display:flex;justify-content:center;padding:14px 10px 28px}
+.wrap{width:100%;max-width:480px;text-align:center}
+h1{margin:6px 0 2px;font-size:28px;color:#e9c766;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.sub{color:#d8b98a;font-size:14px;margin:0 0 14px}
+.card{background:linear-gradient(180deg,rgba(90,16,16,.85),rgba(45,7,7,.92));border:1px solid #8a6a1f;border-radius:18px;padding:16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;font-size:15px}
+.hud b{color:#e9c766}
+.mode{appearance:none;border:1px solid #8a6a1f;background:#430a0a;color:#ffe9b0;border-radius:999px;padding:8px 16px;font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.mode.on{background:linear-gradient(180deg,#b8860b,#8a5f06);color:#1d0d00;border-color:#e9c766}
+.board{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:min(92vw,380px);margin:0 auto;direction:ltr}
+.cell{appearance:none;aspect-ratio:1/1;border:1px solid #7a5a17;border-radius:8px;background:linear-gradient(180deg,#7d1a1a,#520d0d);color:#ffe9b0;font-size:clamp(15px,4.6vw,20px);font-weight:800;cursor:pointer;padding:0;touch-action:manipulation;display:flex;align-items:center;justify-content:center}
+.cell:active{transform:scale(.93)}
+.cell.open{background:#2b0d05;border-color:#5a3d10;cursor:default}
+.cell.mine{background:#8f1010}
+.cell.boom{background:#d92626;box-shadow:0 0 14px #ff5a3c}
+.n1{color:#7ec8ff}.n2{color:#8fe388}.n3{color:#ffb35c}.n4{color:#ff8a7a}.n5{color:#e39bff}.n6{color:#6fe3d4}.n7{color:#ffd76f}.n8{color:#f2f2f2}
+.msg{min-height:26px;font-size:17px;font-weight:700;margin:12px 0 0}
+.msg.win{color:#8fe388}.msg.lose{color:#ff8a7a}
+.btn{appearance:none;border:1px solid #e9c766;background:linear-gradient(180deg,#b8860b,#8a5f06);color:#1d0d00;font-size:17px;font-weight:800;border-radius:999px;padding:12px 34px;margin-top:14px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.5);touch-action:manipulation}
+.btn:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>💣 كاسحة الألغام</h1>
+<p class="sub">اكشف كل الخانات الآمنة وتجنّب الألغام العشرة. الرقم يخبرك بعدد الألغام حوله.</p>
+<div class="card">
+<div class="hud">
+<span>💣 باقي: <b id="left">10</b></span>
+<button class="mode" id="modeBtn" type="button">🚩 وضع العلم</button>
+<span>⏱️ <b id="time">0</b> ث</span>
+</div>
+<div class="board" id="board"></div>
+<div class="msg" id="msg">اضغط خانة للبدء</div>
+<button class="btn" id="newBtn" type="button">لعبة جديدة</button>
+</div>
+</div>
+<script>
+"use strict";
+var N=9,MINES=10;
+var mines,open,flag,nums,started,over,flagMode=false,timer=null,seconds=0,revealed=0;
+var boardEl=document.getElementById("board"),msgEl=document.getElementById("msg");
+function idx(r,c){return r*N+c;}
+function neighbors(r,c){var a=[];for(var dr=-1;dr<=1;dr++)for(var dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;var rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N)a.push([rr,cc]);}return a;}
+function placeMines(sr,sc){
+ mines={};var safe={};safe[idx(sr,sc)]=1;
+ neighbors(sr,sc).forEach(function(p){safe[idx(p[0],p[1])]=1;});
+ var placed=0;
+ while(placed<MINES){var r=Math.floor(Math.random()*N),c=Math.floor(Math.random()*N),k=idx(r,c);
+  if(!mines[k]&&!safe[k]){mines[k]=1;placed++;}}
+ nums=[];
+ for(var i=0;i<N*N;i++){var rr=Math.floor(i/N),cc=i%N,n=0;
+  neighbors(rr,cc).forEach(function(p){if(mines[idx(p[0],p[1])])n++;});nums[i]=n;}
+}
+function render(){
+ boardEl.innerHTML="";
+ var flags=0;
+ for(var r=0;r<N;r++)for(var c=0;c<N;c++){
+  (function(r,c){
+   var k=idx(r,c),b=document.createElement("button");b.type="button";b.className="cell";
+   b.setAttribute("aria-label","خانة "+(r+1)+" "+(c+1));
+   if(open[k]){
+     b.classList.add("open");
+     if(mines[k]){b.classList.add("mine");b.textContent="💣";if(k===boomAt)b.classList.add("boom");}
+     else if(nums[k]>0){b.textContent=String(nums[k]);b.classList.add("n"+nums[k]);}
+   }else if(flag[k]){b.textContent="🚩";flags++;}
+   b.addEventListener("click",function(){tap(r,c);});
+   b.addEventListener("contextmenu",function(e){e.preventDefault();toggleFlag(r,c);});
+   boardEl.appendChild(b);
+  })(r,c);
+ }
+ document.getElementById("left").textContent=String(MINES-flags);
+}
+var boomAt=-1;
+function toggleFlag(r,c){
+ if(over)return;var k=idx(r,c);if(open[k])return;
+ flag[k]=!flag[k];render();
+}
+function reveal(r,c){
+ var stack=[[r,c]];
+ while(stack.length){
+  var p=stack.pop(),k=idx(p[0],p[1]);
+  if(open[k]||flag[k])continue;
+  open[k]=true;revealed++;
+  if(nums[k]===0)neighbors(p[0],p[1]).forEach(function(q){if(!open[idx(q[0],q[1])])stack.push(q);});
+ }
+}
+function end(win,boom){
+ over=true;clearInterval(timer);
+ if(!win){boomAt=boom;for(var k in mines)open[k]=true;}
+ msgEl.textContent=win?"🎉 فزت! كشفت كل الخانات الآمنة في "+seconds+" ثانية":"💥 بوووم! انفجر لغم. جرّب من جديد";
+ msgEl.className="msg "+(win?"win":"lose");
+ render();
+}
+function tap(r,c){
+ if(over)return;
+ if(flagMode){toggleFlag(r,c);return;}
+ var k=idx(r,c);
+ if(flag[k]||open[k])return;
+ if(!started){started=true;placeMines(r,c);
+   timer=setInterval(function(){seconds++;document.getElementById("time").textContent=String(seconds);},1000);
+   msgEl.textContent="بالتوفيق! فكّر قبل كل ضغطة";msgEl.className="msg";}
+ if(mines[k]){open[k]=true;end(false,k);return;}
+ reveal(r,c);
+ if(revealed===N*N-MINES){end(true,-1);return;}
+ render();
+}
+function newGame(){
+ mines={};open={};flag={};nums=[];started=false;over=false;revealed=0;boomAt=-1;seconds=0;
+ clearInterval(timer);document.getElementById("time").textContent="0";
+ msgEl.textContent="اضغط خانة للبدء — أول ضغطة آمنة دائماً";msgEl.className="msg";
+ render();
+}
+document.getElementById("modeBtn").addEventListener("click",function(){
+ flagMode=!flagMode;this.classList.toggle("on",flagMode);
+ this.textContent=flagMode?"🚩 العلم مفعّل":"🚩 وضع العلم";
+});
+document.getElementById("newBtn").addEventListener("click",newGame);
+newGame();
+</script>
+</body>
+</html>
