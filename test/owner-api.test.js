@@ -72,13 +72,15 @@ test("owner api: user/system/contacts mask numbers", async () => {
 test("owner api: subs existing-only management", async () => {
   const { handler, subs } = make(); const s = await serve(handler);
   const list = await (await fetch(`${s.base}/hive/api/subs/list`, { headers: H })).json();
-  assert.equal(list.count, 2); assert.ok(!JSON.stringify(list).includes("967700000010"));
+  assert.equal(list.count, 2); assert.equal(list.max, 60); assert.equal(list.full, false); assert.equal(list.stats.max, 60); assert.ok(!JSON.stringify(list).includes("967700000010"));
   assert.equal((await fetch(`${s.base}/hive/api/subs/status?key=000`, { headers: H })).status, 404);
   assert.equal((await fetch(`${s.base}/hive/api/subs/start`, { method: "POST", headers: H, body: JSON.stringify({ key: "967700000010" }) })).status, 409);
   const started = await (await fetch(`${s.base}/hive/api/subs/start`, { method: "POST", headers: H, body: JSON.stringify({ key: "967700000011" }) })).json();
   assert.equal(started.started, 1);
   const cleared = await (await fetch(`${s.base}/hive/api/subs/clear`, { method: "POST", headers: H, body: JSON.stringify({ hours: 24 }) })).json();
-  assert.equal(cleared.removed, 1);
+  assert.equal(cleared.removed, 1); assert.equal(cleared.skipped, 1);
+  const clearConnected = await (await fetch(`${s.base}/hive/api/subs/clear`, { method: "POST", headers: H, body: JSON.stringify({ key: "967700000010", hours: 0 }) })).json();
+  assert.equal(clearConnected.removed, 0); assert.equal(clearConnected.skipped, 1);
   s.server.close();
 });
 test("owner api: messages + groups with jid validation", async () => {

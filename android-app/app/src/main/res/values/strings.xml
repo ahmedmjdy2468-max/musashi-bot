@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">مانجا موساشي</string>
     <!-- عنوان خدمة Musashi الحية — غيّره هنا عند تغيير النطاق ثم أعد البناء -->
-    <string name="app_url">https://musashi.cc.cd/manga</string>
+    <string name="app_url">https://app.musashi.cc.cd/manga</string>
 </resources>

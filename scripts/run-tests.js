@@ -63,6 +63,7 @@ const tasks = [
       "test/games-web.test.js",
       "test/security-game-urls-xss.test.js",
       "test/ai-expansion.test.js",
+      "test/ai-gateway-fallback.test.js",
       "test/subs-extra.test.js",
       "test/bot-info.test.js",
       "test/voice-change.test.js",
@@ -233,6 +234,9 @@ const tasks = [
       "anime-site/test/description-clean.test.js",
       "test/ping-card.test.js",
       "test/casino-mines-economy-teamc.test.js",
+      "test/command-policy.test.js",
+      "test/direct-games.test.js",
+      "test/watchdog.test.js",
     ],
   ],
 ];

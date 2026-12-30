@@ -15,7 +15,7 @@ test("أمر الموقع مسجل بأسماء عربية صحيحة", () => {
 
 test("الرابط الافتراضي هو الدومين المسجل", () => {
   if (!process.env.SITE_PUBLIC_URL) {
-    assert.equal(OFFICIAL_SITE.url, "https://musashi.cc.cd");
+    assert.equal(OFFICIAL_SITE.url, "https://musashi.cv");
   } else {
     assert.match(OFFICIAL_SITE.url, /^https:\/\//);
   }

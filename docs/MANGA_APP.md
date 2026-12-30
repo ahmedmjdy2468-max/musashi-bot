@@ -15,7 +15,7 @@
   أصول الصور في المشروع) مع `musashi-manga.meta.json`؛ الحجم المعروض من
   الملف الفعلي. تحديثه: انظر `android-app/README.md`.
 - التطبيق (`android-app/`، Java + WebView) يفتح خدمة Musashi الحية نفسها
-  (`https://musashi.cc.cd/manga`، قابل للتغيير في `strings.xml` قبل البناء):
+  (`https://app.musashi.cc.cd/manga`، قابل للتغيير في `strings.xml` قبل البناء):
   الموقع والباكند والحسابات والمكتبة كما هي، والموقع يبقى خيارًا كاملًا بجانب التطبيق.
 - التوقيع **debug** قابل للتثبيت المباشر — ليس توقيع متجر، ولا keystore في المستودع.
 - بناء جديد: Workflow «بناء تطبيق مانجا موساشي» في GitHub Actions أو محليًا
