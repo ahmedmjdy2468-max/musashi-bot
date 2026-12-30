@@ -17,6 +17,7 @@ import {
   chessBoard64, chessBestMove, chessInCheck,
 } from "../../core/chessEngine.js";
 import { gameSessions } from "../../lib/games/sessionStore.js";
+import { sendHtmlGame, HTML_GAME_BY_COMMAND } from "./htmlGames.js";
 import { detectOpening, toPgn } from "../../lib/chess/legend.js";
 
 export const CHESS_WAITING_TIMEOUT_MS = 2 * 60 * 1000;
@@ -167,6 +168,11 @@ const handler = async (m, { conn, text = "" }) => {
   }
   if (s?.status === "playing") return m.reply("♟️ مباراة جارية! النقلة: *.شطرنج e2 e4* · الرقعة: *.شطرنج رقعة* · إنهاء: *.شطرنج حذف*");
 
+  // .شطرنج بلا وسائط: شطرنج HTML داخل واتساب مثل .شطرنج_موساشي (ضد الكمبيوتر)
+  if (!args.length) {
+    const mode = await sendHtmlGame(m, conn, HTML_GAME_BY_COMMAND.get("شطرنج_موساشي"));
+    if (mode === "rich") return;
+  }
   const st = newChessGame();
   save(m.chat, { white: m.sender, black: null, fen: chessFen(st), sans: [], keys: [...st.keys], status: "waiting", drawOffer: null });
   let roomCode = "";

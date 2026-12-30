@@ -152,7 +152,7 @@ async function sendHtmlGameFallback(m, conn, game, deps = {}) {
 }
 
 const handler = async (m, { conn, command = "" }) => {
-  const alias = { "2048": "لعبة_2048", tictactoe: "اكس_او", connect4: "اربعة_في_صف", snake: "الثعبان", sudoku: "سودوكو_موساشي", chess: "شطرنج_موساشي", checkers: "داما_موساشي", minesweeper: "كاسحة_الالغام", hangman: "المشنوق", simon: "سيمون", pong: "بينغ_بونغ" };
+  const alias = { "شطرنج_المطور": "شطرنج_موساشي", "2048": "لعبة_2048", tictactoe: "اكس_او", connect4: "اربعة_في_صف", snake: "الثعبان", sudoku: "سودوكو_موساشي", chess: "شطرنج_موساشي", checkers: "داما_موساشي", minesweeper: "كاسحة_الالغام", hangman: "المشنوق", simon: "سيمون", pong: "بينغ_بونغ" };
   const game = HTML_GAME_BY_COMMAND.get(alias[String(command).trim()] || String(command).trim());
   if (!game || game.command === "دومينو") return; // الدومينو لها وحدتها الخاصة
   await m.react?.(game.icon).catch(() => {});
@@ -161,7 +161,7 @@ const handler = async (m, { conn, command = "" }) => {
 
 handler.usage = HTML_GAMES.filter((g) => g.command !== "دومينو").map((g) => g.command);
 handler.category = "games";
-handler.command = ["اكس_او", "اربعة_في_صف", "ذاكرة_موساشي", "الثعبان", "لعبة_2048", "كلمة_السر", "مسابقة_موساشي", "المشنوق", "كاسحة_الالغام", "سودوكو_موساشي", "شطرنج_موساشي", "داما_موساشي", "حجر_ورقة_مقص", "تكسير_الطوب", "بينغ_بونغ", "ارقام_موساشي", "سرعة_الحساب", "سيمون", "اضرب_الهدف"];
+handler.command = ["شطرنج_المطور", "اكس_او", "اربعة_في_صف", "ذاكرة_موساشي", "الثعبان", "لعبة_2048", "كلمة_السر", "مسابقة_موساشي", "المشنوق", "كاسحة_الالغام", "سودوكو_موساشي", "شطرنج_موساشي", "داما_موساشي", "حجر_ورقة_مقص", "تكسير_الطوب", "بينغ_بونغ", "ارقام_موساشي", "سرعة_الحساب", "سيمون", "اضرب_الهدف"];
 handler.aliases = ["2048", "tictactoe", "connect4", "snake", "sudoku", "chess", "checkers", "minesweeper", "hangman", "simon", "pong"];
 handler.desc =
   "20 لعبة HTML تفاعلية داخل واتساب (أحمر/ذهبي): اكس_او، اربعة_في_صف، الثعبان، 2048، سودوكو_موساشي، شطرنج_موساشي وغيرها — القائمة في .العاب";

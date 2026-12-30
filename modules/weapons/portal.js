@@ -14,6 +14,7 @@ import { ensureBankAccount } from "../../lib/bankWeb.js";
 import { buyWeaponShared, upgradeWeaponShared, enhanceWeaponShared } from "../../core/weapons.js";
 import { getWeaponInfo } from "../../core/duels.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
+import { buildSectionHtml, sendHtmlAppMessage } from "../../lib/htmlApp.js";
 
 const CARD_COMMANDS = ["الاسلحة", "سلاحي"]; // .متجر_الاسلحة مملوكة لمتجر duels النصي القديم — لا تُلمس
 
@@ -46,6 +47,30 @@ async function sendPortal(m, conn) {
 
   const isGroup = String(m.chat || "").endsWith("@g.us");
   const targetJid = isGroup ? m.sender : m.chat;
+  const htmlOk = await sendHtmlAppMessage(m, conn, {
+    jid: targetJid, title: "متجر أسلحة MUSASHI", label: "⚔️ اضغط لفتح الأسلحة",
+    html: buildSectionHtml({
+      icon: "⚔️", title: "متجر الأسلحة", subtitle: `سلاحك المجهّز: ${w.name} ${w.rarityMeta?.badge || ""}`,
+      stats: [
+        { label: "📈 المستوى", value: `Lv.${w.level}` },
+        { label: "💎 الصقل", value: w.refinementLabel },
+        { label: "💥 ATK", value: `+${w.atkBonus}` },
+        { label: "🛡️ DEF", value: `+${w.defBonus}` },
+        { label: "👛 المحفظة (مون)", value: wallet },
+        { label: "🏦 البنك (مون)", value: bank },
+      ],
+      sections: [{ title: "🛒 المتجر", lines: ["شراء · ترقية حتى Lv.10 · تطوير الصقل R1→R5 بحجارة الروح", "الشراء والترقية والتطوير تتم بأوامر البوت والسيرفر هو المرجع."] }],
+      commands: [
+        { cmd: ".اسلحتي", label: "أسلحتي" }, { cmd: ".ترقية", label: "ترقية سلاحي" },
+        { cmd: ".تطوير", label: "تطوير الصقل" }, { cmd: ".سحب_سلاح", label: "سحب سلاح" },
+        { cmd: ".غاتشا", label: "الغاتشا" }, { cmd: ".بنك", label: "البنك" },
+      ],
+    }),
+  });
+  if (htmlOk) {
+    if (isGroup) return m.reply("📨 أرسلت لك متجر الأسلحة في الخاص — افتحه من هناك ⚔️");
+    return;
+  }
   const fallbackText = url ? webCtaFallback(body, ".الاسلحة") : body;
   try {
     await sendInteractiveCard(

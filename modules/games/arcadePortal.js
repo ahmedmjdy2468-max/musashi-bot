@@ -10,6 +10,8 @@ import { normalizeArabic } from "../../core/normalizeArabic.js";
 import { MENU_BORDER, circled, creditLine } from "../../core/menuStyle.js";
 import { quickReplyButton, openWebviewButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { WEB_GAMES, gameLink, hubLink } from "../../lib/gamesWeb.js";
+import { buildSectionHtml, sendHtmlAppMessage } from "../../lib/htmlApp.js";
+import { HTML_GAMES } from "./htmlGames.js";
 
 const QUICK_WEB_GAMES = ["gacha", "doom", "snake"];
 const TEXT_GAME_LINES = [
@@ -111,6 +113,22 @@ const handler = async (m, { conn, command }) => {
     );
   };
 
+  const htmlOk = await sendHtmlAppMessage(m, conn, {
+    title: "بوابة أركيد MUSASHI", label: "🎮 اضغط لفتح الأركيد",
+    html: buildSectionHtml({
+      icon: "🎮", title: "بوابة الأركيد", subtitle: "ألعاب نصية وألعاب HTML داخل واتساب",
+      sections: [
+        { title: "🕹️ ألعاب HTML", lines: HTML_GAMES.map((g) => `${g.icon} .${g.command} — ${g.title}: ${g.desc}`) },
+        { title: "💬 ألعاب نصية", lines: TEXT_GAME_LINES.map((l) => l.replace(/^> /, "").replace(/\*/g, "")) },
+      ],
+      commands: [
+        { cmd: ".شطرنج", label: "الشطرنج" }, { cmd: ".دومينو", label: "دومينو" },
+        { cmd: ".اكس_او", label: "إكس-أو" }, { cmd: ".الثعبان", label: "الثعبان" },
+        { cmd: ".مركز_الألعاب", label: "المركز" },
+      ],
+    }),
+  });
+  if (htmlOk) return;
   try {
     if (isGroup) {
       await sendCard(m.chat, groupBody, buttons, m);

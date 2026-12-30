@@ -22,6 +22,7 @@ import {
 import { getCurrentWeaponBanner } from "../../core/duels.js";
 import { ensureUserRecord } from "../../core/samurai.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { buildSectionHtml, sendHtmlAppMessage } from "../../lib/htmlApp.js";
 
 const FREE_PULL_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
@@ -154,6 +155,34 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
     const body = portalBody({ banner, pity, cookies, webUrl });
     const isGroup = String(m.chat || "").endsWith("@g.us");
     const targetJid = isGroup ? m.sender : m.chat;
+    const htmlOk = await sendHtmlAppMessage(m, conn, {
+      jid: targetJid, title: "بوابة غاتشا MUSASHI", label: "🎴 اضغط لفتح الغاتشا",
+      html: buildSectionHtml({
+        icon: "🎴", title: "بوابة الغاتشا", subtitle: banner.title,
+        stats: [
+          { label: "🪙 مونك", value: cookies },
+          { label: "✨ غبار النجوم", value: pity.starDust },
+          { label: "🎮 القدر 5★", value: `${pity.legendPity}/${LEGEND_PITY_HARD}` },
+          { label: "⚖️ 50/50", value: pity.guaranteedFeatured ? "مضمون ✅" : "50/50 🎲" },
+        ],
+        sections: [
+          { title: "🌌 البانر الحالي", lines: [
+            `👑 الشخصية المميزة: ${banner.featuredChar.name} (${banner.featuredChar.anime})`,
+            `🎯 معزّزات 4★: ${banner.featuredEpics.map((c) => c.name).join(" · ")}`,
+            pity.inSoftPity ? "🔥 أنت داخل القدر الناعم!" : `القدر الناعم يبدأ عند ${pity.legendSoftPity}`,
+          ] },
+        ],
+        commands: [
+          { cmd: ".سحب_مجاني", label: "سحبة يومية" }, { cmd: ".سحب مميز", label: "سحبة فردية" },
+          { cmd: ".سحب_عشري مميز", label: "×10 خصم 10%" }, { cmd: ".بنر", label: "البانر" },
+          { cmd: ".القدر", label: "عداد القدر" }, { cmd: ".حدث", label: "الحدث الحالي" },
+        ],
+      }),
+    });
+    if (htmlOk) {
+      if (isGroup) return m.reply("📨 أرسلت لك الغاتشا في الخاص — افتحها من هناك 🎴");
+      return;
+    }
     try {
       await sendInteractiveCard(
         conn,

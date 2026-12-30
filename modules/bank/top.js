@@ -11,6 +11,7 @@ import { publicWebBase } from "../../lib/bankWeb.js";
 import { scopedWebLink } from "../../lib/bank/webToken.js";
 import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
+import { buildSectionHtml, sendHtmlAppMessage } from "../../lib/htmlApp.js";
 
 const handler = async (m, { conn, command, args }) => {
   const cmd = String(command || "").trim();
@@ -35,6 +36,15 @@ const handler = async (m, { conn, command, args }) => {
       }
     } catch { /* يسقط للنص */ }
   }
+  const htmlOk = await sendHtmlAppMessage(m, conn, {
+    title: "صدارة MUSASHI", label: "👑 اضغط لفتح الصدارة",
+    html: buildSectionHtml({
+      icon: "👑", title: kind === "power" ? "صدارة الأقوى" : "صدارة الأغنياء",
+      sections: [{ title: "🏆 الترتيب الحي", lines: text.split("\n").map((l) => l.replace(/\*/g, "").trim()).filter(Boolean) }],
+      commands: [{ cmd: ".توب", label: "الأغنياء" }, { cmd: ".الأقوى", label: "الأقوى" }, { cmd: ".بنك", label: "البنك" }],
+    }),
+  });
+  if (htmlOk) return;
   const base = publicWebBase();
   if (!base) return conn.sendMessage(m.chat, { text, mentions }, { quoted: m });
   const url = `${scopedWebLink(base, "/top", { u: m.sender, c: m.chat, scope: "top" })}&kind=${encodeURIComponent(kind)}`;
