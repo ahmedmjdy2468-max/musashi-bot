@@ -14,6 +14,7 @@ import { aiStatus, aiChat, saveAiSettings, AiError, ASSISTANT_NAME } from "./ai.
 import { classifyError, sendClassifiedError, withTimeout, safeState, healthHandler, requestTimeoutMiddleware, logSafe } from "./resilience.js";
 import { canonicalAudioMime, validateAudioUpload, uniqueTrackOrders, nextTrackOrder, streamAudioFile } from "../../lib/musicCore.js";
 import { injectBuildVersion, NO_STORE_HEADERS } from "../../lib/buildVersion.js";
+import { validateStory } from "./story.js";
 
 const DAY = 86_400_000;
 const OWNER_TTL = 30 * DAY;
@@ -159,6 +160,7 @@ export function createApp({ cfg, store, adapter }) {
   });
 
   app.use("/api/dev/music", express.json({ limit: "16mb" }));
+  app.use("/api/owner/story", express.json({ limit: "28mb" })); // فيديو 20MB بصيغة base64
   app.use("/api/chat/join", express.json({ limit: "160kb" })); // قبل /api حتى لا يرفض حد 20kb صورة الشات
   app.use("/api", express.json({ limit: "20kb" }));
   app.use("/api", requestTimeoutMiddleware(30_000));
@@ -407,7 +409,7 @@ export function createApp({ cfg, store, adapter }) {
   });
 
   // ───────── لوحة المالك ─────────
-  app.get("/api/owner/dashboard", requireOwner, (req, res) => {
+  app.get("/api/owner/dashboard", requireOwner, async (req, res) => {
     const { phone } = req.owner;
     const b = botByPhone(phone);
     res.json({
@@ -416,6 +418,7 @@ export function createApp({ cfg, store, adapter }) {
       installedAt: b.createdAt,
       connectedAt: b.connectedAt || null,
       stats: adapter.stats(phone),
+      ownerStats: adapter.ownerStats ? await adapter.ownerStats(phone).catch(() => null) : null,
       commandsCount: (adapter.commands() || []).reduce((n, c) => n + c.commands.length, 0),
       events: db.events.filter((e) => e.phone === maskPhone(phone)).slice(-50).reverse(),
     });
@@ -800,6 +803,21 @@ export function createApp({ cfg, store, adapter }) {
     } catch (err) {
       audit("owner_group_feature", `${maskPhone(req.owner.phone)}:${key}`, "fail", err?.message || "");
       bad(res, err?.code === "BAD_KEY" ? 400 : 502, err?.code || "ADAPTER", err?.message || "فشل التبديل.");
+    }
+  });
+
+  app.post("/api/owner/story", requireOwner, limit("owner-story", 10, 3_600_000, (r) => r.owner.phone), async (req, res) => {
+    const v = validateStory(req.body || {});
+    if (v.error) return bad(res, 400, "STORY", v.error);
+    if (!adapter.publishStory) return bad(res, 501, "NOT_CONFIGURED", "نشر الستوري غير مهيأ على هذا الخادم.");
+    try {
+      const out = await adapter.publishStory(req.owner.phone, v.value);
+      logEvent("owner_story_published", req.owner.phone, `groups=${out.groups}`);
+      audit("owner_story", maskPhone(req.owner.phone), "ok", `groups=${out.groups} recipients=${out.recipients} media=${v.value.media?.kind || "text"}`);
+      res.json({ ok: true, ...out });
+    } catch (err) {
+      audit("owner_story", maskPhone(req.owner.phone), "fail", err?.code || "");
+      bad(res, err?.code === "BAD_JID" ? 400 : 502, err?.code || "ADAPTER", err?.message || "تعذّر نشر الستوري.");
     }
   });
 

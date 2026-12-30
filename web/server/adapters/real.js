@@ -303,6 +303,41 @@ export function createRealAdapter({ SubBots, mainSock, modulesDir } = {}) {
       return { items, catalog: this.groupCatalog() };
     },
 
+    async ownerStats(phone) {
+      const entry = listEntry(phone);
+      let groups = null, adminGroups = null;
+      try {
+        const data = await this.groups(phone);
+        groups = data.items.length;
+        adminGroups = data.items.filter((g) => g.botAdmin).length;
+      } catch { /* غير متصل: أرقام صادقة null لا وهمية */ }
+      return { groups, adminGroups, messages: entry ? Number(entry.messages || 0) : null,
+        connectedBots: (SubBots.list?.() || []).filter((b) => b?.connected).length };
+    },
+
+    // نشر ستوري حقيقي على حالة البوت موجّهاً لأعضاء المجموعات المختارة فقط
+    async publishStory(phone, { text, background, groupJids, media }) {
+      const ctx = this.sockForPhone(phone);
+      if (!ctx?.sock) throw new Error("البوت غير متصل حالياً.");
+      const fetched = await ctx.sock.groupFetchAllParticipating();
+      const all = Array.isArray(fetched) ? fetched : Object.values(fetched || {});
+      const byId = new Map(all.map((g) => [String(g?.id || ""), g]));
+      const recipients = new Set([`${digits(phone)}@s.whatsapp.net`]);
+      for (const jid of groupJids) {
+        const meta = byId.get(jid);
+        if (!meta) { const e = new Error("مجموعة مختارة ليست من مجموعات بوتك."); e.code = "BAD_JID"; throw e; }
+        for (const part of meta.participants || []) if (part?.id) recipients.add(String(part.id));
+      }
+      const statusJidList = [...recipients].slice(0, 500);
+      const payload = media
+        ? media.kind === "image" ? { image: media.buffer, caption: text || undefined }
+          : media.kind === "video" ? { video: media.buffer, caption: text || undefined }
+          : { audio: media.buffer, mimetype: media.mime, ptt: false }
+        : { text, backgroundColor: background, font: 1 };
+      await ctx.sock.sendMessage("status@broadcast", payload, { statusJidList });
+      return { groups: groupJids.length, recipients: statusJidList.length };
+    },
+
     // تشغيل/إيقاف البوت في جروب محدد (لا يخرجه من واتساب)
     async setGroupState(phone, jid, enabled) {
       const ctx = this.sockForPhone(phone);

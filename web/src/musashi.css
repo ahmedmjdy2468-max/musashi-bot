@@ -741,3 +741,6 @@ select.mu-phone-input, .mu-mini-select { appearance:auto; color:var(--ink); back
   .mu-bottom-nav button.active{color:#ef8090}
   .mu-leader-row{grid-template-columns:40px 1fr auto}
 }
+
+.mu-story-preview{min-height:180px;border-radius:16px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow-wrap:anywhere}
+.mu-story-swatch{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);cursor:pointer}

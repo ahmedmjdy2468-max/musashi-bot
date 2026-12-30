@@ -78,6 +78,19 @@ export function createMockAdapter({ autoPair = true } = {}) {
       return { id: String(jid), key, enabled: Boolean(enabled) };
     },
 
+    storyOutbox: [],
+    async ownerStats(phone) {
+      const items = [...(this.groupsStore.get(String(phone))?.values() || [])];
+      return { groups: items.length, adminGroups: items.filter((g) => g.botAdmin).length,
+        messages: 0, connectedBots: [...bots.values()].filter((v) => v === "connected").length };
+    },
+    async publishStory(phone, story) {
+      const store = this.groupsStore.get(String(phone)) || new Map();
+      for (const jid of story.groupJids) if (!store.has(jid)) { const e = new Error("مجموعة مختارة ليست من مجموعات بوتك."); e.code = "BAD_JID"; throw e; }
+      this.storyOutbox.push({ phone, groups: story.groupJids.length, hasMedia: Boolean(story.media), textLength: story.text.length });
+      return { groups: story.groupJids.length, recipients: story.groupJids.length };
+    },
+
     // مساعد للاختبار: حقن جروبات لرقم بوت
     seedGroups(phone, list) {
       const store = this.groupsStore.get(String(phone)) || new Map();

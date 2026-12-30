@@ -183,7 +183,8 @@ function LoginFlow({ owner, goTo }: { owner: Owner; goTo: Common["goTo"] }) {
 
 const STATE_LABEL: Record<string, string> = { connected: "متصل ✅", stopped: "متوقف ⏸", disconnected: "منفصل ⚠️", pairing: "قيد الإقران", none: "غير معروف" };
 
-export function DashboardPage({ owner, goTo, toast, groupsTab = false }: Common & { groupsTab?: boolean }) {
+export function DashboardPage({ owner, goTo, toast, groupsTab = false, tab }: Common & { groupsTab?: boolean; tab?: "overview" | "groups" | "story" }) {
+  const activeTab = tab || (groupsTab ? "groups" : "overview");
   const [d, setD] = useState<J | null>(null);
   const [ann, setAnn] = useState<J[]>([]);
   const authed = Boolean(owner.me?.authenticated);
@@ -208,11 +209,13 @@ export function DashboardPage({ owner, goTo, toast, groupsTab = false }: Common 
       {ann[0] && <div className="mu-note" style={{ marginBottom: 14 }}><span className="mu-note-symbol">📢</span><span><b>إعلان المطور:</b> {ann[0].text}</span></div>}
 
       <div className="mu-dashboard-tabs" role="tablist" aria-label="أقسام لوحة التحكم">
-        <button type="button" role="tab" aria-selected={!groupsTab} onClick={() => goTo("dashboard")}>نظرة عامة</button>
-        <button type="button" role="tab" aria-selected={groupsTab} onClick={() => goTo("groups")}>جروباتي</button>
+        <button type="button" role="tab" aria-selected={activeTab === "overview"} onClick={() => goTo("dashboard")}>نظرة عامة</button>
+        <button type="button" role="tab" aria-selected={activeTab === "groups"} onClick={() => goTo("groups")}>جروباتي والتفعيلات</button>
+        <button type="button" role="tab" aria-selected={activeTab === "story"} onClick={() => goTo("story")}>ستوري المجموعات</button>
       </div>
 
-      {groupsTab ? <OwnerGroupsPage owner={owner} goTo={goTo} toast={toast} embedded />
+      {activeTab === "groups" ? <OwnerGroupsPage owner={owner} goTo={goTo} toast={toast} embedded />
+        : activeTab === "story" ? (owner.loading ? <PageSkeleton rows={2} /> : !authed ? <LoginFlow owner={owner} goTo={goTo} /> : <StoryCreator toast={toast} />)
         : owner.loading ? <PageSkeleton rows={3} />
         : !authed ? <LoginFlow owner={owner} goTo={goTo} />
         : (
@@ -222,7 +225,15 @@ export function DashboardPage({ owner, goTo, toast, groupsTab = false }: Common 
               <div className="mu-panel mu-stat"><span className="mu-stat-icon">⌘</span><span className="mu-stat-label">الأوامر المتاحة</span><strong className="mu-stat-value live">{d ? d.commandsCount : "—"}</strong><span className="mu-stat-foot">من البوت مباشرة</span></div>
               <div className="mu-panel mu-stat"><span className="mu-stat-icon">↗</span><span className="mu-stat-label">آخر اتصال</span><strong className="mu-stat-value live small">{d ? fmtDate(d.connectedAt) : "—"}</strong><span className="mu-stat-foot">تنصيب: {d ? fmtDate(d.installedAt) : "—"}</span></div>
             </div>
-            {d?.stats && <div className="mu-panel mu-panel-inner" style={{ marginBottom: 14 }}><div className="mu-panel-title"><h2>إحصاءات البوت</h2></div><div className="mu-kv">{Object.entries(d.stats).map(([k, v]) => <div key={k}><span>{k}</span><b>{String(v)}</b></div>)}</div></div>}
+            <div className="mu-grid-3 mu-dashboard-stats">
+              <div className="mu-panel mu-stat"><span className="mu-stat-label">إجمالي الجروبات</span><strong className="mu-stat-value live">{d?.ownerStats?.groups ?? "—"}</strong><span className="mu-stat-foot">من واتساب مباشرة</span></div>
+              <div className="mu-panel mu-stat"><span className="mu-stat-label">جروبات الأدمن</span><strong className="mu-stat-value live">{d?.ownerStats?.adminGroups ?? "—"}</strong><button className="mu-btn-quiet" type="button" onClick={() => goTo("groups")}>تخصيص جروبات الأدمن</button></div>
+              <div className="mu-panel mu-stat"><span className="mu-stat-label">الرسائل</span><strong className="mu-stat-value live">{d?.ownerStats?.messages ?? d?.stats?.messages ?? "—"}</strong><span className="mu-stat-foot">المتصل الآن على المنصة: {d?.ownerStats?.connectedBots ?? "—"}</span></div>
+            </div>
+            <div className="mu-panel mu-panel-inner" style={{ marginBottom: 14 }}>
+              <div className="mu-panel-title"><h2>تفعيلات بوتي</h2><button className="mu-btn-quiet" type="button" onClick={() => void load()}>🔄 تحديث الإحصائيات</button></div>
+              <p className="mu-small-print">الترحيب والرد الذكي والتحميلات والملصقات تُضبط لكل مجموعة من تبويب «جروباتي والتفعيلات» (بحث وتصفية مفعّل/معطّل). التحميل التلقائي للروابط وتفاعل الملصقات التلقائي وأوامر الخاص كمركز واحد: <b>غير مهيأ</b> بعد — لا مفاتيح وهمية. كشف المحذوفات بأمر <b>.شبح</b> داخل واتساب، وانتبه لخصوصية الأعضاء قبل تفعيله.</p>
+            </div>
             <div className="mu-panel mu-panel-inner">
               <div className="mu-panel-title"><h2>التحكم</h2><small>إيقاف مؤقت دون فقد الربط</small></div>
               <div className="mu-actions-row">
@@ -1026,7 +1037,8 @@ function GroupsManager({ toast, bots = null, fixedBase = "" }: { toast: (m: stri
   const [items, setItems] = useState<GrpItem[]>([]);
   const [catalog, setCatalog] = useState<GrpCat[]>([]);
   const [q, setQ] = useState("");
-  const [fl, setFl] = useState<"all" | "on" | "off">("all");
+  const [fl, setFl] = useState<"all" | "on" | "off" | "admin" | "pic">("all");
+  const [fq, setFq] = useState(""); const [ff, setFf] = useState<"all" | "on" | "off">("all");
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1069,7 +1081,7 @@ function GroupsManager({ toast, bots = null, fixedBase = "" }: { toast: (m: stri
   };
 
   const shown = items
-    .filter((g) => (fl === "all" || (fl === "on" ? g.active : !g.active)))
+    .filter((g) => fl === "all" || (fl === "on" ? g.active : fl === "off" ? !g.active : fl === "admin" ? g.botAdmin : Boolean(g.picUrl)))
     .filter((g) => !q.trim() || g.name.includes(q.trim()) || g.id.includes(q.trim()));
   const pages = Math.max(1, Math.ceil(shown.length / GRP_PER_PAGE));
   const cur = Math.min(page, pages - 1);
@@ -1088,10 +1100,10 @@ function GroupsManager({ toast, bots = null, fixedBase = "" }: { toast: (m: stri
           </select>
         )}
         <input className="mu-phone-input" placeholder="ابحث باسم الجروب…" value={q} onChange={(e) => { setQ(e.currentTarget.value); setPage(0); }} />
-        <select className="mu-mini-select" value={fl} onChange={(e) => { setFl(e.currentTarget.value as "all" | "on" | "off"); setPage(0); }} aria-label="تصفية">
+        <select className="mu-mini-select" value={fl} onChange={(e) => { setFl(e.currentTarget.value as typeof fl); setPage(0); }} aria-label="تصفية">
           <option value="all">الكل</option>
           <option value="on">النشطة</option>
-          <option value="off">المتوقفة</option>
+          <option value="off">المتوقفة</option><option value="admin">بها البوت أدمن</option><option value="pic">بها صورة</option>
         </select>
         <button className="mu-btn-quiet" type="button" disabled={busy || (!fixedBase && !botId)} onClick={() => void load()}>🔄 تحديث</button>
       </div>
@@ -1127,7 +1139,14 @@ function GroupsManager({ toast, bots = null, fixedBase = "" }: { toast: (m: stri
                 </button>
                 {open === g.id && (
                   <div className="mu-grp-feats">
-                    {featureCats.map((f) => (
+                    <div className="mu-chat-compose" style={{ marginBottom: 10 }}>
+                      <input className="mu-phone-input" placeholder="ابحث في التفعيلات…" value={fq} onChange={(e) => setFq(e.currentTarget.value)} />
+                      <select className="mu-mini-select" value={ff} onChange={(e) => setFf(e.currentTarget.value as typeof ff)} aria-label="تصفية التفعيلات">
+                        <option value="all">الكل</option><option value="on">مفعّل</option><option value="off">معطّل</option>
+                      </select>
+                      <span className="mu-small-print">{featureCats.filter((f) => g.features?.[f.key]).length}/{featureCats.length} مفعّل</span>
+                    </div>
+                    {featureCats.filter((f) => (!fq.trim() || f.label.includes(fq.trim())) && (ff === "all" || (ff === "on" ? g.features?.[f.key] : !g.features?.[f.key]))).map((f) => (
                       <label key={f.key} className="mu-grp-feat">
                         <span className="mu-grp-feat-label"><b>{f.label}</b><small>{f.section}</small></span>
                         <GrpSwitch on={Boolean(g.features?.[f.key])} disabled={busy} label={f.label} onClick={() => void toggleFeature(g, f.key, f.label)} />
@@ -1147,6 +1166,58 @@ function GroupsManager({ toast, bots = null, fixedBase = "" }: { toast: (m: stri
           <button className="mu-btn-quiet" type="button" disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)}>التالي</button>
         </div>
       )}
+    </div>
+  );
+}
+
+
+/* ───────────── ستوري المجموعات ───────────── */
+const STORY_BG = ["#7f1d1d", "#14532d", "#1e3a8a", "#581c87", "#111827", "#92400e"];
+function StoryCreator({ toast }: { toast: (m: string) => void }) {
+  const [groups, setGroups] = useState<GrpItem[]>([]);
+  const [sel, setSel] = useState<string[]>([]);
+  const [text, setText] = useState("");
+  const [bg, setBg] = useState(STORY_BG[0]);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { get("/api/owner/groups").then((r) => setGroups(r.items || [])).catch((e) => toast(errMsg(e))); }, []); // eslint-disable-line
+  const limitMb = !file ? 0 : file.type.startsWith("image/") ? 8 : file.type.startsWith("video/") ? 20 : 10;
+  const tooBig = Boolean(file && file.size > limitMb * 1024 * 1024);
+  const publish = async () => {
+    if (!sel.length) return toast("اختر مجموعة واحدة على الأقل.");
+    if (!text.trim() && !file) return toast("اكتب نصاً أو ارفع وسائط أولاً.");
+    if (tooBig) return toast(`الملف أكبر من ${limitMb}MB.`);
+    if (!confirm(`نشر الستوري على حالة بوتك لأعضاء ${sel.length} مجموعة؟`)) return;
+    setBusy(true);
+    try {
+      let mediaBase64: string | undefined;
+      if (file) mediaBase64 = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(file); });
+      const out = await post("/api/owner/story", { text: text.trim(), background: bg, groupJids: sel, mediaBase64, mime: file?.type }, 60_000);
+      toast(`✅ نُشر الستوري لـ ${out.recipients} مستلم في ${out.groups} مجموعة.`);
+      setText(""); setFile(null);
+    } catch (e) { toast(errMsg(e)); } finally { setBusy(false); }
+  };
+  return (
+    <div className="mu-panel mu-panel-inner">
+      <div className="mu-panel-title"><h2>🌙 ستوري جروبات بوتي</h2><small>نشر حالة لأعضاء مجموعات مختارة</small></div>
+      <div className="mu-story-preview" style={{ background: bg }}><p>{text.trim() || "معاينة الستوري النصي…"}</p>{file && <small>{file.name} · {(file.size / 1048576).toFixed(1)}MB</small>}</div>
+      <textarea className="mu-phone-input" style={{ width: "100%", minHeight: 90, marginTop: 12 }} maxLength={1500} placeholder="نص الستوري (حتى 1500 حرف)…" value={text} onChange={(e) => setText(e.currentTarget.value)} />
+      <div className="mu-actions-row" style={{ margin: "10px 0" }}>
+        {STORY_BG.map((c) => <button key={c} type="button" aria-label={`خلفية ${c}`} className="mu-story-swatch" style={{ background: c, outline: bg === c ? "2px solid var(--ink)" : "none" }} onClick={() => setBg(c)} />)}
+        <span className="mu-small-print">{text.length}/1500</span>
+      </div>
+      <label className="mu-small-print">وسائط اختيارية: صورة حتى 8MB · صوت 10MB · فيديو 20MB
+        <input type="file" accept="image/*,video/mp4,video/quicktime,audio/*" style={{ display: "block", marginTop: 6 }} onChange={(e) => setFile(e.currentTarget.files?.[0] || null)} />
+      </label>
+      {tooBig && <div className="mu-form-error" role="alert">الملف أكبر من الحد ({limitMb}MB).</div>}
+      <h3 style={{ margin: "16px 0 8px" }}>اختر المجموعات ({sel.length})</h3>
+      {groups.length === 0 ? <Empty symbol="👥" title="لا مجموعات" text="تأكد أن البوت متصل وفي مجموعات." /> :
+        <div className="mu-grp-list">{groups.map((g) => (
+          <label key={g.id} className="mu-grp-feat">
+            <span className="mu-grp-feat-label"><b>{g.name}</b><small>{g.size} عضو{g.botAdmin ? " · البوت أدمن" : ""}</small></span>
+            <input type="checkbox" checked={sel.includes(g.id)} onChange={(e) => setSel(e.currentTarget.checked ? [...sel, g.id].slice(0, 20) : sel.filter((x) => x !== g.id))} />
+          </label>))}</div>}
+      <button className="mu-btn-primary" type="button" disabled={busy || tooBig || !sel.length || (!text.trim() && !file)} onClick={() => void publish()} style={{ marginTop: 14 }}>{busy ? "جارٍ النشر…" : "نشر الستوري"}</button>
     </div>
   );
 }

@@ -7,6 +7,7 @@ type Destination =
   | "install"
   | "dashboard"
   | "groups"
+  | "story"
   | "commands"
   | "group"
   | "complaints"
@@ -42,19 +43,20 @@ const destinations: { id: Destination; icon: string; label: string }[] = [
   { id: "devConsole", icon: "🔐", label: "لوحة المطور" },
 ];
 
-type DashboardTab = "overview" | "groups";
+type DashboardTab = "overview" | "groups" | "story";
 type RouteState = { destination: Destination; dashboardTab: DashboardTab };
 const destinationIds = new Set<Destination>(destinations.map((item) => item.id));
 
 function readRoute(): RouteState {
   const route = window.location.hash.replace(/^#\/?/, "");
   if (route === "groups" || route === "dashboard/groups") return { destination: "dashboard", dashboardTab: "groups" };
+  if (route === "story" || route === "dashboard/story") return { destination: "dashboard", dashboardTab: "story" };
   if (destinationIds.has(route as Destination)) return { destination: route as Destination, dashboardTab: "overview" };
   return { destination: "install", dashboardTab: "overview" };
 }
 
 function routeKey(route: RouteState) {
-  return route.destination === "dashboard" && route.dashboardTab === "groups" ? "dashboard/groups" : route.destination;
+  return route.destination === "dashboard" && route.dashboardTab !== "overview" ? `dashboard/${route.dashboardTab}` : route.destination;
 }
 
 const palettes: Palette[] = [
@@ -313,8 +315,8 @@ export function MusashiInstall() {
 
   const nav = (id: string) => goTo(id as Destination);
   const goTo = (id: Destination) => {
-    const next: RouteState = id === "groups"
-      ? { destination: "dashboard", dashboardTab: "groups" }
+    const next: RouteState = id === "groups" || id === "story"
+      ? { destination: "dashboard", dashboardTab: id }
       : { destination: id, dashboardTab: "overview" };
     const current = currentRoute.current;
     if (routeKey(current) === routeKey(next)) { setDrawerOpen(false); return; }
@@ -322,7 +324,7 @@ export function MusashiInstall() {
     scrollPositions.current.set(routeKey(current), currentScroll);
     window.history.replaceState({ ...(window.history.state ?? {}), destination: current.destination, dashboardTab: current.dashboardTab, scrollY: currentScroll }, "", window.location.href);
     restoreScroll.current = scrollPositions.current.get(routeKey(next)) ?? 0;
-    const hash = next.dashboardTab === "groups" ? "#dashboard/groups" : `#${next.destination}`;
+    const hash = next.dashboardTab !== "overview" ? `#dashboard/${next.dashboardTab}` : `#${next.destination}`;
     window.history.pushState({ destination: next.destination, dashboardTab: next.dashboardTab, scrollY: restoreScroll.current }, "", hash);
     currentRoute.current = next;
     setDestination(next.destination);
@@ -442,7 +444,8 @@ export function MusashiInstall() {
                       className="mu-submenu-item"
                       aria-current={destination === "dashboard" && dashboardTab === "groups" ? "page" : undefined}
                       onClick={() => goTo("groups")}
-                    >مجموعات البوت</button>
+                    >مجموعات البوت والتفعيلات</button>
+                    <button type="button" className="mu-submenu-item" aria-current={destination === "dashboard" && dashboardTab === "story" ? "page" : undefined} onClick={() => goTo("story")}>ستوري المجموعات</button>
                   </div>
                 )}
               </div>
@@ -520,7 +523,7 @@ export function MusashiInstall() {
             </section>
           )}
 
-          {destination === "dashboard" && <DashboardPage owner={owner} goTo={nav} toast={showToast} groupsTab={dashboardTab === "groups"} />}
+          {destination === "dashboard" && <DashboardPage owner={owner} goTo={nav} toast={showToast} tab={dashboardTab} />}
 
           {destination === "commands" && <CommandsPage />}
 
