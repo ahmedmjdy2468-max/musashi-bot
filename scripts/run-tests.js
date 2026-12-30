@@ -236,6 +236,7 @@ const tasks = [
       "test/casino-mines-economy-teamc.test.js",
       "test/command-policy.test.js",
       "test/direct-games.test.js",
+      "test/domino.test.js",
       "test/watchdog.test.js",
     ],
   ],
