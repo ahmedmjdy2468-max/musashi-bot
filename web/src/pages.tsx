@@ -278,7 +278,7 @@ export function CommandsPage() {
       {!data && !err ? <PageSkeleton rows={6} /> : open ? (
         <div className="mu-panel mu-panel-inner">
           <div className="mu-panel-title"><h2>{open.icon} {open.title} <small>({open.count})</small></h2><button className="mu-btn-quiet" type="button" onClick={() => setOpen(null)}>رجوع</button></div>
-          <ul className="mu-cmd-list">{open.commands.map((c: J) => <li key={c.name}><code dir="ltr">{c.name}</code><span>{c.desc || "—"}</span></li>)}</ul>
+          <ul className="mu-cmd-list">{open.commands.map((c: J) => <li key={c.name}><code dir="ltr">{c.name}</code><span>{c.desc || "—"}</span><button className="mu-btn-quiet" type="button" onClick={() => { void navigator.clipboard?.writeText(c.name).catch(() => {}); }}>نسخ</button></li>)}</ul>
         </div>
       ) : (
         <div className="mu-categories">
@@ -1235,5 +1235,145 @@ function DevAiSettings({ toast }: { toast: (m: string) => void }) {
         onBlur={(e) => { if (e.currentTarget.value !== st.settings.systemPrompt) void save({ systemPrompt: e.currentTarget.value }); }} />
       <Err text={err} />
     </div>
+  );
+}
+
+/* ───────────── شريط الحالة + الأكثر تفاعلاً + تحميلات + قانوني + إضافات الرئيسية ───────────── */
+
+export function StatusBar() {
+  const [s, setS] = useState<J | null>(null);
+  const [clock, setClock] = useState("");
+  useEffect(() => {
+    const load = () => get("/api/stats").then(setS).catch(() => setS(null));
+    load(); const a = setInterval(load, 30_000);
+    const tick = () => setClock(new Date().toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+    tick(); const b = setInterval(tick, 1_000);
+    return () => { clearInterval(a); clearInterval(b); };
+  }, []);
+  return (
+    <div className="mu-statusbar" role="status" aria-label="حالة الخادم">
+      <span>{s ? "🟢 الخادم يعمل" : "⚪ جارٍ فحص الخادم…"}</span>
+      <span>متصل {s?.active ?? "—"} / سعة {s?.total ?? "—"}</span>
+      <span>مجموعات {s?.groups ?? "—"}</span>
+      <span dir="ltr">{clock}</span>
+    </div>
+  );
+}
+
+export function LeaderboardPage() {
+  const [items, setItems] = useState<J[]>([]);
+  const [q, setQ] = useState("");
+  const [err, setErr] = useState("");
+  const load = () => { setErr(""); get("/api/leaderboard").then((r) => setItems(r.items || [])).catch((e) => setErr(errMsg(e))); };
+  useEffect(load, []);
+  const shown = items.filter((i) => !q || String(i.name).includes(q) || String(i.phone).includes(q));
+  return (
+    <section className="mu-page">
+      <Head eyebrow="الأكثر تفاعلاً" title="لوحة الصدارة" text="بوتات موساشي الفرعية مرتبة بعدد الرسائل. الأسماء والأرقام مقنّعة افتراضيًا حفاظًا على الخصوصية." aside={<button className="mu-btn-secondary" type="button" onClick={load}>تحديث</button>} />
+      <input className="mu-phone-input" placeholder="ابحث بالاسم أو الرقم المقنّع…" value={q} onChange={(e) => setQ(e.currentTarget.value)} aria-label="بحث في لوحة الصدارة" />
+      <Err text={err} />
+      {shown.length === 0 ? <Empty symbol="🏆" title="لا بيانات بعد" text="ستظهر هنا البوتات الأكثر تفاعلاً بعد بدء نشاطها." /> : (
+        <div className="mu-panel mu-panel-inner" style={{ marginTop: 14 }}>
+          {shown.map((i) => (
+            <div className="mu-leader-row" key={i.rank}>
+              <strong>#{i.rank}</strong><span>{i.name}</span><span dir="ltr">{i.phone}</span>
+              <span>{i.connected ? "🟢 متصل" : "⚪ منفصل"}</span><strong>{i.messages} رسالة</strong>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function DownloadsPage({ goTo }: Common) {
+  const [url, setUrl] = useState("");
+  const [msg, setMsg] = useState("");
+  return (
+    <section className="mu-page">
+      <Head eyebrow="التحميلات" title="تحميل الوسائط" text="التحميل من الروابط يعمل داخل واتساب عبر أوامر البوت، وليس من هذا الموقع مباشرة." />
+      <div className="mu-panel mu-panel-inner">
+        <label className="mu-field-label" htmlFor="mu-dl-url">رابط الوسائط</label>
+        <div className="mu-phone-wrap">
+          <input className="mu-phone-input" id="mu-dl-url" dir="ltr" placeholder="https://…" value={url} onChange={(e) => setUrl(e.currentTarget.value)} />
+          <button className="mu-btn-primary" type="button" onClick={() => setMsg(url.trim() ? "التحميل المباشر من الموقع غير مهيأ حاليًا — انسخ الرابط وأرسله للبوت في واتساب مع أمر التحميل المناسب من فهرس الأوامر، وسيصلك الملف هناك. لا نحمّل محتوى محميًا بحقوق نشر." : "أدخل رابطًا أولًا.")}>جلب</button>
+        </div>
+        {msg && <div className="mu-inline-alert" style={{ marginTop: 12 }}>{msg}</div>}
+        <div className="mu-actions-row" style={{ marginTop: 12 }}>
+          <button className="mu-btn-secondary" type="button" onClick={() => goTo("commands")}>فهرس أوامر التحميل</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function LegalPage() {
+  return (
+    <section className="mu-page">
+      <Head eyebrow="الخصوصية والشروط" title="الخصوصية والمخاطر" text="بصدق وبدون وعود كاذبة." />
+      <div className="mu-panel mu-panel-inner mu-legal">
+        <h2>الخصوصية</h2>
+        <p>نحفظ رقمك وحالة ربط بوتك لتشغيل الخدمة وإدارة لوحتك. لا نبيع بياناتك. لوحة الصدارة تُظهر أسماء وأرقامًا مقنّعة افتراضيًا، ولا يظهر اسمك إلا إذا فعّلت ذلك بنفسك. جلسة واتساب تبقى على خادم البوت ولا تُشارك مع أي طرف.</p>
+        <h2>الشروط</h2>
+        <p>الخدمة «كما هي» دون ضمان استمرارية. أنت مسؤول عن استخدام بوتك بما يوافق قوانين بلدك وشروط واتساب. يُمنع الإزعاج (سبام) والمحتوى المخالف، ويحق للمطور إيقاف أي بوت مخالف.</p>
+        <h2>مخاطر واتساب</h2>
+        <p>هذا البوت يستخدم اتصالًا غير رسمي بواتساب. قد يقيّد واتساب رقمك أو يحظره مؤقتًا أو دائمًا، خصوصًا مع الإرسال الجماعي أو الشكاوى. لا نعدك بعدم الحظر أبدًا. ننصح برقم ثانوي لا تعتمد عليه في أعمالك الأساسية، وبإرسال معتدل يحترم الأعضاء.</p>
+        <p>يُدار هذا المشروع من اليمن.</p>
+      </div>
+    </section>
+  );
+}
+
+export function HomeExtras({ goTo }: { goTo: (id: string) => void }) {
+  const features = [
+    ["🎮", "ألعاب داخل واتساب", "دومينو و20 لعبة HTML تفتح داخل المحادثة، إضافة لألعاب الأزرار والاستطلاعات."],
+    ["🛡️", "حماية المجموعات", "ترحيب، منع روابط وإزعاج، وإعدادات لكل مجموعة من لوحة التحكم."],
+    ["💰", "بنك المون", "عملة داخلية وحسابات وتحويلات وألعاب ربح بين الأعضاء."],
+    ["🤖", "المساعد موساشي", "ذكاء اصطناعي يرد ويساعد داخل المحادثة."],
+    ["📥", "تحميلات ووسائط", "أوامر تحميل وملصقات وصوتيات من داخل واتساب."],
+    ["🎛️", "لوحة تحكمك", "اسم وصورة بوتك، تفعيل الأقسام، مجموعاتك وإحصائياتك."],
+  ];
+  const faq: [string, string][] = [
+    ["هل أحتاج رقمًا جديدًا؟", "لا، تربط رقم واتساب الحالي كجهاز مرتبط، لكن ننصح برقم ثانوي بسبب مخاطر الحظر الموضحة في صفحة الخصوصية والمخاطر."],
+    ["كم يستغرق الربط؟", "دقيقة تقريبًا: أدخل رقمك، خذ رمز الإقران، وأدخله في واتساب ← الأجهزة المرتبطة."],
+    ["انفصل بوتي، ماذا أفعل؟", "أعد التنصيب من هذه الصفحة بنفس الرقم؛ بياناتك وإعداداتك محفوظة."],
+    ["هل الخدمة مجانية؟", "نعم ضمن السعة المتاحة الظاهرة في عدّادات الصفحة."],
+  ];
+  return (
+    <>
+      <div className="mu-panel mu-panel-inner" style={{ marginTop: 15 }}>
+        <div className="mu-panel-title"><h2><span className="mu-section-icon">💬</span> كيف يبدو داخل واتساب؟</h2><small>محاكاة توضيحية</small></div>
+        <div className="mu-chat-sim" aria-label="محاكاة محادثة">
+          <div className="mu-chat-msg me">.العاب</div>
+          <div className="mu-chat-msg bot">🎮 ألعاب موساشي: .دومينو · .اكس_او · .الثعبان · .لعبة_2048 … اكتب أمر اللعبة وستفتح داخل المحادثة.</div>
+          <div className="mu-chat-msg me">.بينق</div>
+          <div className="mu-chat-msg bot">🏓 بونق! البوت متصل ويعمل.</div>
+        </div>
+      </div>
+      <div className="mu-grid-3" style={{ marginTop: 15 }}>
+        {features.map(([icon, title, text]) => (
+          <div className="mu-panel mu-panel-inner" key={title}><h3>{icon} {title}</h3><p>{text}</p></div>
+        ))}
+      </div>
+      <div className="mu-panel mu-panel-inner" style={{ marginTop: 15 }}>
+        <div className="mu-panel-title"><h2><span className="mu-section-icon">🧭</span> بعد الربط: 3 خطوات</h2></div>
+        <div className="mu-step-list">
+          <div className="mu-step"><span className="mu-step-index">1</span><span>جرّب في محادثتك مع نفسك: اكتب <b>.العاب</b> ثم <b>.دومينو</b>.</span></div>
+          <div className="mu-step"><span className="mu-step-index">2</span><span>أضف رقم البوت لمجموعتك وارفعه مشرفًا لتفعيل الحماية والترحيب.</span></div>
+          <div className="mu-step"><span className="mu-step-index">3</span><span>خصّص بوتي من لوحة التحكم: الاسم والصورة والأقسام والمجموعات.</span></div>
+        </div>
+        <div className="mu-actions-row" style={{ marginTop: 12 }}>
+          <button className="mu-btn-secondary" type="button" onClick={() => goTo("commands")}>فهرس الأوامر</button>
+          <button className="mu-btn-secondary" type="button" onClick={() => goTo("channel")}>قناة البوت والتواصل</button>
+          <button className="mu-btn-secondary" type="button" onClick={() => goTo("assistant")}>شات دعم المساعد موساشي</button>
+        </div>
+      </div>
+      <div className="mu-panel mu-panel-inner" style={{ marginTop: 15 }}>
+        <div className="mu-panel-title"><h2><span className="mu-section-icon">❓</span> أسئلة شائعة</h2></div>
+        {faq.map(([q, a]) => (
+          <details className="mu-faq" key={q}><summary>{q}</summary><p>{a}</p></details>
+        ))}
+      </div>
+    </>
   );
 }

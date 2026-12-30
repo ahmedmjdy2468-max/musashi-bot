@@ -48,6 +48,7 @@ export function createLazyAdapter({ getSubBots, createReal, mainSock, modulesDir
     state: (phone) => { const a = ensure(); return a ? a.state(phone) : "none"; },
     stats: (phone) => { const a = ensure(); return a?.stats ? a.stats(phone) : null; },
     commands: () => { const a = ensure(); return a?.commands ? a.commands() : []; },
+    leaderboard: () => { const a = ensure(); return a?.leaderboard ? a.leaderboard() : []; },
     requestPair: call("requestPair"),
     cleanSession: async (...args) => { const a = ensure(); if (a?.cleanSession) return a.cleanSession(...args); },
     // إرسال كود الدخول عبر الرئيسي لا يحتاج SubBots: إن كان الرئيسي متصلًا

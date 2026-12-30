@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import "./musashi.css";
 import { useOwner } from "./useOwner";
-import { ConnectPanel, SiteStats, installSteps, DashboardPage, CommandsPage, GroupChatPage, ComplaintsPage, DevChatPage, ChannelPage, DevConsolePage, AssistantPage } from "./pages";
+import { ConnectPanel, SiteStats, installSteps, DashboardPage, CommandsPage, GroupChatPage, ComplaintsPage, DevChatPage, ChannelPage, DevConsolePage, AssistantPage, StatusBar, LeaderboardPage, DownloadsPage, LegalPage, HomeExtras } from "./pages";
 
 type Destination =
   | "install"
@@ -14,6 +14,9 @@ type Destination =
   | "channel"
   | "customize"
   | "assistant"
+  | "leaderboard"
+  | "downloads"
+  | "legal"
   | "devConsole";
 
 type Palette = {
@@ -32,6 +35,9 @@ const destinations: { id: Destination; icon: string; label: string }[] = [
   { id: "developer", icon: "👨‍💻", label: "محادثة المطور" },
   { id: "channel", icon: "📢", label: "قناة البوت" },
   { id: "assistant", icon: "🤖", label: "المساعد موساشي" },
+  { id: "leaderboard", icon: "🏆", label: "الأكثر تفاعلاً" },
+  { id: "downloads", icon: "📥", label: "التحميلات" },
+  { id: "legal", icon: "⚖️", label: "الخصوصية والمخاطر" },
   { id: "customize", icon: "🎨", label: "تخصيص الموقع" },
   { id: "devConsole", icon: "🔐", label: "لوحة المطور" },
 ];
@@ -460,6 +466,7 @@ export function MusashiInstall() {
             </div>
           </header>
 
+          <StatusBar />
           {destination === "install" && (
             <section className="mu-page">
               <div className="mu-page-head">
@@ -508,6 +515,7 @@ export function MusashiInstall() {
               </div>
 
               <SiteStats />
+              <HomeExtras goTo={nav} />
               <div className="mu-footer"><span><b>MUSASHI BOT</b> · مساحة الإعداد</span><span>إدارة بوتك في مكان واحد</span></div>
             </section>
           )}
@@ -515,6 +523,12 @@ export function MusashiInstall() {
           {destination === "dashboard" && <DashboardPage owner={owner} goTo={nav} toast={showToast} groupsTab={dashboardTab === "groups"} />}
 
           {destination === "commands" && <CommandsPage />}
+
+          {destination === "leaderboard" && <LeaderboardPage />}
+
+          {destination === "downloads" && <DownloadsPage owner={owner} goTo={nav} toast={showToast} />}
+
+          {destination === "legal" && <LegalPage />}
 
           {destination === "group" && <GroupChatPage />}
 
@@ -622,6 +636,13 @@ export function MusashiInstall() {
 
           {destination === "assistant" && <AssistantPage owner={owner} goTo={nav} toast={showToast} />}
           {destination === "devConsole" && <DevConsolePage owner={owner} goTo={nav} toast={showToast} />}
+          <nav className="mu-bottom-nav" aria-label="تنقل سريع">
+            {destinations.slice(0, 5).map((item) => (
+              <button key={item.id} type="button" className={destination === item.id ? "active" : ""} onClick={() => goTo(item.id)}>
+                <span aria-hidden="true">{item.icon}</span><small>{item.label}</small>
+              </button>
+            ))}
+          </nav>
         </main>
       </div>
       {toast && <div className="mu-toast" role="status">{toast}</div>}

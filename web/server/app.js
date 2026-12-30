@@ -258,8 +258,25 @@ export function createApp({ cfg, store, adapter }) {
         available: Math.max(0, cfg.maxBots - bots.length),
         active: bots.filter((b) => ACTIVE_STATES.has(st(b))).length,
         disconnected: bots.filter((b) => ["disconnected", "none"].includes(st(b)) && b.status !== "pairing").length,
+        groups: (() => { try { return Object.keys(globalThis.db?.groups || {}).length; } catch { return null; } })(),
+        server: "online",
+        serverTime: new Date().toISOString(),
       });
     } catch (e) { sendClassifiedError(res, e, "stats"); }
+  });
+
+  // الأكثر تفاعلاً: أسماء وأرقام مقنّعة افتراضيًا؛ الاسم يظهر فقط إن فعّل المالك publicName
+  app.get("/api/leaderboard", (req, res) => {
+    try {
+      const rows = (adapter.leaderboard ? adapter.leaderboard() : []) || [];
+      res.json({ items: rows.map((r, i) => ({
+        rank: i + 1,
+        name: db.bots?.[r.phone]?.publicName && r.name ? String(r.name).slice(0, 40) : "بوت موساشي",
+        phone: maskPhone(r.phone),
+        messages: Number(r.messages || 0),
+        connected: Boolean(r.connected),
+      })) });
+    } catch (e) { sendClassifiedError(res, e, "leaderboard"); }
   });
 
   app.get("/api/announcements", (req, res) =>

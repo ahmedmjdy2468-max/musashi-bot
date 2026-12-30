@@ -1,0 +1,13 @@
+{
+  "name": "MUSASHI BOT — تنصيب البوت",
+  "short_name": "Musashi",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/#install",
+  "display": "standalone",
+  "background_color": "#120d1a",
+  "theme_color": "#120d1a",
+  "icons": [
+    { "src": "/images/musashi/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

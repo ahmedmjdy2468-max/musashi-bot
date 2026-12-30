@@ -211,6 +211,13 @@ export function createRealAdapter({ SubBots, mainSock, modulesDir } = {}) {
 
     commands: () => commandCategories(),
 
+    // لوحة الأكثر تفاعلاً: بوتات فرعية بعدد رسائلها (الإخفاء/التقنيع في طبقة API)
+    leaderboard: () => (SubBots.list?.() || [])
+      .map((b) => ({ name: String(b?.name || ""), phone: digits(b?.phone), messages: Number(b?.messages || 0), connected: Boolean(b?.connected) }))
+      .filter((b) => b.phone)
+      .sort((a, b) => b.messages - a.messages)
+      .slice(0, 50),
+
     // ── إدارة جروبات واتساب من لوحة الويب (بيانات حقيقية من Baileys) ──
 
     // يعيد {sock, bot} لرقم بوت معين: البوتات الفرعية من SubBots، والرئيسي من mainSock()
