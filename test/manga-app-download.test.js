@@ -112,7 +112,7 @@ test("مشروع أندرويد: اسم وحزمة وإصدار وعنوان خ�
   const gradle = read("android-app/app/build.gradle");
   assert.match(gradle, /applicationId "com\.musashi\.manga"/);
   assert.match(gradle, /versionName "1\.0\.0"/);
-  assert.match(read("android-app/app/src/main/res/values/strings.xml"), /musashi\.cv\/manga/);
+  assert.match(read("android-app/app/src/main/res/values/strings.xml"), /app\.musashi\.cc\.cd\/manga/);
   const main = read("android-app/app/src/main/java/com/musashi/manga/MainActivity.java");
   assert.match(main, /onShowFileChooser/);
   assert.match(main, /setDownloadListener/);
