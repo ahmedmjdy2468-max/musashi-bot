@@ -1,8 +1,8 @@
 /**
  * 🔱 MUSASHI BOT · modules/sticker/pack.js
  * .حزمة_ملصقات <اسم> / .استيك <اسم> — حزمة ملصقات واتساب رسمية
- * (stickerPackMessage) من محتوى مرخّص فقط: الحزمة الأصلية «موساشي»
- * المولّدة برمجياً، أو حزم أضافها المالك من صوره. بلا كشط صور محمية.
+ * (stickerPackMessage) من 30 ملصقاً حقيقياً يُجلب من Giphy،
+ * أو حزمة أضافها المالك من صوره (لها الأولوية). لا توليد مربعات نصية.
  * المالك يبني حزمة: ردّ على صورة + .حزمة_ملصقات إضافة <اسم>
  */
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
@@ -17,6 +17,7 @@ import {
   packReadyCard,
   packUnavailableCard,
 } from "../../lib/stickerPacks.js";
+import { fetchGiphyStickers, GIPHY_ATTRIBUTION } from "../../lib/giphyStickers.js";
 import { sendInteractiveCard, quickReplyButton, ctaUrlButton } from "../../lib/interactive.js";
 
 function usageCard() {
@@ -26,8 +27,9 @@ function usageCard() {
     `① .حزمة_ملصقات <اسم الحزمة>\n` +
     `② .استيك <اسم الحزمة>\n` +
     `③ .حزمة_ملصقات قائمة\n` +
-    `> مثال: .حزمة_ملصقات موساشي\n` +
-    `> المتاح: ${available.join("، ")}\n` +
+    `> مثال: .حزمة_ملصقات ون بيس\n` +
+    `> يُجلب 30 ملصقاً حقيقياً من Giphy لأي اسم تكتبه\n` +
+    (available.length ? `> حزم المالك: ${available.join("، ")}\n` : "") +
     `> تُرسل حزمة واتساب رسمية (حتى ${MAX_PACK_ITEMS} ملصقاً) — اضغطها ثم «إضافة إلى ملصقاتك»\n` +
     `${SPARK_DIVIDER}\n${plainCreditLine()}`
   );
@@ -73,24 +75,32 @@ const handler = async (m, { conn, text }) => {
   }
 
   const name = input.split("|")[0].trim();
-  const pack = findStickerPack(name);
-  if (!pack) {
-    await m.react?.("❌");
-    return m.reply(packUnavailableCard(name, listStickerPacks().map((p) => p.name)));
-  }
+  const pack = findStickerPack(name); // حزم المالك/المرخّصة لها الأولوية
 
   try {
     await m.react?.("⏳");
-    const stickers = await loadPackStickers(pack);
-    await m.reply(packProgressCard(pack.name, stickers.length));
+    let stickers;
+    let sourceNote = "";
+    if (pack) {
+      stickers = await loadPackStickers(pack);
+    } else {
+      const fetched = await fetchGiphyStickers(name, { limit: MAX_PACK_ITEMS });
+      stickers = fetched.stickers;
+      sourceNote = `\n> ${GIPHY_ATTRIBUTION}`;
+      if (!stickers.length) {
+        await m.react?.("❌");
+        return m.reply(packUnavailableCard(name, listStickerPacks().map((p) => p.name)));
+      }
+    }
+    await m.reply(packProgressCard(name, stickers.length) + sourceNote);
     const result = await sendStickerPackWithFallback(conn, m.chat, {
       files: stickers,
-      pack: `حزمة ${pack.name}`.slice(0, 32),
+      pack: `حزمة ${name}`.slice(0, 32),
       author: IDENTITY?.developerName,
       m,
     });
     await m.react?.("✅");
-    await sendPackCard(conn, m, pack.name, stickers.length, result?.mode);
+    await sendPackCard(conn, m, name, stickers.length, result?.mode);
   } catch (err) {
     console.error("[MUSASHI][plugins/sticker/pack.js] exception", err?.stack || err);
     await m.react?.("❌");
@@ -104,6 +114,6 @@ const handler = async (m, { conn, text }) => {
 handler.usage = ["حزمة_ملصقات <اسم>", "استيك <اسم>"];
 handler.command = ["حزمة_ملصقات", "حزمه", "استيك", "ستيك"];
 handler.category = "sticker";
-handler.desc = `حزمة ملصقات واتساب رسمية من محتوى مرخّص (حتى ${MAX_PACK_ITEMS}): .حزمة_ملصقات موساشي أو .استيك موساشي — بجوهرة ${IDENTITY.developerName}`;
+handler.desc = `حزمة ملصقات واتساب رسمية من 30 ملصقاً حقيقياً من Giphy: .حزمة_ملصقات ون بيس أو .استيك ناروتو — بجوهرة ${IDENTITY.developerName}`;
 
 export default handler;

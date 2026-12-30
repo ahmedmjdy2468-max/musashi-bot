@@ -2,7 +2,8 @@ import { createSticker } from "../../core/utils.js";
 import { IDENTITY } from "../../core/theme.js";
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
 
-const GIPHY_KEY = "GlVGYHkr3WSBnllca54iNt0yFbjz7L65";
+import { giphyApiKey } from "../../lib/giphyStickers.js";
+const GIPHY_KEY = giphyApiKey();
 
 async function searchSticker(query) {
   const url = `https://api.giphy.com/v1/stickers/search?api_key=${GIPHY_KEY}&q=${encodeURIComponent(query)}&limit=15&rating=pg-13`;

@@ -53,6 +53,7 @@ const tasks = [
       "test/sticker-api.test.js",
       "test/transferred-features.test.js",
       "test/sticker-pack.test.js",
+      "test/giphy-sticker-pack.test.js",
       "test/tiktok-guard.test.js",
       "test/edit-search.test.js",
       "test/sub-owner.test.js",
