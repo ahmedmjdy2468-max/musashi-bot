@@ -21,8 +21,8 @@ const handler = async (m, { conn, text = "" }) => {
     return m.reply(
       `${SPARK_DIVIDER}\n` +
         ` | 🔍 : بحث ملصقات متحركة\n` +
-        ` | ⌨️ : .استيك <اسم الشخصية أو الشي>\n` +
-        ` | ✏️ : مثال: .استيك غوكو\n` +
+        ` | ⌨️ : .استيكرلي <اسم الشخصية أو الشي>\n` +
+        ` | ✏️ : مثال: .استيكرلي غوكو\n` +
         `${SPARK_DIVIDER}\n` +
         `> *${plainCreditLine()}*`
     );
@@ -52,7 +52,7 @@ const handler = async (m, { conn, text = "" }) => {
     await m.react?.("✅");
     return m.reply(
       `📌 ملصق متحرك من البحث\n` +
-        `🔎 استيك ${query}\n` +
+        `🔎 استيكرلي ${query}\n` +
         `> *${plainCreditLine()}*`
     );
   } catch (err) {
@@ -61,9 +61,9 @@ const handler = async (m, { conn, text = "" }) => {
   }
 };
 
-handler.command = ["استيك", "استيكرلي", "استيكر_بحث"];
+handler.command = ["استيكرلي", "استيكر_بحث"];
 handler.category = "sticker";
-handler.usage = ["استيك <اسم>"];
+handler.usage = ["استيكرلي <اسم>"];
 handler.desc = "بحث وتحميل ملصقات متحركة من Giphy";
 
 export default handler;

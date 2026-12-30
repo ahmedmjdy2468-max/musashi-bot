@@ -24,7 +24,7 @@ test("sticker expansion: registration, Arabic-only names, categories", () => {
   }
   assert.equal(rightsHandler.category, "sticker");
 
-  assert.ok(searchHandler.command.includes("استيك"));
+  assert.ok(!searchHandler.command.includes("استيك"), "استيك صار أمر حزمة الملصقات");
   assert.ok(searchHandler.command.includes("استيكرلي"));
   assert.equal(searchHandler.category, "sticker");
 
@@ -65,7 +65,7 @@ test("sticker expansion: emoji rejection and command docs", async () => {
 
 test("sticker expansion: live search via Giphy returns sticker url", { timeout: 45000 , skip: process.env.CI ? 'live network test — skipped in CI' : false}, async () => {
   const mod = await import("../modules/sticker/search_sticker.js");
-  assert.ok(mod.default.command.includes("استيك"));
+  assert.ok(mod.default.command.includes("استيكرلي"));
   const res = await fetch(
     "https://api.giphy.com/v1/stickers/search?api_key=GlVGYHkr3WSBnllca54iNt0yFbjz7L65&q=goku&limit=3&rating=pg-13",
     { signal: AbortSignal.timeout(40000) }

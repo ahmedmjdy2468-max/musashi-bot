@@ -1,113 +1,109 @@
 /**
  * 🔱 MUSASHI BOT · modules/sticker/pack.js
- * .حزمه — إنشاء حزمة ملصقات كاملة من بحث صور (نفس فكرة أمر «حزمه» في Reze-Ai
- * عبر conn.StickerPack في meowsab الرسمية المُحدَّثة)، مع بحث صور محلي من Bing
- * (بدون اعتماد على واجهات خارجية مغلقة) وسقف 20 ملصقاً في الحزمة الواحدة.
+ * .حزمة_ملصقات <اسم> / .استيك <اسم> — حزمة ملصقات واتساب رسمية
+ * (stickerPackMessage) من محتوى مرخّص فقط: الحزمة الأصلية «موساشي»
+ * المولّدة برمجياً، أو حزم أضافها المالك من صوره. بلا كشط صور محمية.
+ * المالك يبني حزمة: ردّ على صورة + .حزمة_ملصقات إضافة <اسم>
  */
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
-import { IDENTITY } from "../../core/theme.js";
+import { IDENTITY, OFFICIAL_CHANNEL } from "../../core/theme.js";
+import { sendStickerPackWithFallback, MAX_PACK_ITEMS } from "../../lib/stickerPackApi.js";
 import {
-  sendStickerPackWithFallback,
-  MAX_PACK_ITEMS,
-} from "../../lib/stickerPackApi.js";
+  listStickerPacks,
+  findStickerPack,
+  loadPackStickers,
+  addUserPackSticker,
+  packProgressCard,
+  packReadyCard,
+  packUnavailableCard,
+} from "../../lib/stickerPacks.js";
+import { sendInteractiveCard, quickReplyButton, ctaUrlButton } from "../../lib/interactive.js";
 
-/* ─── بحث صور Bing (يُعيد روابط صور مباشرة، لا واجهات مغلقة) ─── */
-export async function searchPackImages(query, limit = 10) {
-  const clean = String(query || "").trim().slice(0, 80);
-  if (!clean) return [];
-  const cap = Math.min(Math.max(Number(limit) || 10, 1), MAX_PACK_ITEMS);
-  const res = await fetch(
-    `https://www.bing.com/images/search?q=${encodeURIComponent(clean)}&count=${cap + 10}`,
-    {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
-        "Accept-Language": "en-US,en;q=0.9",
-      },
-      signal: AbortSignal.timeout(25000),
-    }
-  );
-  if (!res.ok) throw new Error(`Bing search failed (${res.status})`);
-  const html = await res.text();
-  const urls = [
-    ...new Set(
-      (html.match(/https?:\/\/[^"'\\\s&]+?\.(?:jpg|jpeg|png|webp)/g) || []).map((u) =>
-        u.replace(/&amp;/g, "&")
-      )
-    ),
-  ].filter((u) => !/bing\.com|microsoft|msn\.com/i.test(u));
-  return urls.slice(0, cap);
-}
-
-function packUsage(command) {
+function usageCard() {
+  const available = listStickerPacks().map((p) => p.name);
   return (
-    `*╭─❖ حزمة ملصقات ⚡ ❖*\n` +
-    `${SPARK_DIVIDER}\n` +
-    `① .${command} <كلمة البحث>\n` +
-    `② .${command} <كلمة البحث> | <العدد حتى ${MAX_PACK_ITEMS}>\n` +
-    `> مثال: .${command} انمي ساموراي | 20\n` +
-    `> تُبحث الصور ثم تُرسل حزمة ملصقات كاملة داخل واتساب\n` +
-    `${SPARK_DIVIDER}\n` +
-    `${plainCreditLine()}`
+    `*╭─❖ حزمة ملصقات ⚡ ❖*\n${SPARK_DIVIDER}\n` +
+    `① .حزمة_ملصقات <اسم الحزمة>\n` +
+    `② .استيك <اسم الحزمة>\n` +
+    `③ .حزمة_ملصقات قائمة\n` +
+    `> مثال: .حزمة_ملصقات موساشي\n` +
+    `> المتاح: ${available.join("، ")}\n` +
+    `> تُرسل حزمة واتساب رسمية (حتى ${MAX_PACK_ITEMS} ملصقاً) — اضغطها ثم «إضافة إلى ملصقاتك»\n` +
+    `${SPARK_DIVIDER}\n${plainCreditLine()}`
   );
 }
 
-const handler = async (m, { conn, command, text }) => {
-  const query = String(text || "").trim();
-  if (!query) return m.reply(packUsage(command));
+async function sendPackCard(conn, m, name, count, mode) {
+  const buttons = [quickReplyButton("📦 عرض مجموعة الملصقات", `.حزمة_ملصقات ${name}`)];
+  if (OFFICIAL_CHANNEL?.inviteUrl) buttons.push(ctaUrlButton("📢 عرض القناة", OFFICIAL_CHANNEL.inviteUrl));
+  return sendInteractiveCard(
+    conn,
+    m.chat,
+    { title: `حزمة ${name}`, body: packReadyCard(name, count, mode), buttons },
+    m
+  );
+}
 
-  let [word, countRaw] = query.split("|").map((v) => v.trim());
-  let count = Number(countRaw) || 10;
-  if (!word) return m.reply(packUsage(command));
+const handler = async (m, { conn, text }) => {
+  const input = String(text || "").trim();
+  if (!input) return m.reply(usageCard());
+
+  const [first, ...rest] = input.split(/\s+/);
+  const restName = rest.join(" ").trim();
+
+  if (first === "قائمة" || first === "قائمه") return m.reply(usageCard());
+
+  if (first === "إضافة" || first === "اضافة" || first === "اضافه") {
+    if (!m.isOwner) return m.reply("❌ إضافة الحزم للمالك فقط — من صوره الخاصة.");
+    if (!restName || !m.quoted?.download) {
+      return m.reply("ردّ على صورة واكتب: .حزمة_ملصقات إضافة <اسم الحزمة>");
+    }
+    try {
+      const buffer = await m.quoted.download();
+      const { name, count } = addUserPackSticker(restName, buffer);
+      await m.react?.("✅");
+      return m.reply(
+        `✅ أُضيف ملصق إلى حزمة «${name}» — الآن ${count}/${MAX_PACK_ITEMS}\n` +
+          `> عند اكتمالها جرّب: .حزمة_ملصقات ${name}`
+      );
+    } catch (err) {
+      await m.react?.("❌");
+      return m.reply(`❌ ${String(err?.message || err).slice(0, 200)}`);
+    }
+  }
+
+  const name = input.split("|")[0].trim();
+  const pack = findStickerPack(name);
+  if (!pack) {
+    await m.react?.("❌");
+    return m.reply(packUnavailableCard(name, listStickerPacks().map((p) => p.name)));
+  }
 
   try {
     await m.react?.("⏳");
-    const urls = await searchPackImages(word, count);
-    if (!urls.length) {
-      await m.react?.("❌");
-      return m.reply(
-        `*╭─❖ لم أجد نتائج ❖*\n` +
-          `${SPARK_DIVIDER}\n` +
-          `> البحث: ${word}\n` +
-          `> جرّب كلمة بحث أخرى\n` +
-          `${SPARK_DIVIDER}\n` +
-          `${plainCreditLine()}`
-      );
-    }
-
+    const stickers = await loadPackStickers(pack);
+    await m.reply(packProgressCard(pack.name, stickers.length));
     const result = await sendStickerPackWithFallback(conn, m.chat, {
-      files: urls,
-      pack: word.slice(0, 32),
+      files: stickers,
+      pack: `حزمة ${pack.name}`.slice(0, 32),
       author: IDENTITY?.developerName,
       m,
     });
-
     await m.react?.("✅");
-    if (result?.mode === "fallback") {
-      await m.reply(
-        `*╭─❖ حزمة ملصقات ❖*\n` +
-          `${SPARK_DIVIDER}\n` +
-          `> تعذّر إرسال الحزمة الموحّدة (قيود رفع ميمديا) — أُرسلت ${result.count} ملصقات فرادى.\n` +
-          `${SPARK_DIVIDER}\n` +
-          `${plainCreditLine()}`
-      );
-    }
+    await sendPackCard(conn, m, pack.name, stickers.length, result?.mode);
   } catch (err) {
     console.error("[MUSASHI][plugins/sticker/pack.js] exception", err?.stack || err);
     await m.react?.("❌");
     return m.reply(
-      `*╭─❖ فشل إنشاء الحزمة ❖*\n` +
-        `${SPARK_DIVIDER}\n` +
-        `> ${String(err?.message || err).slice(0, 200)}\n` +
-        `${SPARK_DIVIDER}\n` +
-        `${plainCreditLine()}`
+      `*╭─❖ فشل إنشاء الحزمة ❖*\n${SPARK_DIVIDER}\n` +
+        `> ${String(err?.message || err).slice(0, 200)}\n${SPARK_DIVIDER}\n${plainCreditLine()}`
     );
   }
 };
 
-handler.usage = ["حزمه"];
-handler.command = ["حزمه", "ستيك"];
+handler.usage = ["حزمة_ملصقات <اسم>", "استيك <اسم>"];
+handler.command = ["حزمة_ملصقات", "حزمه", "استيك", "ستيك"];
 handler.category = "sticker";
-handler.desc = `بحث صور وإنشاء حزمة ملصقات كاملة (حتى ${MAX_PACK_ITEMS} ملصقاً) تُرسل برسالة واحدة — بنفس آلية conn.StickerPack في meowsab الرسمية، بجوهرة ${IDENTITY.developerName}`;
+handler.desc = `حزمة ملصقات واتساب رسمية من محتوى مرخّص (حتى ${MAX_PACK_ITEMS}): .حزمة_ملصقات موساشي أو .استيك موساشي — بجوهرة ${IDENTITY.developerName}`;
 
 export default handler;
