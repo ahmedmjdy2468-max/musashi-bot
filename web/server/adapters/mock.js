@@ -30,6 +30,7 @@ export function createMockAdapter({ autoPair = true } = {}) {
     async start(phone) { const st = bots.get(phone); if (st === "stopped" || st === "disconnected") bots.set(phone, "connected"); },
     async remove(phone) { bots.delete(phone); },
     stats: () => null,
+    leaderboard: () => [],
     commands: () => [
       { id: "general", icon: "📘", title: "الأوامر العامة", commands: [{ name: ".menu", desc: "قائمة الأوامر (بيانات تجريبية)" }] },
       { id: "groups", icon: "👥", title: "إدارة المجموعات", commands: [{ name: ".kick", desc: "طرد عضو (بيانات تجريبية)" }] },

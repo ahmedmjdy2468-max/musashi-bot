@@ -238,6 +238,7 @@ const tasks = [
       "test/direct-games.test.js",
       "test/domino.test.js",
       "test/html-games20.test.js",
+      "test/install-site-features.test.js",
       "test/command-error-alert.test.js",
       "test/watchdog.test.js",
     ],
