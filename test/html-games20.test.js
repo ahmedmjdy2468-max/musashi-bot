@@ -27,7 +27,7 @@ test("html20: 20 games, files, rtl, new-game button, no external refs", () => {
     assert.ok(fs.existsSync(file), g.file);
     const html = loadHtmlGame(g);
     assert.match(html, /dir="rtl"/, g.file);
-    assert.match(html, /لعبة جديدة/, g.file);
+    assert.match(html, /(لعبة جديدة|جولة جديدة)/, g.file);
     assert.doesNotMatch(html, /https?:\/\//, g.file);
     assert.ok(WEB_GAMES[g.key], `WEB_GAMES ${g.key}`);
     assert.equal(WEB_GAMES[g.key].file, `html20/${g.file}`);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>الشطرنج | Musashi</title>
+<title>الشطرنج | موساشي</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;overflow-x:hidden}
@@ -31,12 +31,36 @@ h1{margin:6px 0 2px;font-size:28px;color:#e9c766;text-shadow:0 2px 10px rgba(0,0
 .btn{appearance:none;border:1px solid #e9c766;background:linear-gradient(180deg,#b8860b,#8a5f06);color:#1d0d00;font-size:16px;font-weight:800;border-radius:999px;padding:12px 28px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.5);touch-action:manipulation}
 .btn.alt{background:#430a0a;color:#ffe9b0;border-color:#8a6a1f}
 .btn:active{transform:scale(.96)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(45,7,7,.92);border:1px solid #8a6a1f;border-radius:16px;padding:10px 12px;margin-bottom:10px}
+.topbar .t{font-size:20px;font-weight:900;color:#e9c766}
+.iconbtn{appearance:none;border:1px solid #8a6a1f;background:#430a0a;color:#ffe9b0;border-radius:12px;padding:9px 12px;font-size:15px;font-weight:800;cursor:pointer}
+.diff{display:flex;gap:8px;margin-bottom:10px}
+.diff button{flex:1;appearance:none;border:1px solid #8a6a1f;background:#2b0606;color:#f7e7c3;border-radius:14px;padding:12px 4px;font-size:16px;font-weight:800;cursor:pointer}
+.diff button.on{background:linear-gradient(180deg,#e9c766,#b8860b);color:#1d0d00;border-color:#ffd76f}
+.players{display:flex;gap:8px;margin-bottom:10px}
+.pcard{flex:1;border:1px solid #8a6a1f;border-radius:14px;padding:11px 6px;font-weight:800;background:rgba(45,7,7,.85);opacity:.75}
+.pcard.on{border-color:#ffd76f;box-shadow:0 0 0 2px rgba(255,215,111,.35);opacity:1}
+.coord{position:absolute;font-size:10px;font-weight:700;opacity:.75;pointer-events:none}
+.coord.r{top:2px;inset-inline-start:3px}.coord.f{bottom:1px;inset-inline-end:3px}
+.light .coord{color:#7a2015}.dark .coord{color:#e8cf9e}
+.footer{margin-top:14px;color:#d8b98a;font-weight:800;letter-spacing:.5px}
 </style>
-</head>
+<style id="musashi-polish">h1{color:#e9c766!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}.musashi-footer{margin:16px auto 0;text-align:center;color:#d8b98a;font-weight:800;font-family:system-ui,Tahoma,Arial,sans-serif}button{font-family:inherit}</style></head>
 <body>
 <div class="wrap">
-<h1>♞ الشطرنج</h1>
-<p class="sub">أنت الأبيض في الأسفل ضد الكمبيوتر. اضغط قطعة ثم اضغط وجهتها. الترقية تلقائياً لوزير 👑</p>
+<div class="topbar"><span class="t">♞ الشطرنج</span><span>
+<button class="iconbtn" id="soundBtn" type="button" aria-label="الصوت">🔊</button>
+<button class="iconbtn" id="restartBtn" type="button" aria-label="إعادة">↻</button></span></div>
+<div class="diff" id="diff">
+<button type="button" data-d="1">سهل</button>
+<button type="button" data-d="2" class="on">متوسط</button>
+<button type="button" data-d="3">محترف</button>
+</div>
+<div class="players">
+<div class="pcard on" id="cardMe">⚪ أنت (الأبيض)</div>
+<div class="pcard" id="cardCpu">⚫ الخصم (الأسود)</div>
+</div>
+<p class="sub">اضغط قطعة ثم اضغط وجهتها. الترقية تلقائياً لوزير 👑</p>
 <div class="card">
 <div class="captured" id="capByCpu"><span class="lbl">أسر منك:</span> </div>
 <div class="board" id="board"></div>
@@ -44,15 +68,16 @@ h1{margin:6px 0 2px;font-size:28px;color:#e9c766;text-shadow:0 2px 10px rgba(0,0
 <div class="msg" id="msg">دورك: حرّك قطعة بيضاء</div>
 <div class="row">
 <button class="btn alt" id="undoBtn" type="button">↩ تراجع</button>
-<button class="btn" id="newBtn" type="button">لعبة جديدة</button>
+<button class="btn" id="newBtn" type="button">جولة جديدة</button>
 </div>
 </div>
+<div class="footer">🔱 موساشي</div>
 </div>
 <script>
 "use strict";
 var GLYPH={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 var VAL={p:100,n:320,b:330,r:500,q:900,k:0};
-var state,selected=-1,legal=[],over=false,thinking=false,history=[],lastMove=null;
+var state,selected=-1,legal=[],over=false,thinking=false,history=[],lastMove=null,depth=2,soundOn=true,audioCtx=null;
 var boardEl=document.getElementById("board"),msgEl=document.getElementById("msg");
 function inside(r,c){return r>=0&&r<8&&c>=0&&c<8;}
 function opp(c){return c==="w"?"b":"w";}
@@ -243,12 +268,16 @@ function render(){
   if(chk&&chk[0]===r&&chk[1]===c)b.classList.add("check");
   var tm=targets[r*8+c];
   if(tm)b.classList.add(tm.cap?"capture":"target");
+  if(c===0){var cr=document.createElement("span");cr.className="coord r";cr.textContent=String(8-r);b.appendChild(cr);}
+  if(r===7){var cf=document.createElement("span");cf.className="coord f";cf.textContent="abcdefgh"[c];b.appendChild(cf);}
   var p=state.bd[r][c];
   if(p){var s=document.createElement("span");s.className=p.c==="w"?"pw":"pb";s.textContent=GLYPH[p.t];b.appendChild(s);}
   b.addEventListener("click",function(){tap(r,c);});
   boardEl.appendChild(b);
  })(r,c);
  capturedGlyphs();
+ document.getElementById("cardMe").className="pcard"+(state.turn==="w"&&!over?" on":"");
+ document.getElementById("cardCpu").className="pcard"+(state.turn==="b"&&!over?" on":"");
 }
 function setMsg(t,cls){msgEl.textContent=t;msgEl.className="msg"+(cls?" "+cls:"");}
 function statusAfterMove(){
@@ -269,6 +298,7 @@ function tap(r,c){
  legal.forEach(function(m){if(selected===m.from[0]*8+m.from[1]&&m.to[0]===r&&m.to[1]===c)move=m;});
  if(move){
   history.push(clone(state));
+  beep(move.cap?520:380);
   state=apply(state,move);lastMove=move;selected=-1;legal=[];
   render();
   if(statusAfterMove())return;
@@ -285,9 +315,10 @@ function cpuTurn(){
   moves.sort(function(a,b){return (b.cap?VAL[b.cap]:0)-(a.cap?VAL[a.cap]:0);});
   var best=null,bestScore=-Infinity;
   moves.forEach(function(m){
-   var sc=minimax(apply(state,m),2,-Infinity,Infinity)+Math.random()*6;
+   var sc=minimax(apply(state,m),depth-1,-Infinity,Infinity)+Math.random()*(depth===1?90:6);
    if(sc>bestScore){bestScore=sc;best=m;}
   });
+  beep(best.cap?300:240);
   state=apply(state,best);lastMove=best;thinking=false;
   legal=legalMoves(state,"w");selected=-1;
   if(statusAfterMove())return;
@@ -301,6 +332,27 @@ document.getElementById("undoBtn").addEventListener("click",function(){
  legal=legalMoves(state,"w");
  setMsg("تراجعت عن آخر حركة — دورك");
  render();
+});
+function beep(freq){
+ if(!soundOn)return;
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.frequency.value=freq;o.type="sine";g.gain.value=0.06;
+  o.connect(g);g.connect(audioCtx.destination);o.start();
+  g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.15);
+  o.stop(audioCtx.currentTime+0.16);
+ }catch(e){}
+}
+document.getElementById("soundBtn").addEventListener("click",function(){
+ soundOn=!soundOn;this.textContent=soundOn?"🔊":"🔇";if(soundOn)beep(440);
+});
+document.getElementById("restartBtn").addEventListener("click",function(){newGame();});
+document.getElementById("diff").addEventListener("click",function(e){
+ var b=e.target.closest("button[data-d]");if(!b)return;
+ depth=Number(b.getAttribute("data-d"));
+ this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);});
+ setMsg("المستوى: "+b.textContent+" — دورك");
 });
 function newGame(){
  state=initialState();selected=-1;over=false;thinking=false;history=[];lastMove=null;

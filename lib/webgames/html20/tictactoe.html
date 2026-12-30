@@ -21,7 +21,7 @@ h1{margin:6px 0 4px;font-size:32px;color:#f2c94c;text-shadow:0 2px 12px #000}
 .btn{background:linear-gradient(#b91c1c,#7f1d1d);color:#ffe9a8;border:2px solid #d4af37;border-radius:999px;padding:13px 28px;font-size:18px;font-weight:800;cursor:pointer;width:100%;max-width:360px}
 .btn:active{transform:scale(.98)}
 </style>
-</head>
+<style id="musashi-polish">h1{color:#e9c766!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}.musashi-footer{margin:16px auto 0;text-align:center;color:#d8b98a;font-weight:800;font-family:system-ui,Tahoma,Arial,sans-serif}button{font-family:inherit}</style></head>
 <body>
 <div class="wrap">
 <h1>⚔️ إكس - أو</h1>
@@ -44,5 +44,5 @@ function play(i){if(over||board[i])return;board[i]='X';render();if(check())retur
 function newGame(){board=Array(9).fill('');over=false;statusEl.textContent='دورك! اختر مربعًا';render()}
 document.getElementById('newBtn').onclick=newGame;render();
 </script>
-</body>
+<div class="musashi-footer">🔱 موساشي</div></body>
 </html>

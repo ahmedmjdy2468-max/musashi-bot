@@ -155,7 +155,25 @@ function chunkBlocks(header, blocks, footer, maxLen = 3600) {
   return chunks;
 }
 
-function formatMainMenu(grouped, { prefix, ownerName, isOwnerUser, totalCmds }) {
+export function formatUptime(totalSeconds = process.uptime()) {
+  const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60), ss = sec % 60;
+  const parts = [];
+  if (d) parts.push(`${d} يوم`);
+  if (h) parts.push(`${h} ساعة`);
+  if (m) parts.push(`${m} دقيقة`);
+  parts.push(`${ss} ثانية`);
+  return parts.join(" و");
+}
+
+export function formatMenuDate(date = new Date()) {
+  return new Intl.DateTimeFormat("ar-OM", {
+    timeZone: "Asia/Muscat", weekday: "long", day: "numeric", month: "long", year: "numeric",
+  }).format(date);
+}
+
+export function formatMainMenu(grouped, { prefix, ownerName, isOwnerUser, totalCmds, uptimeSeconds, now } = {}) {
   const categoriesCount = [...grouped.values()].filter((items) => items.length > 0).length;
 
   const lines = [
@@ -163,6 +181,9 @@ function formatMainMenu(grouped, { prefix, ownerName, isOwnerUser, totalCmds }) 
     `┃⌯🎐︙ 〘 ${IDENTITY.botName} 〙`,
     MENU_BORDER,
     `> 👑 المالك: *${ownerName}*`,
+    `> 🟢 الحالة: *مستقر ومتصل*`,
+    `> ⏱️ وقت التشغيل: *${formatUptime(uptimeSeconds)}*`,
+    `> 📅 التاريخ: *${formatMenuDate(now)}*`,
     `> ⚔️ *${totalCmds}* أمر · *${categoriesCount}* أقسام`,
     `> 🔎 ابحث مباشرةً: *${prefix}بحث_امر <كلمة>*`,
     ``,
@@ -467,7 +488,7 @@ const handler = async (m, { conn, bot, text = "", prefix = "." }) => {
   const mainMenuButtons = [
     {
       name: "single_select",
-      params: { title: "📂 اختر قسمًا", sections },
+      params: { title: "📂 الأوامر", sections },
     },
     {
       name: "cta_url",
@@ -479,7 +500,7 @@ const handler = async (m, { conn, bot, text = "", prefix = "." }) => {
     {
       name: "cta_url",
       params: {
-        display_text: "🌐 موقع البوت الرسمي",
+        display_text: "🌸 تنصيب بوتي",
         url: OFFICIAL_SITE.url,
       },
     },
