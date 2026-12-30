@@ -2,21 +2,30 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
-import { buildSectionHtml, escapeHtml, sendHtmlAppMessage } from "../lib/htmlApp.js";
+import { buildLauncherHtml, escapeHtml, sendHtmlAppMessage, sendShinyLauncher } from "../lib/htmlApp.js";
 import htmlGamesHandler from "../modules/games/htmlGames.js";
 
-test("htmlApp: section html rtl, escaped, no external refs, commands shown", () => {
-  const html = buildSectionHtml({
-    icon: "🏦", title: "بنك <script>", stats: [{ label: "المحفظة", value: 500 }],
-    sections: [{ title: "آخر العمليات", lines: ["+100 إيداع"] }],
-    commands: [{ cmd: ".رصيدي", label: "رصيدي" }],
-  });
+test("htmlApp: shiny transparent launcher, green CTA to original section, escaped", async () => {
+  const html = buildLauncherHtml({ icon: "🏦", title: "بنك <script>", url: "https://app.musashi.cc.cd/bank?t=x&y=1", button: "🏦 افتح البنك" });
   assert.match(html, /dir="rtl"/);
-  assert.match(html, /500/);
-  assert.match(html, /\.رصيدي/);
+  assert.match(html, /background:transparent/);
+  assert.match(html, /backdrop-filter:blur/);
+  assert.match(html, /animation:shine/);
+  assert.match(html, /#00a884/);
+  assert.match(html, /href="https:\/\/app\.musashi\.cc\.cd\/bank\?t=x&amp;y=1"/);
   assert.doesNotMatch(html, /<script>/);
-  assert.doesNotMatch(html, /https?:\/\//);
   assert.equal(escapeHtml("<a>"), "&lt;a&gt;");
+  // لا لقطات أقسام بعد الآن — الأقسام الأصلية ببطاقاتها
+  for (const f of ["bank/portal.js","gacha/gachaPortal.js","weapons/portal.js","games/hub.js","bank/top.js","bank/panel_link.js","games/catalog.js","games/arcadePortal.js"]) {
+    const src = fs.readFileSync(new URL(`../modules/${f}`, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /buildSectionHtml/, f);
+  }
+  const calls = [];
+  const ok = await sendShinyLauncher({ chat: "1@s.whatsapp.net" }, { sock: {} },
+    { icon: "🏦", title: "بنك", url: "https://app.musashi.cc.cd/bank?t=x", button: "افتح" },
+    { checkHtmlApp: () => ({ ok: true }), sendHtmlApp: async (sock, jid, html, opts) => calls.push(opts) });
+  assert.equal(ok, true);
+  assert.deepEqual(calls[0].trustedSources, ["https://app.musashi.cc.cd"]);
 });
 
 test("htmlApp: sendHtmlApp rich + fallback false without helper", async () => {

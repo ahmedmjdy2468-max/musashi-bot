@@ -1,6 +1,5 @@
 import { normalizeArabic } from "../../core/normalizeArabic.js";
-import { htmlGamesListText, HTML_GAMES } from "./htmlGames.js";
-import { buildSectionHtml, sendHtmlAppMessage } from "../../lib/htmlApp.js";
+import { htmlGamesListText } from "./htmlGames.js";
 import { loadGameCatalog, GAME_CATEGORIES } from "../../core/gameCatalog.js";
 import { gameLink } from "../../lib/gamesWeb.js";
 import { IDENTITY } from "../../core/theme.js";
@@ -217,18 +216,6 @@ const handler = async (m, { conn, command = "", args = [] }) => {
       }
       const result = listPage(filtered, page);
       if (result.error) return m.reply(result.error);
-      const htmlOk = await sendHtmlAppMessage(m, conn, {
-        title: "ألعاب MUSASHI", label: "🎮 اضغط لفتح الألعاب",
-        html: buildSectionHtml({
-          icon: "🎮", title: "الألعاب", subtitle: "كل لعبة تفتح داخل واتساب بأمرها",
-          sections: [
-            { title: "🕹️ ألعاب HTML داخل واتساب", lines: HTML_GAMES.map((g) => `${g.icon} .${g.command} — ${g.title}: ${g.desc}`) },
-            { title: `💬 دليل الألعاب — صفحة ${page}`, lines: result.entries.map((g) => `${g.type === "link" ? "🌐" : "💬"} ${g.name} — ${g.description}`) },
-          ],
-          commands: [{ cmd: ".شطرنج", label: "الشطرنج" }, { cmd: ".دومينو", label: "دومينو" }, { cmd: ".مركز_الألعاب", label: "المركز" }, { cmd: ".اركيد", label: "الأركيد" }],
-        }),
-      });
-      if (htmlOk) return;
       try {
         return await sendInteractiveCard(conn, m.chat, {
           title: "🎮 دليل الألعاب",
