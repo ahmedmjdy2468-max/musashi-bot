@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>الرجل المشنوق بالبالونات | Musashi</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#4a0d0d 0%,#2b0606 45%,#160202 100%);color:#f7e7c3;min-height:100vh;display:flex;justify-content:center;padding:14px 10px 28px}
+.wrap{width:100%;max-width:480px;text-align:center}
+h1{margin:6px 0 2px;font-size:28px;color:#e9c766;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.sub{color:#d8b98a;font-size:14px;margin:0 0 14px}
+.card{background:linear-gradient(180deg,rgba(90,16,16,.85),rgba(45,7,7,.92));border:1px solid #8a6a1f;border-radius:18px;padding:16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(233,199,102,.25)}
+.balloons{display:flex;justify-content:center;gap:4px;font-size:clamp(30px,9vw,44px);line-height:1.2;min-height:56px}
+.balloon{transition:transform .35s,opacity .35s;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}
+.balloon.popped{transform:scale(1.5) rotate(18deg);opacity:.25;filter:grayscale(1)}
+.hint{color:#e9c766;font-size:15px;margin:8px 0 2px}
+.word{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:14px 0 6px;direction:rtl}
+.slot{width:clamp(30px,9vw,42px);height:48px;border-bottom:4px solid #c9a227;display:flex;align-items:flex-end;justify-content:center;font-size:30px;font-weight:700;color:#fff3d6;padding-bottom:4px}
+.msg{min-height:26px;font-size:17px;font-weight:700;margin:8px 0}
+.msg.win{color:#8fe388}.msg.lose{color:#ff8a7a}
+.keys{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:10px}
+.key{appearance:none;border:1px solid #8a6a1f;background:linear-gradient(180deg,#6b1414,#430a0a);color:#ffe9b0;font-size:19px;font-weight:700;border-radius:11px;padding:11px 0;cursor:pointer;touch-action:manipulation}
+.key:active{transform:scale(.94)}
+.key.good{background:linear-gradient(180deg,#2e6b2e,#1c451c);color:#d9ffd2;border-color:#57a657}
+.key.bad{background:#2a2a2a;color:#777;border-color:#444;text-decoration:line-through}
+.key:disabled{cursor:default;opacity:.85}
+.btn{appearance:none;border:1px solid #e9c766;background:linear-gradient(180deg,#b8860b,#8a5f06);color:#1d0d00;font-size:17px;font-weight:800;border-radius:999px;padding:12px 34px;margin-top:16px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.5);touch-action:manipulation}
+.btn:active{transform:scale(.96)}
+.stats{display:flex;justify-content:center;gap:18px;color:#d8b98a;font-size:14px;margin-top:12px}
+.stats b{color:#e9c766}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🎈 الرجل المشنوق</h1>
+<p class="sub">خمّن الكلمة قبل ما تنفجر البالونات الست!</p>
+<div class="card">
+<div class="balloons" id="balloons"></div>
+<div class="hint" id="hint"></div>
+<div class="word" id="word"></div>
+<div class="msg" id="msg"></div>
+<div class="keys" id="keys"></div>
+<button class="btn" id="newBtn" type="button">لعبة جديدة</button>
+<div class="stats"><span>فوز: <b id="wins">0</b></span><span>خسارة: <b id="losses">0</b></span><span>محاولات باقية: <b id="left">6</b></span></div>
+</div>
+</div>
+<script>
+"use strict";
+var WORDS=[
+{w:"كتاب",h:"تلميح: يُقرأ ويُفتح"},{w:"مدرسة",h:"تلميح: مكان التعلّم"},
+{w:"شمس",h:"تلميح: تشرق كل صباح"},{w:"قمر",h:"تلميح: يضيء الليل"},
+{w:"بحر",h:"تلميح: ماء واسع ومالح"},{w:"جبل",h:"تلميح: عالٍ وصخري"},
+{w:"تفاح",h:"تلميح: فاكهة حمراء أو خضراء"},{w:"سيارة",h:"تلميح: تسير على أربع عجلات"},
+{w:"طائرة",h:"تلميح: تطير في السماء"},{w:"قهوة",h:"تلميح: مشروب صباحي"},
+{w:"مفتاح",h:"تلميح: يفتح الباب"},{w:"نافذة",h:"تلميح: يدخل منها الهواء"},
+{w:"حديقة",h:"تلميح: خضراء ومليئة بالأزهار"},{w:"سفينة",h:"تلميح: تسير في البحر"},
+{w:"نجمة",h:"تلميح: تلمع في السماء"},{w:"مطر",h:"تلميح: ينزل من السحاب"},
+{w:"صحراء",h:"تلميح: رمال واسعة وحارة"},{w:"مكتبة",h:"تلميح: مليئة بالكتب"},
+{w:"فراشة",h:"تلميح: حشرة جميلة الأجنحة"},{w:"هاتف",h:"تلميح: تتكلم به مع أصدقائك"},
+{w:"بطيخ",h:"تلميح: فاكهة صيفية كبيرة"},{w:"ثلج",h:"تلميح: أبيض وبارد"},
+{w:"نهر",h:"تلميح: ماء يجري بين الضفاف"},{w:"قلعة",h:"تلميح: حصن قديم عالٍ"},
+{w:"ساعة",h:"تلميح: تخبرك بالوقت"},{w:"مصباح",h:"تلميح: ينير الغرفة"},
+{w:"جزيرة",h:"تلميح: أرض يحيط بها الماء"},{w:"غيمة",h:"تلميح: بيضاء في السماء"},
+{w:"حصان",h:"تلميح: حيوان سريع يُركب"},{w:"برتقال",h:"تلميح: فاكهة حمضية"}
+];
+var LETTERS="ابتثجحخدذرزسشصضطظعغفقكلمنهويةىؤئءآأإ".split("");
+var COLORS=["🎈","🎈","🎈","🎈","🎈","🎈"];
+var word="",guessed={},wrong=0,over=false,wins=0,losses=0,lastIdx=-1;
+var elB=document.getElementById("balloons"),elW=document.getElementById("word"),
+elK=document.getElementById("keys"),elM=document.getElementById("msg"),
+elH=document.getElementById("hint");
+function norm(ch){return ch.replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ة");}
+function render(){
+ elB.innerHTML="";
+ for(var i=0;i<6;i++){var s=document.createElement("span");s.className="balloon"+(i<wrong?" popped":"");s.textContent=i<wrong?"💥":COLORS[i];elB.appendChild(s);}
+ elW.innerHTML="";
+ word.split("").forEach(function(ch){
+   var d=document.createElement("div");d.className="slot";
+   d.textContent=(guessed[norm(ch)]||over)?ch:"";
+   elW.appendChild(d);
+ });
+ document.getElementById("left").textContent=String(6-wrong);
+ document.getElementById("wins").textContent=String(wins);
+ document.getElementById("losses").textContent=String(losses);
+}
+function buildKeys(){
+ elK.innerHTML="";
+ LETTERS.forEach(function(ch){
+  var b=document.createElement("button");b.type="button";b.className="key";b.textContent=ch;
+  b.addEventListener("click",function(){guess(ch,b);});
+  elK.appendChild(b);
+ });
+}
+function guess(ch,btn){
+ if(over||btn.disabled)return;
+ btn.disabled=true;
+ var hit=word.split("").some(function(c){return norm(c)===norm(ch);});
+ if(hit){guessed[norm(ch)]=true;btn.classList.add("good");}
+ else{wrong++;btn.classList.add("bad");}
+ var done=word.split("").every(function(c){return guessed[norm(c)];});
+ if(done){over=true;wins++;elM.textContent="🎉 أحسنت! عرفت الكلمة: "+word;elM.className="msg win";}
+ else if(wrong>=6){over=true;losses++;elM.textContent="💥 انفجرت كل البالونات! الكلمة كانت: "+word;elM.className="msg lose";}
+ else{elM.textContent=hit?"✅ حرف صحيح!":"❌ لا يوجد هذا الحرف… انفجر بالون!";elM.className="msg";}
+ if(over){var ks=elK.querySelectorAll(".key");for(var i=0;i<ks.length;i++)ks[i].disabled=true;}
+ render();
+}
+function newGame(){
+ var idx;do{idx=Math.floor(Math.random()*WORDS.length);}while(idx===lastIdx&&WORDS.length>1);
+ lastIdx=idx;word=WORDS[idx].w;elH.textContent=WORDS[idx].h;
+ guessed={};wrong=0;over=false;elM.textContent="اختر حرفاً لتبدأ";elM.className="msg";
+ buildKeys();render();
+}
+document.getElementById("newBtn").addEventListener("click",newGame);
+newGame();
+</script>
+</body>
+</html>

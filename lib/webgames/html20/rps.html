@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>حجر ورقة مقص | Musashi</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#4a0d0d 0%,#2b0606 45%,#160202 100%);color:#f7e7c3;min-height:100vh;display:flex;justify-content:center;padding:14px 10px 28px}
+.wrap{width:100%;max-width:480px;text-align:center}
+h1{margin:6px 0 2px;font-size:28px;color:#e9c766;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.sub{color:#d8b98a;font-size:14px;margin:0 0 14px}
+.card{background:linear-gradient(180deg,rgba(90,16,16,.85),rgba(45,7,7,.92));border:1px solid #8a6a1f;border-radius:18px;padding:18px 12px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.score{display:flex;justify-content:center;gap:10px;margin-bottom:16px}
+.box{flex:1;max-width:130px;background:#2b0d05;border:1px solid #8a6a1f;border-radius:14px;padding:10px 4px}
+.box .who{font-size:13px;color:#d8b98a}
+.box .pts{font-size:34px;font-weight:900;color:#e9c766;line-height:1.1}
+.arena{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 4px}
+.side{flex:1}
+.side .label{font-size:13px;color:#d8b98a;margin-bottom:4px}
+.hand{font-size:clamp(56px,18vw,84px);line-height:1.15;min-height:96px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.55))}
+.hand.shake{animation:shake .45s ease}
+@keyframes shake{0%,100%{transform:translateY(0)}25%{transform:translateY(-14px) rotate(-6deg)}55%{transform:translateY(4px)}80%{transform:translateY(-8px) rotate(5deg)}}
+.vs{font-size:20px;font-weight:900;color:#c9a227}
+.msg{min-height:30px;font-size:19px;font-weight:800;margin:10px 0 4px}
+.msg.win{color:#8fe388}.msg.lose{color:#ff8a7a}.msg.draw{color:#ffd76f}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.choice{appearance:none;border:1px solid #8a6a1f;background:linear-gradient(180deg,#6b1414,#430a0a);color:#ffe9b0;border-radius:16px;padding:14px 4px 10px;cursor:pointer;touch-action:manipulation;font-family:inherit}
+.choice:active{transform:scale(.94)}
+.choice .icon{font-size:44px;display:block;line-height:1.15}
+.choice .name{font-size:16px;font-weight:800}
+.choice.picked{border-color:#ffd76f;box-shadow:0 0 0 2px #c9a227,0 6px 16px rgba(0,0,0,.5)}
+.btn{appearance:none;border:1px solid #e9c766;background:linear-gradient(180deg,#b8860b,#8a5f06);color:#1d0d00;font-size:17px;font-weight:800;border-radius:999px;padding:12px 34px;margin-top:18px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.5);touch-action:manipulation}
+.btn:active{transform:scale(.96)}
+.history{color:#d8b98a;font-size:13px;margin-top:14px;min-height:20px;word-spacing:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>✊ حجر ورقة مقص</h1>
+<p class="sub">الحجر يكسر المقص، والمقص يقص الورقة، والورقة تغلّف الحجر.</p>
+<div class="card">
+<div class="score">
+<div class="box"><div class="who">أنت</div><div class="pts" id="myScore">0</div></div>
+<div class="box"><div class="who">تعادل</div><div class="pts" id="draws">0</div></div>
+<div class="box"><div class="who">الكمبيوتر</div><div class="pts" id="cpuScore">0</div></div>
+</div>
+<div class="arena">
+<div class="side"><div class="label">اختيارك</div><div class="hand" id="myHand">❔</div></div>
+<div class="vs">ضد</div>
+<div class="side"><div class="label">الكمبيوتر</div><div class="hand" id="cpuHand">❔</div></div>
+</div>
+<div class="msg" id="msg">اختر حركتك لتبدأ 👇</div>
+<div class="choices" id="choices"></div>
+<button class="btn" id="newBtn" type="button">لعبة جديدة</button>
+<div class="history" id="history"></div>
+</div>
+</div>
+<script>
+"use strict";
+var MOVES=[
+{id:"rock",icon:"✊",name:"حجر",beats:"scissors",verb:"يكسر"},
+{id:"paper",icon:"✋",name:"ورقة",beats:"rock",verb:"تغلّف"},
+{id:"scissors",icon:"✌️",name:"مقص",beats:"paper",verb:"يقص"}
+];
+var my=0,cpu=0,draws=0,rounds=0,busy=false;
+var msgEl=document.getElementById("msg"),histEl=document.getElementById("history");
+function renderScore(){
+ document.getElementById("myScore").textContent=String(my);
+ document.getElementById("cpuScore").textContent=String(cpu);
+ document.getElementById("draws").textContent=String(draws);
+}
+function play(mine,btn){
+ if(busy)return;busy=true;
+ var btns=document.querySelectorAll(".choice");
+ btns.forEach(function(b){b.classList.remove("picked");});
+ btn.classList.add("picked");
+ var myHand=document.getElementById("myHand"),cpuHand=document.getElementById("cpuHand");
+ myHand.textContent="✊";cpuHand.textContent="✊";
+ myHand.classList.remove("shake");cpuHand.classList.remove("shake");
+ void myHand.offsetWidth;
+ myHand.classList.add("shake");cpuHand.classList.add("shake");
+ msgEl.textContent="حجر… ورقة… مقص!";msgEl.className="msg";
+ setTimeout(function(){
+  var foe=MOVES[Math.floor(Math.random()*3)];
+  myHand.textContent=mine.icon;cpuHand.textContent=foe.icon;
+  rounds++;
+  var mark;
+  if(mine.id===foe.id){draws++;mark="🤝";
+    msgEl.textContent="تعادل! كلاكما اختار "+mine.name;msgEl.className="msg draw";}
+  else if(mine.beats===foe.id){my++;mark="✅";
+    msgEl.textContent="🎉 فزت! "+mine.name+" "+mine.verb+" "+foe.name;msgEl.className="msg win";}
+  else{cpu++;mark="❌";
+    msgEl.textContent="خسرت! "+foe.name+" "+foe.verb+" "+mine.name;msgEl.className="msg lose";}
+  histEl.textContent=("الجولة "+rounds+": "+mine.icon+" ضد "+foe.icon+" "+mark+"   ")+histEl.textContent;
+  if(histEl.textContent.length>220)histEl.textContent=histEl.textContent.slice(0,220);
+  renderScore();busy=false;
+ },480);
+}
+var box=document.getElementById("choices");
+MOVES.forEach(function(m){
+ var b=document.createElement("button");b.type="button";b.className="choice";
+ b.innerHTML='<span class="icon">'+m.icon+'</span><span class="name">'+m.name+"</span>";
+ b.addEventListener("click",function(){play(m,b);});
+ box.appendChild(b);
+});
+document.getElementById("newBtn").addEventListener("click",function(){
+ my=0;cpu=0;draws=0;rounds=0;busy=false;
+ document.getElementById("myHand").textContent="❔";
+ document.getElementById("cpuHand").textContent="❔";
+ document.querySelectorAll(".choice").forEach(function(b){b.classList.remove("picked");});
+ msgEl.textContent="لعبة جديدة! اختر حركتك 👇";msgEl.className="msg";
+ histEl.textContent="";renderScore();
+});
+renderScore();
+</script>
+</body>
+</html>

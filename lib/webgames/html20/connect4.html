@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>أربعة في صف | موساشي</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,Tahoma,Arial,sans-serif;background:radial-gradient(circle at top,#5b0f14,#1a0507 70%);color:#f7e7b4;min-height:100vh;overflow-x:hidden}
+.wrap{max-width:500px;margin:0 auto;padding:18px 12px 28px;text-align:center}
+h1{margin:6px 0 4px;font-size:30px;color:#f2c94c}
+.sub{color:#e8c9a0;margin:0 0 14px}
+.status{background:#2a0a0d;border:1px solid #d4af37;border-radius:14px;padding:12px;font-size:18px;font-weight:700}
+.cols{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:430px;margin:14px auto 6px}
+.colBtn{background:#7f1d1d;color:#f2c94c;border:1px solid #d4af37;border-radius:10px;padding:8px 0;font-size:18px;cursor:pointer}
+.board{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:430px;margin:0 auto 16px;background:#2a0a0d;border:2px solid #d4af37;border-radius:16px;padding:10px}
+.cell{aspect-ratio:1;border-radius:50%;background:#170406;border:2px solid #5b2330;display:flex;align-items:center;justify-content:center}
+.cell.p{background:radial-gradient(circle at 35% 35%,#ffe9a8,#d4af37);box-shadow:0 0 10px #d4af37}
+.cell.c{background:radial-gradient(circle at 35% 35%,#ff8a80,#b91c1c);box-shadow:0 0 10px #b91c1c}
+.cell.win{outline:3px solid #fff}
+.btn{background:linear-gradient(#b91c1c,#7f1d1d);color:#ffe9a8;border:2px solid #d4af37;border-radius:999px;padding:13px 28px;font-size:18px;font-weight:800;cursor:pointer;width:100%;max-width:360px}
+.score{display:flex;gap:8px;max-width:430px;margin:12px auto 0}
+.score div{flex:1;background:#2a0a0d;border:1px solid #7f1d1d;border-radius:12px;padding:8px}.score b{display:block;color:#f2c94c;font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🔴 أربعة في صف</h1>
+<p class="sub">أنت الذهبي 🟡 والكمبيوتر الأحمر 🔴 — اضغط سهم عمود للإسقاط</p>
+<div class="status" id="status">دورك! اختر عمودًا</div>
+<div class="cols" id="cols"></div>
+<div class="board" id="board"></div>
+<button class="btn" id="newBtn">🔄 لعبة جديدة</button>
+<div class="score"><div>أنت<b id="sp">0</b></div><div>تعادل<b id="sd">0</b></div><div>الكمبيوتر<b id="sc">0</b></div></div>
+</div>
+<script>
+const R=6,C=7;let grid,over,sp=0,sc=0,sd=0;
+const boardEl=document.getElementById('board'),colsEl=document.getElementById('cols'),statusEl=document.getElementById('status');
+function empty(){return Array.from({length:R},()=>Array(C).fill(0))}
+function dropRow(g,col){for(let r=R-1;r>=0;r--)if(!g[r][col])return r;return -1}
+function winCells(g,pl){const dirs=[[0,1],[1,0],[1,1],[1,-1]];for(let r=0;r<R;r++)for(let c=0;c<C;c++){if(g[r][c]!==pl)continue;for(const[dr,dc]of dirs){const cells=[];for(let k=0;k<4;k++){const nr=r+dr*k,nc=c+dc*k;if(nr<0||nr>=R||nc<0||nc>=C||g[nr][nc]!==pl){cells.length=0;break}cells.push([nr,nc])}if(cells.length===4)return cells}}return null}
+function scorePos(g,pl){let s=0;const dirs=[[0,1],[1,0],[1,1],[1,-1]];for(let r=0;r<R;r++)for(let c=0;c<C;c++)for(const[dr,dc]of dirs){let mine=0,emptyC=0,opp=0;for(let k=0;k<4;k++){const nr=r+dr*k,nc=c+dc*k;if(nr<0||nr>=R||nc<0||nc>=C){opp=9;break}const v=g[nr][nc];if(v===pl)mine++;else if(!v)emptyC++;else opp++}if(!opp)s+=[0,1,10,100,10000][mine]}for(let r=0;r<R;r++)if(g[r][3]===pl)s+=6;return s}
+function cpu(){if(over)return;let best=-1e18,bestCol=-1;for(let c=0;c<C;c++){const r=dropRow(grid,c);if(r<0)continue;grid[r][c]=2;let s=scorePos(grid,2)-scorePos(grid,1)*1.15+(Math.random()*4);if(winCells(grid,2))s+=100000;grid[r][c]=0;grid[r][c]=1;if(winCells(grid,1))s+=50000;grid[r][c]=0;if(s>best){best=s;bestCol=c}}if(bestCol>=0)grid[dropRow(grid,bestCol)][bestCol]=2;render();finish(2)}
+function render(win=[]){boardEl.innerHTML='';const winSet=new Set(win.map(x=>x.join(',')));for(let r=0;r<R;r++)for(let c=0;c<C;c++){const d=document.createElement('div');d.className='cell'+(grid[r][c]===1?' p':grid[r][c]===2?' c':'')+(winSet.has(r+','+c)?' win':'');boardEl.appendChild(d)}}
+function finish(pl){const w=winCells(grid,pl);if(w){over=true;render(w);if(pl===1){sp++;statusEl.textContent='🎉 أربعة! فزت يا بطل'}else{sc++;statusEl.textContent='💀 فاز الكمبيوتر!'}update();return true}if(grid[0].every(v=>v)){over=true;sd++;statusEl.textContent='🤝 تعادل! امتلأت اللوحة';update();return true}if(pl===1)statusEl.textContent='🤖 الكمبيوتر يفكر...';else statusEl.textContent='دورك! اختر عمودًا';return false}
+function update(){document.getElementById('sp').textContent=sp;document.getElementById('sc').textContent=sc;document.getElementById('sd').textContent=sd}
+function play(col){if(over)return;const r=dropRow(grid,col);if(r<0){statusEl.textContent='هذا العمود ممتلئ! اختر غيره';return}grid[r][col]=1;render();if(finish(1))return;setTimeout(cpu,500)}
+function newGame(){grid=empty();over=false;statusEl.textContent='دورك! اختر عمودًا';render()}
+for(let c=0;c<C;c++){const b=document.createElement('button');b.className='colBtn';b.textContent='▼';b.onclick=()=>play(c);colsEl.appendChild(b)}
+document.getElementById('newBtn').onclick=newGame;newGame();
+</script>
+</body>
+</html>

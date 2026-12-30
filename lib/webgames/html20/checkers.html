@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>الداما | Musashi</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#4a0d0d 0%,#2b0606 45%,#160202 100%);color:#f7e7c3;min-height:100vh;display:flex;justify-content:center;padding:14px 10px 28px}
+.wrap{width:100%;max-width:480px;text-align:center}
+h1{margin:6px 0 2px;font-size:28px;color:#e9c766;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.sub{color:#d8b98a;font-size:14px;margin:0 0 14px}
+.card{background:linear-gradient(180deg,rgba(90,16,16,.85),rgba(45,7,7,.92));border:1px solid #8a6a1f;border-radius:18px;padding:16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.hud{display:flex;justify-content:space-between;font-size:15px;margin-bottom:12px}
+.hud b{color:#e9c766}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(94vw,400px);margin:0 auto;direction:ltr;border:3px solid #c9a227;border-radius:10px;overflow:hidden}
+.sq{appearance:none;aspect-ratio:1/1;border:0;padding:0;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;position:relative}
+.sq.light{background:#e8cf9e}
+.sq.dark{background:#6e1a12}
+.sq.sel{box-shadow:inset 0 0 0 3px #ffd76f}
+.sq.target::after{content:"";width:34%;height:34%;border-radius:50%;background:rgba(255,215,111,.85);box-shadow:0 0 0 2px rgba(90,50,0,.55)}
+.piece{width:78%;height:78%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(16px,5vw,24px);pointer-events:none;box-shadow:0 3px 6px rgba(0,0,0,.55),inset 0 -4px 6px rgba(0,0,0,.35),inset 0 3px 4px rgba(255,255,255,.25)}
+.piece.me{background:radial-gradient(circle at 35% 30%,#ff7a5c,#b81f10 70%);border:2px solid #ffd76f;color:#ffe9b0}
+.piece.cpu{background:radial-gradient(circle at 35% 30%,#5a5a5a,#141414 72%);border:2px solid #c9a227;color:#e9c766}
+.msg{min-height:28px;font-size:17px;font-weight:700;margin:12px 0 0}
+.msg.win{color:#8fe388}.msg.lose{color:#ff8a7a}
+.btn{appearance:none;border:1px solid #e9c766;background:linear-gradient(180deg,#b8860b,#8a5f06);color:#1d0d00;font-size:17px;font-weight:800;border-radius:999px;padding:12px 34px;margin-top:14px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.5);touch-action:manipulation}
+.btn:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>⚫ الداما</h1>
+<p class="sub">أنت الأحمر في الأسفل. الأكل إجباري، والأكل المتسلسل يكمل في نفس الدور. صِل للنهاية لتصبح ملكاً 👑</p>
+<div class="card">
+<div class="hud"><span>🔴 قطعك: <b id="myCount">12</b></span><span>⚫ الكمبيوتر: <b id="cpuCount">12</b></span></div>
+<div class="board" id="board"></div>
+<div class="msg" id="msg">دورك: اضغط قطعة حمراء</div>
+<button class="btn" id="newBtn" type="button">لعبة جديدة</button>
+</div>
+</div>
+<script>
+"use strict";
+/* 0 فارغ، 1 أنا، 2 كمبيوتر، 3 ملكي، 4 ملك الكمبيوتر */
+var board,selected=-1,legal=[],over=false,thinking=false,mustContinue=-1;
+var boardEl=document.getElementById("board"),msgEl=document.getElementById("msg");
+function owner(v){return v===1||v===3?1:(v===2||v===4?2:0);}
+function isKing(v){return v>=3;}
+function inside(r,c){return r>=0&&r<8&&c>=0&&c<8;}
+function dirs(v){
+ if(isKing(v))return[[-1,-1],[-1,1],[1,-1],[1,1]];
+ return owner(v)===1?[[-1,-1],[-1,1]]:[[1,-1],[1,1]];
+}
+function movesFor(bd,r,c,capturesOnly){
+ var v=bd[r][c],out=[];
+ dirs(v).forEach(function(d){
+  var r1=r+d[0],c1=c+d[1],r2=r+2*d[0],c2=c+2*d[1];
+  if(inside(r2,c2)&&owner(bd[r1][c1])!==0&&owner(bd[r1][c1])!==owner(v)&&bd[r2][c2]===0)
+    out.push({from:[r,c],to:[r2,c2],eat:[r1,c1]});
+  else if(!capturesOnly&&inside(r1,c1)&&bd[r1][c1]===0)
+    out.push({from:[r,c],to:[r1,c1],eat:null});
+ });
+ return out;
+}
+function allMoves(bd,who){
+ var caps=[],steps=[];
+ for(var r=0;r<8;r++)for(var c=0;c<8;c++){
+  if(owner(bd[r][c])!==who)continue;
+  movesFor(bd,r,c,false).forEach(function(m){(m.eat?caps:steps).push(m);});
+ }
+ return caps.length?caps:steps; /* الأكل إجباري */
+}
+function applyMove(bd,m){
+ var nb=bd.map(function(row){return row.slice();});
+ var v=nb[m.from[0]][m.from[1]];
+ nb[m.from[0]][m.from[1]]=0;
+ if(m.eat)nb[m.eat[0]][m.eat[1]]=0;
+ if(owner(v)===1&&m.to[0]===0)v=3;
+ if(owner(v)===2&&m.to[0]===7)v=4;
+ nb[m.to[0]][m.to[1]]=v;
+ return nb;
+}
+function evaluate(bd){
+ var s=0;
+ for(var r=0;r<8;r++)for(var c=0;c<8;c++){
+  var v=bd[r][c];if(!v)continue;
+  var val=isKing(v)?300:100;
+  if(owner(v)===2)val+=(7-r)*4;else val+=r*4;
+  if(c>=2&&c<=5&&r>=2&&r<=5)val+=6;
+  s+=owner(v)===2?val:-val;
+ }
+ return s;
+}
+function minimax(bd,depth,who,alpha,beta){
+ var moves=allMoves(bd,who);
+ if(depth===0||!moves.length){
+  if(!moves.length)return who===2?-100000:100000;
+  return evaluate(bd);
+ }
+ var i,val;
+ if(who===2){var best=-Infinity;
+  for(i=0;i<moves.length;i++){val=minimax(applyChain(bd,moves[i],who),depth-1,1,alpha,beta);
+   best=Math.max(best,val);alpha=Math.max(alpha,best);if(beta<=alpha)break;}
+  return best;
+ }else{var best2=Infinity;
+  for(i=0;i<moves.length;i++){val=minimax(applyChain(bd,moves[i],who),depth-1,2,alpha,beta);
+   best2=Math.min(best2,val);beta=Math.min(beta,best2);if(beta<=alpha)break;}
+  return best2;
+ }
+}
+/* يطبّق الحركة وأفضل أكل متسلسل بعدها تلقائياً داخل البحث */
+function applyChain(bd,m,who){
+ var nb=applyMove(bd,m);
+ if(!m.eat)return nb;
+ var again=movesFor(nb,m.to[0],m.to[1],true);
+ if(!again.length)return nb;
+ var best=null,bestScore=who===2?-Infinity:Infinity;
+ again.forEach(function(m2){
+  var cand=applyChain(nb,m2,who),sc=evaluate(cand);
+  if(who===2?sc>bestScore:sc<bestScore){bestScore=sc;best=cand;}
+ });
+ return best;
+}
+function count(who){var n=0;for(var r=0;r<8;r++)for(var c=0;c<8;c++)if(owner(board[r][c])===who)n++;return n;}
+function render(){
+ boardEl.innerHTML="";
+ var targets={};
+ legal.forEach(function(m){if(selected===m.from[0]*8+m.from[1])targets[m.to[0]*8+m.to[1]]=1;});
+ for(var r=0;r<8;r++)for(var c=0;c<8;c++)(function(r,c){
+  var b=document.createElement("button");b.type="button";
+  b.className="sq "+(((r+c)%2===0)?"light":"dark");
+  if(selected===r*8+c)b.classList.add("sel");
+  if(targets[r*8+c])b.classList.add("target");
+  var v=board[r][c];
+  if(v){var p=document.createElement("span");
+   p.className="piece "+(owner(v)===1?"me":"cpu");
+   p.textContent=isKing(v)?"👑":"";
+   b.appendChild(p);}
+  b.addEventListener("click",function(){tap(r,c);});
+  boardEl.appendChild(b);
+ })(r,c);
+ document.getElementById("myCount").textContent=String(count(1));
+ document.getElementById("cpuCount").textContent=String(count(2));
+}
+function setMsg(t,cls){msgEl.textContent=t;msgEl.className="msg"+(cls?" "+cls:"");}
+function checkEnd(whoToMove){
+ if(!allMoves(board,whoToMove).length||count(whoToMove)===0){
+  over=true;
+  if(whoToMove===2)setMsg("🎉 فزت! لم يبقَ للكمبيوتر أي حركة","win");
+  else setMsg("خسرت… لم تبقَ لك أي حركة. العب من جديد!","lose");
+  render();return true;
+ }
+ return false;
+}
+function tap(r,c){
+ if(over||thinking)return;
+ var move=null;
+ legal.forEach(function(m){if(selected===m.from[0]*8+m.from[1]&&m.to[0]===r&&m.to[1]===c)move=m;});
+ if(move){doMyMove(move);return;}
+ if(owner(board[r][c])===1&&(mustContinue<0||mustContinue===r*8+c)){
+  var has=legal.some(function(m){return m.from[0]===r&&m.from[1]===c;});
+  if(has){selected=r*8+c;render();}
+  else setMsg(legal.length&&legal[0].eat?"⚠️ الأكل إجباري! اختر قطعة تستطيع الأكل":"هذه القطعة لا تستطيع التحرك الآن");
+ }
+}
+function doMyMove(m){
+ var wasKing=isKing(board[m.from[0]][m.from[1]]);
+ board=applyMove(board,m);
+ selected=-1;
+ if(m.eat){
+  var again=movesFor(board,m.to[0],m.to[1],true);
+  var promoted=!wasKing&&isKing(board[m.to[0]][m.to[1]]);
+  if(again.length&&!promoted){
+   legal=again;mustContinue=m.to[0]*8+m.to[1];selected=mustContinue;
+   setMsg("🔥 أكلت! أكمل الأكل المتسلسل");render();return;
+  }
+ }
+ mustContinue=-1;legal=[];
+ render();
+ if(checkEnd(2))return;
+ cpuTurn();
+}
+function cpuTurn(){
+ thinking=true;setMsg("🤔 الكمبيوتر يفكّر…");
+ setTimeout(function(){
+  var moves=allMoves(board,2);
+  if(!moves.length){thinking=false;checkEnd(2);return;}
+  var best=null,bestScore=-Infinity;
+  moves.forEach(function(m){
+   var sc=minimax(applyChain(board,m,2),3,1,-Infinity,Infinity)+Math.random()*4;
+   if(sc>bestScore){bestScore=sc;best=m;}
+  });
+  /* تنفيذ مع إكمال الأكل المتسلسل خطوة خطوة */
+  var m=best;
+  while(true){
+   var wasKing=isKing(board[m.from[0]][m.from[1]]);
+   board=applyMove(board,m);
+   if(!m.eat)break;
+   if(!wasKing&&isKing(board[m.to[0]][m.to[1]]))break;
+   var again=movesFor(board,m.to[0],m.to[1],true);
+   if(!again.length)break;
+   m=again[0];
+   var bs=-Infinity;
+   again.forEach(function(m2){var sc=evaluate(applyChain(board,m2,2));if(sc>bs){bs=sc;m=m2;}});
+  }
+  thinking=false;
+  legal=allMoves(board,1);selected=-1;
+  if(checkEnd(1))return;
+  setMsg(legal.length&&legal[0].eat?"دورك — ⚠️ يوجد أكل إجباري!":"دورك: اضغط قطعة حمراء");
+  render();
+ },450);
+}
+function newGame(){
+ board=[];
+ for(var r=0;r<8;r++){board.push([0,0,0,0,0,0,0,0]);
+  for(var c=0;c<8;c++){if((r+c)%2===1){if(r<3)board[r][c]=2;else if(r>4)board[r][c]=1;}}}
+ selected=-1;over=false;thinking=false;mustContinue=-1;
+ legal=allMoves(board,1);
+ setMsg("دورك: اضغط قطعة حمراء");
+ render();
+}
+document.getElementById("newBtn").addEventListener("click",newGame);
+newGame();
+</script>
+</body>
+</html>

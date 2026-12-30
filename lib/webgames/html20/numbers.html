@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ترتيب الأرقام | Musashi</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden;background:#160607;color:#fff7e6;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+body{min-height:100dvh;background:radial-gradient(900px 500px at 50% -10%,#7f1d1d 0,#3b0a0d 45%,#160607 100%);padding:14px}
+.wrap{max-width:460px;margin:0 auto}
+h1{margin:4px 0 2px;text-align:center;font-size:30px;color:#f5c542;text-shadow:0 2px 14px #000}
+.sub{text-align:center;color:#f3d9a4;margin:0 0 12px;font-size:14px;line-height:1.7}
+.bar{display:flex;gap:8px;margin:10px 0}
+.pill{flex:1;text-align:center;background:rgba(0,0,0,.38);border:1px solid #b8860b;border-radius:14px;padding:8px 4px;font-weight:700}
+.pill b{color:#ffd76a;font-size:22px;display:block}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:rgba(0,0,0,.4);border:2px solid #d4a017;border-radius:20px;padding:10px;box-shadow:0 12px 35px rgba(0,0,0,.55)}
+.tile{aspect-ratio:1;border:0;border-radius:15px;background:linear-gradient(180deg,#8f1d22,#5c0e12);color:#ffe9ad;font-size:clamp(24px,8vw,36px);font-weight:900;cursor:pointer;box-shadow:0 5px 0 #2b0507,inset 0 1px 0 rgba(255,255,255,.25);touch-action:manipulation}
+.tile:active{transform:translateY(3px);box-shadow:0 2px 0 #2b0507}
+.tile.ok{background:linear-gradient(180deg,#ffd76a,#c9930a);color:#2b1400;box-shadow:0 5px 0 #7a5500}
+.tile.empty{background:rgba(255,215,106,.07);box-shadow:inset 0 0 0 2px rgba(245,197,66,.18);cursor:default}
+.tile.movable{outline:2px solid rgba(255,215,106,.75);outline-offset:-2px}
+.new{width:100%;margin-top:14px;padding:15px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffd76a,#c9930a);color:#2b1400;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #7a5500}
+.new:active{transform:translateY(3px);box-shadow:0 3px 0 #7a5500}
+.msg{text-align:center;min-height:28px;margin:12px 0 0;color:#ffe9ad;font-weight:800;font-size:17px}
+.hint{text-align:center;color:#d8b98a;font-size:13px;margin-top:8px;line-height:1.7}
+.goal{text-align:center;color:#f3d9a4;font-size:13px;margin-top:10px;direction:ltr;letter-spacing:1px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>🔢 ترتيب الأرقام</h1>
+<p class="sub">رتّب الأرقام من 1 إلى 15، واترك المربع الأخير فارغًا</p>
+<div class="bar">
+<div class="pill">الحركات<b id="moves">0</b></div>
+<div class="pill">الوقت<b id="time">0:00</b></div>
+<div class="pill">في مكانها<b id="placed">0/15</b></div>
+</div>
+<div class="board" id="board" aria-label="لوحة ترتيب الأرقام"></div>
+<p class="goal">1 · 2 · 3 · 4 / 5 · 6 · 7 · 8 / 9 · 10 · 11 · 12 / 13 · 14 · 15 · □</p>
+<p class="msg" id="msg">المس رقمًا بجوار المربع الفارغ لتحريكه</p>
+<button class="new" id="newGame" type="button">لعبة جديدة</button>
+<p class="hint">الأرقام الذهبية في مكانها الصحيح. اللوحة مخلوطة دائمًا بطريقة قابلة للحل.</p>
+</main>
+<script>
+(function(){
+"use strict";
+var boardEl=document.getElementById("board"),movesEl=document.getElementById("moves"),timeEl=document.getElementById("time"),placedEl=document.getElementById("placed"),msg=document.getElementById("msg");
+var tiles,moves,seconds,timer,started,won;
+function fmt(s){return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);}
+function shuffled(){
+ // خلط بحركات عشوائية من الحل = لوحة قابلة للحل دائمًا
+ var a=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0],empty=15,prev=-1;
+ for(var i=0;i<220;i++){
+   var opts=[],r=Math.floor(empty/4),col=empty%4;
+   if(r>0)opts.push(empty-4);if(r<3)opts.push(empty+4);
+   if(col>0)opts.push(empty-1);if(col<3)opts.push(empty+1);
+   opts=opts.filter(function(o){return o!==prev;});
+   var pick=opts[Math.floor(Math.random()*opts.length)];
+   a[empty]=a[pick];a[pick]=0;prev=empty;empty=pick;
+ }
+ if(a.every(function(v,i){return v===(i+1)%16;}))return shuffled();
+ return a;
+}
+function render(){
+ boardEl.innerHTML="";
+ var empty=tiles.indexOf(0),placed=0;
+ tiles.forEach(function(v,i){
+   var b=document.createElement("button");b.type="button";
+   if(v===0){b.className="tile empty";b.textContent="";b.setAttribute("aria-label","مربع فارغ");}
+   else{
+     var correct=v===i+1;if(correct)placed++;
+     var adj=Math.abs(Math.floor(i/4)-Math.floor(empty/4))+Math.abs(i%4-empty%4)===1;
+     b.className="tile"+(correct?" ok":"")+(adj&&!won?" movable":"");
+     b.textContent=v;b.setAttribute("aria-label","رقم "+v);
+     b.addEventListener("click",function(){tap(i);});
+   }
+   boardEl.appendChild(b);
+ });
+ movesEl.textContent=moves;placedEl.textContent=placed+"/15";timeEl.textContent=fmt(seconds);
+}
+function tap(i){
+ if(won)return;
+ var empty=tiles.indexOf(0);
+ var adj=Math.abs(Math.floor(i/4)-Math.floor(empty/4))+Math.abs(i%4-empty%4)===1;
+ if(!adj){msg.textContent="هذا الرقم بعيد عن المربع الفارغ";return;}
+ if(!started){started=true;timer=setInterval(function(){seconds++;timeEl.textContent=fmt(seconds);},1000);}
+ tiles[empty]=tiles[i];tiles[i]=0;moves++;msg.textContent="";
+ if(tiles.every(function(v,idx){return v===(idx+1)%16;})){
+   won=true;clearInterval(timer);
+   msg.textContent="🎉 أحسنت! رتّبتها في "+moves+" حركة و"+fmt(seconds);
+ }
+ render();
+}
+function newGame(){
+ clearInterval(timer);tiles=shuffled();moves=0;seconds=0;started=false;won=false;
+ msg.textContent="المس رقمًا بجوار المربع الفارغ لتحريكه";render();
+}
+document.getElementById("newGame").addEventListener("click",newGame);
+newGame();
+})();
+</script>
+</body>
+</html>

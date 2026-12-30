@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>2048 | موساشي</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,Tahoma,Arial,sans-serif;background:radial-gradient(circle at top,#5b0f14,#1a0507 70%);color:#f7e7b4;min-height:100vh;overflow-x:hidden}
+.wrap{max-width:480px;margin:0 auto;padding:16px 14px 24px;text-align:center}
+h1{margin:4px 0;font-size:36px;color:#f2c94c}.sub{color:#e8c9a0;margin:0 0 12px}
+.status{background:#2a0a0d;border:1px solid #d4af37;border-radius:14px;padding:11px;font-size:17px;font-weight:700}
+.stats{display:flex;gap:8px;margin:11px 0}.stats div{flex:1;background:#2a0a0d;border:1px solid #7f1d1d;border-radius:12px;padding:8px}.stats b{display:block;color:#f2c94c;font-size:21px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;max-width:400px;margin:0 auto 14px;background:#2a0a0d;border:2px solid #d4af37;border-radius:16px;padding:10px;touch-action:none;direction:ltr}
+.tile{aspect-ratio:1;border-radius:12px;background:#3b0a0e;display:flex;align-items:center;justify-content:center;font-size:clamp(20px,7vw,32px);font-weight:900;color:#fff}
+.t2{background:#8d6e2f}.t4{background:#a67c2e}.t8{background:#c2410c}.t16{background:#b91c1c}.t32{background:#991b1b}.t64{background:#7f1d1d;box-shadow:0 0 12px #b91c1c}
+.t128{background:#d4af37;color:#3b0a0e}.t256{background:#f2c94c;color:#3b0a0e;box-shadow:0 0 14px #f2c94c}.t512{background:#ffe9a8;color:#7f1d1d}
+.t1024{background:#fff3c4;color:#7f1d1d;font-size:clamp(17px,6vw,26px)}.t2048{background:linear-gradient(145deg,#f2c94c,#b91c1c);font-size:clamp(17px,6vw,26px);box-shadow:0 0 22px #f2c94c}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin:0 auto 14px;direction:ltr}
+.pad button{height:56px;font-size:24px;background:#4a0e13;color:#f2c94c;border:2px solid #d4af37;border-radius:14px;cursor:pointer}
+.empty{visibility:hidden}
+.btn{background:linear-gradient(#b91c1c,#7f1d1d);color:#ffe9a8;border:2px solid #d4af37;border-radius:999px;padding:13px 28px;font-size:18px;font-weight:800;cursor:pointer;width:100%;max-width:360px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🏆 2048</h1>
+<p class="sub">ادمج الأرقام المتشابهة حتى تصل إلى 2048! اسحب على اللوحة أو استخدم الأسهم والأزرار</p>
+<div class="status" id="status">حرّك البلاطات للدمج</div>
+<div class="stats"><div>النقاط<b id="score">0</b></div><div>الأفضل<b id="best">0</b></div><div>أعلى بلاطة<b id="maxTile">0</b></div></div>
+<div class="board" id="board"></div>
+<div class="pad">
+<span class="empty"></span><button data-d="up">⬆️</button><span class="empty"></span>
+<button data-d="left">⬅️</button><button data-d="down">⬇️</button><button data-d="right">➡️</button>
+</div>
+<button class="btn" id="newBtn">🔄 لعبة جديدة</button>
+</div>
+<script>
+let grid,score=0,best=0,won=false;
+const boardEl=document.getElementById('board'),statusEl=document.getElementById('status');
+function addRandom(){const empty=[];grid.forEach((row,r)=>row.forEach((v,c)=>{if(!v)empty.push([r,c])}));if(!empty.length)return;const[r,c]=empty[Math.floor(Math.random()*empty.length)];grid[r][c]=Math.random()<.9?2:4}
+function render(){boardEl.innerHTML='';let max=0;grid.flat().forEach(v=>{max=Math.max(max,v);const d=document.createElement('div');d.className='tile'+(v?' t'+Math.min(v,2048):'');d.textContent=v||'';boardEl.appendChild(d)});
+document.getElementById('score').textContent=score;document.getElementById('best').textContent=best;document.getElementById('maxTile').textContent=max}
+function slide(row){const vals=row.filter(v=>v);for(let i=0;i<vals.length-1;i++){if(vals[i]===vals[i+1]){vals[i]*=2;score+=vals[i];vals.splice(i+1,1)}}while(vals.length<4)vals.push(0);return vals}
+function rotate(g){return g[0].map((_,c)=>g.map(row=>row[c]).reverse())}
+function move(dir){const before=JSON.stringify(grid);let g=grid.map(r=>[...r]);const turns={left:0,down:1,right:2,up:3}[dir];
+for(let i=0;i<turns;i++)g=rotate(g);
+g=g.map(slide);
+for(let i=0;i<(4-turns)%4;i++)g=rotate(g);
+grid=g;
+if(JSON.stringify(grid)===before)return;
+best=Math.max(best,score);addRandom();render();
+if(!won&&grid.flat().includes(2048)){won=true;statusEl.textContent='🎉 وصلت إلى 2048! يمكنك المتابعة'}
+else if(!canMove())statusEl.textContent='💀 انتهت الحركات! نقاطك: '+score;
+else statusEl.textContent='حرّك البلاطات للدمج'}
+function canMove(){for(let r=0;r<4;r++)for(let c=0;c<4;c++){if(!grid[r][c])return true;if(c<3&&grid[r][c]===grid[r][c+1])return true;if(r<3&&grid[r][c]===grid[r+1][c])return true}return false}
+function newGame(){grid=Array.from({length:4},()=>Array(4).fill(0));score=0;won=false;addRandom();addRandom();statusEl.textContent='حرّك البلاطات للدمج';render()}
+document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>move(b.dataset.d));
+document.addEventListener('keydown',e=>{const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};if(m[e.key]){e.preventDefault();move(m[e.key])}});
+let tx=0,ty=0;boardEl.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+boardEl.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))},{passive:true});
+document.getElementById('newBtn').onclick=newGame;newGame();
+</script>
+</body>
+</html>
