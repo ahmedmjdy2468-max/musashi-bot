@@ -15,7 +15,6 @@ import {
   renderPackWebp,
   MAX_PACK_ITEMS,
 } from "../lib/stickerPackApi.js";
-import { searchPackImages } from "../modules/sticker/pack.js";
 import handlerPack from "../modules/sticker/pack.js";
 import handlerEdits from "../modules/downloads/x_and_edits.js";
 import { IDENTITY } from "../core/theme.js";
@@ -153,7 +152,7 @@ test("sticker pack: full pipeline relays stickerPackMessage with official fields
   assert.ok(msg.key?.id);
 });
 
-test("sticker pack: caps input at 20 and rejects empty lists", async () => {
+test("sticker pack: caps input at 30 and rejects empty lists", async () => {
   const conn = mockConn();
   await assert.rejects(() => stickerPack(conn, "1@g.us", { files: [] }), /non-empty/);
   const many = Array.from({ length: MAX_PACK_ITEMS + 5 }, () => makeTestPng(64));
@@ -190,15 +189,7 @@ test(".حزمه: usage reply when no text is given", async () => {
   await handlerPack(m, { conn: mockConn(), command: "حزمه", text: "" });
   assert.equal(replies.length, 1);
   assert.match(replies[0], /حزمة ملصقات/);
-  assert.match(replies[0], /20/);
-});
-
-test(".حزمه: live Bing search returns multiple image URLs (E2E network)", { timeout: 120000 , skip: process.env.CI ? 'live network test — skipped in CI' : false}, async () => {
-  const urls = await searchPackImages("tokyo city", 5);
-  assert.ok(Array.isArray(urls));
-  assert.ok(urls.length >= 1, "Bing image search must yield at least one URL");
-  assert.ok(urls.every((u) => /^https?:\/\//.test(u)));
-  assert.ok(urls.every((u) => !/bing\.com|microsoft/i.test(u)));
+  assert.match(replies[0], /30/);
 });
 
 test(".ايديت: replying to a video sends the video directly (no link request)", async () => {
@@ -249,6 +240,39 @@ test(".ايديت: no input and no quoted media still shows usage", async () => 
 
 test("identity: pack commands keep MUSASHI branding", () => {
   assert.equal(handlerPack.category, "sticker");
-  assert.deepEqual(handlerPack.command, ["حزمه", "ستيك"]);
+  assert.deepEqual(handlerPack.command, ["حزمة_ملصقات", "حزمه", "استيك", "ستيك"]);
   assert.ok(handlerPack.desc.includes(IDENTITY.developerName));
+});
+
+import { listStickerPacks, findStickerPack, generateOriginalStickers, addUserPackSticker, packProgressCard, packUnavailableCard, ORIGINAL_PHRASES } from "../lib/stickerPacks.js";
+
+test("sticker packs: original Musashi pack has 30 generated stickers, no web scraping", async () => {
+  assert.equal(ORIGINAL_PHRASES.length, 30);
+  const pack = findStickerPack("موساشي");
+  assert.ok(pack?.original);
+  const stickers = await generateOriginalStickers(ORIGINAL_PHRASES.slice(0, 3));
+  assert.equal(stickers.length, 3);
+  assert.equal(stickers[0].slice(1, 4).toString(), "PNG");
+  assert.equal(findStickerPack("ون بيس"), null, "unlicensed anime pack must stay unavailable");
+  assert.match(packUnavailableCard("ون بيس", ["موساشي"]), /غير مهيأة/);
+  assert.match(packProgressCard("موساشي", 30), /30 ملصق/);
+});
+
+test("sticker packs: owner upload flow builds a user pack on disk", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "musashi-user-packs-"));
+  const png = makeTestPng(128);
+  const first = addUserPackSticker("حزمتي", png, { userDir: dir });
+  assert.equal(first.count, 1);
+  const listed = listStickerPacks({ licensedDir: dir, userDir: dir });
+  assert.ok(listed.some((p) => p.name === "حزمتي" && p.license === "user-provided"));
+  assert.throws(() => addUserPackSticker("حزمتي", Buffer.from("not an image at all"), { userDir: dir }), /غير مدعومة/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test(".حزمة_ملصقات: unavailable pack replies غير مهيأة with upload flow", async () => {
+  const replies = [];
+  const m = { chat: "1@g.us", reply: (t) => { replies.push(t); return Promise.resolve(t); }, react: async () => {} };
+  await handlerPack(m, { conn: mockConn(), command: "استيك", text: "ون بيس" });
+  assert.match(replies[0], /غير مهيأة/);
+  assert.match(replies[0], /إضافة ون بيس/);
 });
