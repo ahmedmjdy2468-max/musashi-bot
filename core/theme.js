@@ -314,7 +314,7 @@ export const OFFICIAL_CHANNEL = Object.freeze({
 
 const _officialSiteUrl = (() => {
     const raw = String(process.env.SITE_PUBLIC_URL || "").trim().replace(/\/+$/, "");
-    return /^https:\/\/[^\s/$.?#].[^\s]*$/i.test(raw) ? raw : "https://musashi.cc.cd";
+    return /^https:\/\/[^\s/$.?#].[^\s]*$/i.test(raw) ? raw : "https://musashi.cv";
 })();
 
 export const OFFICIAL_SITE = Object.freeze({
