@@ -9,6 +9,7 @@ import { IDENTITY } from "../../core/theme.js";
 import { ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { animeSiteLink } from "../../lib/animeSiteLink.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
+import { animeSearchFlow } from "./anime_flow.js";
 
 /** بطاقة موقع الأنمي — قابلة للفحص في الاختبارات. */
 export function animeWebCard() {
@@ -38,7 +39,9 @@ export function animeWebCard() {
   };
 }
 
-const handler = async (m, { conn }) => {
+const handler = async (m, { conn, text }) => {
+  const query = String(text || "").trim();
+  if (query) return animeSearchFlow(m, conn, query);
   const card = animeWebCard();
   try {
     await sendInteractiveCard(conn, m.chat, card, m);
@@ -48,7 +51,7 @@ const handler = async (m, { conn }) => {
 };
 
 handler.command = ["انمي", "أنمي", "اخبار_انمي", "أخبار_انمي"];
-handler.usage = [".انمي", ".أنمي", ".اخبار_انمي"];
+handler.usage = [".انمي", ".انمي <اسم>", ".أنمي", ".اخبار_انمي"];
 handler.category = "search";
 handler.desc = "يرسل زرًا أخضر لفتح موقع «موساشي أنمي» (/anime): أخبار ومقالات الأنمي والموسم الحالي وجدول البث وTop 10 ومكتبتك — يعمل في المجموعات أيضًا.";
 export default handler;
