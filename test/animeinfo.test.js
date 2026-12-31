@@ -131,7 +131,7 @@ test("1) AniList search primary: normalized results tagged AniList with honest f
   assert.equal(results.length, 2);
   const [naruto, shippuden] = results;
   assert.equal(naruto.id, "anilist:20");
-  assert.equal(naruto.title, "NARUTO");
+  assert.equal(naruto.title, "ناروتو");
   assert.equal(naruto.episodes, 220);
   assert.equal(naruto.score, 80);
   assert.equal(naruto.statusAr, "مكتمل");
@@ -152,7 +152,7 @@ test("2) Kitsu fallback when AniList is down: results still honest and tagged", 
   assert.equal(results.length, 1);
   const r = results[0];
   assert.equal(r.id, "kitsu:1555");
-  assert.equal(r.title, "Naruto Shippuden");
+  assert.equal(r.title, "ناروتو شيبودن");
   assert.equal(r.episodes, 500);
   assert.equal(r.statusAr, "مكتمل");
   assert.equal(r.formatAr, "مسلسل");
@@ -173,7 +173,7 @@ test("3) Both sources down: Arabic error mentions both APIs", async () => {
 test("4) getAnimeInfo by plain number routes to AniList id fetch", async () => {
   const info = await getAnimeInfo("20");
   assert.equal(info.id, "anilist:20");
-  assert.equal(info.title, "NARUTO");
+  assert.equal(info.title, "ناروتو"); assert.equal(info.titleOriginal, "NARUTO");
   assert.equal(info.episodes, 220);
 });
 
@@ -181,13 +181,13 @@ test("5) getAnimeInfo by kitsu: prefix routes to Kitsu", async () => {
   const info = await getAnimeInfo("kitsu:1555");
   assert.equal(info.id, "kitsu:1555");
   assert.equal(info.source, "Kitsu");
-  assert.equal(info.title, "Naruto Shippuden");
+  assert.equal(info.title, "ناروتو شيبودن");
 });
 
 test("6) getAnimeInfo by name resolves top search result", async () => {
   const info = await getAnimeInfo("naruto");
   assert.equal(info.id, "anilist:20");
-  assert.equal(info.title, "NARUTO");
+  assert.equal(info.title, "ناروتو"); assert.equal(info.titleOriginal, "NARUTO");
 });
 
 test("7) Cache: repeated identical search hits network once", async () => {
@@ -212,8 +212,8 @@ test("10) Anime card formatting via module: source label and links present", asy
   const mod = await import("../modules/search/anime_info.js");
   const info = await getAnimeInfo("20");
   const card = mod.formatAnimeCard(info);
-  assert.ok(card.includes("NARUTO"));
-  assert.ok(card.includes("AniList"));
+  assert.ok(card.includes("ناروتو")); assert.ok(card.includes("NARUTO"));
+  assert.ok(card.includes("بيانات عربية"));
   assert.ok(card.includes("https://myanimelist.net/anime/20"));
   assert.ok(card.includes("220"));
   assert.ok(card.includes("مكتمل"));

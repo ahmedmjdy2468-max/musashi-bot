@@ -7,6 +7,8 @@
  * لا نتائج مُخترَعة — كل ما يُعرض مأخوذ حرفياً من استجابة المصدر.
  */
 
+import { arabicAnimeTitle, animeSearchTerm, genreAr } from "../lib/arabicMedia.js";
+
 const ANILIST_URL = "https://graphql.anilist.co";
 const KITSU_URL = "https://kitsu.io/api/edge";
 
@@ -126,13 +128,15 @@ function normalizeAniListMedia(media) {
       : null;
   return {
     id: `anilist:${media.id}`,
-    title: media.title?.romaji || media.title?.english || media.title?.native || "بدون عنوان",
+    title: arabicAnimeTitle(media.title?.english) || arabicAnimeTitle(media.title?.romaji) || media.title?.romaji || media.title?.english || media.title?.native || "بدون عنوان",
+    titleAr: arabicAnimeTitle(media.title?.english) || arabicAnimeTitle(media.title?.romaji),
+    titleOriginal: media.title?.romaji || media.title?.english || null,
     titleEn: media.title?.english || null,
     cover: media.coverImage?.large || null,
     description: stripHtml(media.description),
     episodes: Number.isFinite(media.episodes) ? media.episodes : null,
     duration: Number.isFinite(media.duration) ? media.duration : null,
-    genres: Array.isArray(media.genres) ? media.genres.slice(0, 8) : [],
+    genres: Array.isArray(media.genres) ? media.genres.slice(0, 8).map(genreAr) : [],
     score: Number.isFinite(media.averageScore) ? media.averageScore : null,
     scoreScale: 100,
     status: media.status || null,
@@ -153,7 +157,9 @@ function normalizeKitsuItem(item) {
   if (!item?.id && !attr.canonicalTitle) return null;
   return {
     id: `kitsu:${item.id}`,
-    title: attr.canonicalTitle || attr.titles?.en || attr.titles?.en_jp || "بدون عنوان",
+    title: arabicAnimeTitle(attr.titles?.en) || arabicAnimeTitle(attr.canonicalTitle) || attr.canonicalTitle || attr.titles?.en || attr.titles?.en_jp || "بدون عنوان",
+    titleAr: arabicAnimeTitle(attr.titles?.en) || arabicAnimeTitle(attr.canonicalTitle),
+    titleOriginal: attr.canonicalTitle || attr.titles?.en || null,
     titleEn: attr.titles?.en || null,
     cover: attr.posterImage?.large || attr.posterImage?.original || null,
     description: stripHtml(attr.synopsis || attr.description),
@@ -198,7 +204,7 @@ async function kitsuGet(path, timeoutMs) {
 }
 
 export async function searchAnime(query, { limit = 6, timeoutMs = 15000 } = {}) {
-  const q = String(query || "").trim();
+  const q = animeSearchTerm(String(query || "").trim());
   if (!q) throw new Error("❌ اكتب اسم الأنمي بعد الأمر.");
   const key = `search:${q.toLowerCase()}:${limit}`;
   const cached = cacheGet(key);

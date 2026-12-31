@@ -1,6 +1,6 @@
 /**
  * 🔱 MUSASHI BOT · modules/search/anime_info.js
- * معلومات الأنمي (مسلسلات وأفلام) من مصدر مجاني متحقَّق منه: AniList + Kitsu بديلاً.
+ * معلومات الأنمي بالعربية أولاً (عنوان عربي منتقى وتصنيفات عربية).
  * كل ما يُعرض مأخوذ حرفياً من المصدر — لا اختراع نتائج أو أعداد حلقات.
  */
 import { searchAnime, getAnimeInfo, clearAnimeInfoCache } from "../../core/animeinfo.js";
@@ -9,9 +9,8 @@ import { IDENTITY } from "../../core/theme.js";
 const HELP = [
   "╭─┬─┬─⇠ 🎬 معلومات الأنمي ⇢─┬─┬─╮",
   "│ • `\\.انمي_معلومات Naruto` — بحث بالاسم",
-  "│ • `\\.انمي_معلومات 20` — عرض عمل برقم AniList",
-  "│ • `\\.انمي_معلومات kitsu:1555` — عرض عمل من Kitsu",
-  "│ • المصدر: AniList (مجاني) وKitsu بديلاً عند تعطله",
+  "│ • `\\.انمي_معلومات ناروتو` — عرض عمل بالاسم العربي",
+    "│ • بيانات عربية أولاً، والمشاهدة على منصات عربية رسمية",
   "│ • الأرقام المعروضة حرفية من المصدر — لا تقديرات",
   `╰─┬─┬─⇠ ⚔️ ⇢─┬─┬─╯`,
 ].join("\n");
@@ -30,7 +29,7 @@ export function formatAnimeCard(info) {
   const lines = [
     "╭─┬─┬─⇠ 🎬 معلومات الأنمي ⇢─┬─┬─╮",
     fmtLine("🏷 العنوان:", `*${info.title}*`),
-    info.titleEn && info.titleEn !== info.title ? fmtLine("🌐 الاسم الإنجليزي:", info.titleEn) : null,
+    info.titleOriginal && info.titleOriginal !== info.title ? fmtLine("🌐 الاسم الأصلي:", info.titleOriginal) : null,
     fmtLine("📺 النوع:", info.formatAr),
     fmtLine("📡 الحالة:", info.statusAr),
     fmtLine("🎞 الحلقات:", info.episodes != null ? `${info.episodes}` : "غير معروض بعد"),
@@ -47,12 +46,12 @@ export function formatAnimeCard(info) {
   }
 
   lines.push("│");
-  lines.push(fmtLine("🔗 AniList:", info.source === "AniList" ? info.siteUrl : null));
+  
   lines.push(fmtLine("🔗 MyAnimeList:", info.malUrl));
-  lines.push(fmtLine("🔗 Kitsu:", info.source === "Kitsu" ? info.siteUrl : null));
+  
   lines.push(fmtLine("🎬 الإعلان:", info.trailerUrl));
   lines.push("│");
-  lines.push(`│ 🌐 المصدر: *${info.source}* (مجاني)`);
+  lines.push(`│ 🌐 بيانات عربية أولاً`);
   lines.push(`│ *${IDENTITY.signature}*`);
   lines.push("╰─┬─┬─⇠ ⚔️ ⇢─┬─┬─╯");
   return lines.filter((l) => l !== null).join("\n");
@@ -69,7 +68,7 @@ function formatSearchList(results, sourceLabel) {
     "│",
     "│ 💡 لعرض عمل محدد اكتب: *.انمي_معلومات* + الرقم التسلسلي للعمل",
     "│ 💡 مثال: `.انمي_معلومات " + (results[0]?.id || "") + "`",
-    `│ 🌐 المصدر: *${sourceLabel}* (مجاني)`,
+    `│ 🌐 بيانات عربية أولاً`,
     `│ *${IDENTITY.signature}*`,
     "╰─┬─┬─⇠ ⚔️ ⇢─┬─┬─╯",
   ];
@@ -127,7 +126,7 @@ const handler = async (m, { conn, text }) => {
 
 handler.command = ["انمي_معلومات"];
 handler.category = "search";
-handler.usage = ["انمي_معلومات <اسم أو رقم AniList أو kitsu:رقم>"];
-handler.desc = "يعرض معلومات مسلسلات وأفلام الأنمي من AniList مجاناً (وKitsu بديلاً): الحلقات والتقييم والتصنيفات والوصف والروابط الرسمية.";
+handler.usage = ["انمي_معلومات <الاسم بالعربية أو الإنجليزية>"];
+handler.desc = "معلومات الأنمي بالعربية: العنوان العربي والحلقات والتقييم والتصنيفات والوصف.";
 
 export default handler;

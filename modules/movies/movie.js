@@ -1,36 +1,31 @@
 /**
  * 🔱 MUSASHI BOT · modules/movies/movie.js
- * البحث وتحميل الأفلام والمسلسلات ومعلوماتها + التحكم بحد التحميل.
- * إصلاح كامل: تطبيع النتائج، تمرير detailPath الصحيح لـ Moviebox، دعم HLS/MP4،
- * ودعم الصيغة العربية (موسم X حلقة Y) مع بدائل ويكيبيديا العربية والإنجليزية و Internet Archive.
+ * أفلام ومسلسلات بالعربية أولاً:
+ *  - بيانات عربية من TMDB (ar-SA) عند ضبط TMDB_API_KEY/TMDB_READ_TOKEN،
+ *    وإلا ويكيبيديا العربية أولاً.
+ *  - المشاهدة على منصات عربية رسمية (شاهد/OSN+/STARZPLAY/TOD) بأزرار خضراء،
+ *    أو داخل البوت عبر مزود عربي مرخّص (ARABIC_MEDIA_PROVIDER_URL) — بدونه «غير مهيأ».
+ * لا مصادر أجنبية مقرصنة ولا كشط.
  */
-import fs from "node:fs";
-import path from "node:path";
-import os from "node:os";
 import {
-  searchMoviebox,
-  normalizeItem,
-  getMovieboxMovieStream,
-  getMovieboxEpisodeStream,
-  downloadMovieboxStream,
-} from "../../lib/moviebox.js";
-import * as ia from "../../lib/ia-movies.js";
-import { resolveQuery, rankResults } from "../../lib/title-resolver.js";
+  arabicPlatformButtons,
+  arabicPlatformsText,
+  arabicProviderConfigured,
+  fetchArabicServers,
+  tmdbSearchArabic,
+} from "../../lib/arabicMedia.js";
+import { ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import {
   getMaxDownloadMB,
-  getMaxDownloadBytes,
-  setMaxDownloadMB,
   getVideoHeight,
+  setMaxDownloadMB,
   setVideoHeight,
-  getDocThresholdBytes,
-  fmtMB,
   parseSizeToMB,
 } from "../../core/limits.js";
-import { downloadToFile } from "../../lib/net.js";
 import { isInstanceOwner } from "../../core/config.js";
 import { IDENTITY } from "../../core/theme.js";
 
-const pendingPicks = new Map(); // chat -> { items, type, season, episode, at }
+const pendingPicks = new Map();
 const PICK_TTL = 10 * 60 * 1000;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
 
@@ -40,17 +35,8 @@ function normalizeDigits(str) {
     .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
 }
 
-function safeFileName(name) {
-  return String(name || "video")
-    .replace(/[\\/:*?"<>|\r\n]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 80);
-}
-
 async function fetchMovieSummary(title) {
-  const langs = /[\u0600-\u06FF]/.test(title) ? ["ar", "en"] : ["en", "ar"];
-  for (const lang of langs) {
+  for (const lang of ["ar", "en"]) {
     try {
       const searchUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(title + (lang === "ar" ? " فيلم" : " film"))}&format=json&srlimit=1`;
       const sr = await fetch(searchUrl, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(10000) });
@@ -70,61 +56,12 @@ async function fetchMovieSummary(title) {
   return null;
 }
 
-async function sendLocalVideoFile(conn, m, filePath, title) {
-  const stat = fs.statSync(filePath);
-  const asDoc = stat.size > getDocThresholdBytes();
-  const caption = `🎬 *${title}*\n📦 الحجم: ${fmtMB(stat.size)} MB\n> *${IDENTITY.signature}*`;
-  if (asDoc) {
-    await conn.sendMessage(
-      m.chat,
-      {
-        document: { url: filePath },
-        fileName: `${safeFileName(title)}.mp4`,
-        mimetype: "video/mp4",
-        caption,
-      },
-      { quoted: m }
-    );
-  } else {
-    await conn.sendMessage(
-      m.chat,
-      { video: { url: filePath }, mimetype: "video/mp4", caption },
-      { quoted: m }
-    );
-  }
-}
-
-async function sendDirectMovieUrl(conn, m, { url, headers = {}, title, size = 0 }) {
-  const cap = getMaxDownloadBytes();
-  if (size && size > cap) {
-    return m.reply(
-      `📦 حجم الملف (${fmtMB(size)} MB) يتجاوز الحد الحالي (${getMaxDownloadMB()} MB).\nيمكن للمالك رفعه عبر: *.حد_التحميل 1 جيجا*.`
-    );
-  }
-
-  const tmpFile = path.join(os.tmpdir(), `musashi_mov_${Date.now()}.mp4`);
-  await m.reply(`📥 جاري تحميل *${title}*${size ? ` (${fmtMB(size)} MB)` : ""}...`);
-  try {
-    await downloadToFile(url, tmpFile, cap, 5, headers);
-    await sendLocalVideoFile(conn, m, tmpFile, title);
-  } finally {
-    try {
-      if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
-    } catch {}
-  }
-}
-
 function parseSeasonEpisode(raw) {
   const text = normalizeDigits(raw);
   let season = 1;
   let episode = 1;
   let queryText = text;
-
-  const patterns = [
-    /s(\d+)\s*e(\d+)/i,
-    /موسم\s*(\d+)\s*حلقة\s*(\d+)/i,
-    /الموسم\s*(\d+)\s*الحلقة\s*(\d+)/i,
-  ];
+  const patterns = [/s(\d+)\s*e(\d+)/i, /موسم\s*(\d+)\s*حلقة\s*(\d+)/i, /الموسم\s*(\d+)\s*الحلقة\s*(\d+)/i];
   for (const pat of patterns) {
     const m = queryText.match(pat);
     if (m) {
@@ -134,7 +71,6 @@ function parseSeasonEpisode(raw) {
       return { season, episode, queryText };
     }
   }
-
   const epOnly = queryText.match(/(?:-ep|حلقة|الحلقة|ح)\s*(\d+)/i);
   if (epOnly) {
     episode = Math.max(1, Number(epOnly[1]));
@@ -143,29 +79,40 @@ function parseSeasonEpisode(raw) {
   return { season, episode, queryText };
 }
 
-const handler = async (m, { command, args = [], text = "", conn, bot }) => {
+export function arabicMoviePlatformsCard({ title, type = "movie", season, episode }) {
+  const kind = type === "series" ? "series" : "movie";
+  const label = type === "series" ? `${title} — موسم ${season} حلقة ${episode}` : title;
+  const body = [
+    `🎬 *${label}*`,
+    "⚙️ المشاهدة داخل البوت *غير مهيأة* — تحتاج مزوداً عربياً مرخّصاً يضبطه المالك.",
+    "📺 شاهدها رسمياً بالعربية على:",
+    arabicPlatformsText(kind),
+  ].join("\n");
+  return {
+    title: "📺 منصات عربية رسمية",
+    body,
+    fallbackBody: webCtaFallback(body),
+    footer: IDENTITY.signature,
+    buttons: arabicPlatformButtons(kind, ctaUrlButton),
+  };
+}
+
+const handler = async (m, { command, text = "", args = [], conn, bot }) => {
   const cmd = String(command || "").toLowerCase();
   const q = normalizeDigits(String(text || "").trim());
 
-  // 1) .حد_التحميل
   if (cmd === "dlcap" || cmd === "حد_التحميل") {
     const owner = Boolean(m?.isOwner || isInstanceOwner(m?.sender, { bot, conn }));
     if (!q) {
-      return m.reply(
-        [
-          `╭─┈─┈─⟞ 📦 حدود التحميل ⟝─┈─┈─╮`,
-          `┃ 📏 الحد الأقصى للحجم: *${getMaxDownloadMB()} ميجا*`,
-          `┃ 🎞️ أقصى دقة فيديو: *${getVideoHeight()}p*`,
-          `┃`,
-          `┃ 💡 للتعديل (للمالك):`,
-          `┃ • *.حد_التحميل 500* (بالميجابايت)`,
-          `┃ • *.حد_التحميل دقة 720*`,
-          `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-        ].join("\n")
-      );
+      return m.reply([
+        `╭─┈─┈─⟞ 📦 حدود التحميل ⟝─┈─┈─╮`,
+        `┃ 📏 الحد الأقصى للحجم: *${getMaxDownloadMB()} ميجا*`,
+        `┃ 🎞️ أقصى دقة فيديو: *${getVideoHeight()}p*`,
+        `┃ 💡 للتعديل (للمالك): *.حد_التحميل 500* أو *.حد_التحميل دقة 720*`,
+        `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
+      ].join("\n"));
     }
     if (!owner) return m.reply("⛔ تعديل حدود التحميل خاص بالمالك فقط.");
-
     if (["quality", "دقة", "دقه"].includes(String(args[0] || "").toLowerCase())) {
       const h = setVideoHeight(Number(normalizeDigits(args[1])));
       return m.reply(`🎞️ تم ضبط أقصى دقة فيديو إلى: *${h}p*`);
@@ -176,12 +123,28 @@ const handler = async (m, { command, args = [], text = "", conn, bot }) => {
     return m.reply(`📦 تم ضبط الحد الأقصى للتحميل إلى: *${saved} ميجا*`);
   }
 
-  // 2) .معلومات_فيلم
   if (cmd === "movieinfo" || cmd === "معلومات_فيلم") {
-    if (!q) return m.reply("🎬 الاستخدام: *.معلومات_فيلم Inception*");
+    if (!q) return m.reply("🎬 الاستخدام: *.معلومات_فيلم اسم الفيلم*");
     try {
+      const tmdb = await tmdbSearchArabic(q, { type: "movie" }).catch(() => ({ configured: false, results: [] }));
+      const hit = tmdb.results[0];
+      if (hit?.overview) {
+        const caption = [
+          `╭─┈─┈─⟞ 🎬 ${hit.title}${hit.year ? ` (${hit.year})` : ""} ⟝─┈─┈─╮`,
+          hit.rating ? `┃ ⭐ ${hit.rating}` : null,
+          `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
+          "",
+          hit.overview,
+          "",
+          `> *${IDENTITY.signature}*`,
+        ].filter(Boolean).join("\n");
+        if (hit.poster) {
+          return await conn.sendMessage(m.chat, { image: { url: hit.poster }, caption }, { quoted: m }).catch(() => m.reply(caption));
+        }
+        return m.reply(caption);
+      }
       const data = await fetchMovieSummary(q);
-      if (!data?.extract) return m.reply(`❌ لم أجد معلومات عن: *${q}*`);
+      if (!data?.extract) return m.reply(`❌ لم أجد معلومات عربية عن: *${q}*`);
       const caption = [
         `╭─┈─┈─⟞ 🎬 ${data.title || q} ⟝─┈─┈─╮`,
         data.description ? `┃ 📌 ${data.description}` : null,
@@ -190,13 +153,9 @@ const handler = async (m, { command, args = [], text = "", conn, bot }) => {
         data.extract,
         "",
         `> *${IDENTITY.signature}*`,
-      ]
-        .filter(Boolean)
-        .join("\n");
+      ].filter(Boolean).join("\n");
       if (data.thumbnail?.source) {
-        return await conn
-          .sendMessage(m.chat, { image: { url: data.thumbnail.source }, caption }, { quoted: m })
-          .catch(() => m.reply(caption));
+        return await conn.sendMessage(m.chat, { image: { url: data.thumbnail.source }, caption }, { quoted: m }).catch(() => m.reply(caption));
       }
       return m.reply(caption);
     } catch {
@@ -204,151 +163,87 @@ const handler = async (m, { command, args = [], text = "", conn, bot }) => {
     }
   }
 
-  // 3) .فيلم أو .مسلسل
   const isSeries = cmd === "series" || cmd === "مسلسل";
+  const type = isSeries ? "series" : "movie";
   if (!q) {
-    return m.reply(
-      isSeries
-        ? "📺 الاستخدام:\n• *.مسلسل Breaking Bad موسم 1 حلقة 1*\n• ثم اختر الرقم مثل *.مسلسل 1*"
-        : "🎬 الاستخدام:\n• *.فيلم Interstellar*\n• ثم اختر الرقم مثل *.فيلم 1*"
-    );
+    return m.reply(isSeries
+      ? "📺 الاستخدام:\n• *.مسلسل اسم المسلسل موسم 1 حلقة 1*\n• ثم اختر الرقم مثل *.مسلسل 1*"
+      : "🎬 الاستخدام:\n• *.فيلم اسم الفيلم*\n• ثم اختر الرقم مثل *.فيلم 1*");
   }
 
-  // اختيار رقم من نتائج البحث السابقة
   const prev = pendingPicks.get(m.chat);
   if (/^\d+$/.test(q) && prev && Date.now() - prev.at < PICK_TTL) {
-    const idx = Number(q) - 1;
-    const picked = prev.items[idx];
+    const picked = prev.items[Number(q) - 1];
     if (!picked) return m.reply("❌ رقم غير موجود في القائمة.");
     try {
-      if (picked.source === "moviebox") {
-        const detailPath = picked.detailPath || picked.path || picked.id;
-        if (!detailPath) return m.reply("❌ لم يتوفر معرّف صالح لتحميل هذا العمل.");
-
-        await m.reply(`⏳ جاري تجهيز رابط البث لـ *${picked.title}*...`);
-        const stream =
-          prev.type === "series"
-            ? await getMovieboxEpisodeStream(detailPath, prev.season || 1, prev.episode || 1, "best")
-            : await getMovieboxMovieStream(detailPath, "best");
-
-        const streamUrl = typeof stream === "string" ? stream : stream?.stream?.url || stream?.url;
-        if (!streamUrl) {
-          return m.reply("❌ لم يتوفر رابط بث مباشر لهذا العمل حالياً. جرّب نتيجة أخرى من القائمة.");
-        }
-
-        const label = prev.type === "series" ? `${picked.title} S${prev.season}E${prev.episode}` : picked.title;
-        await m.reply(`📥 جاري تحميل *${label}* وإرساله...`);
-        const localFile = await downloadMovieboxStream(stream, {
-          title: label,
-          headers: stream?.headers || {},
+      if (arabicProviderConfigured()) {
+        const { servers } = await fetchArabicServers({
+          kind: prev.type === "series" ? "episode" : "movie",
+          id: picked.id || picked.title,
+          ep: prev.episode || 1,
+          season: prev.season || 1,
         });
-        try {
-          await sendLocalVideoFile(conn, m, localFile, label);
-        } finally {
-          try {
-            if (localFile && fs.existsSync(localFile)) fs.unlinkSync(localFile);
-          } catch {}
+        if (servers.length) {
+          const body = [
+            `🎬 *${picked.title}*${prev.type === "series" ? ` — موسم ${prev.season} حلقة ${prev.episode}` : ""}`,
+            ...servers.map((s) => `• ${s.quality} ${s.name}${s.arabic ? " عربي" : ""}`.replace(/\s+/g, " ").trim()),
+            "👇 اختر من الزر الأخضر وستفتح عند المزود المرخّص.",
+          ].join("\n");
+          return await sendInteractiveCard(conn, m.chat, {
+            title: "🎬 سيرفرات عربية",
+            body,
+            fallbackBody: webCtaFallback(body),
+            footer: IDENTITY.signature,
+            buttons: servers.map((s) => ctaUrlButton(`▶️ ${s.quality} ${s.name}`.replace(/\s+/g, " ").trim(), s.url)),
+          }, m);
         }
-        return;
+        await m.reply(`🎬 *${picked.title}* غير متاح عند المزود المرخّص حالياً — جرّب المنصات الرسمية:`);
       }
-
-      if (picked.source === "ia") {
-        const item = await ia.getItem(picked.id || picked.identifier);
-        const vids = ia.videoFiles(item?.files || []);
-        const best = vids[0];
-        const urls = best ? ia.downloadUrls(item, best) : [];
-        if (!urls.length) return m.reply("❌ لم يتوفر رابط فيديو صالح في Internet Archive لهذا العمل.");
-        return await sendDirectMovieUrl(conn, m, {
-          url: urls[0],
-          title: picked.title,
-          size: best.size || 0,
-        });
-      }
+      return await sendInteractiveCard(conn, m.chat, arabicMoviePlatformsCard({
+        title: picked.title, type: prev.type, season: prev.season, episode: prev.episode,
+      }), m);
     } catch (err) {
-      return m.reply(`❌ تعذّر التحميل: ${err?.message || "المصدر مشغول حالياً، جرّب نتيجة أخرى أو اسماً بالإنجليزية."}`);
+      return m.reply(`❌ تعذّر تجهيز المشاهدة: ${String(err?.message || err).slice(0, 160)}`);
     }
   }
 
   const { season, episode, queryText } = parseSeasonEpisode(q);
-  await m.reply(`🔍 جاري البحث عن *${queryText}*...`);
-
+  await m.reply(`🔍 جاري البحث بالعربية عن *${queryText}*...`);
   try {
-    const resolved = await resolveQuery(queryText, isSeries ? "series" : "movie").catch(() => null);
-    const searchTerm = resolved?.wanted || resolved?.shown || resolved?.variants?.[0] || queryText;
-
-    let items = [];
-    try {
-      const mb = await searchMoviebox(searchTerm, isSeries ? "series" : "movie", { pages: 2 });
-      if (Array.isArray(mb) && mb.length) {
-        items = mb
-          .map((x) => ({ ...normalizeItem(x), rating: x?.imdbRatingValue || x?.rating || "", source: "moviebox" }))
-          .filter((x) => x.detailPath);
-      }
-    } catch (mbErr) {
-      console.error("[MUSASHI][movie] moviebox search failed:", mbErr?.message || mbErr);
-    }
-
+    const tmdb = await tmdbSearchArabic(queryText, { type }).catch(() => ({ configured: false, results: [] }));
+    let items = tmdb.results;
     if (!items.length) {
-      try {
-        const iaRes = await ia.searchTitles(searchTerm, isSeries ? "series" : "movie", 6);
-        if (Array.isArray(iaRes) && iaRes.length) {
-          items = iaRes.map((x) => ({
-            title: x.title || x.id,
-            id: x.id,
-            year: x.year || "",
-            source: "ia",
-          }));
-        }
-      } catch (iaErr) {
-        console.error("[MUSASHI][movie] archive search failed:", iaErr?.message || iaErr);
-      }
-    }
-
-    if (!items.length) {
-      // بديل معلوماتي إذا كانت خوادم التحميل محجوبة مؤقتاً على السيرفر
-      const summary = await fetchMovieSummary(searchTerm).catch(() => null);
+      const summary = await fetchMovieSummary(queryText).catch(() => null);
       if (summary?.extract) {
-        return m.reply(
-          `⚠️ لم يتوفر ملف تحميل مباشر حالياً لـ *${queryText}*، لكن إليك نبذة عنه:\n\n🎬 *${summary.title}*\n${summary.extract.slice(0, 500)}\n\n💡 جرّب البحث بالاسم الإنجليزي الدقيق أو باستخدام *.معلومات_فيلم*.`
-        );
+        items = [{ id: queryText, title: summary.title || queryText, overview: summary.extract, year: null, rating: null }];
       }
-      return m.reply(`❌ لم يتم العثور على نتائج لـ *${queryText}*. جرّب كتابة الاسم بالإنجليزية (مثال: *.فيلم Interstellar*).`);
     }
-
-    const rankOut = rankResults(items, searchTerm);
-    const ranked = (Array.isArray(rankOut) ? rankOut : rankOut?.results || items).slice(0, 5);
-    pendingPicks.set(m.chat, {
-      items: ranked,
-      type: isSeries ? "series" : "movie",
-      season,
-      episode,
-      at: Date.now(),
-    });
-
-    const lines = ranked.map((it, i) => {
+    if (!items.length) {
+      return await sendInteractiveCard(conn, m.chat, arabicMoviePlatformsCard({
+        title: queryText, type, season, episode,
+      }), m);
+    }
+    pendingPicks.set(m.chat, { items, type, season, episode, at: Date.now() });
+    const lines = items.map((it, i) => {
       const yr = it.year ? ` (${it.year})` : "";
       const rate = it.rating ? ` ⭐${it.rating}` : "";
-      const srcTag = it.source === "ia" ? " [أرشيف]" : "";
-      return `┃ *${i + 1}.* ${it.title}${yr}${rate}${srcTag}`;
+      return `┃ *${i + 1}.* ${it.title}${yr}${rate}`;
     });
-
-    return m.reply(
-      [
-        `╭─┈─┈─⟞ ${isSeries ? "📺 نتائج المسلسلات" : "🎬 نتائج الأفلام"} ⟝─┈─┈─╮`,
-        ...lines,
-        `┃`,
-        `┃ 💡 اختر بالرقم للتحميل: *.${isSeries ? "مسلسل" : "فيلم"} 1*`,
-        `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-      ].join("\n")
-    );
+    return m.reply([
+      `╭─┈─┈─⟞ ${isSeries ? "📺 نتائج المسلسلات" : "🎬 نتائج الأفلام"} بالعربية ⟝─┈─┈─╮`,
+      ...lines,
+      `┃`,
+      `┃ 💡 اختر بالرقم للمشاهدة العربية: *.${isSeries ? "مسلسل" : "فيلم"} 1*`,
+      `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
+    ].join("\n"));
   } catch (err) {
-    return m.reply(`❌ خطأ أثناء البحث: ${err?.message || "حاول لاحقاً"}`);
+    return m.reply(`❌ خطأ أثناء البحث: ${String(err?.message || err).slice(0, 160)}`);
   }
 };
 
 handler.command = ["فيلم", "فلم", "مسلسل", "معلومات_فيلم", "حد_التحميل"];
 handler.category = "movies";
 handler.usage = ["فيلم <الاسم>", "مسلسل <الاسم>", "معلومات_فيلم <الاسم>", "حد_التحميل <الميجا>"];
-handler.desc = "البحث وتحميل الأفلام والمسلسلات ومعلوماتها وإدارة حد التحميل";
+handler.desc = "أفلام ومسلسلات بالعربية: بيانات عربية ومشاهدة على منصات عربية رسمية أو مزود عربي مرخّص";
 
 export default handler;
