@@ -30,6 +30,14 @@ test('home puts news, season, characters and team first', () => {
   assert.match(js, /\['season', 'calendar', t\(\)\.navSeason\]/);
 });
 
+test('season and characters stay readable on the phone', () => {
+  assert.match(css, /\.season-lead\.rail\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.char-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(js, /النجمة البنفسجية علامة فريق موساشي/);
+  assert.match(js, /t\(\)\.noNews/);
+  assert.match(css, /\.filters input\[type="search"\]\{flex:none;[^}]*height:44px\}/);
+});
+
 test('titles stay original and public errors stay Arabic without vendor wording', () => {
   assert.match(js, /العناوين تبقى أصلية دائمًا/);
   assert.match(js, /function publicErrorText/);

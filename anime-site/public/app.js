@@ -978,7 +978,7 @@ async function viewHome(app) {
     const teamMembers = arr(teamRaw?.members).slice(0, 6);
     const teamBlock = `<section class="section spotlight">${sectionHead('فريق موساشي', '#/team')}
       <div class="team-home">
-        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.2.0" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.3.0" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
         ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}${teamBadge(u.role)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
       </div>
       ${teamMembers.length ? '' : `<p class="hint">المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.</p>`}
@@ -991,11 +991,12 @@ async function viewHome(app) {
                 : (lang === 'ar' ? 'سجّل الدخول لتحفظ أعمالك وقوائمك وتتابع حلقاتك على كل أجهزتك.' : 'Log in to save your titles and follow episodes on every device.')}</p></div>
         <span class="invite-acts">${me ? `<a class="btn" href="#/library">${icon('heart')} ${lang === 'ar' ? 'مكتبتي' : 'My library'}</a>`
           : `<a class="btn" href="#/login">${icon('user')} ${lang === 'ar' ? 'تسجيل الدخول' : 'Log in'}</a><a class="btn ghost" href="#/register">${lang === 'ar' ? 'إنشاء حساب' : 'Create account'}</a>`}</span></div></section>`;
-    const newsEmptyBlock = !news.length ? `<section class="section"><div class="invite-card"><div>
-      <h2>${lang === 'ar' ? 'أخبار موساشي قادمة' : 'Musashi news is coming'}</h2>
-      <p>${lang === 'ar' ? 'فريق موساشي يجهّز أولى الأخبار والمقالات. فعّل الإشعارات وتابعنا، وأول ما يُنشر شيء سيصلك ويظهر هنا.' : 'The Musashi team is preparing the first news and articles. Turn on notifications and follow along.'}</p></div>
-      <span class="invite-acts"><a class="btn" href="#/news">${icon('news')} ${lang === 'ar' ? 'صفحة الأخبار' : 'News page'}</a>
-      <a class="btn ghost" href="#/characters">${icon('spark')} ${lang === 'ar' ? 'أفضل الشخصيات' : 'Top characters'}</a></span></div></section>` : '';
+    const newsEmptyBlock = !news.length ? `<section class="section spotlight news-home"><div class="invite-card"><div>
+      <h2>${t().noNews}</h2>
+      <p>${t().noNewsHint}</p></div>
+      <span class="invite-acts"><a class="btn" href="#/news">${icon('news')} صفحة الأخبار</a>
+      <a class="btn ghost" href="#/season">${icon('calendar')} الموسم الحالي</a>
+      <a class="btn ghost" href="#/characters">${icon('spark')} أفضل الشخصيات</a></span></div></section>` : '';
 
     app.innerHTML = `
       <section class="hero" id="hero"></section>
@@ -1152,7 +1153,7 @@ async function fillDiscover() {
 async function viewNewsList(app, p, type) {
   const isArticle = type === 'article';
   const cat = p.get('category') || '', q = p.get('q') || '', breaking = p.get('breaking') === '1';
-  app.innerHTML = `<div class="page-head"><h1>${isArticle ? t().articlesTitle : t().newsTitle}</h1>
+  app.innerHTML = `<div class="page-head spotlight"><h1>${isArticle ? t().articlesTitle : t().newsTitle}</h1>
     <p>${isArticle ? 'مقالات وتحليلات يكتبها فريق موساشي لعشّاق الأنمي.' : 'آخر أخبار الأنمي والمواسم والأفلام كما ينشرها فريق موساشي.'}</p></div>
     <div id="newsCats" class="chip-row" style="margin-top:22px"></div>
     <div class="filters">
@@ -1346,7 +1347,7 @@ async function viewBrowse(app, p) {
 /* ---------- Season / Top ---------- */
 async function viewSeason(app, p) {
   const which = p.get('which') === 'upcoming' ? 'upcoming' : 'current';
-  app.innerHTML = `<div class="page-head"><h1>${which === 'upcoming' ? t().seasonUpcoming : t().seasonCurrent}</h1>
+  app.innerHTML = `<div class="page-head spotlight"><h1>${which === 'upcoming' ? t().seasonUpcoming : t().seasonCurrent}</h1>
     <p>أعمال الموسم مرتبة حسب الشعبية، مع موعد الحلقة القادمة إن توفّر.</p></div>
     <div class="tabs" style="margin-top:20px">
       <button class="${which === 'current' ? 'on' : ''}" data-go-hash="#/season">${t().seasonCurrent}</button>
@@ -1752,7 +1753,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.2.0" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.3.0" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -2583,7 +2584,7 @@ function viewLegal(app, kind) {
 async function viewCharacters(app, p) {
   const ar = lang === 'ar';
   const q = p.get('q') || '';
-  app.innerHTML = `<div class="page-head"><h1>${ar ? 'أفضل الشخصيات' : 'Top characters'}</h1>
+  app.innerHTML = `<div class="page-head spotlight"><h1>${ar ? 'أفضل الشخصيات' : 'Top characters'}</h1>
     <p>${ar ? 'شخصيات أحبّها الجمهور حول العالم — اضغط أي شخصية لتدخل صفحتها وأعمالها ومؤدّيها.' : 'Characters loved by fans worldwide — open any character for their page, works and voice actors.'}</p></div>
     <form class="char-search" id="charSearch"><input name="q" value="${esc(q)}" placeholder="${ar ? 'ابحث عن شخصية…' : 'Search a character…'}" aria-label="${ar ? 'ابحث عن شخصية' : 'Search a character'}">
     <button class="btn sm" type="submit">${icon('search')} ${ar ? 'بحث' : 'Search'}</button></form>
@@ -2886,15 +2887,15 @@ async function viewPublish(app) {
 }
 async function viewTeam(app) {
   const ar = lang === 'ar';
-  app.innerHTML = `<div class="page-head"><h1>${ar ? 'فريق موساشي' : 'The Musashi team'}</h1>
-    <p>${ar ? 'المشرفون والمحرّرون الذين يصنعون هذا المكان بحب.' : 'The moderators and editors behind this place.'}</p></div>
+  app.innerHTML = `<div class="page-head spotlight"><h1>${ar ? 'فريق موساشي' : 'The Musashi team'}</h1>
+    <p>${ar ? 'المشرفون والمحرّرون الذين يصنعون هذا المكان بحب. النجمة البنفسجية علامة فريق موساشي.' : 'The moderators and editors behind this place.'}</p></div>
     <div id="teamBox">${skeletonLines()}</div>`;
   try {
     const j = await api('/api/team');
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.2.0" alt="شعار موساشي">
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.3.0" alt="شعار موساشي">
         <strong dir="auto">${esc(j.founder?.name || 'Musashi')}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
