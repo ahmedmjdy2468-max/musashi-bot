@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fetchGiphyStickers, translateStickerQuery, giphyApiKey } from "../lib/giphyStickers.js";
 import { listStickerPacks } from "../lib/stickerPacks.js";
+import { readFileSync } from "node:fs";
 
 test("giphy: Arabic query mapping ون بيس → One Piece", () => {
   assert.equal(translateStickerQuery("ون بيس"), "One Piece");
@@ -9,9 +10,21 @@ test("giphy: Arabic query mapping ون بيس → One Piece", () => {
   assert.equal(translateStickerQuery("One Piece"), "One Piece");
 });
 
-test("giphy: env key wins over fallback", () => {
-  assert.equal(giphyApiKey({ GIPHY_API_KEY: "my-key" }), "my-key");
-  assert.ok(giphyApiKey({}).length > 10);
+test("giphy: env-only key, no hardcoded fallback", async () => {
+  assert.equal(giphyApiKey({ GIPHY_API_KEY: " env-key " }), "env-key");
+  assert.equal(giphyApiKey({}), "");
+  assert.equal(giphyApiKey({ GIPHY_API_KEY: "  " }), "");
+  for (const f of ["lib/giphyStickers.js", "modules/sticker/search_sticker.js"]) {
+    const src = readFileSync(new URL("../" + f, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /FALLBACK_GIPHY_KEY|fallback key/i, f);
+    assert.doesNotMatch(src, /api_key=[A-Za-z0-9_-]{16,}/, f);
+  }
+  let called = false;
+  await assert.rejects(
+    fetchGiphyStickers("ون بيس", { apiKey: "", fetchImpl: async () => { called = true; } }),
+    /غير مهيأ.*GIPHY_API_KEY/
+  );
+  assert.equal(called, false);
 });
 
 test("giphy: fetch 30 real stickers with mock fetch", async () => {

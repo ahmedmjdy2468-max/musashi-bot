@@ -3,9 +3,10 @@ import { IDENTITY } from "../../core/theme.js";
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
 
 import { giphyApiKey } from "../../lib/giphyStickers.js";
-const GIPHY_KEY = giphyApiKey();
 
 async function searchSticker(query) {
+  const GIPHY_KEY = giphyApiKey();
+  if (!GIPHY_KEY) throw new Error("غير مهيأ: ضع GIPHY_API_KEY في بيئة الاستضافة");
   const url = `https://api.giphy.com/v1/stickers/search?api_key=${GIPHY_KEY}&q=${encodeURIComponent(query)}&limit=15&rating=pg-13`;
   const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
