@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+
+test('public shell is Arabic RTL with no language switch', () => {
+  assert.match(html, /lang="ar"/);
+  assert.match(html, /dir="rtl"/);
+  assert.doesNotMatch(html, /langBtn|Switch to English|>EN</);
+  assert.match(js, /document\.documentElement\.dir = 'rtl'/);
+  assert.match(js, /let lang = 'ar'/);
+});
+
+test('home puts news, season, characters and team first', () => {
+  const homeFn = js.slice(js.indexOf('async function viewHome'), js.indexOf('function startHero'));
+  const home = homeFn.slice(homeFn.indexOf('app.innerHTML'));
+  const newsAt = home.indexOf('${newsBlock}');
+  const seasonAt = home.indexOf("t().seasonNow");
+  const charsAt = home.indexOf('${charsBlock}');
+  const teamAt = home.indexOf('${teamBlock}');
+  assert.ok(newsAt > 0 && seasonAt > newsAt && charsAt > seasonAt && teamAt > charsAt);
+  assert.match(home, /railSection\(t\(\)\.seasonNow[\s\S]*'spotlight'/);
+  assert.match(home, /teamBadge\('founder'\)/);
+  assert.match(js, /\['season', 'calendar', t\(\)\.navSeason\]/);
+});
+
+test('titles stay original and public errors stay Arabic without vendor wording', () => {
+  assert.match(js, /العناوين تبقى أصلية دائمًا/);
+  assert.match(js, /function publicErrorText/);
+  assert.match(js, /تعذّر فتح هذا القسم الآن/);
+  assert.doesNotMatch(html, /AniList|Jikan|Kitsu|Top 10/);
+  assert.ok(html.includes('أفضل الشخصيات') && html.includes('فريق موساشي'));
+  assert.match(css, /\.team-home-card strong\{[^}]*inline-flex/);
+});

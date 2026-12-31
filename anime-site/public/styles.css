@@ -57,7 +57,7 @@ main{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad) 90px;min-height:62
 
 /* Top bar */
 .topbar{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.topbar-in{max-width:var(--wrap);margin:0 auto;padding:12px var(--pad);display:flex;align-items:center;gap:24px}
+.topbar-in{max-width:var(--wrap);margin:0 auto;padding:12px var(--pad);display:flex;align-items:center;gap:14px}
 .brand{display:flex;align-items:center;gap:11px;flex:none}
 .brand-mark{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--grad);box-shadow:0 8px 22px rgba(168,85,247,.4)}
 .brand-mark svg{width:24px;height:24px}
@@ -65,11 +65,11 @@ main{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad) 90px;min-height:62
 .brand-text strong{font-family:var(--head);font-weight:800;font-size:16.5px;letter-spacing:.03em}
 .brand-text strong em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand-text small{color:var(--muted);font-size:11.5px}
-.mainnav{display:flex;gap:2px}
-.mainnav a{padding:8px 13px;border-radius:10px;font-weight:600;font-size:14.5px;color:var(--ink2);position:relative;transition:.2s}
+.mainnav{display:flex;gap:2px;flex-wrap:nowrap;min-width:0}
+.mainnav a{padding:8px 9px;border-radius:10px;font-weight:600;font-size:13.5px;color:var(--ink2);position:relative;transition:.2s;white-space:nowrap}
 .mainnav a:hover{color:var(--ink);background:var(--accent-soft)}
 .mainnav a.active{color:var(--ink)}
-.mainnav a.active::after{content:"";position:absolute;inset-inline:13px;bottom:2px;height:2.5px;border-radius:3px;background:var(--grad)}
+.mainnav a.active::after{content:"";position:absolute;inset-inline:9px;bottom:2px;height:2.5px;border-radius:3px;background:var(--grad)}
 .top-actions{margin-inline-start:auto;display:flex;align-items:center;gap:6px}
 .icon-btn{position:relative;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ink2);transition:.2s}
 .icon-btn:hover{background:var(--accent-soft);color:var(--ink)}
@@ -801,7 +801,8 @@ input,select,textarea{max-width:100%}
 
 /* ===== v2.4.0: characters, team, my works, warm public copy ===== */
 .hero-title{max-width:100%;text-wrap:balance}
-@media(max-width:720px){.hero{min-height:460px}.hero-body{padding-inline:20px}.hero-title{font-size:clamp(23px,7vw,32px);line-height:1.3}.hero-desc{-webkit-line-clamp:2}}
+@media(max-width:720px){.hero{min-height:400px}.hero-body{padding-inline:20px}.hero-title{font-size:clamp(22px,6.4vw,30px);line-height:1.3}.hero-desc{-webkit-line-clamp:2}}
+@media(max-width:430px){.hero{min-height:360px;border-radius:18px}.hero-actions{gap:8px}.hero-actions .btn{padding:10px 14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .person-link{text-decoration:none;color:inherit;cursor:pointer;transition:transform .18s ease,border-color .18s ease}
 .person-link:hover{transform:translateY(-3px)}
 .person-open{margin-top:8px;font-size:12px;font-weight:700;color:var(--pink,#ec4899)}
@@ -1259,10 +1260,16 @@ html,body,#app{overflow-anchor:none}
 .team-home{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
 .team-home-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--surface) 88%,transparent);text-align:center;min-width:0}
 .team-home-card img,.team-home-card .ph{width:64px;height:64px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--grad);color:#fff;font-weight:800}
-.team-home-card strong{font-size:14px;overflow-wrap:anywhere}
+.team-home-card strong{font-size:14px;overflow-wrap:anywhere;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
 .team-home-card small{color:var(--muted);font-size:12px}
 .bottomnav{backdrop-filter:blur(16px)}
+.season-kicker{color:var(--muted);margin-bottom:18px;font-weight:600}
+.season-lead{margin-bottom:22px}
+.section.spotlight.news-home,.section.spotlight{scroll-margin-top:88px}
 @media(max-width:720px){
   .team-home{grid-template-columns:repeat(2,minmax(0,1fr))}
   .person-circle{width:78px}
+  .news-lead{grid-template-columns:1fr}
+  .lead-story h3{font-size:clamp(20px,6vw,26px)}
+  .bottomnav a small{font-size:10.5px}
 }
