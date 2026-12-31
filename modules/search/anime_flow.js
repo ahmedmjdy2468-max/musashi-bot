@@ -8,9 +8,27 @@
 import { searchAnime, getAnimeInfo } from "../../core/animeinfo.js";
 import { IDENTITY } from "../../core/theme.js";
 import { ctaUrlButton, sendInteractiveCard, sendSectionMenu, webCtaFallback } from "../../lib/interactive.js";
+import { arabicPlatformButtons, arabicPlatformsText, arabicProviderConfigured, fetchArabicServers, validArabicServers } from "../../lib/arabicMedia.js";
 
 export function animeProviderConfigured(env = process.env) {
-  return Boolean(String(env.ANIME_PROVIDER_URL || "").trim());
+  return arabicProviderConfigured(env);
+}
+
+/** بطاقة المنصات العربية الرسمية عند غياب مزود مرخّص — أزرار خضراء تفتح المنصة. */
+export function arabicAnimePlatformsCard(info, ep) {
+  const body = [
+    `🎬 *${info?.title || "الأنمي"} — الحلقة ${ep}*`,
+    "⚙️ المشاهدة داخل البوت *غير مهيأة* — تحتاج مزوداً عربياً مرخّصاً يضبطه المالك.",
+    "📺 شاهدها رسمياً بالعربية على:",
+    arabicPlatformsText("anime"),
+  ].join("\n");
+  return {
+    title: "📺 منصات عربية رسمية",
+    body,
+    fallbackBody: webCtaFallback(body),
+    footer: IDENTITY.signature,
+    buttons: arabicPlatformButtons("anime", ctaUrlButton),
+  };
 }
 
 export function episodeRows(info, { page = 1, perPage = 10 } = {}) {
@@ -32,10 +50,10 @@ export function episodeRows(info, { page = 1, perPage = 10 } = {}) {
 
 export async function animeSearchFlow(m, conn, query) {
   const { results, source } = await searchAnime(query, { limit: 10 });
-  if (!results.length) return m.reply("❌ لا نتائج لهذا الاسم. جرّب الاسم الإنجليزي.");
+  if (!results.length) return m.reply("❌ لا نتائج لهذا الاسم. جرّب اسماً آخر بالعربية أو الإنجليزية.");
   const body = [
     `🔍 *نتائج بحث الأنمي* — ${query}`,
-    `النتائج: ${results.length} · المصدر: ${source}`,
+    `النتائج: ${results.length} · بيانات عربية أولاً`,
     ...results.map((r, i) => `${i + 1}. *${r.title}* ⭐ ${r.score ?? "—"} · ${r.formatAr}${r.episodes ? ` · ${r.episodes} حلقة` : ""}`),
     "اختر الأنمي من القائمة 👇",
   ].join("\n");
@@ -56,21 +74,7 @@ export async function animeSearchFlow(m, conn, query) {
 
 /** سيرفرات المزود المرخّص الصالحة فقط: رابط HTTPS رسمي من المزود نفسه. */
 export function validProviderServers(servers) {
-  return (Array.isArray(servers) ? servers : [])
-    .filter((s) => {
-      try {
-        return new URL(String(s?.url || "")).protocol === "https:";
-      } catch {
-        return false;
-      }
-    })
-    .slice(0, 10)
-    .map((s) => ({
-      name: String(s.name || "سيرفر").slice(0, 40),
-      quality: String(s.quality || "").slice(0, 20),
-      sizeMb: Number(s.sizeMb) > 0 ? Number(s.sizeMb) : null,
-      url: String(s.url),
-    }));
+  return validArabicServers(servers);
 }
 
 /**
@@ -127,18 +131,11 @@ export function createAnimeFlowHandler(deps = {}) {
     if (info?.episodes && ep > info.episodes) return m.reply(`❌ الحلقة ${ep} غير موجودة — المجموع ${info.episodes}.`);
     if (!animeProviderConfigured(env)) {
       await m.react?.("⚙️");
-      return m.reply(
-        `🎬 *${info?.title || ref} — الحلقة ${ep}*\n` +
-        `⚙️ سيرفرات المشاهدة والتحميل (MP4 بجودات) *غير مهيأة* — تحتاج مزوداً مرخّصاً يضبطه المالك (ANIME_PROVIDER_URL).\n` +
-        `> معلومات العمل: *.انمي_معلومات ${ref}*\n> *${IDENTITY.signature}*`
-      );
+      return sendCard(conn, m.chat, arabicAnimePlatformsCard(info, ep), m);
     }
-    // مزود مرخّص مضبوط: يرجع JSON {servers:[{name,quality,sizeMb,url}]} بروابطه الرسمية
-    const base = String(env.ANIME_PROVIDER_URL).replace(/\/$/, "");
-    const res = await fetchImpl(`${base}/episode?id=${encodeURIComponent(ref)}&ep=${ep}`, { signal: AbortSignal.timeout(20000) });
-    if (!res.ok) throw new Error(`provider HTTP ${res.status}`);
-    const data = await res.json();
-    const card = episodeQualityCard(info, ep, data?.servers);
+    // مزود عربي مرخّص مضبوط: يرجع JSON {servers:[{name,quality,sizeMb,url,arabic}]} بروابطه الرسمية
+    const { servers } = await fetchArabicServers({ kind: "episode", id: ref, ep, env, fetchImpl });
+    const card = episodeQualityCard(info, ep, servers);
     if (!card.servers.length) return m.reply(`🎬 الحلقة ${ep} غير متاحة عند المزود المرخّص حالياً.`);
     await sendCard(conn, m.chat, card, m);
     await m.react?.("✅");
@@ -150,7 +147,7 @@ export function createAnimeFlowHandler(deps = {}) {
   handler.command = ["انمي_حلقات", "انمي_حلقة"];
   handler.category = "search";
   handler.usage = ["انمي_حلقات <id>", "انمي_حلقة <id> <رقم>"];
-  handler.desc = "حلقات الأنمي بعد بحث .انمي <اسم>: اختيار حلقة ثم جودات/سيرفرات MP4 عبر مزود مرخّص فقط، وبدونه غير مهيأ بصدق.";
+  handler.desc = "حلقات الأنمي بالعربية: بحث واختيار حلقة ثم سيرفرات عربية عبر مزود مرخّص، وبدونه منصات عربية رسمية (Crunchyroll/سبيستون غو).";
   return handler;
 }
 
