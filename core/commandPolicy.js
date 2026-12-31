@@ -57,7 +57,6 @@ export async function runWithTimeoutRetry(fn, { timeoutMs = 0, retry = 0 } = {})
           new Promise((_, reject) => {
             timer = setTimeout(() => reject(Object.assign(
               new Error(`command timeout after ${timeoutMs}ms`), { code: "COMMAND_TIMEOUT" })), timeoutMs);
-            timer.unref?.();
           }),
         ]);
       } finally { clearTimeout(timer); }
