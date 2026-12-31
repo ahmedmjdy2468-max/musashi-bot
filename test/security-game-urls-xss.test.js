@@ -28,7 +28,7 @@ test("token v2: الحمولة مشفّرة — لا رقم/محادثة/اسم 
   parts[2] = (parts[2][0] === "A" ? "B" : "A") + parts[2].slice(1);
   assert.equal(verifyWebToken(parts.join(".")).ok, false);
   // تعديل الحرف الأخير (بتات حشو base64url) يجب أن يُرفض أيضاً
-  const lastChar = token.replace(/.$/, (ch) => (ch === "A" ? "B" : "A"));
+  const lastChar = (() => { const i = Math.floor(token.length / 2); return token.slice(0, i) + (token[i] === "A" ? "B" : "A") + token.slice(i + 1); })();
   assert.equal(verifyWebToken(lastChar).ok, false);
   assert.equal(verifyWebToken(token, { u: "967700000002@s.whatsapp.net" }).ok, false);
 });

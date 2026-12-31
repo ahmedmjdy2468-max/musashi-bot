@@ -182,7 +182,8 @@ test("W2) تسجيل النقاط عبر /api/score وقراءتها من لوح
     body: JSON.stringify({
       game: "doom",
       score: 9999,
-      token: signScopedWebToken({ u: PLAYER, c: CHAT, scope: "games" }).replace(/.$/, (ch) => (ch === "A" ? "B" : "A")),
+      // عدّل حرفاً في المنتصف: آخر حرف base64url قد يحمل بتات حشو فقط فيبقى التوكن صالحاً
+      token: (() => { const t = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "games" }); const i = Math.floor(t.length / 2); return t.slice(0, i) + (t[i] === "A" ? "B" : "A") + t.slice(i + 1); })(),
     }),
   });
   assert.equal(tampered.status, 401, "توكن معدّل يجب أن يُرفض");

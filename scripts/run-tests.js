@@ -243,6 +243,8 @@ const tasks = [
       "test/html-apps-sections.test.js",
       "test/install-site-features.test.js", "test/dashboard-story.test.js",
       "test/command-error-alert.test.js",
+      "test/commands-card-chess-polish.test.js",
+      "test/arabic-media.test.js",
       "test/watchdog.test.js",
     ],
   ],
