@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gyG78GGZ0a7Qhbm0ssotnjKJjEHd/uqjDS4PB8JosWk='; style-src 'self' 'sha256-/gwvxvu0/TQD4IYLdDzw6Q4pCdYWX/aQzB0GBDfydeA='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Q7rj0Ro8/BOTvvlSlMIIUlgvVsYj9iKV6uReHyUuluk='; style-src 'self' 'sha256-/gwvxvu0/TQD4IYLdDzw6Q4pCdYWX/aQzB0GBDfydeA='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4427,7 +4427,7 @@ function seedState(){
   ownerId:'',loggedOut:true,privacy:{showEmail:false,showLibrary:true,showComments:true},
   syncMeta:{stamps:{},deleted:{},lastSeq:0,lastPushStamp:0,accountId:''},
   phase2Migrated:true,
-  settings:{theme:'amoled',accent:'sky',accentCustom:'#63b3f7',readDir:'rtl',night:true,font:'plex',cols:2,lang:'device',readerMode:'vertical',continueHome:true,pip:false,pipAuto:false,notifChapters:true,notifInteractions:true,autoSpeed:2.0}
+  settings:{theme:'amoled',accent:'sky',accentCustom:'#63b3f7',readDir:'rtl',night:true,font:'plex',cols:2,lang:'ar',readerMode:'vertical',continueHome:true,pip:false,pipAuto:false,notifChapters:true,notifInteractions:true,autoSpeed:2.0}
  };
 }
 var S;

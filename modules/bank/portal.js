@@ -21,7 +21,7 @@ const handler = async (m, { conn, bot }) => {
   const bankLink = scopedWebLink(publicWebBase(), "/bank", { u: m.sender, c: m.chat, scope: "bank" });
   const urlLabel = bankLink
     ? "> 🔐 رابط آمن ينتهي بعد ساعة — اطلب .بنك من جديد عند الحاجة"
-    : "> ⚙️ خدمة ويب البنك غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)";
+    : "> ⚙️ خدمة بنك الموقع غير جاهزة بعد. اطلب من المالك تهيئتها ثم أعد المحاولة.";
 
   const body = [
     MENU_BORDER,

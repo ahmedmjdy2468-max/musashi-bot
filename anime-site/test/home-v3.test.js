@@ -23,4 +23,6 @@ test('v3 home: Arabic RTL, characters and team prominent, no vendor wording', ()
   assert.ok(css.includes('.team-home'));
   assert.ok(css.includes('.section.spotlight'));
   assert.ok(!/AniList|Jikan|Kitsu/.test(js + html));
+  assert.match(js, /referrerpolicy="no-referrer"/);
+  assert.match(js, /decoding="async"/);
 });

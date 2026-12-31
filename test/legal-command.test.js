@@ -74,7 +74,8 @@ test("بلا GAMES_URL: لا أزرار ورسالة ضبط واضحة", async (
     const { legalCard } = await import("../modules/system/legal.js");
     const card = legalCard();
     assert.equal(card.buttons.length, 0);
-    assert.match(card.body, /GAMES_URL/);
+    assert.match(card.body, /خدمة الموقع غير جاهزة/);
+    assert.doesNotMatch(card.body, /GAMES_URL/);
     assert.doesNotMatch(card.fallbackBody, /https?:\/\//);
   } finally {
     if (prevGames !== undefined) process.env.GAMES_URL = prevGames;

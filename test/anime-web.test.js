@@ -45,7 +45,8 @@ test("بلا GAMES_URL: لا أزرار ورسالة ضبط واضحة", async (
     const { animeWebCard } = await import("../modules/search/anime_web.js");
     const card = animeWebCard();
     assert.equal(card.buttons.length, 0);
-    assert.match(card.body, /GAMES_URL/);
+    assert.match(card.body, /خدمة الموقع غير جاهزة/);
+    assert.doesNotMatch(card.body, /GAMES_URL/);
     const { animeSiteLink, ANIME_SITE_PATH } = await import("../lib/animeSiteLink.js");
     assert.equal(ANIME_SITE_PATH, "/anime");
     assert.equal(animeSiteLink(), null);
