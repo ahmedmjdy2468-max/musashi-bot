@@ -36,6 +36,9 @@ test('season and characters stay readable on the phone', () => {
   assert.match(js, /النجمة البنفسجية علامة فريق موساشي/);
   assert.match(js, /t\(\)\.noNews/);
   assert.match(css, /\.filters input\[type="search"\]\{flex:none;[^}]*height:44px\}/);
+  assert.match(css, /\.section\.spotlight \.rail\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.section\.spotlight \.people-rail\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.section\.spotlight \.people-rail \.person-circle\{width:100%\}/);
 });
 
 test('titles stay original and public errors stay Arabic without vendor wording', () => {
