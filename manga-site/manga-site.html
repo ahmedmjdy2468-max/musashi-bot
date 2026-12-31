@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fHQYjtTgiTaNu4LbmztG8CN8LcqHpfhu1Xn2+CP9bFU='; style-src 'self' 'sha256-/gwvxvu0/TQD4IYLdDzw6Q4pCdYWX/aQzB0GBDfydeA='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-K5UtCPyMLtoTWjC9u4Bl5ahmOC2OHJ77YuFUGv3Di1A='; style-src 'self' 'sha256-/gwvxvu0/TQD4IYLdDzw6Q4pCdYWX/aQzB0GBDfydeA='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -944,7 +944,7 @@ var STRINGS_AR={
 "addedAfterTheURLsInSelection_beca0":"<div class=\"hint\">تُضاف بعد الروابط وبترتيب اختيارها؛ تُحفظ في مجلد uploads في الخادم</div></div>",
 "addedTo":"أُضيف إلى «",
 "addedToFavorites":"أُضيف إلى المفضلة",
-"addingTitlesAndChaptersIsAdmin_787fa":"إدخال الأعمال والفصول للمشرف فقط. المشرف يُضبط صراحةً من بيئة السيرفر: حساب ADMIN_EMAIL أو رمز إعداد ADMIN_SETUP_TOKEN عند التسجيل.",
+"addingTitlesAndChaptersIsAdmin_787fa":"إدخال الأعمال والفصول للمشرف فقط. المشرف يُضبط صراحةً من بيئة الخادم: حساب ADMIN_EMAIL أو رمز إعداد ADMIN_SETUP_TOKEN عند التسجيل.",
 "adminNeedsTheBackend":"الإدارة تحتاج الخادم",
 "admin_7ad8c":" <span class=\"admin-tag\">مشرف</span>",
 "admin_bdb55":"<span class=\"admin-tag\">مشرف</span>",
@@ -1143,7 +1143,7 @@ var STRINGS_AR={
 "completedChapters_ae13d":"</div><div class=\"l\">فصول مكتملة</div></div>",
 "computedFromYourCompletedChaptersAnd_4ae4c":" · تُحسب من فصولك المكتملة ودقائق قراءتك الفعلية</div></div>",
 "confirmedSources_aef17":" مصدر مؤكد",
-"connectTheBackendToEnablePush_89d08":"اربط الخادم لتفعيل Push — الفحص الدوري يحتاج الخادم أيضًا",
+"connectTheBackendToEnablePush_89d08":"اربط الخادم لتفعيل إشعارات الجهاز — الفحص الدوري يحتاج الخادم أيضًا",
 "connectedBackend_d66a1":"<div class=\"auth-note\">الخادم المربوط: <span dir=\"ltr\">",
 "connectedConfirmed":"متصل مؤكد",
 "connectedToTheBackend":"متصل بالخادم",
@@ -1257,8 +1257,8 @@ var STRINGS_AR={
 "email_6e826":"<div class=\"field\"><label for=\"regEmail\">البريد الإلكتروني</label><input id=\"regEmail\" type=\"email\" dir=\"ltr\" style=\"text-align:left\" placeholder=\"you@example.com\"></div>",
 "email_c93e1":"<div class=\"field\"><label for=\"forgotEmail\">البريد الإلكتروني</label><input id=\"forgotEmail\" type=\"email\" dir=\"ltr\" style=\"text-align:left\" placeholder=\"you@example.com\"></div>",
 "enableNewChapterNotifications":"تفعيل إشعارات الفصول الجديدة",
-"enablePushNotifications_7d086":"<button class=\"btn\" data-action=\"push-enable\">تفعيل إشعارات Push</button>",
-"enablePushToGetNewChapter_f7fe2":"فعّل Push لتصلك إشعارات الفصول الجديدة حتى والتطبيق مغلق",
+"enablePushNotifications_7d086":"<button class=\"btn\" data-action=\"push-enable\">تفعيل إشعارات الجهاز</button>",
+"enablePushToGetNewChapter_f7fe2":"فعّل إشعارات الجهاز لتصلك إشعارات الفصول الجديدة حتى والتطبيق مغلق",
 "enabled_96a0c":"تم تفعيل ",
 "english":"الإنجليزية",
 "enterAValidDateInThe_035c1":"\"><div class=\"err\" id=\"errBirth\">أدخل تاريخ ميلاد صحيحًا — العمر 13 سنة على الأقل</div></div>",
@@ -1548,13 +1548,13 @@ var STRINGS_AR={
 "published":"منشور",
 "publishedForReaders_78492":"> منشور للقراء</label>",
 "publishedForReaders_d4076":"<label class=\"check-row\"><input id=\"acPublished\" type=\"checkbox\" checked> منشور للقراء</label>",
-"pushIsNotConfiguredOnThe_7277c":"Push غير مهيأ على السيرفر بعد — الفحص الدوري داخل التطبيق يعمل",
-"pushIsNotSupportedInThis_b0b02":"Push غير مدعوم في هذا المتصفح — الفحص الدوري داخل التطبيق يعمل",
-"pushNotificationsAreNotConfiguredOn_9a797":"إشعارات Push غير مهيأة على السيرفر بعد — الفحص الدوري داخل التطبيق يعمل",
-"pushNotificationsAreNotSupportedIn_347d0":"إشعارات Push غير مدعومة في هذا المتصفح — الفحص الدوري داخل التطبيق يعمل",
-"pushNotificationsNeedTheBackendConnected":"إشعارات Push تحتاج الخادم مربوطًا",
-"pushNotifications_b10de":"</span><div class=\"info\"><div class=\"t\">إشعارات Push</div><div class=\"m\">",
-"pushSubscriptionCancelled":"أُلغي اشتراك إشعارات Push",
+"pushIsNotConfiguredOnThe_7277c":"إشعارات الجهاز غير مهيأ على الخادم بعد — الفحص الدوري داخل التطبيق يعمل",
+"pushIsNotSupportedInThis_b0b02":"إشعارات الجهاز غير مدعوم في هذا المتصفح — الفحص الدوري داخل التطبيق يعمل",
+"pushNotificationsAreNotConfiguredOn_9a797":"إشعارات الجهاز غير مهيأة على الخادم بعد — الفحص الدوري داخل التطبيق يعمل",
+"pushNotificationsAreNotSupportedIn_347d0":"إشعارات الجهاز غير مدعومة في هذا المتصفح — الفحص الدوري داخل التطبيق يعمل",
+"pushNotificationsNeedTheBackendConnected":"إشعارات الجهاز تحتاج الخادم مربوطًا",
+"pushNotifications_b10de":"</span><div class=\"info\"><div class=\"t\">إشعارات الجهاز</div><div class=\"m\">",
+"pushSubscriptionCancelled":"أُلغي اشتراك إشعارات الجهاز",
 "quickChapterJump_1ec5e":"<button class=\"row\" data-action=\"reader-chapters\"><span class=\"info\"><span class=\"t\" style=\"display:block\">الانتقال السريع للفصول</span></span>",
 "quickChapterJump_c243a":"<h3>الانتقال السريع للفصول</h3><div class=\"sub\">",
 "rank_682e9":"</div><div class=\"sub\">المركز ",
@@ -1720,7 +1720,7 @@ var STRINGS_AR={
 "storage_93ae5":"</span><div class=\"info\"><div class=\"t\">التخزين</div><div class=\"m\">",
 "streak_d6826":"<div style=\"flex:1\"><div style=\"font-weight:900;font-size:18px\">ستريك ",
 "styleTextAlignRightPaddingChapter_5ff66":"\" style=\"text-align:right;padding:0\"><span style=\"font-weight:800;display:block\">الفصل ",
-"subscribedToPushNewChaptersReach_df02c":"مشترك في إشعارات Push — تصلك الفصول الجديدة حتى والتطبيق مغلق",
+"subscribedToPushNewChaptersReach_df02c":"مشترك في إشعارات الجهاز — تصلك الفصول الجديدة حتى والتطبيق مغلق",
 "suggestedTitlesBasedOnWhatYou_18323":"<div class=\"sub\" style=\"margin-bottom:10px\">أعمال مقترحة بناءً على ما تقرأه</div>",
 "suggestionHidden":"تم إخفاء الاقتراح",
 "suggestions":"الاقتراحات",
@@ -1853,8 +1853,8 @@ var STRINGS_AR={
 "totalReadingTime_634d4":"</div><div class=\"l\">إجمالي وقت القراءة</div></div>",
 "totalSize_806d8":"الحجم الإجمالي ",
 "trending":"رائج",
-"trueBlackAMOLED":"الأسود الحقيقي AMOLED",
-"trueBlackSavesBatteryOnAMOLED":"الأسود الحقيقي يوفّر بطارية شاشات AMOLED",
+"trueBlackAMOLED":"أسود حقيقي",
+"trueBlackSavesBatteryOnAMOLED":"الأسود الحقيقي يوفّر بطارية الشاشات السوداء",
 "tryAnotherSearchTermOrAdd_3c86b":"جرّب كلمة بحث أخرى أو أضف مصدرًا جديدًا",
 "tryAnotherWordOrGenre":"جرّب كلمة أخرى أو تصنيفًا مختلفًا",
 "tue":"الثلاثاء",
@@ -1866,7 +1866,7 @@ var STRINGS_AR={
 "unconfirmed_110ea":"غير مؤكد: ",
 "unhideHiddenSuggestions_db001":"<button class=\"btn ghost block\" data-action=\"unhide-sugg\">إعادة إظهار الاقتراحات المخفية (",
 "unknown":"غير معروف",
-"unsubscribeFromPush_4e723":"<button class=\"btn ghost\" data-action=\"push-disable\">إلغاء اشتراك Push</button>",
+"unsubscribeFromPush_4e723":"<button class=\"btn ghost\" data-action=\"push-disable\">إلغاء اشتراك إشعارات الجهاز</button>",
 "updateNow_31fce":"<button class=\"btn\" id=\"updateNowBtn\">تحديث الآن</button>",
 "updates":"التحديثات",
 "uploadACoverFromYourDevice_3024a":"<div class=\"field\"><label>رفع غلاف من الجهاز</label><input id=\"awCoverFile\" class=\"admin-file\" type=\"file\" accept=\"image/png,image/jpeg,image/webp,image/gif,image/avif\">",
@@ -2007,13 +2007,13 @@ var STRINGS_AR={
 "toNextRank":"{hours} ساعة نحو رتبة {rank}",
 "maxRankReached":"أعلى رتبة — أحسنت!",
 "serverStatsNote":"أرقام خادمية من جلسات قراءتك الموثقة",
-"statsLoading":"جارٍ جلب إحصائياتك من السيرفر…",
+"statsLoading":"جارٍ جلب إحصائياتك من الخادم…",
 "statsUnavailable":"تعذّر جلب إحصائياتك الخادمية الآن — أرقامك محفوظة في حسابك، حاول مجددًا.",
 "retryStats":"إعادة المحاولة",
-"guestLocalStatsNote":"أرقام محلية على هذا الجهاز فقط — سجّل الدخول لتصبح ساعاتك وستريكك رسميين من السيرفر وتُزامَن بين أجهزتك.",
+"guestLocalStatsNote":"أرقام محلية على هذا الجهاز فقط — سجّل الدخول لتصبح ساعاتك وستريكك رسميين من الخادم وتُزامَن بين أجهزتك.",
 "offlineQueuePending":"{n} تغيير بانتظار المزامنة عند عودة الاتصال",
 "completionQueued":"أُكمل الفصل — سيُوثَّق في حسابك عند عودة الاتصال",
-"completionNotVerified":"علامة الإكمال محفوظة على جهازك، لكن السيرفر لم يوثّقها رسميًا (لا جلسة قراءة موثقة لهذا الفصل).",
+"completionNotVerified":"علامة الإكمال محفوظة على جهازك، لكن الخادم لم يوثّقها رسميًا (لا جلسة قراءة موثقة لهذا الفصل).",
 "chapterCompletedVerified":"أُكمل الفصل ووُثّق في حسابك",
 "topReadersCardSub":"ترتيب أعلى القراء بساعات القراءة الخادمية",
 "bellWorkNotifications":"إشعارات هذا العمل",
@@ -2022,15 +2022,15 @@ var STRINGS_AR={
 "bellEnable":"تفعيل إشعارات هذا العمل",
 "bellDisable":"إلغاء إشعارات هذا العمل",
 "bellSourceFavorite":"مفعّلة لأن العمل في مفضلتك — ألغها من الجرس دون إزالته من المفضلة",
-"bellOnHint":"سيصلك إشعار داخل الموقع عند صدور فصل جديد، وPush إن فعّلته على جهازك",
+"bellOnHint":"سيصلك إشعار داخل الموقع عند صدور فصل جديد، وإشعارات الجهاز إن فعّلته على جهازك",
 "bellOffHint":"فعّل الجرس ليصلك إشعار عند صدور فصل جديد لهذا العمل فقط",
-"bellGuestHint":"كضيف يُحفظ اختيارك على هذا الجهاز فقط ويظهر في صفحة الإشعارات هنا — بلا Push. سجّل الدخول لحفظه في حسابك ومزامنته",
+"bellGuestHint":"كضيف يُحفظ اختيارك على هذا الجهاز فقط ويظهر في صفحة الإشعارات هنا — بلا إشعارات الجهاز. سجّل الدخول لحفظه في حسابك ومزامنته",
 "bellGuestOn":"محفوظة على هذا الجهاز فقط (ضيف)",
 "bellChecking":"جارٍ التحقق من حالة الإشعارات…",
 "bellNeedsBackend":"إشعارات الأعمال تحتاج الخادم متصلًا",
 "bellEnabledToast":"فُعّلت إشعارات هذا العمل",
 "bellDisabledToast":"أُلغيت إشعارات هذا العمل",
-"bellGuestEnabledToast":"حُفظ على هذا الجهاز فقط — سجّل الدخول للمزامنة وPush",
+"bellGuestEnabledToast":"حُفظ على هذا الجهاز فقط — سجّل الدخول للمزامنة وإشعارات الجهاز",
 "bellGuestDisabledToast":"أُلغي الحفظ المحلي لإشعارات هذا العمل",
 "dislike":"عدم إعجاب",
 "commentSortNewest":"الأحدث",
@@ -2040,8 +2040,8 @@ var STRINGS_AR={
 "notifReplyText":"ردّ {name} على تعليقك",
 "notifLikeText":"أعجب {name} بتعليقك",
 "notifUnreadCount":"{n} غير مقروء",
-"notifGuestNote":"أنت ضيف: إشعاراتك هنا محلية على هذا الجهاز (فحص دوري وأجراس محفوظة). سجّل الدخول لإشعارات خادمية متزامنة وPush",
-"notifServerNote":"إشعارات حسابك من السيرفر: فصول الأعمال المشترك فيها وتفاعلات تعليقاتك",
+"notifGuestNote":"أنت ضيف: إشعاراتك هنا محلية على هذا الجهاز (فحص دوري وأجراس محفوظة). سجّل الدخول لإشعارات خادمية متزامنة وإشعارات الجهاز",
+"notifServerNote":"إشعارات حسابك من الخادم: فصول الأعمال المشترك فيها وتفاعلات تعليقاتك",
 "interactionsNotifications":"إشعارات التفاعلات",
 "interactionsNotificationsSub":"ردود وإعجابات على تعليقاتك في تبويب التفاعلات",
 "privateCommentsNote":"تعليقات هذا القارئ خاصة",
@@ -2313,7 +2313,7 @@ var STRINGS_EN={
 "completedChapters_ae13d":"</div><div class=\"l\">Completed chapters</div></div>",
 "computedFromYourCompletedChaptersAnd_4ae4c":" · Computed from your completed chapters and actual reading minutes</div></div>",
 "confirmedSources_aef17":" confirmed sources",
-"connectTheBackendToEnablePush_89d08":"Connect the server to enable Push — periodic checks need it too",
+"connectTheBackendToEnablePush_89d08":"Connect the server to enable device alerts — periodic checks need it too",
 "connectedBackend_d66a1":"<div class=\"auth-note\">Connected server: <span dir=\"ltr\">",
 "connectedConfirmed":"Connected (confirmed)",
 "connectedToTheBackend":"Connected to the server",
@@ -2427,8 +2427,8 @@ var STRINGS_EN={
 "email_6e826":"<div class=\"field\"><label for=\"regEmail\">Email</label><input id=\"regEmail\" type=\"email\" dir=\"ltr\" style=\"text-align:left\" placeholder=\"you@example.com\"></div>",
 "email_c93e1":"<div class=\"field\"><label for=\"forgotEmail\">Email</label><input id=\"forgotEmail\" type=\"email\" dir=\"ltr\" style=\"text-align:left\" placeholder=\"you@example.com\"></div>",
 "enableNewChapterNotifications":"Enable new chapter notifications",
-"enablePushNotifications_7d086":"<button class=\"btn\" data-action=\"push-enable\">Enable Push notifications</button>",
-"enablePushToGetNewChapter_f7fe2":"Enable Push to get new-chapter alerts even when the app is closed",
+"enablePushNotifications_7d086":"<button class=\"btn\" data-action=\"push-enable\">Enable device notifications</button>",
+"enablePushToGetNewChapter_f7fe2":"Enable device alerts to get new-chapter alerts even when the app is closed",
 "enabled_96a0c":"Enabled: ",
 "english":"English",
 "enterAValidDateInThe_035c1":"\"><div class=\"err\" id=\"errBirth\">Enter a valid date of birth — at least 13 years old</div></div>",
@@ -2718,13 +2718,13 @@ var STRINGS_EN={
 "published":"Published",
 "publishedForReaders_78492":"> Published for readers</label>",
 "publishedForReaders_d4076":"<label class=\"check-row\"><input id=\"acPublished\" type=\"checkbox\" checked> Published for readers</label>",
-"pushIsNotConfiguredOnThe_7277c":"Push is not configured on the server yet — in-app periodic checks are on",
-"pushIsNotSupportedInThis_b0b02":"Push is not supported in this browser — in-app periodic checks are on",
-"pushNotificationsAreNotConfiguredOn_9a797":"Push notifications are not configured on the server yet — in-app periodic checks are on",
-"pushNotificationsAreNotSupportedIn_347d0":"Push notifications are not supported in this browser — in-app periodic checks are on",
-"pushNotificationsNeedTheBackendConnected":"Push notifications need the server connected",
-"pushNotifications_b10de":"</span><div class=\"info\"><div class=\"t\">Push notifications</div><div class=\"m\">",
-"pushSubscriptionCancelled":"Push subscription cancelled",
+"pushIsNotConfiguredOnThe_7277c":"device alerts is not configured on the server yet — in-app periodic checks are on",
+"pushIsNotSupportedInThis_b0b02":"device alerts is not supported in this browser — in-app periodic checks are on",
+"pushNotificationsAreNotConfiguredOn_9a797":"device notifications are not configured on the server yet — in-app periodic checks are on",
+"pushNotificationsAreNotSupportedIn_347d0":"device notifications are not supported in this browser — in-app periodic checks are on",
+"pushNotificationsNeedTheBackendConnected":"device notifications need the server connected",
+"pushNotifications_b10de":"</span><div class=\"info\"><div class=\"t\">device notifications</div><div class=\"m\">",
+"pushSubscriptionCancelled":"device alerts subscription cancelled",
 "quickChapterJump_1ec5e":"<button class=\"row\" data-action=\"reader-chapters\"><span class=\"info\"><span class=\"t\" style=\"display:block\">Quick Chapter Jump</span></span>",
 "quickChapterJump_c243a":"<h3>Quick Chapter Jump</h3><div class=\"sub\">",
 "rank_682e9":"</div><div class=\"sub\">Rank ",
@@ -2890,7 +2890,7 @@ var STRINGS_EN={
 "storage_93ae5":"</span><div class=\"info\"><div class=\"t\">Storage</div><div class=\"m\">",
 "streak_d6826":"<div style=\"flex:1\"><div style=\"font-weight:900;font-size:18px\">Streak ",
 "styleTextAlignRightPaddingChapter_5ff66":"\" style=\"text-align:right;padding:0\"><span style=\"font-weight:800;display:block\">Chapter ",
-"subscribedToPushNewChaptersReach_df02c":"Subscribed to Push — new chapters reach you even when the app is closed",
+"subscribedToPushNewChaptersReach_df02c":"Subscribed to device alerts — new chapters reach you even when the app is closed",
 "suggestedTitlesBasedOnWhatYou_18323":"<div class=\"sub\" style=\"margin-bottom:10px\">Suggested titles based on what you read</div>",
 "suggestionHidden":"Suggestion hidden",
 "suggestions":"Suggestions",
@@ -3023,8 +3023,8 @@ var STRINGS_EN={
 "totalReadingTime_634d4":"</div><div class=\"l\">Total reading time</div></div>",
 "totalSize_806d8":"Total size ",
 "trending":"Trending",
-"trueBlackAMOLED":"True black AMOLED",
-"trueBlackSavesBatteryOnAMOLED":"True black saves battery on AMOLED",
+"trueBlackAMOLED":"True black",
+"trueBlackSavesBatteryOnAMOLED":"True black saves battery on dark screens",
 "tryAnotherSearchTermOrAdd_3c86b":"Try another search term or add a new source",
 "tryAnotherWordOrGenre":"Try another word or genre",
 "tue":"Tue",
@@ -3036,7 +3036,7 @@ var STRINGS_EN={
 "unconfirmed_110ea":"Unconfirmed: ",
 "unhideHiddenSuggestions_db001":"<button class=\"btn ghost block\" data-action=\"unhide-sugg\">Unhide hidden suggestions (",
 "unknown":"Unknown",
-"unsubscribeFromPush_4e723":"<button class=\"btn ghost\" data-action=\"push-disable\">Unsubscribe from Push</button>",
+"unsubscribeFromPush_4e723":"<button class=\"btn ghost\" data-action=\"push-disable\">Unsubscribe from device alerts</button>",
 "updateNow_31fce":"<button class=\"btn\" id=\"updateNowBtn\">Update now</button>",
 "updates":"Updates",
 "uploadACoverFromYourDevice_3024a":"<div class=\"field\"><label>Upload a cover from your device</label><input id=\"awCoverFile\" class=\"admin-file\" type=\"file\" accept=\"image/png,image/jpeg,image/webp,image/gif,image/avif\">",
@@ -3192,15 +3192,15 @@ var STRINGS_EN={
 "bellEnable":"Turn on notifications for this title",
 "bellDisable":"Turn off notifications for this title",
 "bellSourceFavorite":"On because this title is in your favorites — turn it off here without removing it from favorites",
-"bellOnHint":"You will get an in-app alert when a new chapter drops, plus Push if enabled on your device",
+"bellOnHint":"You will get an in-app alert when a new chapter drops, plus device alerts if enabled on your device",
 "bellOffHint":"Turn on the bell to get an alert when a new chapter of this title drops",
-"bellGuestHint":"As a guest your choice is saved on this device only and shows in notifications here — no Push. Log in to save it to your account and sync it",
+"bellGuestHint":"As a guest your choice is saved on this device only and shows in notifications here — no device alerts. Log in to save it to your account and sync it",
 "bellGuestOn":"Saved on this device only (guest)",
 "bellChecking":"Checking notification state…",
 "bellNeedsBackend":"Title notifications need the server connected",
 "bellEnabledToast":"Notifications turned on for this title",
 "bellDisabledToast":"Notifications turned off for this title",
-"bellGuestEnabledToast":"Saved on this device only — log in for sync and Push",
+"bellGuestEnabledToast":"Saved on this device only — log in for sync and device alerts",
 "bellGuestDisabledToast":"Local notification choice removed for this title",
 "dislike":"Dislike",
 "commentSortNewest":"Newest",
@@ -3210,7 +3210,7 @@ var STRINGS_EN={
 "notifReplyText":"{name} replied to your comment",
 "notifLikeText":"{name} liked your comment",
 "notifUnreadCount":"{n} unread",
-"notifGuestNote":"You are a guest: notifications here are local to this device (periodic checks and saved bells). Log in for synced server notifications and Push",
+"notifGuestNote":"You are a guest: notifications here are local to this device (periodic checks and saved bells). Log in for synced server notifications and device alerts",
 "notifServerNote":"Your account notifications from the server: chapters of titles you follow and interactions on your comments",
 "interactionsNotifications":"Interaction notifications",
 "interactionsNotificationsSub":"Replies and likes on your comments, in the Interactions tab",
@@ -4157,7 +4157,7 @@ function validateSourceCatalogUrl(value){
   return{ok:false,error:'رابط كتالوج المصادر غير صالح.'};}
  if(u.protocol!=='https:'||u.hostname!=='raw.githubusercontent.com'||
     u.username||u.password)
-  return{ok:false,error:'رابط الكتالوج يجب أن يكون HTTPS على raw.githubusercontent.com فقط.'};
+  return{ok:false,error:'رابط كتالوج المصادر يجب أن يكون رابط ملف عام وآمن.'};
  return{ok:true,url:u.href};
 }
 
@@ -4349,18 +4349,18 @@ function sourceCatalogCardHTML(){
  var cacheTxt=st.isDefault
   ?tt('افتراضي مدمج','Built-in default')
   :st.fetchedAt
-  ?(st.stale?tt('كاش قديم (فشل التحديث — يُعرض آخر محفوظ)','Stale cache (refresh failed — showing last saved)')
-    :st.cached?tt('من الكاش','From cache'):tt('محدّث الآن','Fresh'))
-  :tt('لا كاش بعد','No cache yet');
+  ?(st.stale?tt('نسخة قديمة (فشل التحديث — تُعرض آخر محفوظة)','Old copy (refresh failed — showing last saved)')
+    :st.cached?tt('من النسخة المحفوظة','From the saved copy'):tt('محدّث الآن','Fresh'))
+  :tt('لا نسخة محفوظة بعد','No saved copy yet');
  var h='<div class="card" style="margin-bottom:14px;overflow:hidden"><b>'+
-  tt('كتالوج المصادر البعيد (sources.json)','Remote source catalog (sources.json)')+'</b>'+
+  tt('كتالوج المصادر البعيد','Remote source catalog')+'</b>'+
   '<div class="hint" style="line-height:1.8;margin-top:8px">'+
-  tt('المصادر العربية الافتراضية مدمجة وتظهر فورًا بلا رابط. اختياريًا ضع رابط ملف JSON على raw.githubusercontent.com لتجاوزها؛ تحديث نطاق مصدر أو إضافة مصدر يكون بتحرير الملف فقط دون إعادة نشر الموقع. المصادر الخارجية (MAD/Them) لفحص الصحة والعرض فقط ولا يُجلب منها محتوى غير مرخّص؛ المحتوى من كتالوج موساشي المرخّص فقط.',
-     'Built-in Arabic sources appear immediately with no URL. Optionally paste a JSON file URL on raw.githubusercontent.com to override them; updating a domain or adding a source is a JSON edit only, no redeploy. External sources (MAD/Them) are health-check/display only with no unlicensed content fetching; content comes from the licensed Musashi catalog only.')+'</div>'+
+  tt('المصادر العربية الافتراضية مدمجة وتظهر فورًا بلا رابط. اختياريًا ضع رابط ملف مصادر عام لتجاوزها؛ تحديث المصدر يكون بتحرير ذلك الملف فقط. المصادر الخارجية للفحص والعرض فقط، ولا يُجلب منها محتوى غير مرخّص؛ المحتوى من كتالوج موساشي المرخّص فقط.',
+     'Built-in Arabic sources appear immediately with no URL. Optionally paste a public source-file URL to override them; updating a source is a file edit only. External sources are for checking and display only, with no unlicensed content fetching; content comes from the licensed Musashi catalog only.')+'</div>'+
   '<div class="field" style="margin-top:12px"><label for="sourceCatalogUrl">'+
   tt('رابط كتالوج المصادر (اختياري — تجاوز الافتراضي)','Source catalog URL (optional override)')+'</label>'+
   '<input id="sourceCatalogUrl" dir="ltr" style="text-align:left;width:100%;box-sizing:border-box" '+
-  'placeholder="https://raw.githubusercontent.com/USER/REPO/main/sources.json" value="'+
+  'placeholder="https://example.com/catalog" value="'+
   esc(url)+'"></div>'+
   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
   '<button class="btn" data-action="source-catalog-save" style="flex:1 1 140px;min-height:44px">'+
@@ -4369,7 +4369,7 @@ function sourceCatalogCardHTML(){
   ic('refresh','sm')+tt('تحديث الآن','Refresh now')+'</button></div>'+
   '<div class="sub" style="margin-top:10px;line-height:1.9">'+
   tt('آخر تحديث: ','Last updated: ')+esc(updated)+' · '+
-  tt('حالة الكاش: ','Cache: ')+esc(cacheTxt)+' · '+
+  tt('حالة النسخة: ','Copy status: ')+esc(cacheTxt)+' · '+
   tt('المصادر: ','Sources: ')+num(list.length)+
   (st.diagnostics&&st.diagnostics.length
    ?' · '+tt('تعريفات متخطاة: ','Skipped definitions: ')+num(st.diagnostics.length):'')+
@@ -12928,7 +12928,7 @@ function notifSettingsHTML(){
  return '<div class="card" style="margin-bottom:14px"><b>'+
   tt('إعدادات الإشعارات','Notification settings')+'</b>'+
   setRow('bell',tt('إشعارات الفصول الجديدة','New chapter notifications'),
-   tt('تنبيه داخل الموقع وPush عند صدور فصل لمفضلتك أو جرسك','In-site alerts and Push when a favorite/bell work gets a chapter'),
+   tt('تنبيه داخل الموقع وإشعارات الجهاز عند صدور فصل لمفضلتك أو جرسك','In-site alerts and device alerts when a favorite/bell work gets a chapter'),
    switchHTML(!!st.notifChapters,'toggle-setting','data-id="notifChapters"',
     tt('إشعارات الفصول','Chapter notifications')))+
   setRow('message',tt('إشعارات التفاعلات','Interaction notifications'),
@@ -12936,7 +12936,7 @@ function notifSettingsHTML(){
    switchHTML(st.notifInteractions!==false,'toggle-setting',
     'data-id="notifInteractions"',tt('إشعارات التفاعلات','Interaction notifications')))+
   '<div class="set-row"><span class="set-icon">'+ic('bell')+'</span>'+
-  '<div class="info"><div class="t">'+tt('إشعارات Push لهذا الجهاز','Push on this device')+
+  '<div class="info"><div class="t">'+tt('إشعارات الجهاز','Device alerts')+
   '</div><div class="m">'+esc(pushStatusText())+'</div></div>'+pushButtonHTML()+'</div>'+
   '<div class="sub" style="line-height:1.8">'+
   tt('سجل الإشعارات بالأسفل: كل تنبيه وصلك فعليًا، بلا إشعارات وهمية.','Notification history below: every alert you actually received, with no fake notifications.')+'</div></div>';

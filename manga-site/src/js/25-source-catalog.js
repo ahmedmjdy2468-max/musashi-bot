@@ -115,7 +115,7 @@ function validateSourceCatalogUrl(value){
   return{ok:false,error:'رابط كتالوج المصادر غير صالح.'};}
  if(u.protocol!=='https:'||u.hostname!=='raw.githubusercontent.com'||
     u.username||u.password)
-  return{ok:false,error:'رابط الكتالوج يجب أن يكون HTTPS على raw.githubusercontent.com فقط.'};
+  return{ok:false,error:'رابط كتالوج المصادر يجب أن يكون رابط ملف عام وآمن.'};
  return{ok:true,url:u.href};
 }
 
@@ -307,18 +307,18 @@ function sourceCatalogCardHTML(){
  var cacheTxt=st.isDefault
   ?tt('افتراضي مدمج','Built-in default')
   :st.fetchedAt
-  ?(st.stale?tt('كاش قديم (فشل التحديث — يُعرض آخر محفوظ)','Stale cache (refresh failed — showing last saved)')
-    :st.cached?tt('من الكاش','From cache'):tt('محدّث الآن','Fresh'))
-  :tt('لا كاش بعد','No cache yet');
+  ?(st.stale?tt('نسخة قديمة (فشل التحديث — تُعرض آخر محفوظة)','Old copy (refresh failed — showing last saved)')
+    :st.cached?tt('من النسخة المحفوظة','From the saved copy'):tt('محدّث الآن','Fresh'))
+  :tt('لا نسخة محفوظة بعد','No saved copy yet');
  var h='<div class="card" style="margin-bottom:14px;overflow:hidden"><b>'+
-  tt('كتالوج المصادر البعيد (sources.json)','Remote source catalog (sources.json)')+'</b>'+
+  tt('كتالوج المصادر البعيد','Remote source catalog')+'</b>'+
   '<div class="hint" style="line-height:1.8;margin-top:8px">'+
-  tt('المصادر العربية الافتراضية مدمجة وتظهر فورًا بلا رابط. اختياريًا ضع رابط ملف JSON على raw.githubusercontent.com لتجاوزها؛ تحديث نطاق مصدر أو إضافة مصدر يكون بتحرير الملف فقط دون إعادة نشر الموقع. المصادر الخارجية (MAD/Them) لفحص الصحة والعرض فقط ولا يُجلب منها محتوى غير مرخّص؛ المحتوى من كتالوج موساشي المرخّص فقط.',
-     'Built-in Arabic sources appear immediately with no URL. Optionally paste a JSON file URL on raw.githubusercontent.com to override them; updating a domain or adding a source is a JSON edit only, no redeploy. External sources (MAD/Them) are health-check/display only with no unlicensed content fetching; content comes from the licensed Musashi catalog only.')+'</div>'+
+  tt('المصادر العربية الافتراضية مدمجة وتظهر فورًا بلا رابط. اختياريًا ضع رابط ملف مصادر عام لتجاوزها؛ تحديث المصدر يكون بتحرير ذلك الملف فقط. المصادر الخارجية للفحص والعرض فقط، ولا يُجلب منها محتوى غير مرخّص؛ المحتوى من كتالوج موساشي المرخّص فقط.',
+     'Built-in Arabic sources appear immediately with no URL. Optionally paste a public source-file URL to override them; updating a source is a file edit only. External sources are for checking and display only, with no unlicensed content fetching; content comes from the licensed Musashi catalog only.')+'</div>'+
   '<div class="field" style="margin-top:12px"><label for="sourceCatalogUrl">'+
   tt('رابط كتالوج المصادر (اختياري — تجاوز الافتراضي)','Source catalog URL (optional override)')+'</label>'+
   '<input id="sourceCatalogUrl" dir="ltr" style="text-align:left;width:100%;box-sizing:border-box" '+
-  'placeholder="https://raw.githubusercontent.com/USER/REPO/main/sources.json" value="'+
+  'placeholder="https://example.com/catalog" value="'+
   esc(url)+'"></div>'+
   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
   '<button class="btn" data-action="source-catalog-save" style="flex:1 1 140px;min-height:44px">'+
@@ -327,7 +327,7 @@ function sourceCatalogCardHTML(){
   ic('refresh','sm')+tt('تحديث الآن','Refresh now')+'</button></div>'+
   '<div class="sub" style="margin-top:10px;line-height:1.9">'+
   tt('آخر تحديث: ','Last updated: ')+esc(updated)+' · '+
-  tt('حالة الكاش: ','Cache: ')+esc(cacheTxt)+' · '+
+  tt('حالة النسخة: ','Copy status: ')+esc(cacheTxt)+' · '+
   tt('المصادر: ','Sources: ')+num(list.length)+
   (st.diagnostics&&st.diagnostics.length
    ?' · '+tt('تعريفات متخطاة: ','Skipped definitions: ')+num(st.diagnostics.length):'')+

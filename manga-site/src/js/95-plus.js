@@ -1508,7 +1508,7 @@ function notifSettingsHTML(){
  return '<div class="card" style="margin-bottom:14px"><b>'+
   tt('إعدادات الإشعارات','Notification settings')+'</b>'+
   setRow('bell',tt('إشعارات الفصول الجديدة','New chapter notifications'),
-   tt('تنبيه داخل الموقع وPush عند صدور فصل لمفضلتك أو جرسك','In-site alerts and Push when a favorite/bell work gets a chapter'),
+   tt('تنبيه داخل الموقع وإشعارات الجهاز عند صدور فصل لمفضلتك أو جرسك','In-site alerts and device alerts when a favorite/bell work gets a chapter'),
    switchHTML(!!st.notifChapters,'toggle-setting','data-id="notifChapters"',
     tt('إشعارات الفصول','Chapter notifications')))+
   setRow('message',tt('إشعارات التفاعلات','Interaction notifications'),
@@ -1516,7 +1516,7 @@ function notifSettingsHTML(){
    switchHTML(st.notifInteractions!==false,'toggle-setting',
     'data-id="notifInteractions"',tt('إشعارات التفاعلات','Interaction notifications')))+
   '<div class="set-row"><span class="set-icon">'+ic('bell')+'</span>'+
-  '<div class="info"><div class="t">'+tt('إشعارات Push لهذا الجهاز','Push on this device')+
+  '<div class="info"><div class="t">'+tt('إشعارات الجهاز','Device alerts')+
   '</div><div class="m">'+esc(pushStatusText())+'</div></div>'+pushButtonHTML()+'</div>'+
   '<div class="sub" style="line-height:1.8">'+
   tt('سجل الإشعارات بالأسفل: كل تنبيه وصلك فعليًا، بلا إشعارات وهمية.','Notification history below: every alert you actually received, with no fake notifications.')+'</div></div>';
