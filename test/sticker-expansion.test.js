@@ -63,11 +63,11 @@ test("sticker expansion: emoji rejection and command docs", async () => {
   assert.ok(getCommandDoc("استيك").length > 20);
 });
 
-test("sticker expansion: live search via Giphy returns sticker url", { timeout: 45000 , skip: process.env.CI ? 'live network test — skipped in CI' : false}, async () => {
+test("sticker expansion: live search via Giphy returns sticker url", { timeout: 45000 , skip: (process.env.CI || !process.env.GIPHY_API_KEY) ? 'live Giphy test — needs GIPHY_API_KEY, skipped in CI' : false}, async () => {
   const mod = await import("../modules/sticker/search_sticker.js");
   assert.ok(mod.default.command.includes("استيكرلي"));
   const res = await fetch(
-    "https://api.giphy.com/v1/stickers/search?api_key=GlVGYHkr3WSBnllca54iNt0yFbjz7L65&q=goku&limit=3&rating=pg-13",
+    `https://api.giphy.com/v1/stickers/search?api_key=${encodeURIComponent(process.env.GIPHY_API_KEY)}&q=goku&limit=3&rating=pg-13`,
     { signal: AbortSignal.timeout(40000) }
   );
   assert.equal(res.status, 200);

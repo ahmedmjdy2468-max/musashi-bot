@@ -120,7 +120,7 @@ test("sticker pack: zip builder produces 512 webp entries with tray icon", async
 
 test("sticker pack: exif metadata carries pack identity", async () => {
   const png = makeTestPng();
-  const zipResult = await buildStickerPackZip([png], { pack: "باقة_تجريبية", author: "المطور" });
+  const zipResult = await buildStickerPackZip([makeTestPng(256), png, makeTestPng(384)], { pack: "باقة_تجريبية", author: "المطور" });
   const tray = zipResult.tray;
   const rendered = await renderPackWebp(png, { isStatic: true });
   assert.equal(rendered.slice(0, 4).toString(), "RIFF");
@@ -130,11 +130,10 @@ test("sticker pack: exif metadata carries pack identity", async () => {
 
 test("sticker pack: full pipeline relays stickerPackMessage with official fields", async () => {
   const conn = mockConn();
-  const png = makeTestPng();
   const msg = await stickerPack(
     conn,
     "12345@g.us",
-    { files: [png, png], pack: "باقة", author: "AHMED" },
+    { files: [makeTestPng(256), makeTestPng(320), makeTestPng(384)], pack: "باقة", author: "AHMED" },
     { uploadImpl: fakeUpload }
   );
   assert.equal(conn.relayed.length, 1);
@@ -145,7 +144,7 @@ test("sticker pack: full pipeline relays stickerPackMessage with official fields
   assert.equal(spm.stickerPackOrigin, "USER_CREATED");
   assert.equal(spm.thumbnailHeight, 252);
   assert.equal(spm.thumbnailWidth, 252);
-  assert.equal(spm.stickers.length, 2);
+  assert.equal(spm.stickers.length, 3);
   assert.ok(spm.stickerPackId, "pack id present");
   assert.ok(spm.directPath.includes("/mms/sticker-pack/"));
   assert.ok(spm.thumbnailDirectPath.includes("/mms/thumbnail-sticker-pack/"));
@@ -155,28 +154,26 @@ test("sticker pack: full pipeline relays stickerPackMessage with official fields
 test("sticker pack: caps input at 30 and rejects empty lists", async () => {
   const conn = mockConn();
   await assert.rejects(() => stickerPack(conn, "1@g.us", { files: [] }), /non-empty/);
-  const many = Array.from({ length: MAX_PACK_ITEMS + 5 }, () => makeTestPng(64));
+  const many = Array.from({ length: MAX_PACK_ITEMS + 5 }, (_, i) => makeTestPng(64 + i));
   const zipResult = await buildStickerPackZip(many.slice(0, MAX_PACK_ITEMS), { pack: "ك", author: "أ" });
   assert.equal(zipResult.stickers.length, MAX_PACK_ITEMS);
 });
 
-test("sticker pack: fallback sends individual stickers when the pack upload/relay fails", async () => {
+test("sticker pack: unified only — failure never sends individual stickers", async () => {
   const conn = mockConn({ uploadFails: false });
-  const png = makeTestPng(128);
   const broken = {
     ...conn,
     query: async () => { throw new Error("media_conn not supported in this environment"); },
   };
-  const result = await sendStickerPackWithFallback(broken, "12345@g.us", {
-    files: [png, png],
-    pack: "باقة",
-    author: "أ",
-  });
-  assert.equal(result.mode, "fallback");
-  assert.equal(result.count, 2);
-  assert.equal(broken.sent.length, 2);
-  assert.ok(Buffer.isBuffer(broken.sent[0].content.sticker));
-  assert.equal(broken.sent[0].content.sticker.slice(8, 12).toString(), "WEBP");
+  await assert.rejects(
+    () => sendStickerPackWithFallback(broken, "12345@g.us", {
+      files: [makeTestPng(128), makeTestPng(192), makeTestPng(256)],
+      pack: "باقة",
+      author: "أ",
+    }),
+    /أعد المحاولة/
+  );
+  assert.equal(broken.sent.length, 0, "لا إرسال فرادى أبداً");
 });
 
 test("sticker pack: fallback rejects empty list", async () => {
@@ -246,14 +243,13 @@ test("identity: pack commands keep MUSASHI branding", () => {
 
 import { listStickerPacks, findStickerPack, generateOriginalStickers, addUserPackSticker, packProgressCard, packUnavailableCard, ORIGINAL_PHRASES } from "../lib/stickerPacks.js";
 
-test("sticker packs: original Musashi pack has 30 generated stickers, no web scraping", async () => {
+test("sticker packs: no generated pack — names fetch real stickers, owner packs only on disk", async () => {
   assert.equal(ORIGINAL_PHRASES.length, 30);
-  const pack = findStickerPack("موساشي");
-  assert.ok(pack?.original);
+  assert.equal(findStickerPack("موساشي"), null, "موساشي يُجلب من Giphy، لا حزمة مولّدة");
   const stickers = await generateOriginalStickers(ORIGINAL_PHRASES.slice(0, 3));
   assert.equal(stickers.length, 3);
   assert.equal(stickers[0].slice(1, 4).toString(), "PNG");
-  assert.equal(findStickerPack("ون بيس"), null, "unlicensed anime pack must stay unavailable");
+  assert.equal(findStickerPack("ون بيس"), null);
   assert.match(packUnavailableCard("ون بيس", ["موساشي"]), /غير مهيأة/);
   assert.match(packProgressCard("موساشي", 30), /30 ملصق/);
 });
@@ -269,10 +265,16 @@ test("sticker packs: owner upload flow builds a user pack on disk", async () => 
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test(".حزمة_ملصقات: unavailable pack replies غير مهيأة with upload flow", async () => {
-  const replies = [];
-  const m = { chat: "1@g.us", reply: (t) => { replies.push(t); return Promise.resolve(t); }, react: async () => {} };
-  await handlerPack(m, { conn: mockConn(), command: "استيك", text: "ون بيس" });
-  assert.match(replies[0], /غير مهيأة/);
-  assert.match(replies[0], /إضافة ون بيس/);
+test(".حزمة_ملصقات: without GIPHY_API_KEY replies غير مهيأ honestly", async () => {
+  const saved = process.env.GIPHY_API_KEY;
+  delete process.env.GIPHY_API_KEY;
+  try {
+    const replies = [];
+    const m = { chat: "1@g.us", reply: (t) => { replies.push(t); return Promise.resolve(t); }, react: async () => {} };
+    await handlerPack(m, { conn: mockConn(), command: "استيك", text: "ون بيس" });
+    assert.match(replies.join("\n"), /غير مهيأ/);
+    assert.match(replies.join("\n"), /GIPHY_API_KEY/);
+  } finally {
+    if (saved !== undefined) process.env.GIPHY_API_KEY = saved;
+  }
 });

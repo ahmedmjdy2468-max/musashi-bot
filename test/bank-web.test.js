@@ -112,7 +112,7 @@ test("B1) كل طلب بلا توكن أو بتوكن منتهي/معدّل/لغ
     assert.match(expiredRes.body, /انتهت/);
 
     const good = signWebToken({ u: PLAYER, c: CHAT });
-    const tampered = good.replace(/.$/, (ch) => (ch === "A" ? "B" : "A"));
+    const tampered = (() => { const i = Math.floor(good.length / 2); return good.slice(0, i) + (good[i] === "A" ? "B" : "A") + good.slice(i + 1); })();
     assert.equal((await request(port, `/api/bank/state?token=${encodeURIComponent(tampered)}`)).status, 401);
 
     const garbage = await request(port, "/api/bank/state?token=not.a-token");

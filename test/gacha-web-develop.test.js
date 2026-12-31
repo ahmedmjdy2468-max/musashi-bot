@@ -80,7 +80,7 @@ test("G1) توكن مرفوض (منتهٍ/مزوّر/مفقود) → 401", async
     const expired = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "gacha", ttlMs: -1000 });
     assert.equal((await dev(port, "upgrade", "1", { token: expired })).status, 401);
     const good = signScopedWebToken({ u: PLAYER, c: CHAT, scope: "gacha" });
-    const tampered = good.replace(/.$/, (ch) => (ch === "A" ? "B" : "A"));
+    const tampered = (() => { const i = Math.floor(good.length / 2); return good.slice(0, i) + (good[i] === "A" ? "B" : "A") + good.slice(i + 1); })();
     assert.equal((await dev(port, "upgrade", "1", { token: tampered })).status, 401);
   } finally { server.close(); }
 });
