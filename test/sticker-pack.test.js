@@ -273,7 +273,7 @@ test(".حزمة_ملصقات: without GIPHY_API_KEY replies غير مهيأ hone
     const m = { chat: "1@g.us", reply: (t) => { replies.push(t); return Promise.resolve(t); }, react: async () => {} };
     await handlerPack(m, { conn: mockConn(), command: "استيك", text: "ون بيس" });
     assert.match(replies.join("\n"), /غير مهيأ/);
-    assert.match(replies.join("\n"), /GIPHY_API_KEY/);
+    assert.doesNotMatch(replies.join("\n"), /GIPHY_API_KEY/);
   } finally {
     if (saved !== undefined) process.env.GIPHY_API_KEY = saved;
   }

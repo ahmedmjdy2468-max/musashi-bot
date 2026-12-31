@@ -3,6 +3,7 @@
  * or when LID/PN aliases confuse ownership checks.
  */
 import { jidNormalizedUser } from "@whiskeysockets/baileys";
+import { adoptVerifiedIdentity } from "../../core/walletIdentity.js";
 
 export default async function before(m, { conn }) {
   try {
@@ -26,6 +27,9 @@ export default async function before(m, { conn }) {
         if (alt) m.sender = jidNormalizedUser(alt);
       }
     }
+
+    // Verified LID+PN on the same message: one wallet, phone JID wins.
+    adoptVerifiedIdentity(m);
 
     // Never treat missing chat as bot self-chat for command replies.
     if (!m.chat && remote) m.chat = remote;

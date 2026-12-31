@@ -1249,3 +1249,20 @@ html,body,#app{overflow-anchor:none}
 .voice-links{display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;align-items:baseline;line-height:1.7;overflow-wrap:anywhere}
 .voice-links a{overflow-wrap:anywhere}
 @media(max-width:560px){.people-grid{grid-template-columns:1fr;gap:28px}.person-desc{font-size:14px;line-height:1.9;text-align:start}.person-card{align-items:stretch}.person-extra{width:100%}}
+
+/* v3 — مجلة عربية: شخصيات وفريق في الواجهة، تباين أعلى، بلا زحام */
+.hero{border-radius:28px;overflow:hidden;box-shadow:0 28px 70px rgba(0,0,0,.45)}
+.section.spotlight{padding:18px 0 6px}
+.section.spotlight .section-head h2{font-size:clamp(22px,3vw,30px)}
+.people-rail{gap:16px;padding-bottom:8px}
+.person-circle{width:92px}
+.team-home{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.team-home-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--surface) 88%,transparent);text-align:center;min-width:0}
+.team-home-card img,.team-home-card .ph{width:64px;height:64px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--grad);color:#fff;font-weight:800}
+.team-home-card strong{font-size:14px;overflow-wrap:anywhere}
+.team-home-card small{color:var(--muted);font-size:12px}
+.bottomnav{backdrop-filter:blur(16px)}
+@media(max-width:720px){
+  .team-home{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .person-circle{width:78px}
+}

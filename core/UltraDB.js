@@ -35,11 +35,11 @@ function canonicalDbKey(dbPath) {
 const OBJECT_FIELDS = [
     'groups', 'users', 'settings', 'subConfigs', 'subBotSpaces', 'clans',
     'transactions', 'gameStats', 'gameDaily', 'manga', 'analytics',
-    'tournaments', 'bossRaids', 'bank', '_meta',
+    'tournaments', 'bossRaids', 'bank', '_meta', 'identityAliases',
 ];
 const ARRAY_FIELDS = [
     'securityLogs', 'recentTransactions', 'duelHistory',
-    'reminders', 'scheduledMessages',
+    'reminders', 'scheduledMessages', 'identityMerges',
 ];
 
 function isPlainObject(value) {

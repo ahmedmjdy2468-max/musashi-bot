@@ -910,7 +910,7 @@ function deviceSaveInfoHTML(){
  var h='<div class="card" style="margin-bottom:14px"><b>'+
   tt('تصدير CBZ والمجلد (ثانوي)','CBZ export & folder (secondary)')+'</b>'+
   '<div class="sub" style="line-height:1.8;margin:6px 0 10px">'+
-  tt('الحفظ الأساسي بضغطة «احفظ للقراءة» في IndexedDB على جهازك. تصدير CBZ واختيار مجلد خياران ثانويان بعد الحفظ أو من هنا. يُحفظ على جهازك — لا يُرفع إلى السيرفر.','Saving is one tap on “Save to read” into IndexedDB on your device. CBZ export and folder choice are secondary, after saving or from here. Saved on your device — not uploaded to the server.')+
+  tt('الحفظ الأساسي بضغطة «احفظ للقراءة» على جهازك. تصدير CBZ واختيار مجلد خياران ثانويان بعد الحفظ أو من هنا. يُحفظ على جهازك — لا يُرفع إلى السيرفر.','Saving is one tap on “Save to read” on your device. CBZ export and folder choice are secondary, after saving or from here. Saved on your device — not uploaded to the server.')+
   '</div>';
  if(supported){
   h+='<button class="btn ghost block" data-action="choose-save-folder">'+
@@ -1152,7 +1152,7 @@ function homePinnedBlockHTML(){
  var name=s?sourceDisplayName(s):st.pinnedSourceId;
  return '<div class="section-head"><h2>'+ic('globe')+esc(name)+'</h2></div>'+
   emptyHTML('globe',tt('لا محتوى مرخّص من هذا المصدر بعد','No licensed content from this source yet'),
-   tt('المصدر مثبّت للعرض وفحص الصحة فقط. المحتوى يظهر هنا فقط إن سُجّل له محوّل مرخّص أو API رسمي — لا كشط ولا تجاوز حماية. غيّر العرض من صفحة المصادر.','This source is pinned for display and health-check only. Content appears here only if a licensed adapter or official API is registered for it — no scraping or protection bypass. Change the display from the Sources page.'))+
+   tt('المصدر مثبّت للعرض وفحص الصحة فقط. المحتوى يظهر هنا فقط إن سُجّل له مصدر مرخّص رسمي — بلا كشط ولا تجاوز حماية. غيّر العرض من صفحة المصادر.','This source is pinned for display and health-check only. Content appears here only if a licensed official source is registered for it — no scraping or protection bypass. Change the display from the Sources page.'))+
   '<button class="btn ghost block" data-action="nav" data-id="sources">'+
   tt('إدارة المصادر','Manage sources')+'</button>';
 }

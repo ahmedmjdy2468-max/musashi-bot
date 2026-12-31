@@ -47,9 +47,7 @@ export function formatAnimeCard(info) {
 
   lines.push("│");
   
-  lines.push(fmtLine("🔗 MyAnimeList:", info.malUrl));
-  
-  lines.push(fmtLine("🎬 الإعلان:", info.trailerUrl));
+  if (info.trailerUrl) lines.push("│ 🎬 الإعلان متاح من بطاقة العمل في موساشي أنمي");
   lines.push("│");
   lines.push(`│ 🌐 بيانات عربية أولاً`);
   lines.push(`│ *${IDENTITY.signature}*`);
@@ -120,7 +118,7 @@ const handler = async (m, { conn, text }) => {
     return m.reply(card);
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(String(err?.message || err || "❌ تعذّر جلب معلومات الأنمي الآن — تأكد من الاسم وأعد المحاولة بعد لحظات."));
+    return m.reply("❌ تعذّر جلب معلومات الأنمي الآن — تأكد من الاسم وأعد المحاولة بعد لحظات.");
   }
 };
 

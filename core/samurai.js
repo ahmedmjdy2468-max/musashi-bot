@@ -6,6 +6,7 @@ import { withLock } from "./locks.js";
 import { recordTransaction } from "./transactions.js";
 import { normalizeArabic } from "./normalizeArabic.js";
 import { getBalance, setBalance } from "../lib/economy/currency.js";
+import { canonicalWalletJid } from "./walletIdentity.js";
 
 export const SAMURAI_RANKS = Object.freeze([
   { level: 0,  min: 0,     max: 99,       name: "⛩️ متدرب دوجو" },
@@ -93,6 +94,7 @@ function ensureClansStore() {
 
 export function ensureUserRecord(jid, fallbackName = "") {
   if (!jid || typeof jid !== "string") return null;
+  jid = canonicalWalletJid(jid) || jid;
   if (!global.db) global.db = {};
   if (!global.db.users) global.db.users = {};
   if (!global.db.users[jid]) global.db.users[jid] = {};

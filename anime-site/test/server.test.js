@@ -83,7 +83,7 @@ after(() => { app?.kill(); stub?.close(); fs.rmSync(dataDir, { recursive: true, 
 
 test('health + anastasia adapter disabled by default', async () => {
   const j = await (await fetch(APP + '/api/health')).json();
-  assert.equal(j.ok, true); assert.equal(j.anastasiaAdapter, false);
+  assert.equal(j.ok, true); assert.equal(j.anastasiaAdapter, undefined);
   const a = await (await fetch(APP + '/api/anastasia/news')).json();
   assert.equal(a.enabled, false);
 });
@@ -408,7 +408,7 @@ const myNotifs = ck => getJson('/api/me/notifications', { Cookie: ck });
 
 test('v2.2 library fields sanitized + merge keeps higher progress', async () => {
   const health = await getJson('/api/health');
-  assert.equal(health.version, '2.5.0');
+  assert.equal(health.version, '3.0.0');
   const soon = Math.floor(Date.now() / 1000) + 12 * 3600;
   const far = Math.floor(Date.now() / 1000) + 10 * 86400;
   const reg = await authPost('/api/auth/register', { name: 'سارة', email: 'sara@example.com', password: 'pass1234',
@@ -767,7 +767,10 @@ test('bot embedding: /anime prefix stripped, webp served from .b64, .b64 not exp
 
 test('v2.3 sources: real status, anastasia disabled, translation unconfigured without key', async () => {
   await fetch(APP + '/api/home'); // ensure AniList was really used
-  const j = await (await fetch(APP + '/api/sources')).json();
+  const pub = await (await fetch(APP + '/api/sources')).json();
+  assert.ok(!JSON.stringify(pub).match(/AniList|Jikan|Kitsu|API/i), 'public sources hide vendor and API wording');
+  assert.equal(pub.translation.configured, false);
+  const j = await (await fetch(APP + '/api/sources', { headers: ADMIN })).json();
   const byId = Object.fromEntries(j.sources.map(x => [x.id, x]));
   assert.equal(byId.anilist.role, 'primary');
   assert.equal(byId.anilist.status, 'ok');
@@ -781,7 +784,8 @@ test('v2.3 sources: real status, anastasia disabled, translation unconfigured wi
   assert.equal(j.translation.configured, false);
   const health = await (await fetch(APP + '/api/health')).json();
   assert.equal(health.translationConfigured, false);
-  assert.equal(health.sources.anilist, 'ok');
+  assert.equal(health.catalog, 'ok');
+  assert.equal(health.sources, undefined);
 });
 
 test('v2.3 no key: honest unavailable state, original kept, translate button endpoint explains', async () => {

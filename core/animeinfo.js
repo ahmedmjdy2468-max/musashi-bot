@@ -188,9 +188,9 @@ async function anilistQuery(query, variables, timeoutMs) {
     body: JSON.stringify({ query, variables }),
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!res.ok) throw new Error(`AniList HTTP ${res.status}`);
+  if (!res.ok) throw new Error("تعذّر جلب بيانات الأنمي الآن");
   const json = await res.json();
-  if (json?.errors?.length) throw new Error(`AniList GraphQL: ${json.errors[0]?.message || "خطأ"}`);
+  if (json?.errors?.length) throw new Error("تعذّر جلب بيانات الأنمي الآن");
   return json?.data;
 }
 
@@ -199,7 +199,7 @@ async function kitsuGet(path, timeoutMs) {
     headers: { Accept: "application/vnd.api+json" },
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!res.ok) throw new Error(`Kitsu HTTP ${res.status}`);
+  if (!res.ok) throw new Error("تعذّر جلب بيانات الأنمي الآن");
   return await res.json();
 }
 
@@ -224,7 +224,7 @@ export async function searchAnime(query, { limit = 6, timeoutMs = 15000 } = {}) 
       .map(normalizeAniListMedia)
       .filter(Boolean)
       .slice(0, limit);
-    if (!results.length) throw new Error("لا نتائج من AniList");
+    if (!results.length) throw new Error("لا نتائج لهذا الاسم");
     return cacheSet(key, { results, source: "AniList", fallback: false });
   } catch (anilistErr) {
     try {
@@ -236,11 +236,11 @@ export async function searchAnime(query, { limit = 6, timeoutMs = 15000 } = {}) 
         .map(normalizeKitsuItem)
         .filter(Boolean)
         .slice(0, limit);
-      if (!results.length) throw new Error("لا نتائج من Kitsu");
+      if (!results.length) throw new Error("لا نتائج لهذا الاسم");
       return cacheSet(key, { results, source: "Kitsu", fallback: true, primaryError: anilistErr.message });
     } catch (kitsuErr) {
       const err = new Error(
-        `❌ تعذّر البحث عن الأنمي حالياً — تعذّر الوصول إلى AniList (${anilistErr.message}) وKitsu (${kitsuErr.message}).`
+        "❌ تعذّر البحث عن الأنمي حالياً — حاول بعد لحظات."
       );
       err.cause = kitsuErr;
       throw err;
@@ -259,7 +259,7 @@ export async function getAnimeInfo(ref, { timeoutMs = 15000 } = {}) {
   if (kitsuMatch) {
     const json = await kitsuGet(`/anime/${kitsuMatch[1]}`, timeoutMs);
     const info = normalizeKitsuItem(json?.data);
-    if (!info) throw new Error("❌ لم يتم العثور على هذا العمل في Kitsu.");
+    if (!info) throw new Error("❌ لم يتم العثور على هذا العمل.");
     return cacheSet(key, info);
   }
 
@@ -271,7 +271,7 @@ export async function getAnimeInfo(ref, { timeoutMs = 15000 } = {}) {
       timeoutMs
     );
     const info = normalizeAniListMedia(data?.Media);
-    if (!info) throw new Error("❌ لم يتم العثور على هذا العمل في AniList.");
+    if (!info) throw new Error("❌ لم يتم العثور على هذا العمل.");
     return cacheSet(key, info);
   }
 

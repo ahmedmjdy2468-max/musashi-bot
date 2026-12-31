@@ -1,4 +1,7 @@
 import { SPARK_DIVIDER, infoBox, plainCreditLine } from "../../core/menuStyle.js";
+import { sendStickerPackWithFallback } from "../../lib/stickerPackApi.js";
+import { publicFailure } from "../../core/publicCopy.js";
+import { IDENTITY } from "../../core/theme.js";
 
 const API_BASE = "https://api.telegram.org";
 const MAX_STICKERS = 10;
@@ -35,9 +38,8 @@ const handler = async (m, { conn, text = "" }) => {
     return m.reply(
       `${SPARK_DIVIDER}\n` +
         ` | 🔑 : خدمة حزم تيليجرام\n` +
-        ` | ⚙️ : تحتاج تفعيل توكن بوت تيليجرام\n` +
-        ` | 📝 : أضف TELEGRAM_BOT_TOKEN في ملف .env\n` +
-        ` | 💬 : احصل عليه من @BotFather مجاناً\n` +
+        ` | ⚙️ : غير مهيأة على هذه الاستضافة بعد\n` +
+        ` | 📝 : المالك يضبط إعداد الحزم ثم يعيد التشغيل\n` +
         `${SPARK_DIVIDER}\n` +
         `> *${plainCreditLine()}*`
     );
@@ -70,39 +72,44 @@ const handler = async (m, { conn, text = "" }) => {
       return m.reply(`❌ لم أجد ملصقات في الحزمة *${name}*.`);
     }
 
-    let sent = 0;
+    const files = [];
     for (const st of stickers) {
       const file = await tgCall(token, "getFile", { file_id: st.file_id });
       const url = `${API_BASE}/file/bot${token}/${file.file_path}`;
       const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
       if (!res.ok) continue;
       const buffer = Buffer.from(await res.arrayBuffer());
-      const isVideo = /\.(webm|tgs)$/i.test(file.file_path || "");
-      if (isVideo) {
-        await conn.sendMessage(m.chat, { video: buffer, mimetype: "video/webm" }, {}).catch(() => {});
-      } else {
-        await conn.sendMessage(m.chat, { sticker: buffer }, {}).catch(() => {});
-      }
-      sent += 1;
+      if (/\.(webm|tgs)$/i.test(file.file_path || "")) continue;
+      files.push(buffer);
+    }
+    if (!files.length) {
+      await m.react?.("❌");
+      return m.reply("❌ هذه الحزمة بلا ملصقات ثابتة يمكن جمعها في حزمة واتساب موحّدة.");
     }
 
+    await sendStickerPackWithFallback(conn, m.chat, {
+      files,
+      pack: String(set?.name || name).slice(0, 32),
+      author: IDENTITY?.developerName,
+      m,
+    });
     await m.react?.("✅");
     return m.reply(
       `${infoBox([
         `🧩 : ${set?.name || name}`,
         `النوع : ${kind}`,
-        `${sent} : المرسلة`,
+        `${files.length} : في الحزمة الموحّدة`,
       ])}\n${plainCreditLine()}`
     );
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر جلب الحزمة: ${err?.message || "تأكد من الاسم والتوكن"}\n> *${plainCreditLine()}*`);
+    return m.reply(`❌ تعذّر جلب الحزمة: ${publicFailure(err, "تأكد من الاسم ثم أعد المحاولة")}\n> *${plainCreditLine()}*`);
   }
 };
 
 handler.command = ["حزمة_تيلي", "حزمه_تيلي", "حزمة_متحركة"];
 handler.category = "sticker";
 handler.usage = ["حزمة_تيلي <اسم الحزمة أو الرابط>"];
-handler.desc = "تحميل ملصقات حزمة تيليجرام (عادي/متحرك) عبر توكن البوت";
+handler.desc = "تحميل حزمة ملصقات تيليجرام كحزمة واتساب موحّدة";
 
 export default handler;

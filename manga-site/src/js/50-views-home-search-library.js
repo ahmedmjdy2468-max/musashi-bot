@@ -54,9 +54,18 @@ function vHome(){
   h+=t('text_3aacb')+ic('x','sm')+'</button>'+
    '<button data-action="open-work" data-id="'+esc(cw.id)+'" style="padding:0">'+coverHTML(cw,false)+'</button>'+
    t('continueReading_42ef6')+esc(cw.title)+'</div>'+
-   '<div class="sub">Chapter '+pr.chapter+'</div><div class="progress"><i style="width:'+pct+'%"></i></div>'+
+   '<div class="sub">'+tt('الفصل ','Chapter ')+pr.chapter+'</div><div class="progress"><i style="width:'+pct+'%"></i></div>'+
    t('page_52175')+pr.page+t('from_5b41f')+pr.pages+' ('+pct+t('text_d17c2')+
    '<button class="play-btn" data-action="read" data-id="'+esc(cw.id)+'" data-ch="'+esc(pr.chapter)+t('ariaLabelPlay_e1a5d')+ic('play')+'</button></div>';
+ }
+ if((S.favorites||[]).length){
+  ensureWorks(S.favorites);
+  var homeFavs=validWorks(S.favorites).slice(0,6);
+  if(homeFavs.length){
+   h+='<div class="section-head"><h2>'+ic('heart')+t('favorites')+'</h2>'+
+    '<button class="btn ghost sm" data-action="nav" data-id="library">'+t('library')+'</button></div>';
+   h+='<div class="grid">'+homeFavs.map(workCard).join('')+'</div>';
+  }
  }
  h+='<div class="section-head"><h2>'+ic('zap')+t('latestUpdates_72b27')+list.total+t('title_52bcf');
  if(list.items.length){

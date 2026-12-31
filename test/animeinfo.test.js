@@ -148,7 +148,7 @@ test("2) Kitsu fallback when AniList is down: results still honest and tagged", 
   const { results, source, fallback, primaryError } = await searchAnime("naruto", { limit: 5 });
   assert.equal(source, "Kitsu");
   assert.equal(fallback, true);
-  assert.ok(primaryError.includes("AniList"));
+  assert.ok(primaryError && /تعذّر|AniList/.test(primaryError));
   assert.equal(results.length, 1);
   const r = results[0];
   assert.equal(r.id, "kitsu:1555");
@@ -161,12 +161,12 @@ test("2) Kitsu fallback when AniList is down: results still honest and tagged", 
   assert.equal(r.malUrl, null);
 });
 
-test("3) Both sources down: Arabic error mentions both APIs", async () => {
+test("3) Both sources down: Arabic error stays honest without vendor names", async () => {
   failAniList = true;
   failKitsu = true;
   await assert.rejects(
     () => searchAnime("naruto", { limit: 5 }),
-    (err) => err.message.includes("AniList") && err.message.includes("Kitsu") && err.message.includes("تعذّر")
+    (err) => err.message.includes("تعذّر") && !/AniList|Kitsu|API/.test(err.message)
   );
 });
 
@@ -208,13 +208,14 @@ test("9) Empty query throws Arabic guidance", async () => {
   await assert.rejects(() => searchAnime("   "), /اكتب اسم الأنمي/);
 });
 
-test("10) Anime card formatting via module: source label and links present", async () => {
+test("10) Anime card formatting via module: Arabic card without vendor links", async () => {
   const mod = await import("../modules/search/anime_info.js");
   const info = await getAnimeInfo("20");
   const card = mod.formatAnimeCard(info);
   assert.ok(card.includes("ناروتو")); assert.ok(card.includes("NARUTO"));
   assert.ok(card.includes("بيانات عربية"));
-  assert.ok(card.includes("https://myanimelist.net/anime/20"));
+  assert.ok(!card.includes("https://myanimelist.net/anime/20"));
+  assert.ok(!/AniList|Kitsu|MyAnimeList/.test(card));
   assert.ok(card.includes("220"));
   assert.ok(card.includes("مكتمل"));
 });

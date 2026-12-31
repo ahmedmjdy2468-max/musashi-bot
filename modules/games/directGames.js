@@ -39,6 +39,21 @@ export const DIRECT_GAMES = [
   ["مبارزة_النرد", "🎲 ارمِ أو ثبّت ضد البوت"],
   ["اتجاه_السهم", "🧭 خمّن الاتجاه وحافظ على السلسلة"],
   ["تصويت_الكنز", "🗳️ تصويت جماعي على باب الكنز"],
+  ["أمثال", "📜 أكمل المثل العربي"],
+  ["ترتيب_الجملة", "🔤 رتّب كلمات الجملة"],
+  ["مزاد_المون", "💰 مزاد جماعي بمون المزاد"],
+];
+
+const PROVERBS = [
+  { q: "الصبر مفتاح …", a: "الفرج", opts: ["الفرج", "الباب", "الطريق"] },
+  { q: "في التأني …", a: "السلامة", opts: ["السلامة", "السرعة", "الندم"] },
+  { q: "يد واحدة لا …", a: "تصفق", opts: ["تصفق", "تبني", "تكتب"] },
+  { q: "الجار قبل …", a: "الدار", opts: ["الدار", "السوق", "السفر"] },
+];
+const SENTENCES = [
+  { words: ["أحب", "القراءة", "كل", "مساء"], answer: "أحب القراءة كل مساء" },
+  { words: ["موساشي", "يحرس", "المكتبة", "ليلًا"], answer: "موساشي يحرس المكتبة ليلًا" },
+  { words: ["القمر", "يضيء", "طريق", "العودة"], answer: "القمر يضيء طريق العودة" },
 ];
 
 async function menu(m, conn) {
@@ -158,6 +173,65 @@ async function vote(m, conn, arg, rng) {
     : `💥 اختارت المجموعة الباب ${chosen}، لكن الكنز كان خلف ${s.treasure}. الأصوات: ${counts.join(" · ")}`);
 }
 
+async function proverb(m, conn, arg, rng) {
+  const key = keyOf(m, "proverb");
+  let s = get(key);
+  const pick = String(arg || "").trim();
+  if (!s || !pick) {
+    const item = PROVERBS[rand(PROVERBS.length, rng)];
+    s = set(key, { answer: item.a, opts: item.opts, q: item.q });
+    return card(m, conn, "📜 أمثال",
+      `أكمل المثل:\n*${item.q}*\nاكتب *.أمثال ${item.opts[0]}* أو اختر زرًا.`,
+      item.opts.map((opt) => [opt, `.أمثال ${opt}`]));
+  }
+  sessions.delete(key);
+  return m.reply(norm(pick) === norm(s.answer)
+    ? `✅ صحيح! المثل: *${s.q.replace("…", s.answer)}*`
+    : `❌ الجواب: *${s.answer}*. أعد: *.أمثال*`);
+}
+
+async function sentence(m, conn, args, rng) {
+  const key = keyOf(m, "sentence");
+  let s = get(key);
+  const guess = args.join(" ").trim();
+  if (!s || !guess) {
+    const item = SENTENCES[rand(SENTENCES.length, rng)];
+    const shuffled = [...item.words].sort(() => rng() - 0.5);
+    s = set(key, { answer: item.answer, shuffled });
+    return card(m, conn, "🔤 ترتيب الجملة",
+      `رتّب الكلمات:\n*${shuffled.join(" · ")}*\nاكتب: *.ترتيب_الجملة ${item.answer}*`,
+      [["🔤 أعد الخلط", ".ترتيب_الجملة"]]);
+  }
+  sessions.delete(key);
+  return m.reply(norm(guess) === norm(s.answer)
+    ? `✅ جملة صحيحة: *${s.answer}*`
+    : `❌ الترتيب الصحيح: *${s.answer}*`);
+}
+
+async function auction(m, conn, arg, rng) {
+  const key = groupKey(m, "auction");
+  let s = get(key);
+  const bid = Number(arg);
+  if (!s || !Number.isFinite(bid) || bid <= 0) {
+    s = set(key, { prize: 40 + rand(40, rng), bids: new Map() });
+    return card(m, conn, "💰 مزاد المون",
+      `معروض للمزاد: صندوق موساشي.\nزايد بمون المزاد (نقاط الجولة فقط، بلا خصم من محفظتك):\n*.مزاد_المون 50*\nبعد 3 مزايدات يُغلق المزاد.`,
+      [["💰 30", ".مزاد_المون 30"], ["💰 50", ".مزاد_المون 50"], ["💰 80", ".مزاد_المون 80"]]);
+  }
+  if (bid > 500) return m.reply("💰 الحد الأقصى لمون المزاد هو 500.");
+  const prev = s.bids.get(m.sender) || 0;
+  if (bid <= prev) return m.reply(`💰 مزايدتك الحالية *${prev}*. ارفع الرقم.`);
+  s.bids.set(m.sender, bid); s.at = Date.now();
+  if (s.bids.size < 3) return m.reply(`💰 سُجّلت مزايدتك *${bid}* (${s.bids.size}/3).`);
+  let winner = null, top = 0;
+  for (const [jid, value] of s.bids) if (value > top) { top = value; winner = jid; }
+  sessions.delete(key);
+  const mine = winner === m.sender;
+  return m.reply(mine
+    ? `🏆 فزت بالمزاد بمون *${top}*. الجائزة الرمزية: صندوق موساشي بقيمة ${s.prize}.`
+    : `🏆 أُغلق المزاد. أعلى مزايدة *${top}* مون. جائزتك الرمزية لم تُخصم من محفظتك.`);
+}
+
 export function resetDirectGames() { sessions.clear(); }
 
 async function handler(m, { command, args = [], conn, rng = Math.random }) {
@@ -167,11 +241,14 @@ async function handler(m, { command, args = [], conn, rng = Math.random }) {
   if (command === "مبارزة_النرد") return dice(m, conn, arg, rng);
   if (command === "اتجاه_السهم") return arrow(m, conn, arg, rng);
   if (command === "تصويت_الكنز") return vote(m, conn, arg, rng);
+  if (command === "أمثال" || command === "امثال") return proverb(m, conn, args.join(" "), rng);
+  if (command === "ترتيب_الجملة") return sentence(m, conn, args, rng);
+  if (command === "مزاد_المون") return auction(m, conn, arg, rng);
   return menu(m, conn);
 }
 
-handler.usage = ["العاب_مباشرة", "كنز_الأبواب", "مبارزة_النرد", "اتجاه_السهم", "تصويت_الكنز"];
+handler.usage = ["العاب_مباشرة", "كنز_الأبواب", "مبارزة_النرد", "اتجاه_السهم", "تصويت_الكنز", "أمثال", "ترتيب_الجملة", "مزاد_المون"];
 handler.category = "games";
-handler.command = handler.usage;
+handler.command = ["العاب_مباشرة", "كنز_الأبواب", "مبارزة_النرد", "اتجاه_السهم", "تصويت_الكنز", "أمثال", "امثال", "ترتيب_الجملة", "مزاد_المون"];
 handler.desc = "ألعاب عربية مباشرة داخل واتساب بالأزرار والقوائم والتصويت مع بديل نصي";
 export default handler;
