@@ -866,7 +866,7 @@ function startDeviceDownload(workId,chapter){
    toast(tt('أُلغي التنزيل إلى الجهاز','Device download cancelled'));
   else if(e&&e.detail)toast(e.detail);
   else if(!backendUrl()&&!downloadEntry(workId,chapter))
-   toast(tt('التنزيل يحتاج اتصال الباكند بالكتالوج المرخّص.','Downloading needs the backend connected to the licensed catalog.'));
+   toast(tt('التنزيل يحتاج اتصال الخادم بالكتالوج المرخّص.','Downloading needs the server connected to the licensed catalog.'));
   else toast(tt('تعذّر تنزيل الفصل إلى الجهاز — تحقق من الاتصال وحاول مجددًا.','Could not download the chapter to your device — check your connection and retry.'));
   if(view!=='reader')render(true);
   return null;
@@ -1185,8 +1185,8 @@ ACTIONS['source-catalog-health']=function(id){
  var def=SourceCatalog.getSource(id);
  if(!def){toast(tt('تعريف غير موجود','Definition not found'));return;}
  if(!backendUrl()){
-  toast(tt('فحص الصحة الحقيقي يحتاج الباكند — الحالة المعروضة جزئي/غير مؤكدة، ولا يُجلب أي محتوى.',
-   'Real health check needs the backend — shown status is partial/unconfirmed, and no content is fetched.'));
+  toast(tt('فحص الصحة الحقيقي يحتاج الخادم — الحالة المعروضة جزئي/غير مؤكدة، ولا يُجلب أي محتوى.',
+   'Real health check needs the server — shown status is partial/unconfirmed, and no content is fetched.'));
   return;
  }
  api('/api/sources/catalog/health',{method:'POST',
@@ -1345,11 +1345,11 @@ function vImportant(){
    tt('نشر الرسالة','Publish message')+'</button></div>';
  }
  if(ui.announcements.state==='nobackend')
-  h+=emptyHTML('message',tt('الرسائل المهمة تحتاج الباكند','Important messages need the backend'),
-   tt('اربط باكند الموقع لتظهر إعلانات المشرف هنا.','Connect the site backend for admin announcements to appear here.'));
+  h+=emptyHTML('message',tt('الرسائل المهمة تحتاج الخادم','Important messages need the server'),
+   tt('اربط خادم الموقع لتظهر إعلانات المشرف هنا.','Connect the site server for admin announcements to appear here.'));
  else if(ui.announcements.state==='error'&&!list.length)
   h+=emptyHTML('alert',tt('تعذّر تحميل الرسائل','Could not load messages'),
-   tt('الباكند لا يرد الآن — حاول مجددًا بعد قليل.','The backend is not responding — try again shortly.'))+
+   tt('الخادم لا يرد الآن — حاول مجددًا بعد قليل.','The server is not responding — try again shortly.'))+
    '<button class="btn block" data-action="ann-retry">'+tt('إعادة المحاولة','Retry')+'</button>';
  else if(!list.length)
   h+=emptyHTML('message',tt('لا رسائل مهمة بعد','No important messages yet'),

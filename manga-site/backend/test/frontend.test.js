@@ -88,7 +88,7 @@ test('لا بذور وهمية ولا كتالوج ثابت في الواجهة 
   assert.ok(html.includes("registerLicensed('catalog'"),
     'محوّل كتالوج الموقع المرخّص مسجّل');
   assert.ok(html.includes('vAdminCatalog'), 'صفحة إدارة المشرف موجودة');
-  assert.ok(html.includes('SOURCE_BACKEND_URL'), 'إعداد رابط الباكند موجود');
+  assert.ok(html.includes('SOURCE_BACKEND_URL'), 'إعداد رابط الخادم موجود');
 });
 
 test('ضيف جديد: حالة فارغة صادقة وإحصائيات صفرية', () => {
@@ -120,17 +120,17 @@ test('انحدار: كل الصفحات تُرسم بلا باكند (تدهور
   /* بلا باكند: لا عمل وهمي، حالة صادقة */
   ctx.view = 'home'; ctx.render();
   assert.ok(ctx.document.querySelector('#app').innerHTML
-    .includes('الكتالوج يحتاج الباكند'));
+    .includes('الكتالوج يحتاج الخادم'));
   ctx.view = 'detail'; ctx.viewParam = 'hunter'; ctx.render();
   assert.ok(ctx.document.querySelector('#app').innerHTML
-    .includes('الكتالوج يحتاج الباكند'));
+    .includes('الكتالوج يحتاج الخادم'));
   ctx.view = 'comments'; ctx.viewParam = 'hunter'; ctx.render();
   const comments = ctx.document.querySelector('#app').innerHTML;
-  assert.ok(comments.includes('التعليقات تحتاج الباكند'));
+  assert.ok(comments.includes('التعليقات تحتاج الخادم'));
   ctx.view = 'leaderboard'; ctx.render();
-  assert.ok(ctx.document.querySelector('#app').innerHTML.includes('الترتيب يحتاج الباكند'));
+  assert.ok(ctx.document.querySelector('#app').innerHTML.includes('الترتيب يحتاج الخادم'));
   ctx.view = 'recommendations'; ctx.render();
-  assert.ok(ctx.document.querySelector('#app').innerHTML.includes('التوصيات تحتاج الباكند'));
+  assert.ok(ctx.document.querySelector('#app').innerHTML.includes('التوصيات تحتاج الخادم'));
   ctx.stopTimers();
 });
 
@@ -311,11 +311,11 @@ test('مرحلة 3: كتالوج فارغ/بلا باكند حالة صادقة 
   for (const v of ['home', 'suggestions', 'updates']) {
     ctx.view = v; ctx.render();
     const out = ctx.document.querySelector('#app').innerHTML;
-    assert.ok(out.includes('الكتالوج يحتاج الباكند'), v);
+    assert.ok(out.includes('الكتالوج يحتاج الخادم'), v);
     assert.ok(!out.includes('SSS-Class'), 'لا عمل وهمي في ' + v);
   }
   ctx.ui.searchQ = 'anything'; ctx.ui.searchChip = 'all';
-  assert.ok(ctx.searchResultsHTML().includes('الكتالوج يحتاج الباكند'));
+  assert.ok(ctx.searchResultsHTML().includes('الكتالوج يحتاج الخادم'));
   ctx.ui.searchChip = 'teamx';
   assert.ok(ctx.searchResultsHTML().includes('لا أعمال من هذا المصدر بعد'));
   ctx.stopTimers();

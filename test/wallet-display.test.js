@@ -17,3 +17,9 @@ test("games hub, casino and weapons portal show the unified mon wallet", () => {
     assert.doesNotMatch(src, /GAMES_URL/);
   }
 });
+
+test("gacha portal shows the unified mon wallet", () => {
+  const src = readFileSync(new URL("../modules/gacha/gachaPortal.js", import.meta.url), "utf8");
+  assert.match(src, /getBalance\(/);
+  assert.doesNotMatch(src, /users\?\.\[m\.sender\]\?\.cookies \|\| 0/);
+});
