@@ -116,7 +116,7 @@ function pingToast(s,res){
  if(res.state==='unconfirmed'||res.via==='root')
   return t('unconfirmed_110ea')+s.name+t('respondedToTheOpaqueNoCors_9072e')+num(res.ms)+t('msCanTReadStatusCode')+cachedNote;
  if(!res.ok)return t('couldnTConnectTo_0d519')+s.name;
- if(res.via==='api')return'API '+s.name+t('respondsConfirmed_1311c')+num(res.code)+') · '+num(res.ms)+'ms'+cachedNote;
+ if(res.via==='api')return s.name+t('respondsConfirmed_1311c')+num(res.code)+') · '+num(res.ms)+'ms'+cachedNote;
  if(res.via==='backend')return s.name+t('respondsViaTheBackend_a57fb')+(res.code?' ('+num(res.code)+')':'')+' · '+num(res.ms)+'ms'+cachedNote;
  return s.name+t('respondsConfirmed_86883')+num(res.ms)+'ms'+cachedNote;
 }

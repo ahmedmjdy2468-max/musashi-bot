@@ -22,7 +22,7 @@ test("giphy: env-only key, no hardcoded fallback", async () => {
   let called = false;
   await assert.rejects(
     fetchGiphyStickers("ون بيس", { apiKey: "", fetchImpl: async () => { called = true; } }),
-    /غير مهيأ.*GIPHY_API_KEY/
+    /غير مهيأ/
   );
   assert.equal(called, false);
 });
@@ -51,7 +51,8 @@ test("giphy: fetch 30 real stickers with mock fetch", async () => {
   assert.match(searchUrl, /\/v1\/stickers\/search/);
   assert.equal(stickers.length, 30);
   assert.ok(stickers.every((b) => Buffer.isBuffer(b) && b.length > 100));
-  assert.match(attribution, /GIPHY/);
+  assert.match(attribution, /ملصقات حقيقية/);
+  assert.doesNotMatch(attribution, /GIPHY|Giphy/);
 });
 
 test("giphy: empty results return no stickers, failures of single items skipped", async () => {

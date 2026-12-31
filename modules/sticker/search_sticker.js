@@ -3,10 +3,11 @@ import { IDENTITY } from "../../core/theme.js";
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
 
 import { giphyApiKey } from "../../lib/giphyStickers.js";
+import { publicFailure } from "../../core/publicCopy.js";
 
 async function searchSticker(query) {
   const GIPHY_KEY = giphyApiKey();
-  if (!GIPHY_KEY) throw new Error("غير مهيأ: ضع GIPHY_API_KEY في بيئة الاستضافة");
+  if (!GIPHY_KEY) throw new Error("غير مهيأ: خدمة الملصقات غير مضبوطة على الاستضافة بعد");
   const url = `https://api.giphy.com/v1/stickers/search?api_key=${GIPHY_KEY}&q=${encodeURIComponent(query)}&limit=15&rating=pg-13`;
   const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -59,13 +60,13 @@ const handler = async (m, { conn, text = "" }) => {
     );
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر جلب الملصق المتحرك: ${err?.message || "حاول لاحقاً"}\n> *${plainCreditLine()}*`);
+    return m.reply(`❌ تعذّر جلب الملصق المتحرك: ${publicFailure(err, "حاول لاحقاً")}\n> *${plainCreditLine()}*`);
   }
 };
 
 handler.command = ["استيكرلي", "استيكر_بحث"];
 handler.category = "sticker";
 handler.usage = ["استيكرلي <اسم>"];
-handler.desc = "بحث وتحميل ملصقات متحركة من Giphy";
+handler.desc = "بحث وتحميل ملصق متحرك حقيقي من الإنترنت";
 
 export default handler;

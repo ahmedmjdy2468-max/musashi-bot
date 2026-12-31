@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wqlSk8pNGqFP2hvfO/ffh/71w2VAa5PC1GO3cMwGDCE='; style-src 'self' 'sha256-/gwvxvu0/TQD4IYLdDzw6Q4pCdYWX/aQzB0GBDfydeA='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gyG78GGZ0a7Qhbm0ssotnjKJjEHd/uqjDS4PB8JosWk='; style-src 'self' 'sha256-/gwvxvu0/TQD4IYLdDzw6Q4pCdYWX/aQzB0GBDfydeA='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -973,8 +973,8 @@ var STRINGS_AR={
 "andRanking_22043":"، والترتيب ",
 "andTheTitleWasAddedTo_b6bbe":" وأُضيف العمل إليها",
 "andWonTAppearInSearch_a4c37":" ولن يظهر في البحث",
-"apiPublicAvailableWordPressREST":"API عام متاح (WordPress REST)",
-"apiPublicAvailableWordPressRESTWp_9169e":"API عام متاح (WordPress REST + wp-manga)",
+"apiPublicAvailableWordPressREST":"مصدر رسمي متاح",
+"apiPublicAvailableWordPressRESTWp_9169e":"مصدر رسمي متاح",
 "app.description":"Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.",
 "app.title":"Musashi — مانجا عربي",
 "appColors":"ألوان التطبيق",
@@ -1046,8 +1046,8 @@ var STRINGS_AR={
 "beTheFirstToAddA_e8214":"كن أول من يضيف توصية بزر + بعد تسجيل الدخول",
 "beTheFirstToCommentEvery_8ca71":"<div class=\"small\">كن أول من يعلّق! تعليقك سيراه كل القراء.</div></div>",
 "becauseYouReadTitlesInThe_9ccca":"لأنك تقرأ أعمالًا من تصنيف ",
-"blockedByACheckCloudflareCan_141dc":"محجوب بفحص Cloudflare — لا يمكن تأكيد API",
-"botProtectionNoAPIConfirmed":"حماية بوت — لا API مؤكد",
+"blockedByACheckCloudflareCan_141dc":"محجوب بفحص حماية — لا يمكن تأكيد المصدر الرسمي",
+"botProtectionNoAPIConfirmed":"حماية آلية — لا مصدر رسمي مؤكد",
 "brokenPageReports_fe1b0":"<div class=\"section-head\"><h2>بلاغات الصفحات المعطوبة</h2>",
 "browseTheLeaderboardByReadingHours_8a51b":"<span class=\"s\" style=\"display:block\">استعرض قائمة المتصدرين حسب ساعات القراءة</span></span></button>",
 "browserEstimateForThisSiteCalculating_609ab":"<div class=\"kv\"><span class=\"k\">تقدير المتصفح لهذا الموقع</span><span class=\"v\" id=\"storageEstimate\">جارٍ الحساب…</span></div></div>",
@@ -1107,7 +1107,7 @@ var STRINGS_AR={
 "checkForNewChaptersNow_ffbe7":"فحص الفصول الجديدة الآن</button>",
 "checkResponse_fcc7a":"فحص الاستجابة</button></div></div>",
 "checkTheHighlightedFields":"تحقق من الحقول المميزة",
-"checkTheResponseToVerifyThe_f631f":"افحص الاستجابة للتحقق من الموقع؛ لا نعرف له API عامًا موثّقًا.",
+"checkTheResponseToVerifyThe_f631f":"افحص الاستجابة للتحقق من الموقع؛ لا نعرف له مصدرًا رسميًا موثّقًا.",
 "checkingWithTheBackend":"جارٍ التحقق من الباكند…",
 "checking_6066f":"</span>جارٍ الفحص...",
 "checking_e35bd":"</span>جارٍ فحص ",
@@ -1302,8 +1302,8 @@ var STRINGS_AR={
 "historyCleared":"تم مسح السجل",
 "historyIsEmpty":"السجل فارغ",
 "home":"الرئيسية",
-"homePageRespondsAndWpJson_765ba":"الصفحة الرئيسية ترد 200، و/wp-json/ يرد 404؛ لا API عام مكشوف.",
-"homePageRespondsAndWpJson_99737":"الصفحة الرئيسية ترد 200، و/wp-json/ يرد 404؛ لا WordPress REST ولا API عام موثّق.",
+"homePageRespondsAndWpJson_765ba":"الصفحة الرئيسية ترد، ولا مصدر رسمي ظاهر.",
+"homePageRespondsAndWpJson_99737":"الصفحة الرئيسية ترد، والمصدر الرسمي غير موثّق.",
 "horizontalScroll_0353a":">تمرير أفقي</option></select>",
 "ifNoInstallButtonAppearsChoose_ea501":"إن لم يظهر زر التثبيت: من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»",
 "ifTheEmailIsRegisteredA_23a10":"إن كان البريد مسجلًا فسيصلك رمز الاستعادة",
@@ -1328,7 +1328,7 @@ var STRINGS_AR={
 "invalidToALowercaseEnglishLetter_52240":"✕ غير صالح: 3 إلى 32 حرفًا: أحرف إنجليزية صغيرة وأرقام و(. _ -) فقط",
 "invalidUsernameALowercaseEnglishLetter_b35c4":"اسم المستخدم غير صالح (3-32: أحرف إنجليزية صغيرة وأرقام و. _ -)",
 "isCachedLocallySoItOpens_ed697":"يُخزَّن محليًا ليفتح حتى بلا اتصال بعد أول زيارة متصلة.</div>",
-"isNotConnectedContentIsOnly_eedc1":" غير مربوط: لا يُجلب إلا بمحوّل مرخّص بإذن أو API رسمي. الأعمال الحالية من كتالوج الموقع فقط.",
+"isNotConnectedContentIsOnly_eedc1":" غير مربوط: لا يُجلب إلا بمحوّل مرخّص بإذن أو مصدر رسمي. الأعمال الحالية من كتالوج الموقع فقط.",
 "isNotConnectedThroughALicensed_58d58":" غير مربوط بمحوّل مرخّص. الاقتراحات الحالية من كتالوج الموقع فقط.",
 "itMayHaveBeenRemovedFrom_7af84":"<span class=\"m\">قد يكون حُذف من الكتالوج أو الباكند غير مربوط</span></span>",
 "january":"يناير",
@@ -1336,7 +1336,7 @@ var STRINGS_AR={
 "june":"يونيو",
 "knownSpaceActuallyUsed_9100f":"<div class=\"card\"><div style=\"display:flex;justify-content:space-between;gap:10px\"><b>المساحة المعروفة فعليًا</b><span class=\"count-blue\" id=\"storageKnownTotal\">",
 "languageArabic":"اللغة: العربية",
-"lastCheckedAPI_ec8b7":"<div class=\"api-checked\">آخر فحص API: ",
+"lastCheckedAPI_ec8b7":"<div class=\"api-checked\">آخر فحص للمصدر: ",
 "lastChecked_8fba8":"<div class=\"kv\"><span class=\"k\">آخر فحص</span><span class=\"v\">",
 "lastSyncFailedYourDataIs_47315":"<div class=\"sync-line\"><span class=\"dot-off\"></span>تعذرت المزامنة الأخيرة — بياناتك محفوظة محليًا وستُرفع عند عودة الباكند</div>",
 "lastUpdated_1f908":"<div style=\"display:flex;justify-content:space-between;align-items:center;margin:13px 2px\"><span class=\"sub\">آخر تحديث: ",
@@ -1373,7 +1373,7 @@ var STRINGS_AR={
 "localExampleHttpLocalhostOrYour_64396":"<div class=\"hint\">مثال محلي: http://localhost:8787 — أو رابط الباكند المنشور</div></div>",
 "localGuestModeBackendNotConnected_b2047":"<div class=\"sync-line\"><span class=\"dot-off\"></span>وضع ضيف محلي — الباكند غير مربوط، بياناتك على هذا الجهاز فقط</div>",
 "localGuestModeNoBackendConnected":"وضع ضيف محلي: لا باكند مربوط.",
-"locallyIndexedDBIsNotAvailableIn_3f9d5":" محليًا — IndexedDB غير متاح في هذا المتصفح",
+"locallyIndexedDBIsNotAvailableIn_3f9d5":" محليًا — تخزين الجهاز غير متاح في هذا المتصفح",
 "logIn":"تسجيل الدخول",
 "logInAndMergeMyLocal_9580d":"<button class=\"btn block\" type=\"submit\" style=\"padding:15px;font-size:16px\">تسجيل الدخول ودمج بياناتي المحلية</button></form>",
 "logInAsAdmin":"سجّل الدخول كمشرف",
@@ -1437,7 +1437,7 @@ var STRINGS_AR={
 "newTitle_a566c":"<button class=\"btn ghost\" type=\"button\" data-action=\"admin-new-work\">عمل جديد</button>",
 "newestAdded":"الأحدث إضافة",
 "nextChapter_75e19":">الفصل التالي",
-"noAPIPublicExposedResponseCheck_04b9c":"لا API عام مكشوف — فحص استجابة فقط",
+"noAPIPublicExposedResponseCheck_04b9c":"لا مصدر رسمي ظاهر — فحص استجابة فقط",
 "noActivityRecordedYetYourStats_7a827":"<div class=\"auth-note\"><b>لا نشاط مسجل بعد.</b> إحصائياتك تُحسب من قراءتك الفعلية فقط: افتح فصلًا واقرأ، وستبدأ الأرقام والستريك من هناك.</div>",
 "noChaptersYet":"لا فصول بعد",
 "noChaptersYet_68f35":"<span class=\"badge\">لا فصول بعد</span>",
@@ -1449,7 +1449,7 @@ var STRINGS_AR={
 "noDownloads":"لا توجد تحميلات",
 "noFavoriteManhwaYet":"لا توجد مانهوات مفضلة بعد",
 "noLinkAddItFromSettings_0834a":"<span style=\"color:var(--faint)\">بدون رابط — أضفه من الإعدادات</span>",
-"noLinkAddTheLinkTo_b1e6c":"بلا رابط — أضف الرابط لفحص API",
+"noLinkAddTheLinkTo_b1e6c":"بلا رابط — أضف الرابط لفحص المصدر",
 "noLinkUnchecked_bc12b":" بدون رابط لم يُفحص",
 "noLists":"لا توجد قوائم",
 "noListsYet_11e0b":"<p class=\"sub\">لا توجد قوائم بعد</p>",
@@ -1479,7 +1479,7 @@ var STRINGS_AR={
 "noVisibleFavoritesYet_1118c":"<div class=\"empty\"><div class=\"big\">لا توجد مفضلة ظاهرة بعد</div></div>",
 "notAvailableInThisBrowser":"غير متاح في هذا المتصفح",
 "notCheckedYet":"لم يُفحص بعد",
-"notLinkedNeedsALicensedSource_8094b":"غير مربوط: يحتاج مصدرًا بإذن أو API رسمي موثّق. سجّل محوّلًا مرخّصًا عبر SOURCE_ADAPTER.registerLicensed(id, impl).",
+"notLinkedNeedsALicensedSource_8094b":"غير مربوط: يحتاج مصدرًا بإذن أو مصدرًا رسميًا موثّقًا. المحتوى يظهر فقط بعد ربط مصدر مرخّص.",
 "notif.newChapter":"فصل جديد من {title}: الفصل {chapter}",
 "notificationPermissionIsDeniedInThe_82c5c":"إذن الإشعارات مرفوض في المتصفح — الفحص الدوري داخل التطبيق يعمل",
 "notificationPermissionWasNotGranted":"لم يُمنح إذن الإشعارات",
@@ -1519,7 +1519,7 @@ var STRINGS_AR={
 "page_f72ec":" صفحة · ",
 "pagesAddedToTheChapter":"أُضيفت الصفحات للفصل",
 "pagesYouCanResumeTheRest_f2f35":" صفحة ويمكن إكمال الباقي لاحقًا",
-"partialWithoutAPIPublicExposed":"جزئية — بلا API عام مكشوف",
+"partialWithoutAPIPublicExposed":"جزئية — بلا مصدر رسمي ظاهر",
 "passwordChangedLogInAgain":"تم تغيير كلمة المرور — سجّل الدخول من جديد",
 "passwordMustBeAtLeastCharacters":"كلمة المرور 8 أحرف على الأقل",
 "password_5a8aa":"<div class=\"field\"><label for=\"regPass\">كلمة المرور</label><input id=\"regPass\" type=\"password\" dir=\"ltr\" style=\"text-align:left\" autocomplete=\"new-password\">",
@@ -1537,7 +1537,7 @@ var STRINGS_AR={
 "private":"خاص",
 "private_69dad":"خاص</div>",
 "profile":"البروف",
-"profileImagesIndexedDBCalculating_bcb5e":"<div class=\"kv\"><span class=\"k\">صور الملف الشخصي (IndexedDB)</span><span class=\"v\" id=\"storageProfileImages\">جارٍ الحساب…</span></div>",
+"profileImagesIndexedDBCalculating_bcb5e":"<div class=\"kv\"><span class=\"k\">صور الملف الشخصي (على جهازك)</span><span class=\"v\" id=\"storageProfileImages\">جارٍ الحساب…</span></div>",
 "profilePicture":"الصورة الشخصية",
 "profilePictureOf_bc8ee":"الصورة الشخصية لـ ",
 "profilePictureRemovedDefaultColorRestored_d2031":"أُزيلت الصورة الشخصية — عاد اللون الافتراضي",
@@ -1582,7 +1582,7 @@ var STRINGS_AR={
 "realReaderCommentsAreStoredIn_6f269":"<div class=\"small\">تعليقات القراء الحقيقية تُحفظ في الباكند ليراها الجميع. اضبط رابطه من الإعدادات ← الحساب والمزامنة، أو تابع القراءة كضيف.</div>",
 "realReaderCommentsAreStoredIn_83906":"تعليقات القراء الحقيقية تُحفظ في الباكند ليراها الجميع. اضبط رابطه من الإعدادات ← الحساب والمزامنة، أو تابع القراءة كضيف.",
 "realReaderRecommendationsAreStoredIn_f7724":"التوصيات الحقيقية من القراء تُحفظ في الباكند. اضبط رابطه من الإعدادات ← الحساب والمزامنة، أو تابع التصفح كضيف.",
-"realSearchChaptersAndPagesFrom_1ab90":"<div class=\"api-detail\">بحث وفصول وصفحات حقيقية من كتالوج الموقع (search/getManga/getChapters/getPages). المصادر التسعة أدناه فحص صحة فقط حتى يُسجَّل لها محوّل بإذن أو API رسمي.</div></div>",
+"realSearchChaptersAndPagesFrom_1ab90":"<div class=\"api-detail\">بحث وفصول وصفحات حقيقية من كتالوج الموقع المرخّص. المصادر التسعة أدناه فحص صحة فقط حتى يُربط لها مصدر مرخّص.</div></div>",
 "realTitlesComeFromTheLicensed_7f3b2":"أعمال الموقع الحقيقية تأتي من كتالوج الباكند المرخّص. اضبط رابطه من الإعدادات ← الحساب والمزامنة، أو تابع كضيف محلي.",
 "recentSearches_ddcea":"<div id=\"searchHistoryBox\"><div class=\"section-head\"><h2>عمليات البحث الأخيرة</h2>",
 "recentlyUpdated":"الأحدث تحديثًا",
@@ -1601,7 +1601,7 @@ var STRINGS_AR={
 "removedFromFavorites":"أُزيل من المفضلة",
 "repliesAndLikesOnYourComments_faeed":"ستظهر هنا الردود والإعجابات على تعليقاتك",
 "replies_ce9fd":"</div><div class=\"l\">الردود</div></div></div></div>",
-"replyThenTheConnectionFailedOn_d4ed4":"رد 403 ثم فشل الاتصال في محاولة ثانية؛ تعذّر تأكيد وجود API.",
+"replyThenTheConnectionFailedOn_d4ed4":"رُفض الطلب ثم فشل الاتصال في محاولة ثانية؛ تعذّر تأكيد وجود مصدر رسمي.",
 "reply_09f13":"رد</button>",
 "reportABrokenPage_631f7":"<button class=\"row\" data-action=\"report-page\"><span class=\"info\"><span class=\"t\" style=\"display:block\">تبليغ عن صفحة معطوبة</span></span>",
 "reportABrokenPage_eba47":"تبليغ عن صفحة معطوبة</button></div></div>",
@@ -1708,8 +1708,8 @@ var STRINGS_AR={
 "spoiler_77963":"<span class=\"spoiler-tag\">سبويلر</span> ",
 "startReading":"بدء القراءة",
 "statistics":"الإحصائيات",
-"statusAPINotCheckedYet":"حالة API غير مفحوصة بعد",
-"statusAPI_01cc5":"<div class=\"kv\"><span class=\"k\">حالة API</span><span class=\"v\">",
+"statusAPINotCheckedYet":"حالة المصدر غير مفحوصة بعد",
+"statusAPI_01cc5":"<div class=\"kv\"><span class=\"k\">حالة المصدر</span><span class=\"v\">",
 "statusLicensedAdapterWorking_95fd3":"<div class=\"kv\"><span class=\"k\">الحالة</span><span class=\"v\" style=\"color:var(--green)\">محوّل مرخّص يعمل</span></div>",
 "statusSpanClassVStyleColor_72b43":"<div class=\"kv\"><span class=\"k\">الحالة</span><span class=\"v\" style=\"color:",
 "status_38688":"<div class=\"field\"><label>الحالة</label><select id=\"awStatus\">",
@@ -1877,7 +1877,7 @@ var STRINGS_AR={
 "usernameToALowercaseEnglishLetter_ff71f":"اسم المستخدم: 3 إلى 32 حرفًا: أحرف إنجليزية صغيرة وأرقام و(. _ -) فقط",
 "username_59308":"<div class=\"kv\"><span class=\"k\">اسم المستخدم</span><span class=\"v\" dir=\"ltr\">@",
 "username_65f88":"<div class=\"field\"><label for=\"regUser\">اسم المستخدم</label><input id=\"regUser\" dir=\"ltr\" style=\"text-align:left\" maxlength=\"32\" autocapitalize=\"none\" placeholder=\"reader1\">",
-"viaAPIActual_cd431":" عبر API فعلي",
+"viaAPIActual_cd431":" عبر مصدر رسمي فعلي",
 "viewAlertAndNotificationHistory_555ef":"</span><div class=\"info\"><div class=\"t\">عرض سجل التنبيهات والإشعارات</div></div>",
 "viewAllChapters_aec8f":"<button class=\"btn ghost block\" data-action=\"all-chapters\" style=\"margin-top:14px\">عرض كل الفصول (",
 "visible":"ظاهر",
@@ -1892,7 +1892,7 @@ var STRINGS_AR={
 "whenYouCreateAnAccountYour_beb35":"<p class=\"sub\" style=\"line-height:1.85\">عند إنشاء الحساب تُرفع مفضلتك وتقدمك وسجلك وقوائمك وإعداداتك الحالية إلى حسابك بلا فقد.</p>",
 "willBeDeleted":"سيتم حذف «",
 "willDelete":"سيُحذف «",
-"workingAPIPublicAvailable":"تعمل — API عام متاح",
+"workingAPIPublicAvailable":"تعمل — مصدر رسمي متاح",
 "wpJsonRespondingJSONAndHas_74838":"/wp-json/ يرد 200 JSON وفيه wp-manga/v1 وwp/v2، وCORS يعكس Origin فيمكن قراءته من المتصفح.",
 "wpJsonRespondingJSONAndHas_8da78":"/wp-json/ يرد 200 JSON وفيه wp/v2، وCORS يعكس Origin فيمكن قراءته من المتصفح.",
 "writeACommentOnChapter_9c57b":"اكتب تعليقًا على الفصل ",
@@ -2075,7 +2075,7 @@ var STRINGS_AR={
 "appVersionRowDesc":"الإصدار {version} — ملاحظات الإصدارات وفحص التحديثات",
 "developers":"المطورون",
 "developerFounderRole":"المؤسس ومطوّر الواجهة والخلفية",
-"developerApiLead":"مطوّر API الرئيسي",
+"developerApiLead":"المطوّر الرئيسي",
 "developersAboutText":"تم بناء Musashi بشغف لقرّاء المانجا والمانهوا العرب. جميع حقوق المحتوى محفوظة لأصحابها الأصليين.",
 "searchKey":"مفتاح البحث",
 "tapToCopySearchKey":"اضغط لنسخ المفتاح",
@@ -2143,8 +2143,8 @@ var STRINGS_EN={
 "andRanking_22043":", and ranking ",
 "andTheTitleWasAddedTo_b6bbe":" and the title was added to it",
 "andWonTAppearInSearch_a4c37":" and won't appear in search",
-"apiPublicAvailableWordPressREST":"API Public, available (WordPress REST)",
-"apiPublicAvailableWordPressRESTWp_9169e":"API Public, available (WordPress REST + wp-manga)",
+"apiPublicAvailableWordPressREST":"Official source available",
+"apiPublicAvailableWordPressRESTWp_9169e":"Official source available",
 "app.description":"Musashi — an Arabic manga and manhwa reader from the site licensed catalog, with a library, favorites, offline chapter downloads and new-chapter notifications.",
 "app.title":"Musashi — Manga Reader",
 "appColors":"App colors",
@@ -2216,8 +2216,8 @@ var STRINGS_EN={
 "beTheFirstToAddA_e8214":"Be the first to add a recommendation with + after logging in",
 "beTheFirstToCommentEvery_8ca71":"<div class=\"small\">Be the first to comment! Every reader will see it.</div></div>",
 "becauseYouReadTitlesInThe_9ccca":"Because you read titles in the genre ",
-"blockedByACheckCloudflareCan_141dc":"Blocked by a check Cloudflare — Can't confirm API",
-"botProtectionNoAPIConfirmed":"Bot protection — No API Confirmed",
+"blockedByACheckCloudflareCan_141dc":"Blocked by a protection check — official source unconfirmed",
+"botProtectionNoAPIConfirmed":"Automated protection — no official source confirmed",
 "brokenPageReports_fe1b0":"<div class=\"section-head\"><h2>Broken page reports</h2>",
 "browseTheLeaderboardByReadingHours_8a51b":"<span class=\"s\" style=\"display:block\">Browse the leaderboard by reading hours</span></span></button>",
 "browserEstimateForThisSiteCalculating_609ab":"<div class=\"kv\"><span class=\"k\">Browser estimate for this site</span><span class=\"v\" id=\"storageEstimate\">Calculating…</span></div></div>",
@@ -2277,7 +2277,7 @@ var STRINGS_EN={
 "checkForNewChaptersNow_ffbe7":"Check for new chapters now</button>",
 "checkResponse_fcc7a":"Check response</button></div></div>",
 "checkTheHighlightedFields":"Check the highlighted fields",
-"checkTheResponseToVerifyThe_f631f":"Check the response to verify the site; we don't know its API verified years.",
+"checkTheResponseToVerifyThe_f631f":"Check the response to verify the site; we do not know a verified official source.",
 "checkingWithTheBackend":"Checking with the backend……",
 "checking_6066f":"</span>Checking......",
 "checking_e35bd":"</span>Checking ",
@@ -2472,8 +2472,8 @@ var STRINGS_EN={
 "historyCleared":"History cleared",
 "historyIsEmpty":"History is empty",
 "home":"Home",
-"homePageRespondsAndWpJson_765ba":"Home page responds 200, and/wp-json/ responding 404; no API Public, exposed.",
-"homePageRespondsAndWpJson_99737":"Home page responds 200, and/wp-json/ responding 404; no WordPress REST nor API Public, verified.",
+"homePageRespondsAndWpJson_765ba":"Home page responds; no official source is listed.",
+"homePageRespondsAndWpJson_99737":"Home page responds; official source is not verified.",
 "horizontalScroll_0353a":">Horizontal scroll</option></select>",
 "ifNoInstallButtonAppearsChoose_ea501":"If no install button appears, choose “Install app” or “Add to Home Screen” from your browser menu",
 "ifTheEmailIsRegisteredA_23a10":"If the email is registered, a reset code is on its way",
@@ -2498,7 +2498,7 @@ var STRINGS_EN={
 "invalidToALowercaseEnglishLetter_52240":"✕ Invalid: 3 to 32 characters: lowercase English letters, numbers and (. _ -) only",
 "invalidUsernameALowercaseEnglishLetter_b35c4":"Invalid username (3-32: lowercase English letters, numbers and . _ -)",
 "isCachedLocallySoItOpens_ed697":"is cached locally so it opens offline after your first connected visit.</div>",
-"isNotConnectedContentIsOnly_eedc1":" is not connected: content is only fetched through a licensed adapter with permission or an official API. Current titles are from the site catalog only.",
+"isNotConnectedContentIsOnly_eedc1":" is not connected: content is only fetched through a licensed adapter with permission or an official source. Current titles are from the site catalog only.",
 "isNotConnectedThroughALicensed_58d58":" is not connected through a licensed adapter. Current suggestions are from the site catalog only.",
 "itMayHaveBeenRemovedFrom_7af84":"<span class=\"m\">It may have been removed from the catalog, or the backend is not connected</span></span>",
 "january":"January",
@@ -2506,7 +2506,7 @@ var STRINGS_EN={
 "june":"June",
 "knownSpaceActuallyUsed_9100f":"<div class=\"card\"><div style=\"display:flex;justify-content:space-between;gap:10px\"><b>Known space actually used</b><span class=\"count-blue\" id=\"storageKnownTotal\">",
 "languageArabic":"Language: Arabic",
-"lastCheckedAPI_ec8b7":"<div class=\"api-checked\">Last checked API: ",
+"lastCheckedAPI_ec8b7":"<div class=\"api-checked\">Last source check: ",
 "lastChecked_8fba8":"<div class=\"kv\"><span class=\"k\">Last checked</span><span class=\"v\">",
 "lastSyncFailedYourDataIs_47315":"<div class=\"sync-line\"><span class=\"dot-off\"></span>Last sync failed — your data is saved locally and will upload when the backend returns</div>",
 "lastUpdated_1f908":"<div style=\"display:flex;justify-content:space-between;align-items:center;margin:13px 2px\"><span class=\"sub\">Last updated: ",
@@ -2543,7 +2543,7 @@ var STRINGS_EN={
 "localExampleHttpLocalhostOrYour_64396":"<div class=\"hint\">Local example: http://localhost:8787 — or your deployed backend URL</div></div>",
 "localGuestModeBackendNotConnected_b2047":"<div class=\"sync-line\"><span class=\"dot-off\"></span>Local guest mode — backend not connected; your data is only on this device</div>",
 "localGuestModeNoBackendConnected":"Local guest mode: no backend connected.",
-"locallyIndexedDBIsNotAvailableIn_3f9d5":" locally — IndexedDB is not available in this browser",
+"locallyIndexedDBIsNotAvailableIn_3f9d5":" locally — device storage is not available in this browser",
 "logIn":"Log in",
 "logInAndMergeMyLocal_9580d":"<button class=\"btn block\" type=\"submit\" style=\"padding:15px;font-size:16px\">Log in and merge my local data</button></form>",
 "logInAsAdmin":"Log in as admin",
@@ -2607,7 +2607,7 @@ var STRINGS_EN={
 "newTitle_a566c":"<button class=\"btn ghost\" type=\"button\" data-action=\"admin-new-work\">New title</button>",
 "newestAdded":"Newest added",
 "nextChapter_75e19":">Next chapter",
-"noAPIPublicExposedResponseCheck_04b9c":"No API Public, exposed — Response check only",
+"noAPIPublicExposedResponseCheck_04b9c":"No official source listed — response check only",
 "noActivityRecordedYetYourStats_7a827":"<div class=\"auth-note\"><b>No activity recorded yet.</b> Your stats are computed only from your actual reading: open a chapter and read, and the numbers and streak start from there.</div>",
 "noChaptersYet":"No chapters yet",
 "noChaptersYet_68f35":"<span class=\"badge\">No chapters yet</span>",
@@ -2619,7 +2619,7 @@ var STRINGS_EN={
 "noDownloads":"No downloads",
 "noFavoriteManhwaYet":"No favorite manhwa yet",
 "noLinkAddItFromSettings_0834a":"<span style=\"color:var(--faint)\">No link — Add it from Settings</span>",
-"noLinkAddTheLinkTo_b1e6c":"No link — Add the link to check API",
+"noLinkAddTheLinkTo_b1e6c":"No link — add the link to check the source",
 "noLinkUnchecked_bc12b":" No link, unchecked",
 "noLists":"No lists",
 "noListsYet_11e0b":"<p class=\"sub\">No lists yet</p>",
@@ -2649,7 +2649,7 @@ var STRINGS_EN={
 "noVisibleFavoritesYet_1118c":"<div class=\"empty\"><div class=\"big\">No visible favorites yet</div></div>",
 "notAvailableInThisBrowser":"Not available in this browser",
 "notCheckedYet":"Not checked yet",
-"notLinkedNeedsALicensedSource_8094b":"Not linked: Needs a licensed source or API Official, verified. Register a licensed adapter via SOURCE_ADAPTER.registerLicensed(id, impl).",
+"notLinkedNeedsALicensedSource_8094b":"Not linked: needs a licensed or verified official source. Content appears only after a licensed source is connected.",
 "notif.newChapter":"New chapter of {title}: Chapter {chapter}",
 "notificationPermissionIsDeniedInThe_82c5c":"Notification permission is denied in the browser — in-app periodic checks are on",
 "notificationPermissionWasNotGranted":"Notification permission was not granted",
@@ -2689,7 +2689,7 @@ var STRINGS_EN={
 "page_f72ec":" page · ",
 "pagesAddedToTheChapter":"Pages added to the chapter",
 "pagesYouCanResumeTheRest_f2f35":" pages; you can resume the rest later",
-"partialWithoutAPIPublicExposed":"Partial — without API Public, exposed",
+"partialWithoutAPIPublicExposed":"Partial — no official source listed",
 "passwordChangedLogInAgain":"Password changed — log in again",
 "passwordMustBeAtLeastCharacters":"Password must be at least 8 characters",
 "password_5a8aa":"<div class=\"field\"><label for=\"regPass\">Password</label><input id=\"regPass\" type=\"password\" dir=\"ltr\" style=\"text-align:left\" autocomplete=\"new-password\">",
@@ -2707,7 +2707,7 @@ var STRINGS_EN={
 "private":"Private",
 "private_69dad":"Private</div>",
 "profile":"Profile",
-"profileImagesIndexedDBCalculating_bcb5e":"<div class=\"kv\"><span class=\"k\">Profile images (IndexedDB)</span><span class=\"v\" id=\"storageProfileImages\">Calculating…</span></div>",
+"profileImagesIndexedDBCalculating_bcb5e":"<div class=\"kv\"><span class=\"k\">Profile images (on this device)</span><span class=\"v\" id=\"storageProfileImages\">Calculating…</span></div>",
 "profilePicture":"Profile picture",
 "profilePictureOf_bc8ee":"Profile picture of ",
 "profilePictureRemovedDefaultColorRestored_d2031":"Profile picture removed — Default color restored",
@@ -2752,7 +2752,7 @@ var STRINGS_EN={
 "realReaderCommentsAreStoredIn_6f269":"<div class=\"small\">Real reader comments are stored in the backend so everyone can see them. Set its URL in Settings ← Account & Sync, or keep reading as a guest.</div>",
 "realReaderCommentsAreStoredIn_83906":"Real reader comments are stored in the backend so everyone can see them. Set its URL in Settings ← Account & Sync, or keep reading as a guest.",
 "realReaderRecommendationsAreStoredIn_f7724":"Real reader recommendations are stored in the backend. Set its URL in Settings ← Account & Sync, or keep browsing as a guest.",
-"realSearchChaptersAndPagesFrom_1ab90":"<div class=\"api-detail\">Real search, chapters and pages from the site catalog (search/getManga/getChapters/getPages). The nine sources below are health-check only until a licensed adapter is registered for them.</div></div>",
+"realSearchChaptersAndPagesFrom_1ab90":"<div class=\"api-detail\">Real search, chapters and pages from the licensed site catalog. The nine sources below are health-check only until a licensed source is connected.</div></div>",
 "realTitlesComeFromTheLicensed_7f3b2":"Real titles come from the licensed backend catalog. Set its URL in Settings ← Account & Sync, or continue as a local guest.",
 "recentSearches_ddcea":"<div id=\"searchHistoryBox\"><div class=\"section-head\"><h2>Recent searches</h2>",
 "recentlyUpdated":"Recently updated",
@@ -2771,7 +2771,7 @@ var STRINGS_EN={
 "removedFromFavorites":"Removed from favorites",
 "repliesAndLikesOnYourComments_faeed":"Replies and likes on your comments will appear here",
 "replies_ce9fd":"</div><div class=\"l\">Replies</div></div></div></div>",
-"replyThenTheConnectionFailedOn_d4ed4":"Reply 403 then the connection failed on a second attempt; couldn't confirm the existence of API.",
+"replyThenTheConnectionFailedOn_d4ed4":"The request was refused, then the connection failed; official source unconfirmed.",
 "reply_09f13":"Reply</button>",
 "reportABrokenPage_631f7":"<button class=\"row\" data-action=\"report-page\"><span class=\"info\"><span class=\"t\" style=\"display:block\">Report a broken page</span></span>",
 "reportABrokenPage_eba47":"Report a broken page</button></div></div>",
@@ -2878,8 +2878,8 @@ var STRINGS_EN={
 "spoiler_77963":"<span class=\"spoiler-tag\">Spoiler</span> ",
 "startReading":"Start reading",
 "statistics":"Statistics",
-"statusAPINotCheckedYet":"Status API Not checked yet",
-"statusAPI_01cc5":"<div class=\"kv\"><span class=\"k\">Status API</span><span class=\"v\">",
+"statusAPINotCheckedYet":"Source status not checked yet",
+"statusAPI_01cc5":"<div class=\"kv\"><span class=\"k\">Source status</span><span class=\"v\">",
 "statusLicensedAdapterWorking_95fd3":"<div class=\"kv\"><span class=\"k\">Status</span><span class=\"v\" style=\"color:var(--green)\">Licensed adapter working</span></div>",
 "statusSpanClassVStyleColor_72b43":"<div class=\"kv\"><span class=\"k\">Status</span><span class=\"v\" style=\"color:",
 "status_38688":"<div class=\"field\"><label>Status</label><select id=\"awStatus\">",
@@ -3047,7 +3047,7 @@ var STRINGS_EN={
 "usernameToALowercaseEnglishLetter_ff71f":"Username: 3 to 32 characters: lowercase English letters, numbers and (. _ -) only",
 "username_59308":"<div class=\"kv\"><span class=\"k\">Username</span><span class=\"v\" dir=\"ltr\">@",
 "username_65f88":"<div class=\"field\"><label for=\"regUser\">Username</label><input id=\"regUser\" dir=\"ltr\" style=\"text-align:left\" maxlength=\"32\" autocapitalize=\"none\" placeholder=\"reader1\">",
-"viaAPIActual_cd431":" via API actual",
+"viaAPIActual_cd431":" via official source",
 "viewAlertAndNotificationHistory_555ef":"</span><div class=\"info\"><div class=\"t\">View alert and notification history</div></div>",
 "viewAllChapters_aec8f":"<button class=\"btn ghost block\" data-action=\"all-chapters\" style=\"margin-top:14px\">View all chapters (",
 "visible":"Visible",
@@ -3062,7 +3062,7 @@ var STRINGS_EN={
 "whenYouCreateAnAccountYour_beb35":"<p class=\"sub\" style=\"line-height:1.85\">When you create an account, your current favorites, progress, history, lists and settings upload to it with no loss.</p>",
 "willBeDeleted":"Will be deleted «",
 "willDelete":"Will delete «",
-"workingAPIPublicAvailable":"working — API Public, available",
+"workingAPIPublicAvailable":"working — official source available",
 "wpJsonRespondingJSONAndHas_74838":"/wp-json/ responding 200 JSON and has wp-manga/v1 andwp/v2, andCORS reverses Origin so it can be read in the browser.",
 "wpJsonRespondingJSONAndHas_8da78":"/wp-json/ responding 200 JSON and has wp/v2, andCORS reverses Origin so it can be read in the browser.",
 "writeACommentOnChapter_9c57b":"Write a comment on chapter ",
@@ -3245,7 +3245,7 @@ var STRINGS_EN={
 "appVersionRowDesc":"Version {version} — release notes and update checks",
 "developers":"Developers",
 "developerFounderRole":"Founder, frontend and backend developer",
-"developerApiLead":"Lead API developer",
+"developerApiLead":"Lead developer",
 "developersAboutText":"Musashi was built with passion for Arab manga and manhwa readers. All content rights belong to their original owners.",
 "searchKey":"Search key",
 "tapToCopySearchKey":"Tap to copy the key",
@@ -6601,9 +6601,18 @@ function vHome(){
   h+=t('text_3aacb')+ic('x','sm')+'</button>'+
    '<button data-action="open-work" data-id="'+esc(cw.id)+'" style="padding:0">'+coverHTML(cw,false)+'</button>'+
    t('continueReading_42ef6')+esc(cw.title)+'</div>'+
-   '<div class="sub">Chapter '+pr.chapter+'</div><div class="progress"><i style="width:'+pct+'%"></i></div>'+
+   '<div class="sub">'+tt('الفصل ','Chapter ')+pr.chapter+'</div><div class="progress"><i style="width:'+pct+'%"></i></div>'+
    t('page_52175')+pr.page+t('from_5b41f')+pr.pages+' ('+pct+t('text_d17c2')+
    '<button class="play-btn" data-action="read" data-id="'+esc(cw.id)+'" data-ch="'+esc(pr.chapter)+t('ariaLabelPlay_e1a5d')+ic('play')+'</button></div>';
+ }
+ if((S.favorites||[]).length){
+  ensureWorks(S.favorites);
+  var homeFavs=validWorks(S.favorites).slice(0,6);
+  if(homeFavs.length){
+   h+='<div class="section-head"><h2>'+ic('heart')+t('favorites')+'</h2>'+
+    '<button class="btn ghost sm" data-action="nav" data-id="library">'+t('library')+'</button></div>';
+   h+='<div class="grid">'+homeFavs.map(workCard).join('')+'</div>';
+  }
  }
  h+='<div class="section-head"><h2>'+ic('zap')+t('latestUpdates_72b27')+list.total+t('title_52bcf');
  if(list.items.length){
@@ -7398,7 +7407,7 @@ function pingToast(s,res){
  if(res.state==='unconfirmed'||res.via==='root')
   return t('unconfirmed_110ea')+s.name+t('respondedToTheOpaqueNoCors_9072e')+num(res.ms)+t('msCanTReadStatusCode')+cachedNote;
  if(!res.ok)return t('couldnTConnectTo_0d519')+s.name;
- if(res.via==='api')return'API '+s.name+t('respondsConfirmed_1311c')+num(res.code)+') · '+num(res.ms)+'ms'+cachedNote;
+ if(res.via==='api')return s.name+t('respondsConfirmed_1311c')+num(res.code)+') · '+num(res.ms)+'ms'+cachedNote;
  if(res.via==='backend')return s.name+t('respondsViaTheBackend_a57fb')+(res.code?' ('+num(res.code)+')':'')+' · '+num(res.ms)+'ms'+cachedNote;
  return s.name+t('respondsConfirmed_86883')+num(res.ms)+'ms'+cachedNote;
 }
@@ -9269,7 +9278,7 @@ function vComments(id){
  h+='<div class="cmt-note">'+ic('bookmark','sm')+(replyTarget
    ?t('yourReplyTo_aa6c6')+(replyTarget.author?replyTarget.author.displayName:t('reader'))
    :(targetCh
-    ?t('yourCommentWillBePostedOn_6297f')+targetCh+' - Chapter '+targetCh
+    ?t('yourCommentWillBePostedOn_6297f')+targetCh+' - '+tt('الفصل ','Chapter ')+targetCh
     :t('yourCommentWillBePostedOn_b51e5')))+
   (replyTarget?t('cancelReply_de183'):'')+'</div>'+
   '<button class="spoiler-chip '+(ui.commentSpoiler?'on':'')+t('dataActionToggleSpoilerSpoiler_9f298')+
@@ -12321,7 +12330,7 @@ function deviceSaveInfoHTML(){
  var h='<div class="card" style="margin-bottom:14px"><b>'+
   tt('تصدير CBZ والمجلد (ثانوي)','CBZ export & folder (secondary)')+'</b>'+
   '<div class="sub" style="line-height:1.8;margin:6px 0 10px">'+
-  tt('الحفظ الأساسي بضغطة «احفظ للقراءة» في IndexedDB على جهازك. تصدير CBZ واختيار مجلد خياران ثانويان بعد الحفظ أو من هنا. يُحفظ على جهازك — لا يُرفع إلى السيرفر.','Saving is one tap on “Save to read” into IndexedDB on your device. CBZ export and folder choice are secondary, after saving or from here. Saved on your device — not uploaded to the server.')+
+  tt('الحفظ الأساسي بضغطة «احفظ للقراءة» على جهازك. تصدير CBZ واختيار مجلد خياران ثانويان بعد الحفظ أو من هنا. يُحفظ على جهازك — لا يُرفع إلى السيرفر.','Saving is one tap on “Save to read” on your device. CBZ export and folder choice are secondary, after saving or from here. Saved on your device — not uploaded to the server.')+
   '</div>';
  if(supported){
   h+='<button class="btn ghost block" data-action="choose-save-folder">'+
@@ -12563,7 +12572,7 @@ function homePinnedBlockHTML(){
  var name=s?sourceDisplayName(s):st.pinnedSourceId;
  return '<div class="section-head"><h2>'+ic('globe')+esc(name)+'</h2></div>'+
   emptyHTML('globe',tt('لا محتوى مرخّص من هذا المصدر بعد','No licensed content from this source yet'),
-   tt('المصدر مثبّت للعرض وفحص الصحة فقط. المحتوى يظهر هنا فقط إن سُجّل له محوّل مرخّص أو API رسمي — لا كشط ولا تجاوز حماية. غيّر العرض من صفحة المصادر.','This source is pinned for display and health-check only. Content appears here only if a licensed adapter or official API is registered for it — no scraping or protection bypass. Change the display from the Sources page.'))+
+   tt('المصدر مثبّت للعرض وفحص الصحة فقط. المحتوى يظهر هنا فقط إن سُجّل له مصدر مرخّص رسمي — بلا كشط ولا تجاوز حماية. غيّر العرض من صفحة المصادر.','This source is pinned for display and health-check only. Content appears here only if a licensed official source is registered for it — no scraping or protection bypass. Change the display from the Sources page.'))+
   '<button class="btn ghost block" data-action="nav" data-id="sources">'+
   tt('إدارة المصادر','Manage sources')+'</button>';
 }

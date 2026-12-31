@@ -947,6 +947,26 @@ function sourceStatus(id) {
   if (!h || (!h.lastOkAt && !h.lastErrorAt)) return 'unknown';
   return h.lastOkAt >= h.lastErrorAt ? 'ok' : 'error';
 }
+function publicSourcesPayload() {
+  const full = sourcesPayload();
+  return {
+    sources: full.sources.map((s, i) => ({
+      id: s.role === 'primary' ? 'catalog' : s.role === 'editorial' ? 'editorial' : s.role === 'optional-adapter' ? 'optional' : `backup-${i}`,
+      role: s.role,
+      status: s.status,
+      lastOkAt: s.lastOkAt || null,
+    })),
+    translation: {
+      configured: !!full.translation?.configured,
+      quotaRetryAt: full.translation?.quotaRetryAt || null,
+      dailyCharsUsed: full.translation?.dailyCharsUsed ?? null,
+      cached: full.translation?.cached ?? null,
+      aiConfigured: !!full.translation?.aiConfigured,
+      warmQueued: full.translation?.warmQueued ?? null,
+      contactEmailConfigured: !!full.translation?.contactEmailConfigured,
+    },
+  };
+}
 function sourcesPayload() {
   const news = publishedNews(readNews());
   return {
@@ -2397,8 +2417,8 @@ const server = http.createServer(async (req, res) => {
       if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
       if (await forum.handle(req, res, { p, url, ip })) return; // forum API (forum.js)
 
-      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '2.5.0', anastasiaAdapter: !!ANASTASIA_BASE, adminConfigured: !!ADMIN_TOKEN, translationConfigured: translationConfigured(), sources: { anilist: sourceStatus('anilist'), jikan: sourceStatus('jikan'), kitsu: sourceStatus('kitsu') }, basePath: BASE_PATH, time: new Date().toISOString() });
-      if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, sourcesPayload());
+      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '3.0.0', translationConfigured: translationConfigured(), catalog: sourceStatus('anilist') === 'ok' || sourceStatus('jikan') === 'ok' || sourceStatus('kitsu') === 'ok' ? 'ok' : 'degraded', basePath: BASE_PATH, time: new Date().toISOString() });
+      if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, isAdmin(req) ? sourcesPayload() : publicSourcesPayload());
       const translateMatch = /^\/api\/anime\/(.+)\/translate$/.exec(p);
       if (translateMatch && req.method === 'POST') {
         // forced (uncached) translation spends real quota: members/admin only,

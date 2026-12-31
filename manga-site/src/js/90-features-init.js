@@ -330,7 +330,7 @@ function vComments(id){
  h+='<div class="cmt-note">'+ic('bookmark','sm')+(replyTarget
    ?t('yourReplyTo_aa6c6')+(replyTarget.author?replyTarget.author.displayName:t('reader'))
    :(targetCh
-    ?t('yourCommentWillBePostedOn_6297f')+targetCh+' - Chapter '+targetCh
+    ?t('yourCommentWillBePostedOn_6297f')+targetCh+' - '+tt('الفصل ','Chapter ')+targetCh
     :t('yourCommentWillBePostedOn_b51e5')))+
   (replyTarget?t('cancelReply_de183'):'')+'</div>'+
   '<button class="spoiler-chip '+(ui.commentSpoiler?'on':'')+t('dataActionToggleSpoilerSpoiler_9f298')+

@@ -44,7 +44,7 @@ const handler = async (m, { text = "", conn }) => {
     );
   }
 
-  await m.reply("🔍 جاري البحث عن مشهد الأنمي عبر Trace.moe...");
+  await m.reply("🔍 جاري البحث عن مشهد الأنمي...");
   try {
     let res;
     if (urlArg) {
@@ -84,7 +84,7 @@ const handler = async (m, { text = "", conn }) => {
       `┃ 🎞️ *الحلقة:* ${best.episode ?? "غير محدد"}`,
       `┃ ⏱️ *التوقيت:* ${fmtTime(best.from)} - ${fmtTime(best.to)}`,
       `┃ 📊 *نسبة التطابق:* ${sim}`,
-      info?.id ? `┃ 🔗 https://anilist.co/anime/${info.id}` : null,
+      `┃ 💡 للمزيد: *.انمي_معلومات ${title}*`,
       `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
       `> *${IDENTITY.signature}*`,
     ]

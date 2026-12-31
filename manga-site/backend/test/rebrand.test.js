@@ -57,7 +57,7 @@ test('صفحة المطورين: بطاقة Musashi بلا روابط أو مف�
   assert.ok(html.includes("'#/developers'") || html.includes('#/developers') ||
     html.includes("routeToHash"), 'مسار المطورين');
   assert.ok(html.includes('المؤسس ومطوّر الواجهة والخلفية'));
-  assert.ok(html.includes('مطوّر API الرئيسي'));
+  assert.ok(html.includes('المطوّر الرئيسي'));
   assert.ok(html.includes('تم بناء Musashi بشغف لقرّاء المانجا والمانهوا العرب'));
   assert.ok(!html.includes('0999') && !html.includes('4145'),
     'لا مفاتيح منسوخة من الصورة');

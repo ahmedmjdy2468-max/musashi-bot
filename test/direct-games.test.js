@@ -14,12 +14,14 @@ function fake() {
   return { sent, conn, m };
 }
 
-test("direct games: menu lists four distinct games with text fallback", async () => {
+test("direct games: menu lists seven distinct games with text fallback", async () => {
   resetDirectGames();
   const { sent, conn, m } = fake();
   await handler(m, { command: "العاب_مباشرة", conn });
-  assert.equal(DIRECT_GAMES.length, 4);
+  assert.equal(DIRECT_GAMES.length, 7);
   assert.match(JSON.stringify(sent), /كنز_الأبواب/);
+  assert.match(JSON.stringify(sent), /أمثال/);
+  assert.match(JSON.stringify(sent), /مزاد_المون/);
 });
 
 test("direct games: doors, dice, arrow and vote work by text commands", async () => {
@@ -38,4 +40,22 @@ test("direct games: doors, dice, arrow and vote work by text commands", async ()
   }
   assert.match(JSON.stringify(sent), /poll|تصويت_الكنز/);
   assert.match(JSON.stringify(sent), /وجدت الكنز|السلسلة|مجموعك/);
+});
+
+test("direct games: proverb, sentence and auction work by text", async () => {
+  resetDirectGames();
+  const { sent, conn, m } = fake();
+  const rng = () => 0;
+  await handler(m, { command: "أمثال", args: [], conn, rng });
+  await handler(m, { command: "أمثال", args: ["الفرج"], conn, rng });
+  await handler(m, { command: "ترتيب_الجملة", args: [], conn, rng });
+  await handler(m, { command: "ترتيب_الجملة", args: ["أحب", "القراءة", "كل", "مساء"], conn, rng });
+  await handler(m, { command: "مزاد_المون", args: [], conn, rng });
+  for (const [sender, bid] of [["1@s.whatsapp.net", "30"], ["2@s.whatsapp.net", "50"], ["3@s.whatsapp.net", "80"]]) {
+    await handler({ ...m, sender }, { command: "مزاد_المون", args: [bid], conn, rng });
+  }
+  const blob = JSON.stringify(sent);
+  assert.match(blob, /صحيح|الفرج/);
+  assert.match(blob, /جملة صحيحة|أحب القراءة كل مساء/);
+  assert.match(blob, /أُغلق المزاد|فزت بالمزاد/);
 });

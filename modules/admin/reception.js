@@ -57,7 +57,7 @@ const handler = async (m, { command, conn, bot, text, args }) => {
         primary.linkedReceptionGroups = [...new Set([...(primary.linkedReceptionGroups || []), m.chat])];
         global.db.flushSync?.();
         logAdminAction(m.sender, "link_reception_to_primary_group", token.primaryGroupJid, { receptionGroupJid: m.chat }, m.chat);
-        return m.reply(`✅ تم ربط هذا الاستقبال بالمجموعة الأساسية: ${token.primaryGroupJid}\nستُنقل التسجيلات الجديدة وألقابها إلى سجل هذه المجموعة فقط.`);
+        return m.reply("✅ تم ربط هذا الاستقبال بالمجموعة الأساسية.\nستُنقل التسجيلات الجديدة وألقابها إلى سجل هذه المجموعة فقط.");
     }
 
     if (command === "فك_ربط_المجموعة_الأساسية") {

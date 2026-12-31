@@ -48,7 +48,8 @@ test("sticker expansion: guidance replies use spark style with credits", async (
     assert.match(r, /✧❖✧❖✧❖✧❖/);
     assert.match(r, new RegExp(`BY \\| ${DEVELOPER.name}`));
   }
-  assert.match(replies[1], /TELEGRAM_BOT_TOKEN/);
+  assert.match(replies[1], /غير مهيأة|إعداد الحزم/);
+  assert.doesNotMatch(replies[1], /TELEGRAM_BOT_TOKEN/);
 });
 
 test("sticker expansion: emoji rejection and command docs", async () => {

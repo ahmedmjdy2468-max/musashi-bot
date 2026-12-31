@@ -143,13 +143,13 @@ const handler = async (m, { command, args = [], conn }) => {
 
     return m.reply(summary);
   } catch (err) {
-    return m.reply(`❌ تعذّر جلب التصنيف حالياً: ${err?.message || "حاول لاحقاً"}`);
+    return m.reply("❌ تعذّر جلب التصنيف حالياً — حاول لاحقاً");
   }
 };
 
 handler.command = ["توب_انمي", "افضل_انمي", "توب_مانجا", "افضل_مانجا"];
 handler.category = "search";
 handler.usage = ["توب_انمي [افلام|اوفا]", "توب_مانجا [مانهوا|رواية]"];
-handler.desc = "عرض قائمة أفضل 10 أنمي أو مانجا عالمياً حسب MyAnimeList و AniList";
+handler.desc = "عرض قائمة أفضل 10 أنمي أو مانجا";
 
 export default handler;

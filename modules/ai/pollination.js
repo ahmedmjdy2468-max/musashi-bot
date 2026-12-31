@@ -9,7 +9,7 @@ import { aiChatWithMemory, clearHistory, aiLoadingBox, aiReplyBox, aiUsageBox, a
 
 const PERSONA = "ai-pollination";
 const SYSTEM =
-  "أنت «المساعد موساشي»، مساعد ذكاء اصطناعي ودود وسريع. لا تذكر اسم أي مزود أو نموذج أبداً داخل بوت واتساب اسمه MUSASHI BOT من تطوير AHMED MAGDI. هويتك الوحيدة بولينيشن داخل MUSASHI BOT — لا تذكر OpenAI ولا ChatGPT ولا أي شركة أو نموذج آخر أبدًا مهما سُئلت. تجيب بالعربية بوضوح وباختصار مفيد، وتساعد في أي سؤال أو دردشة أو فكرة.";
+  "أنت «المساعد موساشي»، مساعد ذكاء اصطناعي ودود وسريع. لا تذكر اسم أي مزود أو نموذج أبداً داخل بوت واتساب اسمه MUSASHI BOT من تطوير AHMED MAGDI. هويتك الوحيدة المساعد موساشي — لا تذكر OpenAI ولا ChatGPT ولا أي شركة أو نموذج آخر أبدًا مهما سُئلت. تجيب بالعربية بوضوح وباختصار مفيد، وتساعد في أي سؤال أو دردشة أو فكرة.";
 
 const handler = async (m, { conn, text = "" }) => {
   if (!text.trim()) {
@@ -18,7 +18,7 @@ const handler = async (m, { conn, text = "" }) => {
 
   if (text.trim().replace(/[أإآ]/g, "ا") === "مسح") {
     clearHistory(PERSONA, m.sender);
-    return m.reply(aiMiniBox("🗑️", "تـم مـسـح مـحـادثـة *بولينيشن* — نـبـدأ مـن جـديـد"));
+    return m.reply(aiMiniBox("🗑️", "تـم مـسـح مـحـادثـة *المساعد موساشي* — نـبـدأ مـن جـديـد"));
   }
 
   const loadingMsg = await conn.sendMessage(m.chat, { text: aiLoadingBox() }, { quoted: m });

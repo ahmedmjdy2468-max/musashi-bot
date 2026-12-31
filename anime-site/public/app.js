@@ -111,7 +111,7 @@ const heartFill = () => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidde
 
 /* ---------- i18n ---------- */
 const I18N = {
-ar:{skip:'تخطَّ إلى المحتوى',brand:'أخبار أنمي موساشي',navHome:'الرئيسية',navNews:'الأخبار',navArticles:'المقالات',navSeason:'الموسم',navSchedule:'جدول البث',navTop:'Top 10',navLibrary:'مكتبتي',navProfile:'ملفي',navAdmin:'الإدارة',
+ar:{skip:'تخطَّ إلى المحتوى',brand:'أخبار أنمي موساشي',navHome:'الرئيسية',navNews:'الأخبار',navArticles:'المقالات',navSeason:'الموسم',navSchedule:'جدول البث',navTop:'أفضل عشرة',navLibrary:'مكتبتي',navProfile:'ملفي',navAdmin:'الإدارة',
 searchPh:'ابحث عن أنمي أو خبر أو شخصية أو استوديو…',footerNote:'بيتٌ عربي لعشّاق الأنمي: أخبار ومقالات ومواسم وشخصيات وقوائمك الخاصة، بروح موساشي ولمسة تليق بذوقك. الصور والعناوين لأصحابها.',footerRights:'المحتوى التحريري بحقوق موساشي.',
 breaking:'عاجل',featured:'المميز الآن',viewAnime:'عرض الأنمي',fav:'المفضلة',more:'عرض الكل',details:'التفاصيل',
 latestNews:'أحدث الأخبار',latestArticles:'أحدث المقالات',airingNow:'يُعرض حاليًا',comingSoon:'قادم قريبًا',miniSchedule:'جدول اليوم وغدًا',
@@ -128,7 +128,7 @@ searchTitle:'البحث والتصفح',fGenre:'التصنيف',fYear:'السن�
 sortPop:'الأكثر شعبية',sortTrend:'التريند',sortScore:'الأعلى تقييمًا',sortNew:'الأحدث',sortUpd:'آخر تحديث',loadMore:'تحميل المزيد',
 seasonCurrent:'الموسم الحالي',seasonUpcoming:'الموسم القادم',scheduleTitle:'جدول البث',scheduleSub:'مواعيد الحلقات القادمة بتوقيتك المحلي، مع عدّ تنازلي حي.',
 searchAnime:'ابحث عن أنمي في الجدول…',noSchedule:'لا حلقات مجدولة في هذا اليوم.',manual:'موعد يدوي',
-topTitle:'أفضل 10',libraryTitle:'مكتبتي',libEmpty:'مكتبتك فارغة',libEmptyHint:'اضغط قلب أي أنمي أو افتح تفاصيله وأضفه لمكتبتك.',
+topTitle:'أفضل عشرة',libraryTitle:'مكتبتي',libEmpty:'مكتبتك فارغة',libEmptyHint:'اضغط قلب أي أنمي أو افتح تفاصيله وأضفه لمكتبتك.',
 stWatching:'أشاهده',stPlanned:'أخطط له',stCompleted:'أكملته',stDropped:'تركته',myRating:'تقييمي',remove:'حذف من مكتبتي',addLib:'أضف لمكتبتي',
 statTotal:'عمل في مكتبتي',statFav:'في المفضلة',statWatching:'أشاهده الآن',statDone:'أكملته',
 story:'القصة',chars:'الشخصيات',staff:'طاقم العمل',relations:'أعمال مرتبطة',recommendations:'أعمال مشابهة',trailer:'التريلر',
@@ -252,7 +252,7 @@ async function api(path, opts = {}) {
   r = await fetch(localUrl(path), { credentials: 'same-origin', ...opts, signal: ctl.signal,
     headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(opts.headers || {}) } });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.message || j.error || ('HTTP ' + r.status)); e.status = r.status; e.code = j.error || ''; e.needsVerification = !!j.needsVerification; e.email = j.email || ''; throw e; }
+  if (!r.ok) { const e = new Error(j.message || (lang === 'ar' ? 'تعذّر إكمال الطلب الآن. حاول مجددًا.' : 'Could not complete the request. Try again.')); e.status = r.status; e.code = j.error || ''; e.needsVerification = !!j.needsVerification; e.email = j.email || ''; throw e; }
   return prefixMedia(j);
   } finally { clearTimeout(timer); }
 }
@@ -383,7 +383,7 @@ function setMeta(title, desc, image) {
   set('meta[name="twitter:image"]', 'content', image);
 }
 const defaultMeta = () => setMeta('MUSASHI ANIME | ' + t().brand,
-  lang === 'ar' ? 'أخبار الأنمي والمقالات والموسم الحالي وجدول البث والتريند وTop 10 ومكتبتك الشخصية — MUSASHI ANIME'
+  lang === 'ar' ? 'أخبار الأنمي والمقالات والموسم الحالي وجدول البث وأفضل عشرة ومكتبتك الشخصية — MUSASHI ANIME'
     : 'Anime news, articles, current season, airing schedule, Top 10 and your library — MUSASHI ANIME', BASE + '/hero-art.webp');
 
 /* ---------- Library / favorites (localStorage, preserved) ---------- */
@@ -914,11 +914,12 @@ async function renderTicker() {
 async function viewHome(app) {
   app.innerHTML = skeleton(6);
   try {
-    const [homeRaw, newsRaw, articlesRaw, schedRaw] = await Promise.all([
+    const [homeRaw, newsRaw, articlesRaw, schedRaw, teamRaw] = await Promise.all([
       api('/api/home'),
       apiSafe('/api/news?type=news', { items: [] }),
       apiSafe('/api/news?type=article', { items: [] }),
-      apiSafe('/api/schedule', { items: [] })
+      apiSafe('/api/schedule', { items: [] }),
+      apiSafe('/api/team', { members: [] })
     ]);
     await loadSiteConfig();
     const home = normHome(homeRaw);
@@ -965,8 +966,16 @@ async function viewHome(app) {
         return `<a class="chip" href="#/browse?genre=${encodeURIComponent(name)}">${esc(genreLabel(name))}${count != null ? ` <small>${Number(count).toLocaleString()}</small>` : ''}</a>`;
       }).join('')}</div></section>` : '';
 
-    const charsBlock = home.characters.length ? `<section class="section">${sectionHead(t().characters, '#/characters')}
+    const charsBlock = home.characters.length ? `<section class="section spotlight">${sectionHead(t().characters, '#/characters')}
       <div class="people-rail">${home.characters.slice(0, 16).map(c => charCircle(c)).join('')}</div></section>` : '';
+    const teamMembers = arr(teamRaw?.members).slice(0, 6);
+    const teamBlock = `<section class="section spotlight">${sectionHead(lang === 'ar' ? 'فريق موساشي' : 'Musashi team', '#/team')}
+      <div class="team-home">
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.0.0" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}</strong><small>${lang === 'ar' ? 'مؤسس موساشي أنمي' : 'Founder'}</small></a>
+        ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
+      </div>
+      ${teamMembers.length ? '' : `<p class="hint">${lang === 'ar' ? 'المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.' : 'Moderators and editors appear here once appointed.'}</p>`}
+    </section>`;
     const myEntries = Object.entries(library).sort((a, b) => (b[1].updatedAt || b[1].addedAt || 0) - (a[1].updatedAt || a[1].addedAt || 0));
     const myBlock = myEntries.length ? `<section class="section">${sectionHead(lang === 'ar' ? 'أعمالي وأتابعها' : 'My anime', '#/library')}
       <div class="rail">${myEntries.slice(0, 14).map(([id, v]) => libCard(id, v)).join('')}</div></section>`
@@ -984,13 +993,14 @@ async function viewHome(app) {
     app.innerHTML = `
       <section class="hero" id="hero"></section>
       ${myBlock}
+      ${charsBlock}
+      ${teamBlock}
       ${newsBlock}${newsEmptyBlock}
       <div id="discoverBox"></div>
       ${railSection(t().airingNow, home.trending.slice(0, 14), '#/browse?sort=trending')}
       ${adSlot('home')}
       ${home.popular.length ? `<section class="section">${sectionHead(t().mostPopular, '#/browse?sort=popular')}
         <div class="ranked">${home.popular.slice(0, 10).map(rankItem).join('')}</div></section>` : ''}
-      ${charsBlock}
       ${railSection(t().seasonNow, home.currentSeason.slice(0, 14), '#/season', seasonSub)}
       ${bandBlock}
       ${railSection(t().comingSoon, home.upcoming.slice(0, 14), '#/season?which=upcoming')}
@@ -1723,7 +1733,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=2.5.0" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.0.0" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -2865,7 +2875,7 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=2.5.0" alt="شعار موساشي">
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.0.0" alt="شعار موساشي">
         <strong dir="auto">${esc(j.founder?.name || 'Musashi')}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
@@ -3438,8 +3448,8 @@ function applyShell() {
   $('#year').textContent = new Date().getFullYear();
   document.title = 'MUSASHI ANIME | ' + t().brand;
   const bottom = [['home', 'home', t().navHome], ['news', 'news', t().navNews],
-    ['schedule', 'calendar', t().navSchedule], ['library', 'heart', t().navLibrary],
-    ['profile', 'user', me ? me.name.split(' ')[0] : (lang === 'ar' ? 'دخول' : 'Log in')]];
+    ['characters', 'spark', lang === 'ar' ? 'الشخصيات' : 'Characters'], ['team', 'users', lang === 'ar' ? 'الفريق' : 'Team'],
+    ['library', 'heart', t().navLibrary]];
   $('#bottomNav').innerHTML = bottom.map(([r, ic, label]) =>
     `<a href="#/${r === 'profile' && !me ? 'login' : r}" data-route="${r}">${r === 'profile' && me?.avatar ? `<img class="bn-avatar" src="${esc(me.avatar)}" alt="">` : icon(ic)}<small>${esc(label)}</small></a>`).join('');
   updateBell();

@@ -19,6 +19,7 @@ import {
 } from "../../lib/stickerPacks.js";
 import { fetchGiphyStickers, GIPHY_ATTRIBUTION } from "../../lib/giphyStickers.js";
 import { sendInteractiveCard, quickReplyButton, ctaUrlButton } from "../../lib/interactive.js";
+import { publicFailure } from "../../core/publicCopy.js";
 
 function usageCard() {
   const available = listStickerPacks().map((p) => p.name);
@@ -28,7 +29,7 @@ function usageCard() {
     `② .استيك <اسم الحزمة>\n` +
     `③ .حزمة_ملصقات قائمة\n` +
     `> مثال: .حزمة_ملصقات ون بيس\n` +
-    `> يُجلب 30 ملصقاً حقيقياً من Giphy لأي اسم تكتبه\n` +
+    `> يُجلب 30 ملصقاً حقيقياً من الإنترنت لأي اسم تكتبه\n` +
     (available.length ? `> حزم المالك: ${available.join("، ")}\n` : "") +
     `> تُرسل حزمة واتساب رسمية (حتى ${MAX_PACK_ITEMS} ملصقاً) — اضغطها ثم «إضافة إلى ملصقاتك»\n` +
     `${SPARK_DIVIDER}\n${plainCreditLine()}`
@@ -106,7 +107,7 @@ const handler = async (m, { conn, text }) => {
     await m.react?.("❌");
     return m.reply(
       `*╭─❖ فشل إنشاء الحزمة ❖*\n${SPARK_DIVIDER}\n` +
-        `> ${String(err?.message || err).slice(0, 200)}\n${SPARK_DIVIDER}\n${plainCreditLine()}`
+        `> ${publicFailure(err, "تعذّر تجهيز الحزمة الآن — حاول بعد لحظات")}\n${SPARK_DIVIDER}\n${plainCreditLine()}`
     );
   }
 };
@@ -114,6 +115,6 @@ const handler = async (m, { conn, text }) => {
 handler.usage = ["حزمة_ملصقات <اسم>", "استيك <اسم>"];
 handler.command = ["حزمة_ملصقات", "حزمه", "استيك", "ستيك"];
 handler.category = "sticker";
-handler.desc = `حزمة ملصقات واتساب رسمية من 30 ملصقاً حقيقياً من Giphy: .حزمة_ملصقات ون بيس أو .استيك ناروتو — بجوهرة ${IDENTITY.developerName}`;
+handler.desc = `حزمة ملصقات واتساب رسمية من 30 ملصقاً حقيقياً: .حزمة_ملصقات ون بيس أو .استيك ناروتو — بجوهرة ${IDENTITY.developerName}`;
 
 export default handler;
