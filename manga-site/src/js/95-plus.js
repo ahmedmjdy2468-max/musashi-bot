@@ -1491,7 +1491,7 @@ function plusSettingsHTML(){
   '<div class="section-head"><h2 style="color:var(--blue)">'+
   tt('النسخ والرسائل والتثبيت','Backup, messages & install')+'</h2></div><div class="card">'+
   row('backup','database',tt('النسخ الاحتياطي والاستعادة','Backup & restore'),
-   tt('نسخة JSON لمكتبتك + نسخ تلقائي كل يومين (أحدث 3)','JSON backup of your library + auto backup every 2 days (latest 3)'),
+   tt('نسخة لمكتبتك + نسخ تلقائي كل يومين (أحدث 3)','Backup of your library + auto backup every 2 days (latest 3)'),
    autos.length?String(autos.length):'')+
   row('important','message',tt('رسائل مهمة','Important messages'),
    tt('إعلانات المشرف الرسمية','Official admin announcements'),

@@ -173,6 +173,7 @@ select.sel{background:var(--card2);border:1px solid var(--line);border-radius:11
 .seg button{flex:1;padding:12px;font-weight:800;color:var(--muted)}
 .seg button.on{background:var(--blue2);color:#fff}
 .account-card{display:flex;gap:14px;align-items:center;width:100%;text-align:right}
+.account-card .sub{display:block;line-height:1.7;white-space:normal}
 .avatar{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:900;color:#fff;flex:none;position:relative}
 .avatar.sm{width:48px;height:48px;font-size:20px}
 .avatar.lg{width:92px;height:92px;font-size:38px;border:4px solid var(--bg)}
