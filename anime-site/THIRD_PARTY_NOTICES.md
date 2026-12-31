@@ -14,6 +14,6 @@ Patterns were studied from these openly licensed references:
 - **AnimeVerse** Figma Community design file by Kuwar Shiv Pratap Singh —
   CC BY 4.0. https://www.figma.com/community/file/1335171398672828234/animeverse
 
-Anime data: AniList GraphQL API (official public API), Jikan API fallback.
+Anime data: AniList GraphQL API (official public API), Kitsu official public API fallback.
 Artwork/titles belong to their respective owners. Hero/poster fallback art
 in `public/` was generated originally for Musashi Anime News.

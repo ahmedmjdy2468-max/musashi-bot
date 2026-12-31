@@ -73,7 +73,7 @@ before(async () => {
   await new Promise(r => stub.listen(18998, r));
   const cleanEnv = { ...process.env };
   for (const k of ['GEMINI_API_KEY','GOOGLE_GENERATIVE_AI_API_KEY','GOOGLE_API_KEY','GROQ_API_KEY','OPENROUTER_API_KEY','OPENAI_API_KEY','AI_API_KEY','AI_KEY','TRANSLATE_API_KEY','TRANSLATE_API_URL','TRANSLATE_BASE_URL','ANASTASIA_API_BASE','ANASTASIA_API_KEY']) delete cleanEnv[k];
-  app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv, NODE_ENV: 'development', PORT: '18999', ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir, TRANSLATE_FREE_FALLBACK: '0', ANILIST_API_URL: 'http://127.0.0.1:18998', JIKAN_API_URL: 'http://127.0.0.1:9' } });
+  app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv, NODE_ENV: 'development', PORT: '18999', ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir, TRANSLATE_FREE_FALLBACK: '0', ANILIST_API_URL: 'http://127.0.0.1:18998', KITSU_API_URL: 'http://127.0.0.1:9' } });
   for (let i = 0; i < 40; i++) {
     try { const r = await fetch(APP + '/api/health'); if (r.ok) break; } catch {}
     await new Promise(r => setTimeout(r, 200));
@@ -408,7 +408,7 @@ const myNotifs = ck => getJson('/api/me/notifications', { Cookie: ck });
 
 test('v2.2 library fields sanitized + merge keeps higher progress', async () => {
   const health = await getJson('/api/health');
-  assert.equal(health.version, '3.1.0');
+  assert.equal(health.version, '3.2.0');
   const soon = Math.floor(Date.now() / 1000) + 12 * 3600;
   const far = Math.floor(Date.now() / 1000) + 10 * 86400;
   const reg = await authPost('/api/auth/register', { name: 'سارة', email: 'sara@example.com', password: 'pass1234',
@@ -775,8 +775,8 @@ test('v2.3 sources: real status, anastasia disabled, translation unconfigured wi
   assert.equal(byId.anilist.role, 'primary');
   assert.equal(byId.anilist.status, 'ok');
   assert.ok(byId.anilist.lastOkAt > 0);
-  assert.equal(byId.jikan.role, 'fallback');
-  assert.ok(['unknown', 'error'].includes(byId.jikan.status));
+  assert.equal(byId.jikan, undefined);
+  assert.equal(byId.kitsu.role, 'fallback');
   assert.equal(byId.local.role, 'editorial');
   assert.equal(byId.anastasia.status, 'disabled');
   assert.equal(byId.anastasia.configured, false);
@@ -842,7 +842,7 @@ test('v2.3 translation cache: second request makes no translator call', async ()
   for (const k of ['GEMINI_API_KEY','GOOGLE_GENERATIVE_AI_API_KEY','GOOGLE_API_KEY','GROQ_API_KEY','OPENROUTER_API_KEY','OPENAI_API_KEY','AI_API_KEY','AI_KEY']) delete cleanEnv[k];
   const app2 = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv, NODE_ENV: 'development', PORT: '18996',
     ADMIN_TOKEN: 'test-token', DATA_DIR: dir2, ANILIST_API_URL: 'http://127.0.0.1:18998',
-    JIKAN_API_URL: 'http://127.0.0.1:9', TRANSLATE_API_URL: 'http://127.0.0.1:18997/translate' } });
+    KITSU_API_URL: 'http://127.0.0.1:9', TRANSLATE_API_URL: 'http://127.0.0.1:18997/translate' } });
   try {
     for (let i = 0; i < 40; i++) {
       try { const r = await fetch('http://127.0.0.1:18996/api/health'); if (r.ok) break; } catch {}
