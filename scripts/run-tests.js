@@ -194,6 +194,7 @@ const tasks = [
       "--test",
       "manga-site/backend/test/animated-icons.test.js",
       "manga-site/backend/test/api.test.js",
+      "manga-site/backend/test/api-interface.test.js",
       "manga-site/backend/test/catalog.test.js",
       "manga-site/backend/test/frontend.test.js",
       "manga-site/backend/test/glass-motion.test.js",

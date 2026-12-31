@@ -725,7 +725,9 @@ function fetchChapterPageBlobs(workId,chapter,opts){
  var attempts=Math.max(1,opts.attempts||3);
  var signal=opts.signal||null;
  var pagesPromise=opts.pages?Promise.resolve(opts.pages)
-  :SOURCE_ADAPTER.getPages('catalog',workId+':'+chapter);
+  :api('/api/reader/works/'+encodeURIComponent(workId)+
+    '/chapters/'+encodeURIComponent(chapter)+'/pages')
+    .then(function(res){return res.pages||[];});
  function aborted(){return !!(signal&&signal.aborted);}
  return pagesPromise.then(function(pages){
   pages=(pages||[]).slice()

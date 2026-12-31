@@ -154,7 +154,9 @@ function normalizeWork(raw){
   genres:Array.isArray(raw.genres)?raw.genres:[],
   status:raw.status||'ongoing',year:raw.year||null,
   coverUrl:absoluteCatalogUrl(raw.coverUrl),
-  source:'catalog',sourceName:t('siteCatalog'),
+  source:raw.source||'catalog',
+  sourceName:raw.sourceName||(raw.source==='mangadex'?t('mangaDexOfficial'):
+   raw.source==='owner'?t('ownerSource'):t('siteCatalog')),
   chapters:raw.chapterCount!=null?num(raw.chapterCount):num(raw.chapters),
   latestChapter:raw.latestChapter!=null?raw.latestChapter:null,
   updatedAt:raw.updatedAt||0,createdAt:raw.createdAt||0,
@@ -225,7 +227,15 @@ function fetchCatalogList(name,params,opts){
  var page=opts.append?list.page+1:1;
  var reqParams={page:page,limit:params.limit||24,genre:params.genre||'',
   status:params.status||'',year:params.year||'',sort:params.sort||'updated'};
- list._promise=SOURCE_ADAPTER.search('catalog',params.q||'',reqParams)
+ var source=params.source||'all';
+ var qs='q='+encodeURIComponent(params.q||'')+
+  '&page='+page+'&limit='+(params.limit||24)+
+  '&genre='+encodeURIComponent(params.genre||'')+
+  '&status='+encodeURIComponent(params.status||'')+
+  '&year='+encodeURIComponent(params.year||'')+
+  '&sort='+encodeURIComponent(params.sort||'updated')+
+  '&source='+encodeURIComponent(source);
+ list._promise=api('/api/search?'+qs)
  .then(function(res){
   var works=((res&&res.works)||[]).map(normalizeWork).filter(Boolean);
   if(opts.append){
@@ -234,6 +244,9 @@ function fetchCatalogList(name,params,opts){
   }else list.items=works;
   list.page=res.page||page;list.total=res.total||list.items.length;
   list.hasMore=!!res.hasMore;list.state='ok';
+  list.unavailable=res.unavailable||[];
+  list.sources=res.sources||[];
+  list.source=source;
   list.loading=false;list.loadingMore=false;
   refreshCatalogView(name);
   return list;
@@ -313,7 +326,7 @@ function ensureWorks(ids){
  });
  if(!missing.length||!backendUrl())return Promise.resolve();
  missing.forEach(function(id){_ensureWorksPending[id]=1;});
- return api('/api/catalog/works?ids='+missing.map(encodeURIComponent).join(','))
+ return api('/api/reader/works?ids='+missing.map(encodeURIComponent).join(','))
  .then(function(res){
   var found={};
   ((res&&res.works)||[]).forEach(function(raw){
@@ -342,12 +355,9 @@ function ensureWorkDetail(id,force){
  if(d&&!force&&(d.state==='ok'||d.state==='error'||d.state==='notfound'))
   return Promise.resolve(d);
  CATALOG_DETAIL[id]={state:'loading',chapters:d?d.chapters:[],error:null};
- return Promise.all([
-  SOURCE_ADAPTER.getManga('catalog',id),
-  SOURCE_ADAPTER.getChapters('catalog',id)
- ]).then(function(parts){
-  normalizeWork(parts[0]);
-  CATALOG_DETAIL[id]={state:'ok',chapters:parts[1]||[],error:null};
+ return api('/api/reader/works/'+encodeURIComponent(id)).then(function(res){
+  normalizeWork(res.work);
+  CATALOG_DETAIL[id]={state:'ok',chapters:res.chapters||[],error:null};
   if((view==='detail'||view==='comments')&&viewParam===id)render(true);
   return CATALOG_DETAIL[id];
  }).catch(function(e){

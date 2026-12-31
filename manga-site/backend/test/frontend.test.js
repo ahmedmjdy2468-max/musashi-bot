@@ -275,10 +275,10 @@ function catalogFetchStub() {
     const json = (obj) => Promise.resolve({
       ok: true, status: 200, json: () => Promise.resolve(obj),
     });
-    if (u.includes('/api/catalog/works?ids=')) {
+    if (u.includes('/api/reader/works?ids=') || u.includes('/api/catalog/works?ids=')) {
       return json({ works: worksPage1, total: 2, page: 1, limit: 2, hasMore: false });
     }
-    if (u.includes('/api/catalog/works?')) {
+    if (u.includes('/api/search?') || u.includes('/api/catalog/works?')) {
       if (u.includes('page=2')) {
         return json({ works: [work3], total: 3, page: 2, limit: 2, hasMore: false });
       }
@@ -296,8 +296,18 @@ function catalogFetchStub() {
     if (u.endsWith('/chapters')) {
       return json({ chapters: [{ id: 'ch-1', workId: 'work-1', number: 1, title: 'Start', pageCount: 3 }] });
     }
-    if (u.includes('/api/catalog/works/work-1')) {
-      return json({ work: worksPage1[0], chapters: [] });
+    if (u.includes('/api/reader/works/work-1') || u.includes('/api/catalog/works/work-1')) {
+      return json({
+        work: worksPage1[0],
+        chapters: [{ id: 'ch-1', workId: 'work-1', number: 1, title: 'Start', pageCount: 3 }],
+      });
+    }
+    if (u.includes('/api/interface')) {
+      return json({ sources: [
+        { id: 'catalog', available: true },
+        { id: 'mangadex', available: false, unavailableDetail: 'المصدر الرسمي MangaDex غير مفعّل.' },
+        { id: 'owner', available: false, unavailableDetail: 'مصدر المالك غير متاح: لا مفتاح.' },
+      ] });
     }
     if (u.includes('/api/catalog/genres')) {
       return json({ genres: [{ genre: 'Action', count: 3 }] });

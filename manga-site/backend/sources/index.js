@@ -238,17 +238,33 @@ const REGISTRY = {};
 for (const src of SOURCES) REGISTRY[src.id] = createAdapter(src);
 
 function listSources() {
-  return Object.values(REGISTRY).map((a) => ({
-    id: a.id,
-    name: a.name,
-    url: a.url,
-    apiPath: a.apiPath,
-    status: a.status,
-    documentedStatus: a.documentedStatus,
-    detail: a.detail,
-    lastChecked: a.lastChecked,
-    licensed: !!LICENSED_ADAPTERS[a.id],
-  }));
+  return Object.values(REGISTRY).map((a) => {
+    const impl = LICENSED_ADAPTERS[a.id];
+    const avail = impl && typeof impl.availability === 'function'
+      ? impl.availability() : null;
+    const licensed = !!impl;
+    return {
+      id: a.id,
+      name: a.name,
+      url: a.url,
+      apiPath: a.apiPath,
+      status: a.status,
+      documentedStatus: a.documentedStatus,
+      detail: avail && avail.unavailableDetail ? avail.unavailableDetail : a.detail,
+      lastChecked: a.lastChecked,
+      licensed,
+      available: avail ? !!avail.available : licensed,
+      keyRequired: avail ? !!avail.keyRequired : false,
+      keyConfigured: avail ? !!avail.keyConfigured : licensed,
+      unavailableReason: avail
+        ? (avail.unavailableReason || null)
+        : (licensed ? null : 'licensed_required'),
+      unavailableDetail: avail
+        ? (avail.unavailableDetail || null)
+        : (licensed ? null : LICENSED_REQUIRED_MSG),
+      kind: avail ? avail.kind : (licensed ? 'licensed' : 'health-only'),
+    };
+  });
 }
 
 module.exports = { REGISTRY, LICENSED_ADAPTERS, registerLicensed, listSources, LICENSED_REQUIRED_MSG };

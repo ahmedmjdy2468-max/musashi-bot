@@ -626,6 +626,7 @@ function afterAuth(data,guestProfile){
  _syncPrev=syncSnapshot();
  /* دمج بيانات الضيف المحلية مع الحساب بلا فقد ثم جلب بيانات الحساب */
  return syncNow({all:true}).then(function(){
+  pullLibraryApi();
   ui.leaderboard.state='idle';ui.recs.state='idle';ui.commentsCache={};
   ui.bellState={};ui.serverNotifs={state:'idle',list:[],counts:null,at:0};
   ui.serverStats={state:'idle',data:null,at:0};
@@ -649,11 +650,60 @@ function doLogout(){
   api('/api/auth/logout',{method:'POST',body:{}}).then(finish,finish);
  else finish();
 }
+function applyLibrarySnapshot(lib){
+ if(!lib)return;
+ if(Array.isArray(lib.favorites))S.favorites=lib.favorites.slice();
+ if(lib.progress&&typeof lib.progress==='object'){
+  Object.keys(lib.progress).forEach(function(id){
+   var p=lib.progress[id]||{};
+   S.progress[id]={chapter:p.chapter,page:p.page,pages:p.pages,
+    scrollRatio:num(p.scrollRatio),at:p.at||now()};
+  });
+ }
+ if(Array.isArray(lib.history)){
+  S.history=lib.history.map(function(en){
+   return{id:en.id,workId:en.workId,chapter:en.chapter,at:en.at||now()};
+  }).sort(function(a,b){return b.at-a.at;}).slice(0,60);
+ }
+ if(Array.isArray(lib.lists)){
+  S.lists=lib.lists.map(function(l){
+   return{id:l.id,name:l.name||t('list'),items:Array.isArray(l.items)?l.items:[]};
+  });
+ }
+ save();
+}
+function pullLibraryApi(){
+ if(!isLoggedIn()||!backendUrl())return Promise.resolve(false);
+ return api('/api/library').then(function(lib){
+  applyLibrarySnapshot(lib);
+  if(view==='library'||view==='home'||view==='favorites')render(true);
+  return true;
+ }).catch(function(){return false;});
+}
+function pushLibraryFavorite(id,on){
+ if(!isLoggedIn()||!backendUrl()||!id)return;
+ var path='/api/library/favorites/'+encodeURIComponent(id);
+ api(path,{method:on?'PUT':'DELETE',body:on?{}:undefined}).catch(function(){});
+}
+var _libraryProgressTimer=null;
+function pushLibraryProgress(workId){
+ if(!isLoggedIn()||!backendUrl()||!workId||!S.progress[workId])return;
+ if(_libraryProgressTimer)clearTimeout(_libraryProgressTimer);
+ _libraryProgressTimer=setTimeout(function(){
+  var p=S.progress[workId];
+  if(!p)return;
+  api('/api/library/progress/'+encodeURIComponent(workId),{
+   method:'PUT',
+   body:{chapter:p.chapter,page:p.page,pages:p.pages,scrollRatio:p.scrollRatio||0}
+  }).catch(function(){});
+ },1200);
+ if(_libraryProgressTimer&&_libraryProgressTimer.unref)_libraryProgressTimer.unref();
+}
 function validateSession(){
  if(!isLoggedIn()||!backendUrl())return;
  api('/api/auth/me').then(function(res){
   AUTH.user=res.user;saveAuth();
-  syncNow();
+  syncNow().then(function(){pullLibraryApi();});
   fetchMyStats();
   fetchServerNotifications();
   flushOfflineQueue();

@@ -1174,7 +1174,12 @@ var STRINGS_AR={
 "searchKeyCopied":"تم نسخ مفتاح البحث",
 "contactLinksNotConfigured":"روابط التواصل غير مضبوطة بعد",
 "musashiLogoAlt":"شعار Musashi",
-"verifiedDeveloper":"مطوّر موثّق"
+"verifiedDeveloper":"مطوّر موثّق",
+"mangaDexOfficial":"MangaDex الرسمي",
+"ownerSource":"مصدر المالك",
+"sourceUnavailable":"المصدر غير متاح",
+"sourceUnavailableDetail":"هذا المصدر غير متاح حتى يُضبط مفتاحه أو تفعيله من إعدادات الخادم.",
+"someSourcesUnavailable":"بعض المصادر الرسمية غير متاحة الآن، والنتائج المعروضة من المصادر المتاحة فقط."
 };
 var STRINGS_EN={
 "aLinkYouHaveRightsTo_dda8d":"<div class=\"hint\">A link you have rights to use, or upload an image from your device</div></div>",
@@ -2344,7 +2349,12 @@ var STRINGS_EN={
 "searchKeyCopied":"Search key copied",
 "contactLinksNotConfigured":"Contact links are not configured yet",
 "musashiLogoAlt":"Musashi logo",
-"verifiedDeveloper":"Verified developer"
+"verifiedDeveloper":"Verified developer",
+"mangaDexOfficial":"Official MangaDex",
+"ownerSource":"Owner source",
+"sourceUnavailable":"Source unavailable",
+"sourceUnavailableDetail":"This source stays unavailable until its server key or enable flag is set.",
+"someSourcesUnavailable":"Some official sources are unavailable right now. Results come only from sources that are available."
 };
 function currentLang(){
  if(typeof S!=='undefined'&&S&&S.settings&&typeof effectiveLang==='function')

@@ -37,6 +37,12 @@ const pushLib = require('./lib/push');
 const readingLib = require('./lib/reading');
 const { createCatalogAdapter, invalidateCatalogCache } =
   require('./sources/catalog');
+const { createMangaDexAdapter, fromWorkId: mangadexWorkUuid } =
+  require('./sources/mangadex');
+const { createOwnerApiAdapter, fromWorkId: ownerWorkInner } =
+  require('./sources/owner-api');
+const { contentSources, publicSourceStatus } = require('./lib/source-config');
+const libraryLib = require('./lib/library');
 const sourceCatalog = require('./sources/source-catalog');
 
 /* المرحلة أ — اسم المستخدم: 3-32، أحرف إنجليزية صغيرة وأرقام
@@ -47,7 +53,7 @@ const USERNAME_RE = /^[a-z0-9._-]{3,32}$/;
 const USERNAME_DETAIL =
   'اسم المستخدم: 3 إلى 32 حرفًا: أحرف إنجليزية صغيرة وأرقام و(. _ -) فقط.';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const WORK_ID_RE = /^[a-z0-9_-]{1,64}$/i;
+const WORK_ID_RE = /^[a-z0-9][a-z0-9_-]{0,79}$/i;
 const SYNC_KINDS = ['favorite', 'progress', 'history', 'list', 'settings',
   'profile', 'completed', 'activity'];
 const SESSION_TTL_MS = (Number(process.env.SESSION_TTL_DAYS) || 30) * 24 * 3600 * 1000;
@@ -487,7 +493,7 @@ function createApp(options) {
   /* ---------- الحالة والمصادر (توافق المرحلة 1) ---------- */
   app.get('/', (req, res) => {
     res.json({
-      ok: true, service: 'manga-site-backend', version: '8.2.0',
+      ok: true, service: 'manga-site-backend', version: '8.3.0',
       endpoints: [
         'GET /api/sources', 'GET /api/sources/:id/health',
         'GET /api/sources/catalog?url=&force=1 (تعريفات JSON من raw.githubusercontent.com فقط)',
@@ -519,6 +525,15 @@ function createApp(options) {
         'POST /api/recommendations/:id/vote', 'DELETE /api/recommendations/:id',
         'GET /api/leaderboard', 'GET /api/stats/me', 'GET /api/users/:username',
         'GET /api/admin/reports', 'GET/PUT /api/admin/moderation',
+        'GET /api/interface (خريطة الواجهة وحالة المصادر)',
+        'GET /api/search?q=&source=all|catalog|mangadex|owner',
+        'GET /api/reader/works?ids=',
+        'GET /api/reader/works/:id',
+        'GET /api/reader/works/:id/chapters',
+        'GET /api/reader/works/:id/chapters/:number/pages',
+        'GET /api/library · PUT/DELETE /api/library/favorites/:workId',
+        'PUT /api/library/progress/:workId · POST /api/library/history',
+        'GET/POST/PATCH/DELETE /api/library/lists',
         'GET /api/catalog/works?page=&limit=&q=&genre=&status=&year=&sort=updated|newest|oldest|title|chapters',
         'GET /api/catalog/works/:id',
         'GET /api/catalog/works/:id/chapters/:number/pages',
@@ -1481,6 +1496,114 @@ function createApp(options) {
     res.json({ ok: true, applied, conflicts, serverTime: now(), seq: maxSeq });
   });
 
+  /* ---------- مكتبة الحساب عبر API مخصص (نفس سجلات المزامنة) ---------- */
+  const LIBRARY_ID_RE = /^[a-z0-9][a-z0-9_.:-]{0,127}$/i;
+  function requireLibraryId(res, id) {
+    if (!LIBRARY_ID_RE.test(String(id || ''))) {
+      err(res, 400, 'invalid_work', 'معرّف غير صالح.');
+      return false;
+    }
+    return true;
+  }
+
+  app.get('/api/library', requireAuth, (req, res) => {
+    res.json(Object.assign({ ok: true }, libraryLib.librarySnapshot(db, req.user.id)));
+  });
+
+  app.put('/api/library/favorites/:workId', requireAuth, (req, res) => {
+    if (!requireLibraryId(res, req.params.workId)) return;
+    const ts = now();
+    libraryLib.writeRecord(db, nextSeq, req.user.id, 'favorite',
+      req.params.workId, { workId: req.params.workId }, false, ts);
+    res.json({ ok: true, favorite: req.params.workId, updatedAt: ts });
+  });
+
+  app.delete('/api/library/favorites/:workId', requireAuth, (req, res) => {
+    if (!requireLibraryId(res, req.params.workId)) return;
+    const ts = now();
+    libraryLib.writeRecord(db, nextSeq, req.user.id, 'favorite',
+      req.params.workId, { workId: req.params.workId }, true, ts);
+    res.json({ ok: true, removed: req.params.workId, updatedAt: ts });
+  });
+
+  app.put('/api/library/progress/:workId', requireAuth, (req, res) => {
+    if (!requireLibraryId(res, req.params.workId)) return;
+    const body = req.body || {};
+    const chapter = strictInt(body.chapter, 1, 100000);
+    const page = strictInt(body.page, 1, 100000);
+    if (chapter == null || page == null) {
+      return err(res, 400, 'invalid_progress', 'الفصل والصفحة مطلوبان.');
+    }
+    const data = {
+      workId: req.params.workId, chapter, page,
+      pages: strictInt(body.pages, 1, 100000) || page,
+      scrollRatio: typeof body.scrollRatio === 'number' ? body.scrollRatio : 0,
+      at: now(),
+    };
+    libraryLib.writeRecord(db, nextSeq, req.user.id, 'progress',
+      req.params.workId, data, false, data.at);
+    res.json({ ok: true, progress: data });
+  });
+
+  app.post('/api/library/history', requireAuth, (req, res) => {
+    const body = req.body || {};
+    const workId = String(body.workId || '');
+    const chapter = strictInt(body.chapter, 1, 100000);
+    if (!requireLibraryId(res, workId)) return;
+    if (chapter == null) {
+      return err(res, 400, 'invalid_history', 'الفصل مطلوب.');
+    }
+    const id = String(body.id || (workId + ':' + chapter)).slice(0, 128);
+    if (!LIBRARY_ID_RE.test(id)) {
+      return err(res, 400, 'invalid_history', 'معرّف السجل غير صالح.');
+    }
+    const at = now();
+    const data = { id, workId, chapter, at };
+    libraryLib.writeRecord(db, nextSeq, req.user.id, 'history', id, data, false, at);
+    res.status(201).json({ ok: true, entry: data });
+  });
+
+  app.get('/api/library/lists', requireAuth, (req, res) => {
+    res.json({ lists: libraryLib.librarySnapshot(db, req.user.id).lists });
+  });
+
+  app.post('/api/library/lists', requireAuth, (req, res) => {
+    const name = String((req.body && req.body.name) || '').trim().slice(0, 80);
+    if (!name) return err(res, 400, 'invalid_list', 'اسم القائمة مطلوب.');
+    const id = newId('list-');
+    const ts = now();
+    const data = { id, name, items: [] };
+    libraryLib.writeRecord(db, nextSeq, req.user.id, 'list', id, data, false, ts);
+    res.status(201).json({ ok: true, list: data });
+  });
+
+  app.patch('/api/library/lists/:listId', requireAuth, (req, res) => {
+    if (!requireLibraryId(res, req.params.listId)) return;
+    const snap = libraryLib.librarySnapshot(db, req.user.id);
+    const current = snap.lists.filter((l) => l.id === req.params.listId)[0];
+    if (!current) return err(res, 404, 'not_found', 'القائمة غير موجودة.');
+    const body = req.body || {};
+    const name = body.name != null
+      ? String(body.name).trim().slice(0, 80) : current.name;
+    if (!name) return err(res, 400, 'invalid_list', 'اسم القائمة مطلوب.');
+    let items = current.items;
+    if (Array.isArray(body.items)) {
+      items = body.items.map(String).filter((x) => LIBRARY_ID_RE.test(x)).slice(0, 500);
+    }
+    const data = { id: current.id, name, items };
+    const ts = now();
+    libraryLib.writeRecord(db, nextSeq, req.user.id, 'list', current.id, data, false, ts);
+    res.json({ ok: true, list: data });
+  });
+
+  app.delete('/api/library/lists/:listId', requireAuth, (req, res) => {
+    if (!requireLibraryId(res, req.params.listId)) return;
+    const ts = now();
+    libraryLib.writeRecord(db, nextSeq, req.user.id, 'list',
+      req.params.listId, { id: req.params.listId }, true, ts);
+    res.json({ ok: true, removed: req.params.listId });
+  });
+
   app.get('/api/sync/pull', requireAuth, (req, res) => {
     const since = strictInt(req.query.since, 0, Number.MAX_SAFE_INTEGER) || 0;
     const rows = db.prepare(
@@ -2075,7 +2198,46 @@ function createApp(options) {
     path.join(__dirname, 'uploads');
   try { fs.mkdirSync(uploadsDir, { recursive: true }); } catch (e) { /* عند الرفع */ }
   const catalogAdapter = createCatalogAdapter(db);
+  catalogAdapter.availability = () => publicSourceStatus(
+    contentSources().filter((s) => s.id === 'catalog')[0]);
   registerLicensed(catalogAdapter.id, catalogAdapter);
+  const sourceFetch = options.sourceFetch || fetch;
+  const mangadexAdapter = createMangaDexAdapter({ fetchImpl: sourceFetch });
+  const ownerAdapter = createOwnerApiAdapter({ fetchImpl: sourceFetch });
+  registerLicensed(mangadexAdapter.id, mangadexAdapter);
+  registerLicensed(ownerAdapter.id, ownerAdapter);
+
+  function contentAdapterFor(workId) {
+    const id = String(workId || '');
+    if (id.startsWith('mdx-') && mangadexWorkUuid(id)) return mangadexAdapter;
+    if (id.startsWith('own-') && ownerWorkInner(id)) return ownerAdapter;
+    return catalogAdapter;
+  }
+
+  function sendSourceError(res, e, next) {
+    if (e && e.httpStatus === 404) {
+      return err(res, 404, e.error || 'not_found', e.message);
+    }
+    if (e && e.httpStatus === 503) {
+      return err(res, 503, e.error || 'source_unavailable',
+        e.detail || e.message);
+    }
+    if (e && /غير مربوط/.test(e.message || '')) {
+      return err(res, 501, 'licensed_required', e.message);
+    }
+    next(e);
+  }
+
+  async function loadReaderWork(workId) {
+    const adapter = contentAdapterFor(workId);
+    const work = await adapter.getManga(workId);
+    const chapters = await adapter.getChapters(workId);
+    if (work && !work.source) {
+      work.source = adapter.id;
+      work.sourceName = adapter.name;
+    }
+    return { work, chapters, adapter };
+  }
 
   function touchWork(workId) {
     db.prepare('UPDATE catalog_works SET updated_at = ? WHERE id = ?')
@@ -2186,17 +2348,169 @@ function createApp(options) {
       }
     });
 
+  /* ----- واجهة API الموحدة: بحث/قارئ/حالة المصادر ----- */
+  app.get('/api/interface', (req, res) => {
+    res.json({
+      ok: true,
+      version: '8.3.0',
+      sources: contentSources().map(publicSourceStatus),
+      endpoints: {
+        catalog: ['GET /api/catalog/works', 'GET /api/catalog/works/:id',
+          'GET /api/catalog/works/:id/chapters',
+          'GET /api/catalog/works/:id/chapters/:number/pages'],
+        search: ['GET /api/search'],
+        reader: ['GET /api/reader/works/:id',
+          'GET /api/reader/works/:id/chapters',
+          'GET /api/reader/works/:id/chapters/:number/pages'],
+        library: ['GET /api/library', 'PUT /api/library/favorites/:workId',
+          'DELETE /api/library/favorites/:workId',
+          'PUT /api/library/progress/:workId', 'POST /api/library/history',
+          'GET /api/library/lists'],
+        auth: ['POST /api/auth/register', 'POST /api/auth/verify-email',
+          'POST /api/auth/login', 'GET /api/auth/me', 'POST /api/auth/logout'],
+        admin: ['POST /api/admin/catalog/works',
+          'POST /api/admin/catalog/works/:id/chapters',
+          'POST /api/admin/catalog/chapters/:id/pages'],
+      },
+    });
+  });
+
+  app.get('/api/search', async (req, res, next) => {
+    try {
+      const source = String(req.query.source || 'all');
+      const allowed = ['all', 'catalog', 'mangadex', 'owner'];
+      if (allowed.indexOf(source) < 0) {
+        return err(res, 400, 'invalid_source',
+          'المصدر يجب أن يكون all أو catalog أو mangadex أو owner.');
+      }
+      const opts = {
+        page: req.query.page, limit: req.query.limit,
+        genre: req.query.genre || '', status: req.query.status || '',
+        year: req.query.year || '',
+        sort: req.query.sort || 'updated',
+      };
+      const q = req.query.q || '';
+      const statuses = contentSources().map(publicSourceStatus);
+      const unavailable = statuses.filter((s) => !s.available);
+
+      if (source === 'catalog' || source === 'all') {
+        const catalogOut = await catalogAdapter.search(q, opts);
+        let works = (catalogOut.works || []).map((w) => Object.assign({
+          source: 'catalog', sourceName: 'كتالوج الموقع',
+        }, w));
+        const official = [];
+        if (source === 'all' && (!opts.page || Number(opts.page) === 1)) {
+          for (const adapter of [mangadexAdapter, ownerAdapter]) {
+            const st = adapter.availability();
+            if (!st.available) continue;
+            try {
+              const extra = await adapter.search(q, {
+                page: 1, limit: Math.min(12, Number(opts.limit) || 24),
+                sort: opts.sort,
+              });
+              official.push.apply(official, extra.works || []);
+            } catch (e) {
+              unavailable.push({
+                id: adapter.id, name: adapter.name, available: false,
+                unavailableReason: (e && e.error) || 'source_unreachable',
+                unavailableDetail: (e && (e.detail || e.message)) ||
+                  'تعذّر جلب هذا المصدر الآن.',
+              });
+            }
+          }
+        }
+        if (source === 'all') works = works.concat(official);
+        return res.json({
+          works,
+          page: catalogOut.page || 1,
+          limit: catalogOut.limit || works.length,
+          total: (catalogOut.total || 0) + official.length,
+          hasMore: !!catalogOut.hasMore,
+          source,
+          sources: statuses,
+          unavailable,
+        });
+      }
+
+      const adapter = source === 'mangadex' ? mangadexAdapter : ownerAdapter;
+      const st = adapter.availability();
+      if (!st.available) {
+        return res.status(503).json({
+          error: st.unavailableReason || 'source_unavailable',
+          detail: st.unavailableDetail,
+          works: [],
+          source,
+          sources: statuses,
+          unavailable,
+        });
+      }
+      const out = await adapter.search(q, opts);
+      res.json(Object.assign({}, out, {
+        source, sources: statuses, unavailable,
+      }));
+    } catch (e) { sendSourceError(res, e, next); }
+  });
+
+  app.get('/api/reader/works', async (req, res, next) => {
+    try {
+      const ids = String(req.query.ids || '').split(',')
+        .map((x) => x.trim()).filter(Boolean).slice(0, 40);
+      const works = [];
+      for (const id of ids) {
+        try {
+          const loaded = await loadReaderWork(id);
+          works.push(loaded.work);
+        } catch (e) {
+          if (!(e && (e.httpStatus === 404 || e.httpStatus === 503))) throw e;
+        }
+      }
+      res.json({ works });
+    } catch (e) { sendSourceError(res, e, next); }
+  });
+
+  app.get('/api/reader/works/:id', async (req, res, next) => {
+    try {
+      const loaded = await loadReaderWork(req.params.id);
+      res.json({ work: loaded.work, chapters: loaded.chapters });
+    } catch (e) { sendSourceError(res, e, next); }
+  });
+
+  app.get('/api/reader/works/:id/chapters', async (req, res, next) => {
+    try {
+      const adapter = contentAdapterFor(req.params.id);
+      const chapters = await adapter.getChapters(req.params.id);
+      res.json({ chapters });
+    } catch (e) { sendSourceError(res, e, next); }
+  });
+
+  app.get('/api/reader/works/:id/chapters/:number/pages',
+    async (req, res, next) => {
+      try {
+        const number = strictInt(req.params.number, 1, 100000);
+        if (number == null) {
+          return err(res, 400, 'invalid_chapter', 'رقم فصل غير صالح.');
+        }
+        const loaded = await loadReaderWork(req.params.id);
+        const chapter = (loaded.chapters || [])
+          .filter((c) => c.number === number)[0];
+        if (!chapter) {
+          return err(res, 404, 'not_found', 'الفصل غير موجود.');
+        }
+        const pages = await loaded.adapter.getPages(
+          req.params.id + ':' + number);
+        res.json({
+          work: { id: loaded.work.id, title: loaded.work.title,
+            source: loaded.work.source || loaded.adapter.id },
+          chapter, pages,
+        });
+      } catch (e) { sendSourceError(res, e, next); }
+    });
+
   /* ----- واجهة المحوّلات العامة لأي مصدر مرخّص مسجّل -----
    * المصادر التسعة بلا محوّل مرخّص ترد 501 برسالة واضحة؛
    * كتالوج الموقع (catalog) يعمل فعليًا. */
   function adapterError(res, e, next) {
-    if (e && e.httpStatus === 404) {
-      return err(res, 404, 'not_found', e.message);
-    }
-    if (e && /غير مربوط/.test(e.message || '')) {
-      return err(res, 501, 'licensed_required', e.message);
-    }
-    next(e);
+    sendSourceError(res, e, next);
   }
   app.get('/api/sources/:id/search', async (req, res, next) => {
     const adapter = REGISTRY[req.params.id];

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Musashi Manga Site API",
-    "version": "8.2.0",
+    "version": "8.3.0",
     "description": "المرحلة د: تحديثات داخل التطبيق (version.json/releases.json بلا كاش، صفحة ما الجديد، تحديث Service Worker آمن) وأداء وكاش ذكي، فوق المرحلة ج: إشعارات لكل عمل بجرس واشتراك خادمي وإشعارات داخل الموقع بتبويبين وWeb Push للمشتركين فقط، وخصوصية بريد/مكتبة/تعليقات مطبقة خادميًا، وتعليقات بإعجاب/عدم إعجاب وسبويلر وترتيب الأحدث/الأكثر تفاعلًا، فوق المرحلة ب (ملف بشارات وساعات/مستويات خادمية) والمرحلة أ (حساب سحابي) والمرحلة 5. الأخطاء بصيغة {error, detail}."
   },
   "servers": [
@@ -3618,6 +3618,9 @@
           "200": {
             "description": "OK"
           },
+          "201": {
+            "description": "جلسة مفتوحة"
+          },
           "400": {
             "description": "طلب غير صالح"
           },
@@ -3635,9 +3638,6 @@
           },
           "429": {
             "description": "حد معدل"
-          },
-          "201": {
-            "description": "جلسة مفتوحة"
           }
         },
         "security": [
@@ -3691,11 +3691,11 @@
           "409": {
             "description": "تعارض"
           },
-          "429": {
-            "description": "حد معدل"
-          },
           "410": {
             "description": "جلسة مغلقة/منتهية للخمول — افتح جلسة جديدة"
+          },
+          "429": {
+            "description": "حد معدل"
           }
         },
         "security": [
@@ -3774,6 +3774,9 @@
           "200": {
             "description": "OK"
           },
+          "201": {
+            "description": "إكمال موثق"
+          },
           "400": {
             "description": "طلب غير صالح"
           },
@@ -3789,14 +3792,11 @@
           "409": {
             "description": "تعارض"
           },
-          "429": {
-            "description": "حد معدل"
-          },
-          "201": {
-            "description": "إكمال موثق"
-          },
           "422": {
             "description": "لا جلسة موثقة مطابقة أو زمنها غير كافٍ"
+          },
+          "429": {
+            "description": "حد معدل"
           }
         },
         "security": [
@@ -4650,6 +4650,329 @@
           },
           "403": {
             "description": "للمشرف فقط"
+          }
+        }
+      }
+    },
+    "/api/interface": {
+      "get": {
+        "summary": "خريطة واجهة API وحالة المصادر بلا أسرار",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/search": {
+      "get": {
+        "summary": "بحث موحد في الكتالوج والمصادر الرسمية/المملوكة المتاحة",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "catalog",
+                "mangadex",
+                "owner"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "503": {
+            "description": "المصدر غير متاح"
+          }
+        }
+      }
+    },
+    "/api/reader/works": {
+      "get": {
+        "summary": "أعمال بمعرّفاتها للقارئ والمكتبة",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "503": {
+            "description": "المصدر غير متاح"
+          }
+        }
+      }
+    },
+    "/api/reader/works/{id}": {
+      "get": {
+        "summary": "تفاصيل عمل وفصوله من مصدره",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "503": {
+            "description": "المصدر غير متاح"
+          }
+        }
+      }
+    },
+    "/api/reader/works/{id}/chapters": {
+      "get": {
+        "summary": "فصول العمل",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "503": {
+            "description": "المصدر غير متاح"
+          }
+        }
+      }
+    },
+    "/api/reader/works/{id}/chapters/{number}/pages": {
+      "get": {
+        "summary": "صفحات فصل للقارئ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "503": {
+            "description": "المصدر غير متاح"
+          }
+        }
+      }
+    },
+    "/api/library": {
+      "get": {
+        "summary": "مكتبة الحساب: مفضلة وتقدم وسجل وقوائم",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "503": {
+            "description": "المصدر غير متاح"
+          }
+        }
+      }
+    },
+    "/api/library/favorites/{workId}": {
+      "put": {
+        "summary": "إضافة عمل للمفضلة",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "503": {
+            "description": "المصدر غير متاح"
+          }
+        }
+      },
+      "delete": {
+        "summary": "إزالة عمل من المفضلة",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "503": {
+            "description": "المصدر غير متاح"
+          }
+        }
+      }
+    },
+    "/api/library/progress/{workId}": {
+      "put": {
+        "summary": "حفظ تقدم القراءة",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "503": {
+            "description": "المصدر غير متاح"
+          }
+        }
+      }
+    },
+    "/api/library/history": {
+      "post": {
+        "summary": "تسجيل قراءة في السجل",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "503": {
+            "description": "المصدر غير متاح"
+          }
+        }
+      }
+    },
+    "/api/library/lists": {
+      "get": {
+        "summary": "قوائم الحساب",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "503": {
+            "description": "المصدر غير متاح"
+          }
+        }
+      },
+      "post": {
+        "summary": "إنشاء قائمة",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "يلزم تسجيل الدخول"
+          },
+          "503": {
+            "description": "المصدر غير متاح"
           }
         }
       }

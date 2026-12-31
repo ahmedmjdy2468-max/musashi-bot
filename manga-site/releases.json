@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "date": "2026-12-31",
+      "notes": {
+        "ar": [
+          "واجهة API موحدة: البحث والفصول والقارئ والمكتبة تمر عبر /api/search و/api/reader و/api/library، وإدخال المحتوى يبقى عبر إدارة المشرف.",
+          "مصادر المحتوى الرسمية أو المملوكة فقط: كتالوج الموقع، وMangaDex الرسمي عند التفعيل، ومصدر المالك عند ضبط الرابط والمفتاح.",
+          "بلا مفتاح أو تفعيل تظهر حالة غير متاح صادقة، ولا يُجلب محتوى من المصادر غير المرخّصة ولا تُعاد قيمة أي مفتاح في الردود.",
+          "القارئ يخفي رسالة تعذر التحميل بعد نجاح صورة الصفحة، فلا تغطي الصفحة المعروضة."
+        ],
+        "en": [
+          "Unified API: search, chapters, reader, and library go through /api/search, /api/reader, and /api/library, and content entry stays on the admin catalog API.",
+          "Content sources are official or owner-provided only: the site catalog, official MangaDex when enabled, and the owner source when URL and key are set.",
+          "A missing key or enable flag shows an honest unavailable state. Unlicensed sources are not fetched, and no key value is returned in responses.",
+          "The reader hides the page-load error after the page image loads, so the error overlay no longer covers a successful page."
+        ]
+      },
+      "title": {
+        "ar": "واجهة API موحدة ومصادر رسمية جاهزة للمفاتيح",
+        "en": "Unified API and key-ready official sources"
+      },
+      "version": "8.3.0"
+    },
+    {
       "date": "2026-12-17",
       "notes": {
         "ar": [

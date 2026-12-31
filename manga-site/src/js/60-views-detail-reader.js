@@ -242,6 +242,7 @@ function saveReaderProgress(){
  S.progress[r.workId]={chapter:r.chapter,page:r.page,
   pages:total||r.page,scrollRatio:r.scrollRatio||0,at:now()};
  if(total&&r.page>=total)queueChapterCompletion(r.workId,r.chapter);
+ if(typeof pushLibraryProgress==='function')pushLibraryProgress(r.workId);
 }
 /* مواضع الصفحات مخزّنة: تُحسب مرة وتُبطل عند تحميل صورة أو تغيّر
    عرض الحاوية، فلا يقرأ معالج التمرير offsetTop لكل صفحة في كل
@@ -352,7 +353,9 @@ function loadReaderChapter(){
   r.state='loading';
   return Promise.all([
    ensureWorkDetail(workId),
-   SOURCE_ADAPTER.getPages('catalog',workId+':'+chapter)
+   api('/api/reader/works/'+encodeURIComponent(workId)+
+    '/chapters/'+encodeURIComponent(chapter)+'/pages')
+    .then(function(res){return res.pages||[];})
   ]).then(function(parts){
    if(!still())return false;
    var detail=CATALOG_DETAIL[workId];

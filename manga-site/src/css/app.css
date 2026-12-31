@@ -532,6 +532,7 @@ html[dir=ltr] .rec-text{line-height:1.7}
 .page-img-wrap.zoomed{cursor:grab}
 .page-loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-weight:800;background:#101418;z-index:2;padding:20px;text-align:center}
 .page-error{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:12px;color:var(--muted);font-weight:800;background:#141014;z-index:2;padding:20px;text-align:center}
+.page-loading[hidden],.page-error[hidden]{display:none}
 .page-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px 10px}
 .page-foot .page-num{padding:0}
 .report-page-btn{color:var(--muted);font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:5px;padding:6px 8px;border-radius:10px}

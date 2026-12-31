@@ -87,10 +87,16 @@ function startCarousel(){
 }
 
 /* ============ search ============ */
-function workSourceId(w){return w&&w.source==='catalog'?'catalog':null;}
+function workSourceId(w){
+ if(!w)return null;
+ if(w.source==='mangadex'||w.source==='owner'||w.source==='catalog')return w.source;
+ return 'catalog';
+}
 function enabledSourceIds(){return S.sources.filter(function(s){return s.enabled;}).map(function(s){return s.id;});}
 function enabledSourceNames(){return S.sources.filter(function(s){return s.enabled;}).map(function(s){return s.name;});}
 function sourceNameForWork(w){
+ if(w&&w.source==='mangadex')return t('mangaDexOfficial');
+ if(w&&w.source==='owner')return t('ownerSource');
  if(w&&w.source==='catalog')return t('siteCatalog');
  return (w&&w.sourceName)||t('siteCatalog');
 }
@@ -117,7 +123,9 @@ function fmtApiChecked(src){
  var months=[t('january'),t('february'),t('march'),t('april'),t('may'),t('june'),t('july'),t('august'),t('september'),t('october'),t('november'),t('december')];
  return Number(m[3])+' '+months[Number(m[2])-1]+' '+m[1];
 }
-function workSourceEnabled(w){return !!w&&w.source==='catalog';}
+function workSourceEnabled(w){
+ return !!w&&(w.source==='catalog'||w.source==='mangadex'||w.source==='owner'||!w.source);
+}
 function searchFiltersActive(){
  return !!(ui.searchGenre||ui.searchStatus||ui.searchYear||
   (ui.searchSort&&ui.searchSort!=='updated'));
@@ -159,21 +167,36 @@ function searchResultsHTML(){
    return emptyHTML('search',t('noResults'),t('noDownloadedTitlesMatchYourSearch'));
   return t('results_a7a76')+dlList.length+t('title_6eaf8')+dlList.map(workCard).join('')+'</div>';
  }
- if(chip!=='all'&&chip!=='catalog'){
+ if(chip!=='all'&&chip!=='catalog'&&chip!=='mangadex'&&chip!=='owner'){
   var src=S.sources.filter(function(s){return s.id===chip;})[0];
   return emptyHTML('globe',t('noTitlesFromThisSourceYet'),
    t('contentFrom_86d1a')+(src?sourceDisplayName(src):t('thisSource'))+t('isNotConnectedContentIsOnly_eedc1'));
  }
  var list=catalogList('search');
  fetchCatalogList('search',{q:ui.searchQ.trim(),genre:ui.searchGenre,
-  status:ui.searchStatus,year:ui.searchYear,sort:ui.searchSort||'updated',limit:24});
+  status:ui.searchStatus,year:ui.searchYear,sort:ui.searchSort||'updated',
+  limit:24,source:chip==='all'?'all':chip});
+ if(list.state==='error'&&list.error&&(list.error.status===503||list.error.error==='source_key_missing'||list.error.error==='mangadex_disabled')){
+  return emptyHTML('globe',t('sourceUnavailable'),
+   (list.error.detail||list.error.message||t('sourceUnavailableDetail')));
+ }
  if(list.items.length){
-  return t('results_a7a76')+list.total+t('title_52bcf')+
+  var note='';
+  if(chip==='all'&&list.unavailable&&list.unavailable.length){
+   note='<div class="catalog-state">'+esc(t('someSourcesUnavailable'))+'</div>';
+  }
+  return note+t('results_a7a76')+list.total+t('title_52bcf')+
    '<div class="grid">'+list.items.map(workCard).join('')+'</div>'+
    catalogLoadMoreHTML(list,'search');
  }
- if(list.state==='ok')
+ if(list.state==='ok'){
+  if(chip==='mangadex'||chip==='owner'){
+   var st=(list.sources||[]).filter(function(s){return s.id===chip;})[0];
+   if(st&&!st.available)
+    return emptyHTML('globe',t('sourceUnavailable'),st.unavailableDetail||t('sourceUnavailableDetail'));
+  }
   return emptyHTML('search',t('noResults'),t('tryAnotherWordOrGenre'));
+ }
  return catalogStateHTML(list,t('noResults'),t('theCatalogIsEmptyYet'));
 }
 function searchFiltersHTML(){
@@ -213,7 +236,9 @@ function searchFiltersHTML(){
  return h;
 }
 function vSearch(){
- var chips=[['all',t('allSources')],['catalog',t('siteCatalog')],['downloaded',t('downloadedLibrary')]]
+ var chips=[['all',t('allSources')],['catalog',t('siteCatalog')],
+  ['mangadex',t('mangaDexOfficial')],['owner',t('ownerSource')],
+  ['downloaded',t('downloadedLibrary')]]
   .concat(S.sources.filter(function(s){return s.enabled;}).map(function(s){return[s.id,sourceDisplayName(s)];}));
  var h=pageHead(t('searchTheCatalog'));
  h+='<form id="searchForm"><div class="searchbox">'+ic('search')+t('searchTheCatalogInputIdSearchInput_fba52')+esc(ui.searchQ)+'" autocomplete="off" enterkeyhint="search"></div></form>';
