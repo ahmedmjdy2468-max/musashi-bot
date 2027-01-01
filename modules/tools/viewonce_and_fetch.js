@@ -172,7 +172,7 @@ const handler = async (m, { conn, text, command }) => {
                 return await m.reply(
                     styledReply(
                         "تقصير الروابط",
-                        "🔗 *طريقة الاستخدام:*\n`.تقصير <الرابط>`\n\n*مثال:*\n`.تقصير https://github.com`"
+                        "🔗 *طريقة الاستخدام:*\n`.تقصير <الرابط>`\n\nأرسل رابط الصفحة بعد الأمر. الفتح يكون من الزر الأخضر."
                     )
                 );
             }
@@ -195,7 +195,7 @@ const handler = async (m, { conn, text, command }) => {
                 return await m.reply(
                     styledReply(
                         "جلب الرابط",
-                        "🌐 *طريقة الاستخدام:*\n`.جلب <الرابط>`\n\n*مثال:*\n`.جلب https://api.github.com/zen`"
+                        "🌐 *طريقة الاستخدام:*\n`.جلب <الرابط>`\n\nأرسل رابط ملف مباشر بعد الأمر. صفحات الويب لا تُكشط."
                     )
                 );
             }

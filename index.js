@@ -229,7 +229,7 @@ config.info = {
   },
   copyright: {
     pack: IDENTITY.officialBotName,
-    author: `${DEVELOPER.name} (${DEVELOPER.formattedPhone})`,
+    author: DEVELOPER.name,
   },
   images: IDENTITY.images,
 };

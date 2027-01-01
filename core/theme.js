@@ -339,7 +339,7 @@ export const IDENTITY = Object.freeze({
     channelJid: OFFICIAL_CHANNEL.jid,
     siteUrl: OFFICIAL_SITE.url,
     signature: `موساشي • ${DEVELOPER.name}`,
-    creditsFooter: `🔱 MUSASHI BOT 🔱\nالمطور: ${DEVELOPER.name}\nالقناة الرسمية: ${OFFICIAL_CHANNEL.inviteUrl}`,
+    creditsFooter: `🔱 MUSASHI BOT 🔱\nالمطور: ${DEVELOPER.name}\nالقناة الرسمية: ${OFFICIAL_CHANNEL.name}`,
     themeStyle: "Samurai • Anime • Tech • Purple & Gold",
     colors: {
         primary: "#7B2CBF",   // Royal Samurai Purple
@@ -488,7 +488,7 @@ export function getThemeImage(bot) {
 export function createAdReplyContext(jid, options = {}) {
     const img = options.img || getThemeImage(options.bot);
     const title = options.title || `${IDENTITY.botName} • ${DEVELOPER.displayName}`;
-    const body = options.body || `Developed by ${DEVELOPER.name} (${DEVELOPER.formattedPhone})`;
+    const body = options.body || `Developed by ${DEVELOPER.name}`;
     const sourceUrl = options.sourceUrl || "";
 
     // نستخدم فقط الصور المصغّرة المضغوطة (<= 45KB) لمنع فشل تسليم الرسالة (صح واحد ✓) في واتساب
