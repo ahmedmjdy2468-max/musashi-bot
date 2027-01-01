@@ -126,11 +126,11 @@ test("searchAll يستمر عندما يتعطل مصدر ويسجّل حالت�
 
 test("adapterFor يفكّ المراجع المؤهلة ويعامل UUID الخام كمصدرك", () => {
   assert.equal(engine.adapterFor("mu:4321").id, "mu");
-  assert.equal(engine.adapterFor("onma:naruto").id, "onma");
+  assert.equal(engine.adapterFor("onma:naruto"), null);
   assert.equal(engine.adapterFor("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee").id, "mdx");
   assert.equal(engine.adapterFor("nope:x"), null);
   assert.equal(engine.officialUrlFor("mu:4321"), "https://www.mangaupdates.com/series.html?id=4321");
-  assert.equal(engine.sourceLabelFor("onma:naruto"), "اونما (عربي)");
+  assert.equal(engine.sourceLabelFor("onma:naruto"), "غير معروف");
   assert.equal(engine.isReadableSource("mdx:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"), true);
   assert.equal(engine.isReadableSource("mu:4321"), false);
 });
@@ -155,16 +155,37 @@ test("detectImageFormat يميّز WebP وbuildPdf يرفضه بوضوح", async
   assert.throws(() => buildPdf([WEBP_BYTES]), /UNSUPPORTED_PAGE_FORMAT/);
 });
 
-test("madara_mangalik: مصدر عربي مدمج بقراءة كاملة مع مراجع madara_<id>:<slug>", () => {
-  const a = engine.adapterFor("madara_mangalik:pieceone");
-  assert.ok(a, "المحوّل العربي المدمج مسجّل");
-  assert.equal(a.id, "madara_mangalik");
-  assert.equal(a.reading, "full");
-  assert.equal(a.origin, "https://mangalik.net");
-  assert.equal(typeof a.search, "function");
-  assert.equal(typeof a.chapters, "function");
-  assert.equal(typeof a.chapterPages, "function");
-  assert.match(engine.sourceLabelFor("madara_mangalik:pieceone"), /مانجا ليك/);
+test("إضافة موقع Madara مرفوضة ولا تطلب الشبكة", async () => {
+  const { addMadaraSite } = await import("../core/mangaMadaraSites.js");
+  let called = 0;
+  const original = global.fetch;
+  global.fetch = async () => {
+    called += 1;
+    throw new Error("should not fetch");
+  };
+  try {
+    const bad = await addMadaraSite("jid", "not-a-url");
+    assert.equal(bad.ok, false);
+    const refused = await addMadaraSite("jid", "https://mangalik.net");
+    assert.equal(refused.ok, false);
+    assert.match(refused.error, /غير مرخّصة/);
+    assert.equal(called, 0);
+  } finally {
+    global.fetch = original;
+  }
+});
+
+test("المصادر الافتراضية رسمية فقط، ومواقع الكشط غير مسجّلة", () => {
+  assert.equal(engine.adapterFor("madara_mangalik:pieceone"), null);
+  assert.equal(engine.adapterFor("onma:naruto"), null);
+  assert.equal(engine.adapterFor("mdx:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee").id, "mdx");
+  assert.equal(engine.adapterFor("mu:4321").id, "mu");
+  const lek = engine.SOURCES_INFO.find((s) => s.id === "madara_mangalik");
+  assert.equal(lek.reading, "غير مدعوم");
+  assert.match(lek.note, /غير مرخّص/);
+  const scrape = madara.buildMadaraAdapter("https://mangalik.net", { id: "madara_test", label: "اختبار" });
+  assert.equal(engine.registerCustomAdapter(scrape), false);
+  assert.equal(engine.adapterFor("madara_test:pieceone"), null);
 });
 
 test("parseMadaraDetailsHtml: يستخرج manga_id من wp-manga-js-extra ويتجاهل العناوين المشبوهة", () => {
@@ -220,17 +241,3 @@ test("madaraChapters: يجرب /ajax/chapters/ الحديث قبل admin-ajax (�
   }
 });
 
-test("اختبار حي: مانجا ليك — بحث عربي ثم فصول ثم صفحات (يتخطى إذا الشبكة محجوبة)", { timeout: 120_000 }, async (t) => {
-  try {
-    const a = engine.adapterFor("madara_mangalik:one-piece");
-    const results = await a.search("ون بيس", {});
-    assert.ok(results.length >= 1, "بحث عربي يعيد نتائج");
-    const chs = await a.chapters(results[0].id);
-    assert.ok(chs.length >= 1, "الفصول متاحة عبر /ajax/chapters/");
-    const pages = await a.chapterPages(chs[0].id);
-    assert.ok(pages.length >= 1, "صفحات القراءة متاحة");
-    assert.match(pages[0], /^https:\/\//);
-  } catch (e) {
-    t.skip("الشبكة/الموقع غير متاح الآن: " + String(e?.message || e).slice(0, 80));
-  }
-});

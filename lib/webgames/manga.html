@@ -957,23 +957,20 @@
     const links = STATE.siteLinks || [];
     let html = '';
 
-    html += '<div class="frhint"><b>مصادرك أنت</b> — لا توجد مواقع جاهزة مفروضة. أضف مصادرك بحرية؛ ولعرض الأعمال والقراءة داخل الموقع يجب أن يكون المصدر بصيغة JSON أو Madara أو API متوافقاً. الروابط العادية تُحفظ كمرجع فقط.</div>';
+    html += '<div class="frhint"><b>مصادرك أنت</b> — لا توجد مواقع جاهزة مفروضة. لعرض الأعمال والقراءة داخل الموقع يجب أن يكون المصدر مستودع JSON مرخّص أو مرآة MangaDex متوافقة. الروابط العادية تُحفظ كمرجع فقط.</div>';
     html += '<div class="frhint"><b>حفظ رابط مرجعي</b> — يخزن العنوان في قائمتك فقط؛ لا يستورد الأعمال أو الفصول ولا يشغّل القارئ تلقائياً. للقراءة داخل الموقع استخدم مستودع JSON أو مصدراً متوافقاً.</div>';
     html += '<div class="fradd"><input id="siteUrl" placeholder="https://موقع.example" dir="ltr" maxlength="500"><input id="siteLabel" placeholder="اسم المرجع (اختياري)" maxlength="60"><button class="abtn gold" id="btnSiteAdd">حفظ كمرجع</button></div>';
     if (links.length) {
       html += links.map((link) => '<div class="srcrow"><div><div class="sn">🔖 ' + esc(link.label) + '</div><div class="ss" dir="ltr">' + esc(link.url) + '</div><div class="ss">رابط مرجعي فقط — لا يجلب محتوى أو فصولاً</div></div><span><button class="abtn danger" data-link-rm="' + esc(link.id) + '">حذف</button></span></div>').join('');
     } else html += '<div class="empty" style="padding:12px">لم تضف مواقع بعد.</div>';
 
-    html += '<div class="frhint" style="margin-top:16px">🧩 <b>مواقع Madara المتوافقة</b> — أضف أي موقع يستخدم هذا النظام ليظهر في بحث مصادرك. الحد الآمن: 50 موقعاً.</div>';
-    html += '<div class="fradd"><input id="madaraUrl" placeholder="https://example-manga.com" dir="ltr" maxlength="200"><button class="abtn gold" id="btnMadaraAdd">➕ أضف موقع</button></div>';
+    html += '<div class="frhint" style="margin-top:16px">🧩 <b>مواقع Madara</b> — هذه المواقع غير مرخّصة، لذلك لا تُضاف ولا تُقرأ. المواقع المحفوظة سابقاً يمكن حذفها فقط.</div>';
     if (sites.length) {
       html += sites.map((s) =>
         '<div class="item glass" style="margin-bottom:8px"><div class="top"><b>🌐 ' + esc(s.label || s.origin) + '</b>' +
         '<button class="abtn" data-madrm="' + esc(s.id) + '">🗑️</button></div>' +
-        '<div class="sub" dir="ltr">' + esc(s.origin) + '</div></div>'
+        '<div class="sub">محفوظ سابقاً — لا يُستخدم في البحث أو القراءة</div></div>'
       ).join('');
-    } else {
-      html += '<div class="empty" style="padding:12px">لا مواقع Madara بعد — أضف دومين موقع مانجا مبني على Madara.</div>';
     }
 
     html += '<div class="frhint" style="margin-top:16px">📚 <b>مستودعات JSON</b> — أضف رابط ملف JSON متوافقاً لعرض الأعمال والفصول داخل القارئ. أي رابط موقع عادي يُحفظ في القسم أعلاه.</div>';
@@ -1002,18 +999,6 @@
       const r = await act({ op:"site_link_remove", linkId:b.dataset.linkRm });
       if (r?.ok) { STATE.siteLinks = r.links; renderFreeRepos(); }
     }; });
-
-    $("btnMadaraAdd") && ($("btnMadaraAdd").onclick = async () => {
-      const url = ($("madaraUrl")?.value || "").trim();
-      if (!url) return toast("الصق رابط الموقع أولاً.");
-      toast("⏳ أختبر الموقع...");
-      const r = await act({ op: "madara_add", url });
-      if (r?.ok) {
-        STATE.madaraSites = r.madaraSites || r.sites || [];
-        renderFreeRepos();
-        toast("✅ أُضيف الموقع — ابحث عن مانجا من البحث العادي");
-      } else toast(r?.error || "فشل الإضافة");
-    });
 
     $("grid").querySelectorAll("[data-madrm]").forEach((b) => {
       b.onclick = async () => {
