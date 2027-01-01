@@ -1,31 +1,17 @@
 /**
- * 🔱 MUSASHI BOT · modules/games/reactions.js
- * تفاعلات أنمي متحرّكة موحّدة (تم دمج 7 ملفات مكررة في ملف واحد منظم).
- * تم توسيعها برياكات GIF من Reze-Ai (plugins/gif/reaction.js) عبر api.otakugifs.xyz
- * — نفس المصدَر المستخدم في meowsab الرسمية — مع تحويل GIF→MP4 محلياً بـ FFmpeg.
+ * تفاعلات موساشي النصية. جلب GIF من واجهات غير رسمية أُوقف.
  */
-import axios from "axios";
-import { exec } from "child_process";
-import { promisify } from "util";
-import fs from "fs";
-import os from "os";
-import path from "path";
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
 import { IDENTITY } from "../../core/theme.js";
-import { ffmpegPath } from "../../lib/ffmpeg-resolver.js";
-import { publicArabicFailure } from "../../core/publicCopy.js";
 
-const execAsync = promisify(exec);
-
-/* ── المجموعة الأصلية (nekos.best) — سلوكها كما هو دون تغيير ── */
 const REACTIONS = {
-  باكا: { endpoint: "baka", text: (a, b) => `@${a} يقول لـ @${b}: باكا! 💢`, self: (a) => `@${a} يقول: باكا! 💢` },
-  ابكي: { endpoint: "cry", text: (a, b) => `@${a} يبكي بسبب @${b} 😭`, self: (a) => `@${a} يبكي 😭` },
-  ارقص: { endpoint: "dance", text: (a, b) => `@${a} يرقص مع @${b} 💃`, self: (a) => `@${a} يرقص بفرح 💃` },
-  مصافحه: { endpoint: "highfive", text: (a, b) => `@${a} يصافح @${b} ✋`, self: (a) => `@${a} يرفع يده للمصافحة ✋` },
-  حضن: { endpoint: "hug", text: (a, b) => `@${a} يعانق @${b} بحب 🫂`, self: (a) => `@${a} يرسل عناقاً دافئاً 🫂` },
-  ضحك: { endpoint: "laugh", text: (a, b) => `@${a} يضحك مع @${b} 😂`, self: (a) => `@${a} يضحك بصوت عالٍ 😂` },
-  صفع: { endpoint: "slap", text: (a, b) => `@${a} يصفع @${b} بقوة! 👋`, self: (a) => `@${a} يصفع نفسه! 👋` },
+  باكا: { text: "يقول للعضو المشار إليه: باكا!", self: "يقول: باكا!" },
+  ابكي: { text: "يبكي بسبب العضو المشار إليه", self: "يبكي" },
+  ارقص: { text: "يرقص مع العضو المشار إليه", self: "يرقص بفرح" },
+  مصافحه: { text: "يصافح العضو المشار إليه", self: "يرفع يده للمصافحة" },
+  حضن: { text: "يعانق العضو المشار إليه", self: "يرسل عناقاً دافئاً" },
+  ضحك: { text: "يضحك مع العضو المشار إليه", self: "يضحك بصوت عالٍ" },
+  صفع: { text: "يصفع العضو المشار إليه بقوة!", self: "يصفع نفسه!" },
 };
 
 const ALIASES = {
@@ -38,7 +24,6 @@ const ALIASES = {
   slap: "صفع",
 };
 
-/* ── رياكات GIF المضافة من Reze-Ai (api.otakugifs.xyz) ── */
 export const REACTIONS_MAP = {
   بوسة: "airkiss",
   غضب: "angrystare",
@@ -100,13 +85,6 @@ export const REACTIONS_MAP = {
   موافقة: "yes",
 };
 
-const GIF_API = "https://api.otakugifs.xyz/gif";
-/** المضيف الرسمي يعيد شهادة Bunny لا تطابق الاسم؛ نفس الملفات تُخدم على نطاق الشهادة الصحيح. */
-const GIF_HOST_REWRITE = Object.freeze({
-  "cdn.otakugifs.xyz": "otakugifs.b-cdn.net",
-});
-const GIF_ALLOWED_HOSTS = new Set(["cdn.otakugifs.xyz", "otakugifs.b-cdn.net"]);
-
 export function reactionKeyFor(command) {
   const entry = REACTIONS_MAP[command];
   if (!entry) return null;
@@ -114,125 +92,68 @@ export function reactionKeyFor(command) {
   return keys[Math.floor(Math.random() * keys.length)];
 }
 
-/** يبقي التحميل على HTTPS ويحوّل مضيف الشهادة المكسورة إلى المضيف المطابق لها. */
-export function resolveReactionGifUrl(raw) {
-  let parsed;
-  try { parsed = new URL(String(raw || "")); } catch {
-    throw new Error("رابط GIF غير صالح");
-  }
-  if (parsed.protocol !== "https:") throw new Error("رابط GIF غير آمن");
-  if (!GIF_ALLOWED_HOSTS.has(parsed.hostname)) throw new Error("مصدر GIF غير مسموح");
-  const mapped = GIF_HOST_REWRITE[parsed.hostname];
-  if (mapped) parsed.hostname = mapped;
-  return parsed.toString();
+/** جلب GIF من مصدر غير رسمي أُوقف. */
+export async function fetchReactionGifUrl() {
+  throw new Error("جلب رياكات GIF من مصدر غير رسمي غير متاح");
 }
 
-export async function fetchReactionGifUrl(key) {
-  const res = await fetch(`${GIF_API}?reaction=${encodeURIComponent(key)}&format=gif`);
-  if (!res.ok) throw new Error(`GIF API ${res.status}`);
-  const data = await res.json();
-  if (!data?.url) throw new Error("لا يوجد رابط GIF في الرد");
-  return resolveReactionGifUrl(data.url);
+export function resolveReactionGifUrl() {
+  throw new Error("مصدر GIF غير رسمي غير متاح");
 }
 
-export async function gifToMp4Buffer(gifBuffer) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "musashi-react-"));
-  try {
-    const gifPath = path.join(tmp, "r.gif");
-    const mp4Path = path.join(tmp, "r.mp4");
-    fs.writeFileSync(gifPath, gifBuffer);
-    await execAsync(
-      `"${ffmpegPath}" -y -i "${gifPath}" -movflags faststart -pix_fmt yuv420p ` +
-        `-vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" "${mp4Path}"`,
-      { timeout: 60000, maxBuffer: 1024 * 1024 }
-    );
-    return fs.readFileSync(mp4Path);
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
+export async function gifToMp4Buffer() {
+  throw new Error("تحويل GIF غير الرسمي غير متاح");
 }
 
-async function sendOtakuReaction(m, { conn, command }) {
-  const target = m.mentionedJid?.[0] || m.quoted?.sender;
+function reactionLine(command, hasTarget) {
+  const spec = REACTIONS[ALIASES[String(command || "").toLowerCase()] || command];
+  if (spec) return hasTarget ? spec.text : spec.self;
+  return hasTarget ? `يرسل تفاعل «${command}» إلى العضو المشار إليه` : `يرسل تفاعل «${command}»`;
+}
 
-  if (!target || target === m.sender) {
+async function sendTextReaction(m, conn, command, { requireTarget = false } = {}) {
+  const target = m.mentionedJid?.[0] || m.quoted?.sender || null;
+  if (requireTarget && (!target || target === m.sender)) {
     return m.reply(
       `${SPARK_DIVIDER}\n` +
-        ` | 💞 : رياكة GIF — ${command}\n` +
+        ` | 💞 : تفاعل — ${command}\n` +
         ` | ⌨️ : .${command} @شخص\n` +
         ` | ✏️ : منشن الشخص أو رد على رسالته\n` +
+        ` | البوت لا يجلب GIF من مصدر غير رسمي.\n` +
         `${SPARK_DIVIDER}\n` +
-        `> *${plainCreditLine()}*`
+        `> *${plainCreditLine()}*`,
     );
   }
 
-  await m.react?.("⏳");
-  try {
-    const key = reactionKeyFor(command);
-    if (!key) return m.reply(`❌ رياكة غير معروفة: ${command}`);
-
-    const url = await fetchReactionGifUrl(key);
-    const gifRes = await fetch(url);
-    if (!gifRes.ok) throw new Error(`فشل تحميل GIF (${gifRes.status})`);
-    const mp4 = await gifToMp4Buffer(Buffer.from(await gifRes.arrayBuffer()));
-
-    await conn.sendMessage(
-      m.chat,
-      {
-        video: mp4,
-        gifPlayback: true,
-        mimetype: "video/mp4",
-        caption:
-          `${SPARK_DIVIDER}\n` +
-          ` | 💞 : ${command}\n` +
-          ` | 👤 من: @${String(m.sender || "").split("@")[0]}\n` +
-          ` | 🎯 إلى: @${String(target).split("@")[0]}\n` +
-          `${SPARK_DIVIDER}\n` +
-          `> *${plainCreditLine()}*`,
-        mentions: [m.sender, target].filter(Boolean),
-      },
-      { quoted: m }
-    );
-    await m.react?.("✅");
-  } catch (err) {
-    await m.react?.("❌");
-    return m.reply(
-      `❌ تعذّر إرسال الرياكة: ${publicArabicFailure(err, "حاول لاحقاً")}\n> *${plainCreditLine()}*`
-    );
-  }
+  const hasTarget = Boolean(target && target !== m.sender);
+  const mentions = [m.sender, ...(hasTarget ? [target] : [])].filter(Boolean);
+  await conn.sendMessage(
+    m.chat,
+    {
+      text:
+        `${SPARK_DIVIDER}\n` +
+        ` | 💞 : ${command}\n` +
+        ` | ${reactionLine(command, hasTarget)}\n` +
+        ` | التفاعل نصي. لا يُجلب GIF من مصدر غير رسمي.\n` +
+        `${SPARK_DIVIDER}\n` +
+        `> *${plainCreditLine()}*`,
+      mentions,
+    },
+    { quoted: m },
+  );
 }
 
 const handler = async (m, { command, conn }) => {
-  if (REACTIONS_MAP[command]) return sendOtakuReaction(m, { conn, command });
+  if (REACTIONS_MAP[command]) return sendTextReaction(m, conn, command, { requireTarget: true });
 
   const key = ALIASES[String(command || "").toLowerCase()] || command;
-  const spec = REACTIONS[key];
-  if (!spec) return m.reply(`❌ رياكة غير معروفة: ${command}`);
-
-  const senderNum = String(m.sender || "").split("@")[0];
-  const targetJid = m.mentionedJid?.[0] || m.quoted?.sender || null;
-  const targetNum = targetJid ? String(targetJid).split("@")[0] : null;
-  const caption = targetNum && targetJid !== m.sender ? spec.text(senderNum, targetNum) : spec.self(senderNum);
-  const mentions = [m.sender, ...(targetJid ? [targetJid] : [])];
-
-  try {
-    const { data } = await axios.get(`https://nekos.best/api/v2/${spec.endpoint}`, { timeout: 10000 });
-    const gifUrl = data?.results?.[0]?.url;
-    if (!gifUrl) return m.reply(caption);
-
-    await conn.sendMessage(
-      m.chat,
-      { video: { url: gifUrl }, gifPlayback: true, caption, mentions },
-      { quoted: m }
-    );
-  } catch {
-    return m.reply(caption);
-  }
+  if (!REACTIONS[key]) return m.reply(`❌ رياكة غير معروفة: ${command}`);
+  return sendTextReaction(m, conn, key);
 };
 
 handler.command = [...Object.keys(REACTIONS), ...Object.keys(REACTIONS_MAP)];
 handler.category = "games";
 handler.usage = [...Object.keys(REACTIONS), ...Object.keys(REACTIONS_MAP)];
-handler.desc = `تفاعلات أنمي متحركة (حضن، صفع، ضحك، ارقص، ابكي، باكا، مصافحه) + رياكات GIF موسّعة (${Object.keys(REACTIONS_MAP).length} أمراً عبر otakugifs) بجوهرة ${IDENTITY.developerName}`;
+handler.desc = `تفاعلات نصية صادقة (حضن، صفع، ضحك، ارقص، ابكي، باكا، مصافحه) + تفاعلات موسّعة (${Object.keys(REACTIONS_MAP).length} أمراً) بلا جلب GIF غير رسمي — ${IDENTITY.developerName}`;
 
 export default handler;
