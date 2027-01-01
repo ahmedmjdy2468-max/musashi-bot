@@ -13,6 +13,8 @@ const tasks = [
     "اختبارات جميع الوحدات والأنظمة وتدقيق الأوامر",
     [
       "--test",
+      // ملفات كثيرة ترسم بطاقات أصلية معاً — التوازي أسقط عملية في CI بـ SIGSEGV
+      "--test-concurrency=1",
       "test/aljin-features.test.js",
       "test/design-system.test.js",
       "test/feature-control.test.js",
