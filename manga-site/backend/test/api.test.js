@@ -52,7 +52,12 @@ after(async () => {
 test('المصادر والصحة ما زالت تعمل (توافق مرحلة 1)', async () => {
   const list = await req('GET', '/api/sources');
   assert.equal(list.status, 200);
-  assert.equal(list.json.sources.length, 10); /* التسعة + كتالوج الموقع المرخّص */
+  assert.equal(list.json.sources.length, 12); /* التسعة + كتالوج + MangaDex + مصدر المالك */
+  const ownerSrc = list.json.sources.filter((x) => x.id === 'owner')[0];
+  assert.equal(ownerSrc.available, false);
+  assert.equal(ownerSrc.keyConfigured, false);
+  assert.equal(ownerSrc.keyConfigured, false);
+  assert.ok(!JSON.stringify(list.json).includes('owner-secret'));
   const catalogSrc = list.json.sources.filter((x) => x.id === 'catalog')[0];
   assert.equal(catalogSrc.licensed, true);
   const health = await req('GET', '/api/sources/hijala/health');
@@ -67,6 +72,9 @@ test('المصادر والصحة ما زالت تعمل (توافق مرحلة 
   assert.ok(spec.json.paths['/api/auth/register']);
   assert.ok(spec.json.paths['/api/catalog/works']);
   assert.ok(spec.json.paths['/api/admin/catalog/works']);
+  assert.ok(spec.json.paths['/api/search']);
+  assert.ok(spec.json.paths['/api/library']);
+  assert.ok(spec.json.paths['/api/reader/works/{id}']);
 });
 
 test('ترتيب وتوصيات فارغة قبل أي بيانات حقيقية', async () => {

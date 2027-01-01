@@ -27,7 +27,7 @@
  *   في صفحات خارج /manga أبدًا (حارس نطاق في fetch).
  * - Web Push: عرض إشعار الفصل الجديد وفتح صفحة العمل عند النقر.
  */
-var SW_VERSION = 'v8.2';
+var SW_VERSION = 'v8.3';
 var SHELL_CACHE = 'regressor-shell-' + SW_VERSION;
 var IMAGE_CACHE = 'regressor-images-v1';
 var IMAGE_CACHE_MAX_ENTRIES = 120;

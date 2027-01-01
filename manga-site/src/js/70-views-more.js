@@ -58,6 +58,30 @@ function vSuggestions(){
 
 /* ============ sources ============ */
 function activeSources(){return S.sources.filter(function(s){return s.enabled;}).length;}
+function officialSourcesHTML(){
+ if(!backendUrl())return'';
+ if(!ui.interfaceSources){
+  ui.interfaceSources={state:'loading',list:[]};
+  api('/api/interface').then(function(res){
+   ui.interfaceSources={state:'ok',list:res.sources||[]};
+   if(view==='sources')render(true);
+  }).catch(function(){
+   ui.interfaceSources={state:'error',list:[]};
+  });
+ }
+ var list=(ui.interfaceSources&&ui.interfaceSources.list)||[];
+ var official=list.filter(function(s){return s.id==='mangadex'||s.id==='owner';});
+ if(!official.length)return'';
+ return official.map(function(s){
+  var ok=!!s.available;
+  return '<div class="card src-card"><div class="src-head"><span class="src-name">'+
+   esc(s.id==='mangadex'?t('mangaDexOfficial'):t('ownerSource'))+'</span></div>'+
+   '<div class="api-detail">'+esc(ok?(s.id==='mangadex'?t('mangaDexOfficial'):t('ownerSource')):
+    (s.unavailableDetail||t('sourceUnavailableDetail')))+'</div>'+
+   '<div class="src-foot"><span class="'+(ok?'status-ok':'status-warn')+'"><span class="status-dot"></span>'+
+   esc(ok?t('connectedToTheBackend'):t('sourceUnavailable'))+'</span></div></div>';
+ }).join('');
+}
 function vSources(){
  var list=S.sources.filter(function(s){return arabicSearchMatch(sourceDisplayName(s)+' '+s.name+' '+s.url,ui.srcQ);});
  var h=pageHead(t('sourcesAndExtensions'));
@@ -73,6 +97,7 @@ function vSources(){
   t('realSearchChaptersAndPagesFrom_1ab90')+
   '<div class="src-foot"><span class="'+(backendUrl()?'status-ok':'status-warn')+'"><span class="status-dot"></span>'+(backendUrl()?t('connectedToTheBackend'):t('backendNotConnected'))+'</span>'+
   '<button class="ping-btn" data-action="ping-catalog">'+ic('refresh','sm')+t('checkCatalog_e3176');
+ h+=officialSourcesHTML();
  h+='<div id="srcList">'+sourcesListHTML(list)+'</div>';
  h+='<button class="btn ghost block" data-action="add-source" style="margin-top:6px">'+ic('plus','sm')+t('addANewSource_5a4b4');
  return h;

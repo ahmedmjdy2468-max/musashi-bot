@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ItQAecHkYhbIF9otPNXgqYaY9LixdhBZiePyk8v3v3M='; style-src 'self' 'sha256-H/IxpwlkCGdKVZGjVJ62XaxVdZuVqfj8JuerEjPbii4='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-C1KoLJLtwZKPZ5cSbwxYimqvUme3hUtft/bdYCUc0Uc='; style-src 'self' 'sha256-yKiNiqRErzTiqj7dFcyFIS3P2Qb6IQ4gKMrDit3GJRw='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -567,6 +567,7 @@ html[dir=ltr] .rec-text{line-height:1.7}
 .page-img-wrap.zoomed{cursor:grab}
 .page-loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-weight:800;background:#101418;z-index:2;padding:20px;text-align:center}
 .page-error{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:12px;color:var(--muted);font-weight:800;background:#141014;z-index:2;padding:20px;text-align:center}
+.page-loading[hidden],.page-error[hidden]{display:none}
 .page-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px 10px}
 .page-foot .page-num{padding:0}
 .report-page-btn{color:var(--muted);font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:5px;padding:6px 8px;border-radius:10px}
@@ -2084,7 +2085,12 @@ var STRINGS_AR={
 "searchKeyCopied":"تم نسخ مفتاح البحث",
 "contactLinksNotConfigured":"روابط التواصل غير مضبوطة بعد",
 "musashiLogoAlt":"شعار Musashi",
-"verifiedDeveloper":"مطوّر موثّق"
+"verifiedDeveloper":"مطوّر موثّق",
+"mangaDexOfficial":"MangaDex الرسمي",
+"ownerSource":"مصدر المالك",
+"sourceUnavailable":"المصدر غير متاح",
+"sourceUnavailableDetail":"هذا المصدر غير متاح حتى يُضبط مفتاحه أو تفعيله من إعدادات الخادم.",
+"someSourcesUnavailable":"بعض المصادر الرسمية غير متاحة الآن، والنتائج المعروضة من المصادر المتاحة فقط."
 };
 var STRINGS_EN={
 "aLinkYouHaveRightsTo_dda8d":"<div class=\"hint\">A link you have rights to use, or upload an image from your device</div></div>",
@@ -3254,7 +3260,12 @@ var STRINGS_EN={
 "searchKeyCopied":"Search key copied",
 "contactLinksNotConfigured":"Contact links are not configured yet",
 "musashiLogoAlt":"Musashi logo",
-"verifiedDeveloper":"Verified developer"
+"verifiedDeveloper":"Verified developer",
+"mangaDexOfficial":"Official MangaDex",
+"ownerSource":"Owner source",
+"sourceUnavailable":"Source unavailable",
+"sourceUnavailableDetail":"This source stays unavailable until its server key or enable flag is set.",
+"someSourcesUnavailable":"Some official sources are unavailable right now. Results come only from sources that are available."
 };
 function currentLang(){
  if(typeof S!=='undefined'&&S&&S.settings&&typeof effectiveLang==='function')
@@ -3428,7 +3439,9 @@ function normalizeWork(raw){
   genres:Array.isArray(raw.genres)?raw.genres:[],
   status:raw.status||'ongoing',year:raw.year||null,
   coverUrl:absoluteCatalogUrl(raw.coverUrl),
-  source:'catalog',sourceName:t('siteCatalog'),
+  source:raw.source||'catalog',
+  sourceName:raw.sourceName||(raw.source==='mangadex'?t('mangaDexOfficial'):
+   raw.source==='owner'?t('ownerSource'):t('siteCatalog')),
   chapters:raw.chapterCount!=null?num(raw.chapterCount):num(raw.chapters),
   latestChapter:raw.latestChapter!=null?raw.latestChapter:null,
   updatedAt:raw.updatedAt||0,createdAt:raw.createdAt||0,
@@ -3499,7 +3512,15 @@ function fetchCatalogList(name,params,opts){
  var page=opts.append?list.page+1:1;
  var reqParams={page:page,limit:params.limit||24,genre:params.genre||'',
   status:params.status||'',year:params.year||'',sort:params.sort||'updated'};
- list._promise=SOURCE_ADAPTER.search('catalog',params.q||'',reqParams)
+ var source=params.source||'all';
+ var qs='q='+encodeURIComponent(params.q||'')+
+  '&page='+page+'&limit='+(params.limit||24)+
+  '&genre='+encodeURIComponent(params.genre||'')+
+  '&status='+encodeURIComponent(params.status||'')+
+  '&year='+encodeURIComponent(params.year||'')+
+  '&sort='+encodeURIComponent(params.sort||'updated')+
+  '&source='+encodeURIComponent(source);
+ list._promise=api('/api/search?'+qs)
  .then(function(res){
   var works=((res&&res.works)||[]).map(normalizeWork).filter(Boolean);
   if(opts.append){
@@ -3508,6 +3529,9 @@ function fetchCatalogList(name,params,opts){
   }else list.items=works;
   list.page=res.page||page;list.total=res.total||list.items.length;
   list.hasMore=!!res.hasMore;list.state='ok';
+  list.unavailable=res.unavailable||[];
+  list.sources=res.sources||[];
+  list.source=source;
   list.loading=false;list.loadingMore=false;
   refreshCatalogView(name);
   return list;
@@ -3587,7 +3611,7 @@ function ensureWorks(ids){
  });
  if(!missing.length||!backendUrl())return Promise.resolve();
  missing.forEach(function(id){_ensureWorksPending[id]=1;});
- return api('/api/catalog/works?ids='+missing.map(encodeURIComponent).join(','))
+ return api('/api/reader/works?ids='+missing.map(encodeURIComponent).join(','))
  .then(function(res){
   var found={};
   ((res&&res.works)||[]).forEach(function(raw){
@@ -3616,12 +3640,9 @@ function ensureWorkDetail(id,force){
  if(d&&!force&&(d.state==='ok'||d.state==='error'||d.state==='notfound'))
   return Promise.resolve(d);
  CATALOG_DETAIL[id]={state:'loading',chapters:d?d.chapters:[],error:null};
- return Promise.all([
-  SOURCE_ADAPTER.getManga('catalog',id),
-  SOURCE_ADAPTER.getChapters('catalog',id)
- ]).then(function(parts){
-  normalizeWork(parts[0]);
-  CATALOG_DETAIL[id]={state:'ok',chapters:parts[1]||[],error:null};
+ return api('/api/reader/works/'+encodeURIComponent(id)).then(function(res){
+  normalizeWork(res.work);
+  CATALOG_DETAIL[id]={state:'ok',chapters:res.chapters||[],error:null};
   if((view==='detail'||view==='comments')&&viewParam===id)render(true);
   return CATALOG_DETAIL[id];
  }).catch(function(e){
@@ -4004,20 +4025,20 @@ SOURCE_ADAPTER.registerLicensed('catalog',{
    (opts.year?'&year='+encodeURIComponent(opts.year):'')+
    '&sort='+encodeURIComponent(opts.sort||'updated');
   return SourceRequestLayer.request('catalog','catalog:search:'+qs,
-   function(){return api('/api/catalog/works?'+qs);},
+   function(){return api('/api/search?source=catalog&'+qs);},
    {ttlMs:30000,minIntervalMs:20,attempts:2});
  },
  getManga:function(id){
   return SourceRequestLayer.request('catalog','catalog:work:'+id,
    function(){
-    return api('/api/catalog/works/'+encodeURIComponent(id))
+    return api('/api/reader/works/'+encodeURIComponent(id))
      .then(function(res){return res.work;});
    },{ttlMs:30000,minIntervalMs:20,attempts:2});
  },
  getChapters:function(mangaId){
   return SourceRequestLayer.request('catalog','catalog:chapters:'+mangaId,
    function(){
-    return api('/api/catalog/works/'+encodeURIComponent(mangaId)+'/chapters')
+    return api('/api/reader/works/'+encodeURIComponent(mangaId)+'/chapters')
      .then(function(res){return res.chapters||[];});
    },{ttlMs:30000,minIntervalMs:20,attempts:2});
  },
@@ -4027,7 +4048,7 @@ SOURCE_ADAPTER.registerLicensed('catalog',{
   var number=sep>0?raw.slice(sep+1):'';
   return SourceRequestLayer.request('catalog','catalog:pages:'+raw,
    function(){
-    return api('/api/catalog/works/'+encodeURIComponent(workId)+
+    return api('/api/reader/works/'+encodeURIComponent(workId)+
      '/chapters/'+encodeURIComponent(number)+'/pages')
      .then(function(res){return res.pages||[];});
    },{ttlMs:30000,minIntervalMs:20,attempts:2});
@@ -5039,6 +5060,7 @@ function afterAuth(data,guestProfile){
  _syncPrev=syncSnapshot();
  /* دمج بيانات الضيف المحلية مع الحساب بلا فقد ثم جلب بيانات الحساب */
  return syncNow({all:true}).then(function(){
+  pullLibraryApi();
   ui.leaderboard.state='idle';ui.recs.state='idle';ui.commentsCache={};
   ui.bellState={};ui.serverNotifs={state:'idle',list:[],counts:null,at:0};
   ui.serverStats={state:'idle',data:null,at:0};
@@ -5062,11 +5084,60 @@ function doLogout(){
   api('/api/auth/logout',{method:'POST',body:{}}).then(finish,finish);
  else finish();
 }
+function applyLibrarySnapshot(lib){
+ if(!lib)return;
+ if(Array.isArray(lib.favorites))S.favorites=lib.favorites.slice();
+ if(lib.progress&&typeof lib.progress==='object'){
+  Object.keys(lib.progress).forEach(function(id){
+   var p=lib.progress[id]||{};
+   S.progress[id]={chapter:p.chapter,page:p.page,pages:p.pages,
+    scrollRatio:num(p.scrollRatio),at:p.at||now()};
+  });
+ }
+ if(Array.isArray(lib.history)){
+  S.history=lib.history.map(function(en){
+   return{id:en.id,workId:en.workId,chapter:en.chapter,at:en.at||now()};
+  }).sort(function(a,b){return b.at-a.at;}).slice(0,60);
+ }
+ if(Array.isArray(lib.lists)){
+  S.lists=lib.lists.map(function(l){
+   return{id:l.id,name:l.name||t('list'),items:Array.isArray(l.items)?l.items:[]};
+  });
+ }
+ save();
+}
+function pullLibraryApi(){
+ if(!isLoggedIn()||!backendUrl())return Promise.resolve(false);
+ return api('/api/library').then(function(lib){
+  applyLibrarySnapshot(lib);
+  if(view==='library'||view==='home'||view==='favorites')render(true);
+  return true;
+ }).catch(function(){return false;});
+}
+function pushLibraryFavorite(id,on){
+ if(!isLoggedIn()||!backendUrl()||!id)return;
+ var path='/api/library/favorites/'+encodeURIComponent(id);
+ api(path,{method:on?'PUT':'DELETE',body:on?{}:undefined}).catch(function(){});
+}
+var _libraryProgressTimer=null;
+function pushLibraryProgress(workId){
+ if(!isLoggedIn()||!backendUrl()||!workId||!S.progress[workId])return;
+ if(_libraryProgressTimer)clearTimeout(_libraryProgressTimer);
+ _libraryProgressTimer=setTimeout(function(){
+  var p=S.progress[workId];
+  if(!p)return;
+  api('/api/library/progress/'+encodeURIComponent(workId),{
+   method:'PUT',
+   body:{chapter:p.chapter,page:p.page,pages:p.pages,scrollRatio:p.scrollRatio||0}
+  }).catch(function(){});
+ },1200);
+ if(_libraryProgressTimer&&_libraryProgressTimer.unref)_libraryProgressTimer.unref();
+}
 function validateSession(){
  if(!isLoggedIn()||!backendUrl())return;
  api('/api/auth/me').then(function(res){
   AUTH.user=res.user;saveAuth();
-  syncNow();
+  syncNow().then(function(){pullLibraryApi();});
   fetchMyStats();
   fetchServerNotifications();
   flushOfflineQueue();
@@ -5810,8 +5881,8 @@ function myRank(){
    التحديث يفعّل Service Worker المنتظر ويعيد التحميل مرة واحدة؛
    الحالة المحلية والجلسة وطابور المزامنة في localStorage لا
    يمسّها تحديث الهيكل. */
-var APP_VERSION="8.2.0";
-var RELEASE_NOTES=[{"date":"2026-12-17","notes":{"ar":["النسخ الاحتياطي والاستعادة: نسخة JSON للمكتبة والقوائم والتقدم والإعدادات تُنزَّل لجهازك، واستعادة بدمج أو استبدال بعد تحقق الصيغة، ونسخ تلقائي كل يومين يحفظ أحدث 3 نسخ في المتصفح.","رسائل مهمة: إعلانات رسمية ينشرها المشرف فقط (عنوان ونص وصورة اختيارية) مع شارة غير مقروء في القائمة الجانبية — بلا أي رسائل وهمية.","المصادر: عرض رئيسية بكل المصادر أو مصدر مثبّت، تحديث فحص الصحة تلقائيًا عند الفتح، ونطاق مفضّل لكل مصدر (نطاقات مانجا ليك الخمسة) لفحص الصحة والإعداد فقط دون جلب أي محتوى.","التخزين والتحميلات: بحث وفرز بالحجم/الاسم/التاريخ، تنظيف ذكي، واستيراد فصولك ZIP/CBZ للقراءة دون إنترنت وتصدير أي فصل محمّل ZIP إلى جهازك.","تثبيت التطبيق: صفحة تثبيت بزر رسمي عند توفره وخطوات أندرويد/آيفون وإرشاد فتح الرابط من واتساب في المتصفح أولًا، وقائمة جانبية بأقسام واضحة."],"en":["Backup & restore: a JSON backup of your library, lists, progress and settings to download, restore with merge or replace after format validation, and automatic backup every 2 days keeping the latest 3 in the browser.","Important messages: official announcements published by the admin only (title, body, optional image) with an unread badge in the side menu — no fake messages.","Sources: Home display with all sources or one pinned source, automatic health-check updates on open, and a preferred domain per source (MangaLek's five domains) for health-check/config only with no content fetching.","Storage & downloads: search and sort by size/name/date, smart cleanup, import your own ZIP/CBZ chapters for offline reading, and export any downloaded chapter as ZIP to your device.","Install app: an install page with the official prompt when available, Android/iPhone steps, guidance to open the link from WhatsApp in the browser first, and a clearly sectioned side menu."]},"title":{"ar":"نسخ احتياطي ورسائل مهمة واستيراد ZIP وتثبيت التطبيق","en":"Backup, important messages, ZIP import & app install"},"version":"8.2.0"},{"date":"2026-12-16","notes":{"ar":["أعيدت تسمية الموقع من Regressor إلى Musashi في كل الواجهة، وصارت صورة Musashi شعار الموقع وأيقونات التطبيق.","صفحة «المطورون» جديدة ببطاقة المطوّر Musashi، وروابط التواصل ومفتاح البحث يظهران فقط إن ضُبطا من السيرفر."],"en":["The site was renamed from Regressor to Musashi across the whole interface, and the Musashi artwork is now the site logo and app icons.","A new Developers page with the Musashi developer card; contact links and the search key appear only when configured on the server."]},"title":{"ar":"هوية Musashi — إعادة تسمية وصفحة المطورين","en":"Musashi identity — rename and Developers page"},"version":"8.1.0"},{"date":"2026-12-16","notes":{"ar":["صفحة «ما الجديد؟» من الإعدادات والدرج الجانبي تعرض سجل إصدارات المشروع الحقيقي، مع شارة عند وجود ملاحظات غير مقروءة.","فحص تلقائي لملف version.json عند فتح الموقع دون إزعاج: شريط تحديث عند وجود إصدار أحدث، مع تأجيل أو تجاهل محفوظ لكل إصدار.","تحديث Service Worker بأمان: زر تطبيق يفعّل النسخة المنتظرة ويعيد التحميل مرة واحدة دون فقد الحالة المحلية أو الجلسة أو طابور المزامنة.","قارئ أسلَس: أبعاد صور محجوزة تمنع قفز التخطيط، فك تشفير غير متزامن، تحميل كسول للصفحات والأغلفة خارج الشاشة، وحساب صفحة حالية مخزّن بلا إعادة تخطيط لكل إطار.","كاش ذكي في Service Worker: هيكل وأيقونات وصور صفحات بحدود حجم وانتهاء واضحة، دون تخزين API أو بيانات مصادقة أبدًا."],"en":["A What's New page in Settings and the side drawer shows the project's real release history, with a badge for unread notes.","Automatic version.json check when the site opens, without nagging: an update bar for newer releases, with per-version snooze or dismiss saved on the device.","Safe Service Worker updates: an Apply button activates the waiting version and reloads once, without losing local state, session, or the sync queue.","A smoother reader: reserved image dimensions prevent layout jumps, async decoding, lazy loading for off-screen pages and covers, and cached current-page calculation with no per-frame re-layout.","Smart Service Worker caching: shell, icons, and page images with clear size and expiry limits, never caching API or auth data."]},"title":{"ar":"المرحلة د — تحديثات داخل التطبيق وأداء وسلاسة","en":"Phase D — In-app updates, performance and smoothness"},"version":"8.0.0"},{"date":"2026-12-16","notes":{"ar":["زر جرس في صفحة كل عمل يفعّل أو يلغي إشعارات هذا العمل فقط، باشتراك خادمي للمسجّلين وحفظ محلي موثّق للضيوف.","إشعارات داخل الموقع بتبويبين (فصول جديدة وتفاعلات) تُنشأ خادميًا، وWeb Push حقيقي للمشتركين فقط.","خصوصية خادمية للبريد والمكتبة والتعليقات: المخفي لا يغادر API لغير صاحبه.","تعليقات بإعجاب وعدم إعجاب متنافيين وسبويلر محجوب حتى الضغط وترتيب الأحدث أو الأكثر تفاعلًا."],"en":["A bell on each title page toggles notifications for that title only, with server subscriptions for signed-in users and documented local saving for guests.","In-app notifications in two tabs (new chapters and interactions) created on the server, plus real Web Push for subscribers only.","Server-enforced privacy for email, library, and comments: hidden data never leaves the API for anyone but its owner.","Comments with mutually exclusive like/dislike, tap-to-reveal spoilers, and newest or top sorting."]},"title":{"ar":"المرحلة ج — إشعارات لكل عمل وتعليقات وخصوصية","en":"Phase C — Per-title notifications, comments and privacy"},"version":"7.0.0"},{"date":"2026-12-16","notes":{"ar":["حساب سحابي بصورة شخصية مقصوصة دائريًا واسم مستخدم فريد بفحص حي ورمز تحقق بريدي ومعايير كلمة مرور 4 من 4 وحد عمر 13 سنة خادميًا.","ملف شخصي بشارتي مطوّر وعضوية مميزة تُمنحان من السيرفر فقط، وبطاقات ستريك وفصول مكتملة ووقت قراءة خادمية.","وقت القراءة يُحتسب خادميًا من نبضات جلسة القارئ فقط، والمستويات والرتب تتقدم بساعات القراءة الخادمية.","مزامنة بين الأجهزة وطابور دون إنترنت يُزامَن تلقائيًا عند عودة الاتصال دون فقد."],"en":["Cloud account with a circular-cropped photo, unique username with live checking, email verification code, 4-of-4 password criteria, and a server-enforced minimum age of 13.","Profile with developer and premium badges granted by the server only, plus server streak, completed-chapter, and reading-time cards.","Reading time is computed on the server from reader-session heartbeats only, and levels and ranks advance with server reading hours.","Cross-device sync with an offline queue that syncs automatically when the connection returns, without data loss."]},"title":{"ar":"المرحلتان أ وب — حساب سحابي وملف ومستويات خادمية","en":"Phases A and B — Cloud account, profile and server levels"},"version":"6.0.0"},{"date":"2026-12-16","notes":{"ar":["كتالوج صاحب الموقع المرخّص فقط (يبدأ فارغًا بصدق) مع إدارة مشرف وقارئ صور حقيقي وبلاغات صفحات.","باكند Express وSQLite بحسابات ومزامنة وتعليقات وتوصيات وترتيب قراء من بيانات حقيقية فقط.","PWA قابلة للتثبيت مع تحميل فصول فعلي للقراءة دون إنترنت وإشعارات Web Push.","بحث متقدم بتطبيع عربي، وواجهة عربية RTL وإنجليزية LTR كاملة بمفاتيح i18n، ووصولية وهياكل تحميل.","مصدر واجهة منفصل في src/ يُبنى إلى ملف index.html واحد بأداة بناء بلا تبعيات."],"en":["The site owner's licensed catalog only (honestly empty at first) with admin management, a real image reader, and page reports.","Express and SQLite backend with accounts, sync, comments, recommendations, and reader rankings from real data only.","Installable PWA with real chapter downloads for offline reading and Web Push notifications.","Advanced search with Arabic normalization, full Arabic RTL and English LTR interfaces via i18n keys, accessibility, and loading skeletons.","Modular frontend source in src/ built into a single index.html by a dependency-free build tool."]},"title":{"ar":"المراحل 1–5 — الأساس الكامل للموقع","en":"Phases 1-5 — The complete site foundation"},"version":"5.0.0"}];
+var APP_VERSION="8.3.0";
+var RELEASE_NOTES=[{"date":"2026-12-31","notes":{"ar":["واجهة API موحدة: البحث والفصول والقارئ والمكتبة تمر عبر /api/search و/api/reader و/api/library، وإدخال المحتوى يبقى عبر إدارة المشرف.","مصادر المحتوى الرسمية أو المملوكة فقط: كتالوج الموقع، وMangaDex الرسمي عند التفعيل، ومصدر المالك عند ضبط الرابط والمفتاح.","بلا مفتاح أو تفعيل تظهر حالة غير متاح صادقة، ولا يُجلب محتوى من المصادر غير المرخّصة ولا تُعاد قيمة أي مفتاح في الردود.","القارئ يخفي رسالة تعذر التحميل بعد نجاح صورة الصفحة، فلا تغطي الصفحة المعروضة."],"en":["Unified API: search, chapters, reader, and library go through /api/search, /api/reader, and /api/library, and content entry stays on the admin catalog API.","Content sources are official or owner-provided only: the site catalog, official MangaDex when enabled, and the owner source when URL and key are set.","A missing key or enable flag shows an honest unavailable state. Unlicensed sources are not fetched, and no key value is returned in responses.","The reader hides the page-load error after the page image loads, so the error overlay no longer covers a successful page."]},"title":{"ar":"واجهة API موحدة ومصادر رسمية جاهزة للمفاتيح","en":"Unified API and key-ready official sources"},"version":"8.3.0"},{"date":"2026-12-17","notes":{"ar":["النسخ الاحتياطي والاستعادة: نسخة JSON للمكتبة والقوائم والتقدم والإعدادات تُنزَّل لجهازك، واستعادة بدمج أو استبدال بعد تحقق الصيغة، ونسخ تلقائي كل يومين يحفظ أحدث 3 نسخ في المتصفح.","رسائل مهمة: إعلانات رسمية ينشرها المشرف فقط (عنوان ونص وصورة اختيارية) مع شارة غير مقروء في القائمة الجانبية — بلا أي رسائل وهمية.","المصادر: عرض رئيسية بكل المصادر أو مصدر مثبّت، تحديث فحص الصحة تلقائيًا عند الفتح، ونطاق مفضّل لكل مصدر (نطاقات مانجا ليك الخمسة) لفحص الصحة والإعداد فقط دون جلب أي محتوى.","التخزين والتحميلات: بحث وفرز بالحجم/الاسم/التاريخ، تنظيف ذكي، واستيراد فصولك ZIP/CBZ للقراءة دون إنترنت وتصدير أي فصل محمّل ZIP إلى جهازك.","تثبيت التطبيق: صفحة تثبيت بزر رسمي عند توفره وخطوات أندرويد/آيفون وإرشاد فتح الرابط من واتساب في المتصفح أولًا، وقائمة جانبية بأقسام واضحة."],"en":["Backup & restore: a JSON backup of your library, lists, progress and settings to download, restore with merge or replace after format validation, and automatic backup every 2 days keeping the latest 3 in the browser.","Important messages: official announcements published by the admin only (title, body, optional image) with an unread badge in the side menu — no fake messages.","Sources: Home display with all sources or one pinned source, automatic health-check updates on open, and a preferred domain per source (MangaLek's five domains) for health-check/config only with no content fetching.","Storage & downloads: search and sort by size/name/date, smart cleanup, import your own ZIP/CBZ chapters for offline reading, and export any downloaded chapter as ZIP to your device.","Install app: an install page with the official prompt when available, Android/iPhone steps, guidance to open the link from WhatsApp in the browser first, and a clearly sectioned side menu."]},"title":{"ar":"نسخ احتياطي ورسائل مهمة واستيراد ZIP وتثبيت التطبيق","en":"Backup, important messages, ZIP import & app install"},"version":"8.2.0"},{"date":"2026-12-16","notes":{"ar":["أعيدت تسمية الموقع من Regressor إلى Musashi في كل الواجهة، وصارت صورة Musashi شعار الموقع وأيقونات التطبيق.","صفحة «المطورون» جديدة ببطاقة المطوّر Musashi، وروابط التواصل ومفتاح البحث يظهران فقط إن ضُبطا من السيرفر."],"en":["The site was renamed from Regressor to Musashi across the whole interface, and the Musashi artwork is now the site logo and app icons.","A new Developers page with the Musashi developer card; contact links and the search key appear only when configured on the server."]},"title":{"ar":"هوية Musashi — إعادة تسمية وصفحة المطورين","en":"Musashi identity — rename and Developers page"},"version":"8.1.0"},{"date":"2026-12-16","notes":{"ar":["صفحة «ما الجديد؟» من الإعدادات والدرج الجانبي تعرض سجل إصدارات المشروع الحقيقي، مع شارة عند وجود ملاحظات غير مقروءة.","فحص تلقائي لملف version.json عند فتح الموقع دون إزعاج: شريط تحديث عند وجود إصدار أحدث، مع تأجيل أو تجاهل محفوظ لكل إصدار.","تحديث Service Worker بأمان: زر تطبيق يفعّل النسخة المنتظرة ويعيد التحميل مرة واحدة دون فقد الحالة المحلية أو الجلسة أو طابور المزامنة.","قارئ أسلَس: أبعاد صور محجوزة تمنع قفز التخطيط، فك تشفير غير متزامن، تحميل كسول للصفحات والأغلفة خارج الشاشة، وحساب صفحة حالية مخزّن بلا إعادة تخطيط لكل إطار.","كاش ذكي في Service Worker: هيكل وأيقونات وصور صفحات بحدود حجم وانتهاء واضحة، دون تخزين API أو بيانات مصادقة أبدًا."],"en":["A What's New page in Settings and the side drawer shows the project's real release history, with a badge for unread notes.","Automatic version.json check when the site opens, without nagging: an update bar for newer releases, with per-version snooze or dismiss saved on the device.","Safe Service Worker updates: an Apply button activates the waiting version and reloads once, without losing local state, session, or the sync queue.","A smoother reader: reserved image dimensions prevent layout jumps, async decoding, lazy loading for off-screen pages and covers, and cached current-page calculation with no per-frame re-layout.","Smart Service Worker caching: shell, icons, and page images with clear size and expiry limits, never caching API or auth data."]},"title":{"ar":"المرحلة د — تحديثات داخل التطبيق وأداء وسلاسة","en":"Phase D — In-app updates, performance and smoothness"},"version":"8.0.0"},{"date":"2026-12-16","notes":{"ar":["زر جرس في صفحة كل عمل يفعّل أو يلغي إشعارات هذا العمل فقط، باشتراك خادمي للمسجّلين وحفظ محلي موثّق للضيوف.","إشعارات داخل الموقع بتبويبين (فصول جديدة وتفاعلات) تُنشأ خادميًا، وWeb Push حقيقي للمشتركين فقط.","خصوصية خادمية للبريد والمكتبة والتعليقات: المخفي لا يغادر API لغير صاحبه.","تعليقات بإعجاب وعدم إعجاب متنافيين وسبويلر محجوب حتى الضغط وترتيب الأحدث أو الأكثر تفاعلًا."],"en":["A bell on each title page toggles notifications for that title only, with server subscriptions for signed-in users and documented local saving for guests.","In-app notifications in two tabs (new chapters and interactions) created on the server, plus real Web Push for subscribers only.","Server-enforced privacy for email, library, and comments: hidden data never leaves the API for anyone but its owner.","Comments with mutually exclusive like/dislike, tap-to-reveal spoilers, and newest or top sorting."]},"title":{"ar":"المرحلة ج — إشعارات لكل عمل وتعليقات وخصوصية","en":"Phase C — Per-title notifications, comments and privacy"},"version":"7.0.0"},{"date":"2026-12-16","notes":{"ar":["حساب سحابي بصورة شخصية مقصوصة دائريًا واسم مستخدم فريد بفحص حي ورمز تحقق بريدي ومعايير كلمة مرور 4 من 4 وحد عمر 13 سنة خادميًا.","ملف شخصي بشارتي مطوّر وعضوية مميزة تُمنحان من السيرفر فقط، وبطاقات ستريك وفصول مكتملة ووقت قراءة خادمية.","وقت القراءة يُحتسب خادميًا من نبضات جلسة القارئ فقط، والمستويات والرتب تتقدم بساعات القراءة الخادمية.","مزامنة بين الأجهزة وطابور دون إنترنت يُزامَن تلقائيًا عند عودة الاتصال دون فقد."],"en":["Cloud account with a circular-cropped photo, unique username with live checking, email verification code, 4-of-4 password criteria, and a server-enforced minimum age of 13.","Profile with developer and premium badges granted by the server only, plus server streak, completed-chapter, and reading-time cards.","Reading time is computed on the server from reader-session heartbeats only, and levels and ranks advance with server reading hours.","Cross-device sync with an offline queue that syncs automatically when the connection returns, without data loss."]},"title":{"ar":"المرحلتان أ وب — حساب سحابي وملف ومستويات خادمية","en":"Phases A and B — Cloud account, profile and server levels"},"version":"6.0.0"},{"date":"2026-12-16","notes":{"ar":["كتالوج صاحب الموقع المرخّص فقط (يبدأ فارغًا بصدق) مع إدارة مشرف وقارئ صور حقيقي وبلاغات صفحات.","باكند Express وSQLite بحسابات ومزامنة وتعليقات وتوصيات وترتيب قراء من بيانات حقيقية فقط.","PWA قابلة للتثبيت مع تحميل فصول فعلي للقراءة دون إنترنت وإشعارات Web Push.","بحث متقدم بتطبيع عربي، وواجهة عربية RTL وإنجليزية LTR كاملة بمفاتيح i18n، ووصولية وهياكل تحميل.","مصدر واجهة منفصل في src/ يُبنى إلى ملف index.html واحد بأداة بناء بلا تبعيات."],"en":["The site owner's licensed catalog only (honestly empty at first) with admin management, a real image reader, and page reports.","Express and SQLite backend with accounts, sync, comments, recommendations, and reader rankings from real data only.","Installable PWA with real chapter downloads for offline reading and Web Push notifications.","Advanced search with Arabic normalization, full Arabic RTL and English LTR interfaces via i18n keys, accessibility, and loading skeletons.","Modular frontend source in src/ built into a single index.html by a dependency-free build tool."]},"title":{"ar":"المراحل 1–5 — الأساس الكامل للموقع","en":"Phases 1-5 — The complete site foundation"},"version":"5.0.0"}];
 var UPDATE_STATE_KEY='regressor_update_state_v1';
 var UPDATE_SNOOZE_MS=24*60*60*1000;
 ui.remoteVersion='';ui.remoteRelease=null;
@@ -6637,10 +6708,16 @@ function startCarousel(){
 }
 
 /* ============ search ============ */
-function workSourceId(w){return w&&w.source==='catalog'?'catalog':null;}
+function workSourceId(w){
+ if(!w)return null;
+ if(w.source==='mangadex'||w.source==='owner'||w.source==='catalog')return w.source;
+ return 'catalog';
+}
 function enabledSourceIds(){return S.sources.filter(function(s){return s.enabled;}).map(function(s){return s.id;});}
 function enabledSourceNames(){return S.sources.filter(function(s){return s.enabled;}).map(function(s){return s.name;});}
 function sourceNameForWork(w){
+ if(w&&w.source==='mangadex')return t('mangaDexOfficial');
+ if(w&&w.source==='owner')return t('ownerSource');
  if(w&&w.source==='catalog')return t('siteCatalog');
  return (w&&w.sourceName)||t('siteCatalog');
 }
@@ -6667,7 +6744,9 @@ function fmtApiChecked(src){
  var months=[t('january'),t('february'),t('march'),t('april'),t('may'),t('june'),t('july'),t('august'),t('september'),t('october'),t('november'),t('december')];
  return Number(m[3])+' '+months[Number(m[2])-1]+' '+m[1];
 }
-function workSourceEnabled(w){return !!w&&w.source==='catalog';}
+function workSourceEnabled(w){
+ return !!w&&(w.source==='catalog'||w.source==='mangadex'||w.source==='owner'||!w.source);
+}
 function searchFiltersActive(){
  return !!(ui.searchGenre||ui.searchStatus||ui.searchYear||
   (ui.searchSort&&ui.searchSort!=='updated'));
@@ -6709,21 +6788,36 @@ function searchResultsHTML(){
    return emptyHTML('search',t('noResults'),t('noDownloadedTitlesMatchYourSearch'));
   return t('results_a7a76')+dlList.length+t('title_6eaf8')+dlList.map(workCard).join('')+'</div>';
  }
- if(chip!=='all'&&chip!=='catalog'){
+ if(chip!=='all'&&chip!=='catalog'&&chip!=='mangadex'&&chip!=='owner'){
   var src=S.sources.filter(function(s){return s.id===chip;})[0];
   return emptyHTML('globe',t('noTitlesFromThisSourceYet'),
    t('contentFrom_86d1a')+(src?sourceDisplayName(src):t('thisSource'))+t('isNotConnectedContentIsOnly_eedc1'));
  }
  var list=catalogList('search');
  fetchCatalogList('search',{q:ui.searchQ.trim(),genre:ui.searchGenre,
-  status:ui.searchStatus,year:ui.searchYear,sort:ui.searchSort||'updated',limit:24});
+  status:ui.searchStatus,year:ui.searchYear,sort:ui.searchSort||'updated',
+  limit:24,source:chip==='all'?'all':chip});
+ if(list.state==='error'&&list.error&&(list.error.status===503||list.error.error==='source_key_missing'||list.error.error==='mangadex_disabled')){
+  return emptyHTML('globe',t('sourceUnavailable'),
+   (list.error.detail||list.error.message||t('sourceUnavailableDetail')));
+ }
  if(list.items.length){
-  return t('results_a7a76')+list.total+t('title_52bcf')+
+  var note='';
+  if(chip==='all'&&list.unavailable&&list.unavailable.length){
+   note='<div class="catalog-state">'+esc(t('someSourcesUnavailable'))+'</div>';
+  }
+  return note+t('results_a7a76')+list.total+t('title_52bcf')+
    '<div class="grid">'+list.items.map(workCard).join('')+'</div>'+
    catalogLoadMoreHTML(list,'search');
  }
- if(list.state==='ok')
+ if(list.state==='ok'){
+  if(chip==='mangadex'||chip==='owner'){
+   var st=(list.sources||[]).filter(function(s){return s.id===chip;})[0];
+   if(st&&!st.available)
+    return emptyHTML('globe',t('sourceUnavailable'),st.unavailableDetail||t('sourceUnavailableDetail'));
+  }
   return emptyHTML('search',t('noResults'),t('tryAnotherWordOrGenre'));
+ }
  return catalogStateHTML(list,t('noResults'),t('theCatalogIsEmptyYet'));
 }
 function searchFiltersHTML(){
@@ -6763,7 +6857,9 @@ function searchFiltersHTML(){
  return h;
 }
 function vSearch(){
- var chips=[['all',t('allSources')],['catalog',t('siteCatalog')],['downloaded',t('downloadedLibrary')]]
+ var chips=[['all',t('allSources')],['catalog',t('siteCatalog')],
+  ['mangadex',t('mangaDexOfficial')],['owner',t('ownerSource')],
+  ['downloaded',t('downloadedLibrary')]]
   .concat(S.sources.filter(function(s){return s.enabled;}).map(function(s){return[s.id,sourceDisplayName(s)];}));
  var h=pageHead(t('searchTheCatalog'));
  h+='<form id="searchForm"><div class="searchbox">'+ic('search')+t('searchTheCatalogInputIdSearchInput_fba52')+esc(ui.searchQ)+'" autocomplete="off" enterkeyhint="search"></div></form>';
@@ -7104,6 +7200,7 @@ function saveReaderProgress(){
  S.progress[r.workId]={chapter:r.chapter,page:r.page,
   pages:total||r.page,scrollRatio:r.scrollRatio||0,at:now()};
  if(total&&r.page>=total)queueChapterCompletion(r.workId,r.chapter);
+ if(typeof pushLibraryProgress==='function')pushLibraryProgress(r.workId);
 }
 /* مواضع الصفحات مخزّنة: تُحسب مرة وتُبطل عند تحميل صورة أو تغيّر
    عرض الحاوية، فلا يقرأ معالج التمرير offsetTop لكل صفحة في كل
@@ -7214,7 +7311,9 @@ function loadReaderChapter(){
   r.state='loading';
   return Promise.all([
    ensureWorkDetail(workId),
-   SOURCE_ADAPTER.getPages('catalog',workId+':'+chapter)
+   api('/api/reader/works/'+encodeURIComponent(workId)+
+    '/chapters/'+encodeURIComponent(chapter)+'/pages')
+    .then(function(res){return res.pages||[];})
   ]).then(function(parts){
    if(!still())return false;
    var detail=CATALOG_DETAIL[workId];
@@ -7352,6 +7451,30 @@ function vSuggestions(){
 
 /* ============ sources ============ */
 function activeSources(){return S.sources.filter(function(s){return s.enabled;}).length;}
+function officialSourcesHTML(){
+ if(!backendUrl())return'';
+ if(!ui.interfaceSources){
+  ui.interfaceSources={state:'loading',list:[]};
+  api('/api/interface').then(function(res){
+   ui.interfaceSources={state:'ok',list:res.sources||[]};
+   if(view==='sources')render(true);
+  }).catch(function(){
+   ui.interfaceSources={state:'error',list:[]};
+  });
+ }
+ var list=(ui.interfaceSources&&ui.interfaceSources.list)||[];
+ var official=list.filter(function(s){return s.id==='mangadex'||s.id==='owner';});
+ if(!official.length)return'';
+ return official.map(function(s){
+  var ok=!!s.available;
+  return '<div class="card src-card"><div class="src-head"><span class="src-name">'+
+   esc(s.id==='mangadex'?t('mangaDexOfficial'):t('ownerSource'))+'</span></div>'+
+   '<div class="api-detail">'+esc(ok?(s.id==='mangadex'?t('mangaDexOfficial'):t('ownerSource')):
+    (s.unavailableDetail||t('sourceUnavailableDetail')))+'</div>'+
+   '<div class="src-foot"><span class="'+(ok?'status-ok':'status-warn')+'"><span class="status-dot"></span>'+
+   esc(ok?t('connectedToTheBackend'):t('sourceUnavailable'))+'</span></div></div>';
+ }).join('');
+}
 function vSources(){
  var list=S.sources.filter(function(s){return arabicSearchMatch(sourceDisplayName(s)+' '+s.name+' '+s.url,ui.srcQ);});
  var h=pageHead(t('sourcesAndExtensions'));
@@ -7367,6 +7490,7 @@ function vSources(){
   t('realSearchChaptersAndPagesFrom_1ab90')+
   '<div class="src-foot"><span class="'+(backendUrl()?'status-ok':'status-warn')+'"><span class="status-dot"></span>'+(backendUrl()?t('connectedToTheBackend'):t('backendNotConnected'))+'</span>'+
   '<button class="ping-btn" data-action="ping-catalog">'+ic('refresh','sm')+t('checkCatalog_e3176');
+ h+=officialSourcesHTML();
  h+='<div id="srcList">'+sourcesListHTML(list)+'</div>';
  h+='<button class="btn ghost block" data-action="add-source" style="margin-top:6px">'+ic('plus','sm')+t('addANewSource_5a4b4');
  return h;
@@ -7961,6 +8085,7 @@ var ACTIONS={
     }
    }
    save();schedulePushSync();
+   if(typeof pushLibraryFavorite==='function')pushLibraryFavorite(id,i<0);
    if(view==='reader'&&el){el.style.color=isFav(id)?'var(--red)':'inherit';return;}
    render(true);
  },
@@ -10701,7 +10826,9 @@ function downloadChapter(workId,chapter,opts){
  var retryDelayMs=opts.retryDelayMs==null?600:opts.retryDelayMs;
  var signal=opts.signal||null;
  var pagesPromise=opts.pages?Promise.resolve(opts.pages)
-  :SOURCE_ADAPTER.getPages('catalog',workId+':'+chapter);
+  :api('/api/reader/works/'+encodeURIComponent(workId)+
+    '/chapters/'+encodeURIComponent(chapter)+'/pages')
+    .then(function(res){return res.pages||[];});
  function aborted(){return !!(signal&&signal.aborted);}
  function progress(meta,pageNumber){
   if(opts.onProgress)opts.onProgress({
@@ -12151,7 +12278,9 @@ function fetchChapterPageBlobs(workId,chapter,opts){
  var attempts=Math.max(1,opts.attempts||3);
  var signal=opts.signal||null;
  var pagesPromise=opts.pages?Promise.resolve(opts.pages)
-  :SOURCE_ADAPTER.getPages('catalog',workId+':'+chapter);
+  :api('/api/reader/works/'+encodeURIComponent(workId)+
+    '/chapters/'+encodeURIComponent(chapter)+'/pages')
+    .then(function(res){return res.pages||[];});
  function aborted(){return !!(signal&&signal.aborted);}
  return pagesPromise.then(function(pages){
   pages=(pages||[]).slice()

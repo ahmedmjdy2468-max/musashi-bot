@@ -102,6 +102,7 @@ var ACTIONS={
     }
    }
    save();schedulePushSync();
+   if(typeof pushLibraryFavorite==='function')pushLibraryFavorite(id,i<0);
    if(view==='reader'&&el){el.style.color=isFav(id)?'var(--red)':'inherit';return;}
    render(true);
  },

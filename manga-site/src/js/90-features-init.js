@@ -1747,7 +1747,9 @@ function downloadChapter(workId,chapter,opts){
  var retryDelayMs=opts.retryDelayMs==null?600:opts.retryDelayMs;
  var signal=opts.signal||null;
  var pagesPromise=opts.pages?Promise.resolve(opts.pages)
-  :SOURCE_ADAPTER.getPages('catalog',workId+':'+chapter);
+  :api('/api/reader/works/'+encodeURIComponent(workId)+
+    '/chapters/'+encodeURIComponent(chapter)+'/pages')
+    .then(function(res){return res.pages||[];});
  function aborted(){return !!(signal&&signal.aborted);}
  function progress(meta,pageNumber){
   if(opts.onProgress)opts.onProgress({

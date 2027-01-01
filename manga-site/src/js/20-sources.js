@@ -237,20 +237,20 @@ SOURCE_ADAPTER.registerLicensed('catalog',{
    (opts.year?'&year='+encodeURIComponent(opts.year):'')+
    '&sort='+encodeURIComponent(opts.sort||'updated');
   return SourceRequestLayer.request('catalog','catalog:search:'+qs,
-   function(){return api('/api/catalog/works?'+qs);},
+   function(){return api('/api/search?source=catalog&'+qs);},
    {ttlMs:30000,minIntervalMs:20,attempts:2});
  },
  getManga:function(id){
   return SourceRequestLayer.request('catalog','catalog:work:'+id,
    function(){
-    return api('/api/catalog/works/'+encodeURIComponent(id))
+    return api('/api/reader/works/'+encodeURIComponent(id))
      .then(function(res){return res.work;});
    },{ttlMs:30000,minIntervalMs:20,attempts:2});
  },
  getChapters:function(mangaId){
   return SourceRequestLayer.request('catalog','catalog:chapters:'+mangaId,
    function(){
-    return api('/api/catalog/works/'+encodeURIComponent(mangaId)+'/chapters')
+    return api('/api/reader/works/'+encodeURIComponent(mangaId)+'/chapters')
      .then(function(res){return res.chapters||[];});
    },{ttlMs:30000,minIntervalMs:20,attempts:2});
  },
@@ -260,7 +260,7 @@ SOURCE_ADAPTER.registerLicensed('catalog',{
   var number=sep>0?raw.slice(sep+1):'';
   return SourceRequestLayer.request('catalog','catalog:pages:'+raw,
    function(){
-    return api('/api/catalog/works/'+encodeURIComponent(workId)+
+    return api('/api/reader/works/'+encodeURIComponent(workId)+
      '/chapters/'+encodeURIComponent(number)+'/pages')
      .then(function(res){return res.pages||[];});
    },{ttlMs:30000,minIntervalMs:20,attempts:2});
