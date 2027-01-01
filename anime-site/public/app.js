@@ -684,7 +684,7 @@ const sectionHead = (title, moreHref, sub = '') => `<div class="section-head"><h
   ${moreHref ? `<a class="more" href="${moreHref}">${t().more} ${icon('arrow', 'ic flip-rtl')}</a>` : ''}</div>`;
 function railSection(title, items, moreHref, sub, extraClass = '') {
   if (!items?.length) return '';
-  return `<section class="section${extraClass ? ' ' + extraClass : ''}">${sectionHead(title, moreHref, sub)}<div class="rail">${items.map(card).join('')}</div></section>`;
+  return `<section class="section${extraClass ? ' ' + extraClass : ''}">${sectionHead(title, moreHref, sub)}<div class="rail home-rail">${items.map(card).join('')}</div></section>`;
 }
 function gridSection(title, items, moreHref, sub) {
   if (!items?.length) return '';
@@ -978,14 +978,14 @@ async function viewHome(app) {
     const teamMembers = arr(teamRaw?.members).slice(0, 6);
     const teamBlock = `<section class="section spotlight">${sectionHead('فريق موساشي', '#/team')}
       <div class="team-home">
-        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.4.0" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.5.0" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
         ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}${teamBadge(u.role)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
       </div>
       ${teamMembers.length ? '' : `<p class="hint">المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.</p>`}
     </section>`;
     const myEntries = Object.entries(library).sort((a, b) => (b[1].updatedAt || b[1].addedAt || 0) - (a[1].updatedAt || a[1].addedAt || 0));
     const myBlock = myEntries.length ? `<section class="section">${sectionHead(lang === 'ar' ? 'أعمالي وأتابعها' : 'My anime', '#/library')}
-      <div class="rail">${myEntries.slice(0, 14).map(([id, v]) => libCard(id, v)).join('')}</div></section>`
+      <div class="rail home-rail">${myEntries.slice(0, 14).map(([id, v]) => libCard(id, v)).join('')}</div></section>`
       : `<section class="section"><div class="invite-card"><div><h2>${lang === 'ar' ? 'أعمالك تبدأ من هنا' : 'Your anime starts here'}</h2>
         <p>${me ? (lang === 'ar' ? 'اضغط قلب أي عمل أو أضفه لمكتبتك، وستجده هنا وفي ملفك على كل أجهزتك.' : 'Heart any title or add it to your library and find it here on every device.')
                 : (lang === 'ar' ? 'سجّل الدخول لتحفظ أعمالك وقوائمك وتتابع حلقاتك على كل أجهزتك.' : 'Log in to save your titles and follow episodes on every device.')}</p></div>
@@ -1017,7 +1017,7 @@ async function viewHome(app) {
       ${genreBlock}
       ${railSection(t().newest, home.newest.slice(0, 14), '#/browse?sort=newest')}
       ${home.manga.length ? `<section class="section">${sectionHead(t().manga)}
-        <div class="rail">${home.manga.slice(0, 14).map(m => { m = normAnime(m);
+        <div class="rail home-rail">${home.manga.slice(0, 14).map(m => { m = normAnime(m);
           return `<article class="card" role="link" tabindex="0" data-go="#/browse?q=${encodeURIComponent(titleOf(m))}">
             <div class="card-poster">${imgTag(m.cover, m.id)}${scoreOf(m) ? `<span class="card-score">${starFill()}${scoreOf(m).toFixed(1)}</span>` : ''}</div>
             <h3 dir="auto">${esc(titleOf(m))}</h3><div class="card-sub"><span>${t().manga}</span>${m.chapters ? `<span>${m.chapters} ${lang === 'ar' ? 'فصل' : 'ch'}</span>` : ''}</div></article>`; }).join('')}
@@ -1105,7 +1105,7 @@ async function fillDiscover() {
     try {
       const items = (await searchGenre(b.dataset.mood)).slice(0, 12); remember(items);
       out.innerHTML = items.length
-        ? `<div class="rail" style="margin-top:18px">${items.map(card).join('')}</div>
+        ? `<div class="rail home-rail home-rail-all" style="margin-top:18px">${items.map(card).join('')}</div>
            <p style="margin-top:6px"><a class="more" href="#/browse?genre=${encodeURIComponent(b.dataset.mood)}">${t().more} ${icon('arrow', 'ic flip-rtl')}</a></p>`
         : emptyBox(t().empty, t().emptyHint, 'spark');
       startCountdowns();
@@ -1143,7 +1143,7 @@ async function fillDiscover() {
       bb.innerHTML = `<div style="margin-top:34px">${sectionHead(ar ? 'لأنك تابعت' : 'Because you followed',
         '#/browse?genre=' + encodeURIComponent(topGenres[0]),
         (ar ? 'من تصنيفات مكتبتك: ' : 'From your library genres: ') + topGenres.map(genreLabel).join(' · '))}
-        <div class="rail">${pick.map(card).join('')}</div></div>`;
+        <div class="rail home-rail home-rail-all">${pick.map(card).join('')}</div></div>`;
       startCountdowns();
     }
   } catch { /* section simply stays hidden */ }
@@ -1753,7 +1753,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.4.0" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.5.0" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -2895,7 +2895,7 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.4.0" alt="شعار موساشي">
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.5.0" alt="شعار موساشي">
         <strong dir="auto">${esc(j.founder?.name || 'Musashi')}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
