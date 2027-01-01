@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EZzH3i2xhmlvgQR1jE9Ff3AYPobO3nijdoY7nhsTCz0='; style-src 'self' 'sha256-oOGHqd1r9VoUBS6YcK1ePV2sZcCH0HwxFUuu11Hn9A8='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GAxydujztY5POnFzSgVyN6wgDRHZAkjmqyNlnFfEt50='; style-src 'self' 'sha256-oOGHqd1r9VoUBS6YcK1ePV2sZcCH0HwxFUuu11Hn9A8='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4363,7 +4363,7 @@ function sourceCatalogCardHTML(){
   '<div class="field" style="margin-top:12px"><label for="sourceCatalogUrl">'+
   tt('رابط كتالوج المصادر (اختياري — تجاوز الافتراضي)','Source catalog URL (optional override)')+'</label>'+
   '<input id="sourceCatalogUrl" dir="ltr" style="text-align:left;width:100%;box-sizing:border-box" '+
-  'placeholder="https://example.com/catalog" value="'+
+  'placeholder="'+tt('الصق رابط ملف المصادر هنا','Paste the sources file URL here')+'" value="'+
   esc(url)+'"></div>'+
   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
   '<button class="btn" data-action="source-catalog-save" style="flex:1 1 140px;min-height:44px">'+
@@ -7690,7 +7690,7 @@ function luxPalettesHTML(st){
  h+='<div class="card"><button class="account-card" data-action="nav" data-id="'+(isLoggedIn()?'profile':'auth')+'">'+
   myAvatarHTML('')+
   '<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:19px">'+esc(isLoggedIn()?p.name:t('guest'))+'</div>'+
-  '<div class="sub">'+fmtHM(totalReadMin())+String(t('reading_ef023')).replace(/\s*·\s*$/,'')+'</div>'+
+  '<div class="sub">'+(effectiveLang()==='en'?fmtHM(totalReadMin()):t('hoursMinutesHM',{h:Math.floor(totalReadMin()/60),m:totalReadMin()%60}))+String(t('reading_ef023')).replace(/\s*·\s*$/,'')+'</div>'+
   '<div class="sub">'+completedChapters()+t('chapterStreak_56b99')+streakDays()+String(t('days_37dcf')).replace(/<[^>]+>/g,'')+'</div></div>'+ic('chevL')+'</button>'+
   '<button class="btn block" data-action="nav" data-id="leaderboard" style="margin-top:14px">'+ic('trophy','sm')+t('topRankedYourRank_2c678')+(myRank()?'#'+myRank():'—')+'</button></div>';
  h+=accountSectionHTML();
@@ -9416,7 +9416,7 @@ function vProfile(){
   return pageHead(t('myProfile'))+
    '<div class="notif-empty"><div class="bell-wrap">'+ic('user')+'</div>'+
    t('youAreBrowsingAsAGuest_27575')+
-   t('yourDataIsSavedOnThis_2a683')+fmtHM(totalReadMin())+t('reading_ef023')+completedChapters()+t('completedChapterStreak_1fe6d')+streakDays()+t('daysLogInToSyncIt_a0c96')+
+   t('yourDataIsSavedOnThis_2a683')+(effectiveLang()==='en'?fmtHM(totalReadMin()):t('hoursMinutesHM',{h:Math.floor(totalReadMin()/60),m:totalReadMin()%60}))+t('reading_ef023')+completedChapters()+t('completedChapterStreak_1fe6d')+streakDays()+t('daysLogInToSyncIt_a0c96')+
    '<div class="sub" style="margin-top:10px;line-height:1.8">'+esc(t('guestLocalStatsNote'))+'</div>'+
    '<button class="btn block" data-action="nav" data-id="auth" style="margin-top:22px;padding:15px">'+ic('user','sm')+t('logInCreateAccount_a99d1')+
    '<button class="btn ghost block" data-action="nav" data-id="stats" style="margin-top:12px">'+ic('chart','sm')+t('readingStats_fa6f0');

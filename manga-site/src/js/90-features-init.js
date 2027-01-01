@@ -463,7 +463,7 @@ function vProfile(){
   return pageHead(t('myProfile'))+
    '<div class="notif-empty"><div class="bell-wrap">'+ic('user')+'</div>'+
    t('youAreBrowsingAsAGuest_27575')+
-   t('yourDataIsSavedOnThis_2a683')+fmtHM(totalReadMin())+t('reading_ef023')+completedChapters()+t('completedChapterStreak_1fe6d')+streakDays()+t('daysLogInToSyncIt_a0c96')+
+   t('yourDataIsSavedOnThis_2a683')+(effectiveLang()==='en'?fmtHM(totalReadMin()):t('hoursMinutesHM',{h:Math.floor(totalReadMin()/60),m:totalReadMin()%60}))+t('reading_ef023')+completedChapters()+t('completedChapterStreak_1fe6d')+streakDays()+t('daysLogInToSyncIt_a0c96')+
    '<div class="sub" style="margin-top:10px;line-height:1.8">'+esc(t('guestLocalStatsNote'))+'</div>'+
    '<button class="btn block" data-action="nav" data-id="auth" style="margin-top:22px;padding:15px">'+ic('user','sm')+t('logInCreateAccount_a99d1')+
    '<button class="btn ghost block" data-action="nav" data-id="stats" style="margin-top:12px">'+ic('chart','sm')+t('readingStats_fa6f0');

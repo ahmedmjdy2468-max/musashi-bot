@@ -971,8 +971,8 @@ async function viewHome(app) {
     const teamMembers = arr(teamRaw?.members).slice(0, 6);
     const teamBlock = `<section class="section spotlight">${sectionHead(lang === 'ar' ? 'فريق موساشي' : 'Musashi team', '#/team')}
       <div class="team-home">
-        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.0.3" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}</strong><small>${lang === 'ar' ? 'مؤسس موساشي أنمي' : 'Founder'}</small></a>
-        ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.0.4" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}</strong><small>${lang === 'ar' ? 'مؤسس موساشي أنمي' : 'Founder'}</small></a>
+        ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
       </div>
       ${teamMembers.length ? '' : `<p class="hint">${lang === 'ar' ? 'المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.' : 'Moderators and editors appear here once appointed.'}</p>`}
     </section>`;
@@ -1733,7 +1733,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.0.3" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.0.4" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -2593,7 +2593,7 @@ async function viewCharacter(app, id) {
     const media = arr(c.media);
     remember(media.filter(m => m.id).map(m => ({ id: m.id, title: m.title, cover: m.cover, format: m.format, status: m.status, score: m.score })));
     app.innerHTML = `<section class="char-hero">
-      <div class="char-photo">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<span class="ph">${icon('user')}</span>`}</div>
+      <div class="char-photo">${c.image ? `<img src="${esc(c.image)}" alt="" decoding="async" referrerpolicy="no-referrer">` : `<span class="ph">${icon('user')}</span>`}</div>
       <div style="min-width:0"><span class="hero-kicker">${icon('spark')} ${ar ? 'شخصية' : 'Character'}</span>
         <h1 dir="auto">${esc(c.name)}</h1>
         ${c.native ? `<p class="char-native" dir="auto">${esc(c.native)}</p>` : ''}
@@ -2624,7 +2624,7 @@ async function viewStaff(app, id) {
     const media = arr(c.media);
     remember(media.filter(m => m.id).map(m => ({ id: m.id, title: m.title, cover: m.cover, format: m.format, status: m.status, score: m.score })));
     app.innerHTML = `<section class="char-hero">
-      <div class="char-photo">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<span class="ph">${icon('user')}</span>`}</div>
+      <div class="char-photo">${c.image ? `<img src="${esc(c.image)}" alt="" decoding="async" referrerpolicy="no-referrer">` : `<span class="ph">${icon('user')}</span>`}</div>
       <div style="min-width:0"><span class="hero-kicker">${icon('spark')} ${ar ? 'مؤدّي صوت / طاقم عمل' : 'Voice actor / staff'}</span>
         <h1 dir="auto">${esc(c.name)}</h1>
         ${c.native ? `<p class="char-native" dir="auto">${esc(c.native)}</p>` : ''}
@@ -2875,12 +2875,12 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.0.3" alt="شعار موساشي">
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.0.4" alt="شعار موساشي">
         <strong dir="auto">${esc(j.founder?.name || 'Musashi')}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
       ${members.map(u => {
-        const inner = `${u.avatar ? `<img loading="lazy" src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'M').trim().charAt(0).toUpperCase())}</span>`}
+        const inner = `${u.avatar ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'M').trim().charAt(0).toUpperCase())}</span>`}
           <strong dir="auto">${esc(u.name)}${teamBadge(u.role)}</strong><small>${esc(u.teamRole || '')}${u.username ? ` · <span dir="ltr">@${esc(u.username)}</span>` : ''}</small>
           ${u.bio ? `<p class="person-desc">${esc(u.bio)}</p>` : ''}`;
         return u.username ? `<a class="person person-link team-card" href="#/user/${encodeURIComponent(u.username)}">${inner}<span class="person-open">${ar ? 'افتح الملف' : 'Open profile'}</span></a>`

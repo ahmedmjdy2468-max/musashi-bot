@@ -319,7 +319,7 @@ function sourceCatalogCardHTML(){
   '<div class="field" style="margin-top:12px"><label for="sourceCatalogUrl">'+
   tt('رابط كتالوج المصادر (اختياري — تجاوز الافتراضي)','Source catalog URL (optional override)')+'</label>'+
   '<input id="sourceCatalogUrl" dir="ltr" style="text-align:left;width:100%;box-sizing:border-box" '+
-  'placeholder="https://example.com/catalog" value="'+
+  'placeholder="'+tt('الصق رابط ملف المصادر هنا','Paste the sources file URL here')+'" value="'+
   esc(url)+'"></div>'+
   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
   '<button class="btn" data-action="source-catalog-save" style="flex:1 1 140px;min-height:44px">'+

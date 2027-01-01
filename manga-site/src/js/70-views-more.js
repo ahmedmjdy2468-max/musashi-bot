@@ -396,7 +396,7 @@ function luxPalettesHTML(st){
  h+='<div class="card"><button class="account-card" data-action="nav" data-id="'+(isLoggedIn()?'profile':'auth')+'">'+
   myAvatarHTML('')+
   '<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:19px">'+esc(isLoggedIn()?p.name:t('guest'))+'</div>'+
-  '<div class="sub">'+fmtHM(totalReadMin())+String(t('reading_ef023')).replace(/\s*·\s*$/,'')+'</div>'+
+  '<div class="sub">'+(effectiveLang()==='en'?fmtHM(totalReadMin()):t('hoursMinutesHM',{h:Math.floor(totalReadMin()/60),m:totalReadMin()%60}))+String(t('reading_ef023')).replace(/\s*·\s*$/,'')+'</div>'+
   '<div class="sub">'+completedChapters()+t('chapterStreak_56b99')+streakDays()+String(t('days_37dcf')).replace(/<[^>]+>/g,'')+'</div></div>'+ic('chevL')+'</button>'+
   '<button class="btn block" data-action="nav" data-id="leaderboard" style="margin-top:14px">'+ic('trophy','sm')+t('topRankedYourRank_2c678')+(myRank()?'#'+myRank():'—')+'</button></div>';
  h+=accountSectionHTML();
