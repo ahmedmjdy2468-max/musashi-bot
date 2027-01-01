@@ -140,19 +140,21 @@ test("T6) .فحص_رقم يرفض الرقم غير الصالح ويحلّل ا
   const good = makeM({ command: "فحص_رقم", args: ["966501234567"], text: "966501234567" });
   const conn2 = makeConn();
   await webTools(good, { conn: conn2, command: "فحص_رقم", args: ["966501234567"], text: "966501234567" });
-  assert.equal(conn2.sent.length, 1);
-  const text = conn2.sent[0].payload.text;
-  assert.match(text, /SA/u);
-  assert.match(text, /\+966 50 123 4567/u);
-  assert.match(text, /https:\/\/wa\.me\/966501234567/u);
+  const out = [...good.replies, ...conn2.sent.map((item) => JSON.stringify(item.payload))].join("\n");
+  assert.match(out, /SA/u);
+  assert.match(out, /صالح/u);
+  assert.doesNotMatch(out, /966501234567/u);
+  assert.doesNotMatch(out, /https?:\/\//u);
 });
 
-test("T7) .رابط_واتس يولّد رابط wa.me مباشر", async () => {
+test("T7) .رابط_واتس يفتح واتساب بزر أخضر بلا رقم أو رابط مكشوف", async () => {
   const m = makeM({ command: "رابط_واتس", args: ["966501234567"], text: "966501234567" });
   const conn = makeConn();
   await webTools(m, { conn, command: "رابط_واتس", args: ["966501234567"], text: "966501234567" });
-  assert.equal(conn.sent.length, 1);
-  assert.match(conn.sent[0].payload.text, /https:\/\/wa\.me\/966501234567/u);
+  const out = [...m.replies, ...conn.sent.map((item) => JSON.stringify(item.payload))].join("\n");
+  assert.match(out, /واتساب/u);
+  assert.doesNotMatch(out, /966501234567/u);
+  assert.doesNotMatch(out, /https?:\/\//u);
 });
 
 test("T8) .ميمز1 و .جوده يرفضان دون صورة مقتبسة", async () => {
