@@ -9,6 +9,7 @@ const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
 const server = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+const forum = fs.readFileSync(path.join(ROOT, 'public', 'forum.css'), 'utf8');
 
 test('public shell is Arabic RTL with no language switch', () => {
   assert.match(html, /lang="ar"/);
@@ -111,4 +112,11 @@ test('schedule times and heading scores keep a visible colon and decimal mark', 
   assert.match(css, /\.top-score b\{[^}]*font-family:var\(--body\)/);
   assert.match(css, /\.score-panel \.big\{[^}]*font-family:var\(--body\)/);
   assert.match(css, /@media\(max-width:720px\)\{[\s\S]*\.sched-time\{min-width:74px\}/);
+});
+
+test('progress, countdown, ranks and forum counts keep a visible Arabic zero', () => {
+  assert.match(css, /\.prog-label b\{[^}]*font-family:var\(--body\)/);
+  assert.match(css, /\.next-ep \.cd\{[^}]*font-family:var\(--body\)/);
+  assert.match(css, /\.rank-num\{[^}]*font-family:var\(--body\)/);
+  assert.match(forum, /\.forum-stats b\{[^}]*font-family:var\(--body\)/);
 });
