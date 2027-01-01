@@ -408,7 +408,7 @@ const myNotifs = ck => getJson('/api/me/notifications', { Cookie: ck });
 
 test('v2.2 library fields sanitized + merge keeps higher progress', async () => {
   const health = await getJson('/api/health');
-  assert.equal(health.version, '3.6.0');
+  assert.equal(health.version, '3.7.0');
   const soon = Math.floor(Date.now() / 1000) + 12 * 3600;
   const far = Math.floor(Date.now() / 1000) + 10 * 86400;
   const reg = await authPost('/api/auth/register', { name: 'سارة', email: 'sara@example.com', password: 'pass1234',
@@ -960,7 +960,7 @@ test('v2.4 team page payload + staff dedupe + warm public copy', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
   assert.ok(!/AniList|Jikan/.test(js), 'no source names in public frontend');
   assert.ok(!/AniList|Jikan/.test(html), 'no source names in public shell/footer');
-  for (const label of ['أفضل الشخصيات', 'فريق موساشي', 'أعمالي وأتابعها', 'من ${total || prog} حلقة', 'حلقة', 'بيتٌ عربي لعشّاق الأنمي', '#/character/', '#/team']) {
+  for (const label of ['أفضل الشخصيات', 'فريق موساشي', 'أعمالي وأتابعها', 'من ${fmtNum(total || prog)} حلقة', 'حلقة', 'بيتٌ عربي لعشّاق الأنمي', '#/character/', '#/team']) {
     assert.ok(js.includes(label) || html.includes(label), 'missing: ' + label);
   }
   assert.ok(js.includes("credentials: 'same-origin'"), 'fetch sends cookies explicitly');

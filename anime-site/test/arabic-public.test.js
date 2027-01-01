@@ -56,3 +56,17 @@ test('titles stay original and public errors stay Arabic without vendor wording'
   assert.match(css, /@media\(max-width:560px\)\{\.brand-text\{display:flex\}/);
   assert.match(css, /\.team-home-card strong\{[^}]*inline-flex/);
 });
+
+test('public counts, scores, ranks and countdowns use Arabic digits', () => {
+  assert.match(js, /function fmtNum/);
+  assert.match(js, /function fmtYear/);
+  assert.match(js, /useGrouping: false/);
+  assert.match(js, /function fmtScore/);
+  assert.match(js, /ar-u-nu-arab/);
+  assert.match(js, /fmtPad\(h\)/);
+  assert.match(js, /class="rank-num">\$\{fmtNum\(i \+ 1\)\}/);
+  assert.match(js, /fmtScore\(sc\)/);
+  assert.match(js, /founderLabel/);
+  assert.doesNotMatch(js, /sc\.toFixed\(1\)/);
+  assert.doesNotMatch(js, /Number\(a\.popularity\)\.toLocaleString\(\)/);
+});

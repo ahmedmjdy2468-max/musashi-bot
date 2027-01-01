@@ -16,9 +16,9 @@ function forumAgo(ts) {
   const ar = forumAr();
   if (!ts) return '';
   if (s < 60) return ar ? 'الآن' : 'now';
-  if (s < 3600) { const m = Math.floor(s / 60); return ar ? `قبل ${m} دقيقة` : `${m}m ago`; }
-  if (s < 86400) { const h = Math.floor(s / 3600); return ar ? `قبل ${h} ساعة` : `${h}h ago`; }
-  if (s < 30 * 86400) { const d = Math.floor(s / 86400); return ar ? `قبل ${d} يوم` : `${d}d ago`; }
+  if (s < 3600) { const m = Math.floor(s / 60); return ar ? `قبل ${fmtNum(m)} دقيقة` : `${m}m ago`; }
+  if (s < 86400) { const h = Math.floor(s / 3600); return ar ? `قبل ${fmtNum(h)} ساعة` : `${h}h ago`; }
+  if (s < 30 * 86400) { const d = Math.floor(s / 86400); return ar ? `قبل ${fmtNum(d)} يوم` : `${d}d ago`; }
   return fmtDate(ts);
 }
 /* Same safe mini-markup as news bodies; hashtags search the forum instead. */
@@ -53,7 +53,7 @@ function forumAuthorLine(author, ts, extra = '') {
 }
 const forumBadges = t => `${t.pinned ? `<span class="forum-badge pin">${starFill('forum-badge-ic')}${forumAr() ? 'مثبّت' : 'Pinned'}</span>` : ''}
   ${t.locked ? `<span class="forum-badge lock">${icon('lock')}${forumAr() ? 'مغلق' : 'Locked'}</span>` : ''}
-  ${num(t.reportCount) ? `<span class="forum-badge report">${icon('flag')}${num(t.reportCount)} ${forumAr() ? 'بلاغ' : 'reports'}</span>` : ''}`;
+  ${num(t.reportCount) ? `<span class="forum-badge report">${icon('flag')}${fmtNum(t.reportCount)} ${forumAr() ? 'بلاغ' : 'reports'}</span>` : ''}`;
 function forumTopicRow(t, showSection) {
   const ar = forumAr();
   return `<article class="forum-topic-row" role="link" tabindex="0" data-go="#/topic/${encodeURIComponent(t.id)}">
@@ -69,10 +69,10 @@ function forumTopicRow(t, showSection) {
       </div>
     </div>
     <div class="forum-topic-nums" aria-label="${ar ? 'إحصائيات الموضوع' : 'Topic stats'}">
-      <span title="${ar ? 'الردود' : 'Replies'}">${icon('chat')}<b>${num(t.replyCount)}</b></span>
-      <span title="${ar ? 'الإعجاب' : 'Likes'}">${icon('heart')}<b>${num(t.likeCount)}</b></span>
-      ${num(t.ratingCount) ? `<span title="${ar ? 'التقييم' : 'Rating'}">${starFill('forum-star-ic')}<b>${num(t.ratingAvg).toFixed(1)}</b></span>` : ''}
-      <span title="${ar ? 'المشاهدات' : 'Views'}">${icon('eye')}<b>${num(t.views)}</b></span>
+      <span title="${ar ? 'الردود' : 'Replies'}">${icon('chat')}<b>${fmtNum(t.replyCount)}</b></span>
+      <span title="${ar ? 'الإعجاب' : 'Likes'}">${icon('heart')}<b>${fmtNum(t.likeCount)}</b></span>
+      ${num(t.ratingCount) ? `<span title="${ar ? 'التقييم' : 'Rating'}">${starFill('forum-star-ic')}<b>${fmtScore(t.ratingAvg)}</b></span>` : ''}
+      <span title="${ar ? 'المشاهدات' : 'Views'}">${icon('eye')}<b>${fmtNum(t.views)}</b></span>
     </div>
   </article>`;
 }
@@ -223,9 +223,9 @@ async function viewForum(app) {
       <p>${ar ? 'بيت النقاش لأعضاء موساشي أنمي: افتح موضوعًا، ردّ، قيّم، واذكر أصدقاءك بـ @ ليصلهم إشعار.'
         : 'The discussion home for Musashi Anime members: start topics, reply, rate, and mention friends with @.'}</p>
       <div class="forum-stats">
-        <span>${icon('layers')} <b>${num(stats.topics)}</b> ${ar ? 'موضوع' : 'topics'}</span>
-        <span>${icon('chat')} <b>${num(stats.replies)}</b> ${ar ? 'رد' : 'replies'}</span>
-        <span>${icon('users')} <b>${num(stats.members)}</b> ${ar ? 'عضو' : 'members'}</span>
+        <span>${icon('layers')} <b>${fmtNum(stats.topics)}</b> ${ar ? 'موضوع' : 'topics'}</span>
+        <span>${icon('chat')} <b>${fmtNum(stats.replies)}</b> ${ar ? 'رد' : 'replies'}</span>
+        <span>${icon('users')} <b>${fmtNum(stats.members)}</b> ${ar ? 'عضو' : 'members'}</span>
         <button class="btn sm forum-new-btn" type="button" data-forum-new="">${icon('plus')} ${ar ? 'موضوع جديد' : 'New topic'}</button>
       </div>
       <form class="forum-search" id="forumSearch" role="search">
@@ -244,7 +244,7 @@ async function viewForum(app) {
         ${sections.map(s => `<a class="forum-section-card" href="#/forum/${encodeURIComponent(s.slug)}">
           <span class="forum-section-ic">${icon(s.icon || 'chat')}</span>
           <span class="forum-section-txt"><strong>${esc(s.title)}</strong><small>${esc(s.desc || '')}</small>
-            <span class="forum-section-nums">${num(s.topicCount)} ${ar ? 'موضوع' : 'topics'} · ${num(s.replyCount)} ${ar ? 'رد' : 'replies'}</span>
+            <span class="forum-section-nums">${fmtNum(s.topicCount)} ${ar ? 'موضوع' : 'topics'} · ${fmtNum(s.replyCount)} ${ar ? 'رد' : 'replies'}</span>
             ${s.lastTopic ? `<span class="forum-section-last" dir="auto">${ar ? 'آخر نشاط:' : 'Latest:'} ${esc(s.lastTopic.title)} · ${esc(forumAgo(s.lastTopic.lastActivityAt))}</span>`
               : `<span class="forum-section-last">${ar ? 'لا مواضيع بعد — كن أول من ينشر' : 'No topics yet — be the first'}</span>`}
           </span>${icon('chev', 'ic forum-chev')}</a>`).join('')}
@@ -351,8 +351,8 @@ async function viewForumSection(app, slug) {
       <h1><span class="forum-section-ic inline">${icon(s.icon || 'chat')}</span> ${esc(s.title || '')}</h1>
       <p>${esc(s.desc || '')}</p>
       <div class="forum-stats">
-        <span>${icon('layers')} <b>${num(s.topicCount)}</b> ${ar ? 'موضوع' : 'topics'}</span>
-        <span>${icon('chat')} <b>${num(s.replyCount)}</b> ${ar ? 'رد' : 'replies'}</span>
+        <span>${icon('layers')} <b>${fmtNum(s.topicCount)}</b> ${ar ? 'موضوع' : 'topics'}</span>
+        <span>${icon('chat')} <b>${fmtNum(s.replyCount)}</b> ${ar ? 'رد' : 'replies'}</span>
         <button class="btn sm forum-new-btn" type="button" data-forum-new="${esc(slug)}">${icon('plus')} ${ar ? 'موضوع جديد' : 'New topic'}</button>
       </div>
     </div>
@@ -411,8 +411,8 @@ async function viewTopic(app, id) {
       aria-label="${ar ? 'قيّم الموضوع' : 'Rate this topic'}">
     ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="forum-star ${num(topic.myRating) >= n ? 'on' : ''}"
       data-forum-rate="${n}" role="radio" aria-checked="${num(topic.myRating) === n}"
-      aria-label="${n} ${ar ? 'نجوم' : 'stars'}">${num(topic.myRating) >= n ? starFill('forum-star-ic') : icon('star')}</button>`).join('')}
-    <small>${num(topic.ratingCount) ? `${num(topic.ratingAvg).toFixed(1)} · ${num(topic.ratingCount)} ${ar ? 'تقييم' : 'ratings'}`
+      aria-label="${fmtNum(n)} ${ar ? 'نجوم' : 'stars'}">${num(topic.myRating) >= n ? starFill('forum-star-ic') : icon('star')}</button>`).join('')}
+    <small>${num(topic.ratingCount) ? `${fmtScore(topic.ratingAvg)} · ${fmtNum(topic.ratingCount)} ${ar ? 'تقييم' : 'ratings'}`
       : (ar ? 'لا تقييمات بعد' : 'No ratings yet')}</small></span>`;
 
   const replyHtml = r => `<article class="comment forum-reply" data-reply="${esc(r.id)}">
@@ -423,14 +423,14 @@ async function viewTopic(app, id) {
             : esc(r.author?.name || '')}${teamBadge(r.author?.role)}</b>
           <time title="${esc(fmtDate(r.createdAt, true))}">${esc(forumAgo(r.createdAt))}</time>
           ${num(r.updatedAt) > num(r.createdAt) + 1000 ? `<small class="forum-edited">${ar ? 'معدّل' : 'edited'}</small>` : ''}
-          ${num(r.reportCount) ? `<span class="forum-badge report">${icon('flag')}${num(r.reportCount)}</span>` : ''}
+          ${num(r.reportCount) ? `<span class="forum-badge report">${icon('flag')}${fmtNum(r.reportCount)}</span>` : ''}
         </div>
         <div class="comment-body forum-body" dir="auto">${forumBody(r.body)}</div>
         ${forumYoutube(r.youtubeId)}
         <div class="comment-acts">
           <button type="button" class="c-act ${r.likedByMe ? 'on' : ''}" data-reply-like="${esc(r.id)}"
             aria-pressed="${!!r.likedByMe}" aria-label="${ar ? 'إعجاب بالرد' : 'Like reply'}">
-            ${r.likedByMe ? heartFill() : icon('heart')}<span>${num(r.likeCount)}</span></button>
+            ${r.likedByMe ? heartFill() : icon('heart')}<span>${fmtNum(r.likeCount)}</span></button>
           ${!topic.locked || topic.canModerate ? `<button type="button" class="c-act" data-reply-mention="${esc(r.author?.username || '')}">
             ${icon('reply')}<span>${ar ? 'رد' : 'Reply'}</span></button>` : ''}
           ${r.canEdit ? `<button type="button" class="c-act" data-reply-edit="${esc(r.id)}">${icon('edit')}<span>${t().edit}</span></button>
@@ -450,7 +450,7 @@ async function viewTopic(app, id) {
       <div class="forum-topic-badges">${forumBadges(topic)}</div>
       <div class="forum-topic-byline">
         ${forumAuthorLine(topic.author, topic.createdAt,
-          ` · ${icon('eye')} ${num(topic.views)} ${ar ? 'مشاهدة' : 'views'}`)}
+          ` · ${icon('eye')} ${fmtNum(topic.views)} ${ar ? 'مشاهدة' : 'views'}`)}
         ${num(topic.updatedAt) > num(topic.createdAt) + 1000 ? `<small class="forum-edited">${ar ? 'معدّل' : 'edited'}</small>` : ''}
       </div>
       <div class="article-body forum-body" dir="auto">${forumBody(topic.body)}</div>
@@ -458,7 +458,7 @@ async function viewTopic(app, id) {
       <div class="forum-topic-acts">
         <button type="button" class="c-act ${topic.likedByMe ? 'on' : ''}" id="forumTopicLike"
           aria-pressed="${!!topic.likedByMe}">${topic.likedByMe ? heartFill() : icon('heart')}
-          <span>${num(topic.likeCount)}</span><span>${ar ? 'إعجاب' : 'Like'}</span></button>
+          <span>${fmtNum(topic.likeCount)}</span><span>${ar ? 'إعجاب' : 'Like'}</span></button>
         ${starsHtml()}
         <button type="button" class="c-act" id="forumTopicShare">${icon('share')}<span>${t().share}</span></button>
         <button type="button" class="c-act ${forumIsSaved(topic.id) ? 'on' : ''}" id="forumTopicSave"
@@ -474,11 +474,11 @@ async function viewTopic(app, id) {
           ${topic.pinned ? (ar ? 'إلغاء التثبيت' : 'Unpin') : (ar ? 'تثبيت الموضوع' : 'Pin topic')}</button>
         <button type="button" class="btn plain sm" id="forumModLock">${icon('lock')}
           ${topic.locked ? (ar ? 'فتح الموضوع' : 'Unlock') : (ar ? 'إغلاق الموضوع' : 'Lock topic')}</button>
-        ${num(topic.reportCount) ? `<span class="forum-badge report">${icon('flag')}${num(topic.reportCount)} ${ar ? 'بلاغ على الموضوع' : 'reports on topic'}</span>` : ''}
+        ${num(topic.reportCount) ? `<span class="forum-badge report">${icon('flag')}${fmtNum(topic.reportCount)} ${ar ? 'بلاغ على الموضوع' : 'reports on topic'}</span>` : ''}
       </div>` : ''}
     </article>
     <section class="comments forum-replies-sec">
-      <h2>${ar ? 'الردود' : 'Replies'} <small class="forum-count">${repliesTotal}</small></h2>
+      <h2>${ar ? 'الردود' : 'Replies'} <small class="forum-count">${fmtNum(repliesTotal)}</small></h2>
       <div id="forumReplies">${replies.length ? replies.map(replyHtml).join('')
         : `<p class="forum-no-replies">${ar ? 'لا ردود بعد — كن أول من يشارك رأيه.' : 'No replies yet — be the first to share your take.'}</p>`}</div>
       <p class="forum-more-wrap"><button class="btn plain sm" type="button" id="forumRepliesMore"

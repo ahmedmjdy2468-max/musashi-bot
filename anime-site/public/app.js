@@ -344,28 +344,54 @@ function normHome(h) {
     seasonMeta: h.seasonMeta || null
   };
 }
-function seasonLabel(a) { return a.season ? `${t().seasons[a.season] || a.season} ${a.seasonYear || ''}`.trim() : (a.seasonYear || ''); }
+function fmtNum(n) {
+  if (n === null || n === undefined || n === '') return '';
+  const x = Number(n);
+  if (!Number.isFinite(x)) return String(n);
+  return x.toLocaleString(lang === 'ar' ? 'ar-u-nu-arab' : 'en');
+}
+function fmtScore(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return '';
+  return x.toLocaleString(lang === 'ar' ? 'ar-u-nu-arab' : 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+function uiLocale() { return lang === 'ar' ? 'ar-u-nu-arab' : 'en'; }
+function fmtYear(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return '';
+  return x.toLocaleString(uiLocale(), { useGrouping: false });
+}
+function fmtPad(n) {
+  const s = String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, '0');
+  return lang === 'ar' ? s.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : s;
+}
+function founderLabel(name) {
+  const n = String(name || '').trim();
+  if (!n || /^musashi$/i.test(n)) return lang === 'ar' ? 'موساشي' : 'Musashi';
+  return n;
+}
+function seasonLabel(a) { return a.season ? `${t().seasons[a.season] || a.season} ${a.seasonYear ? fmtYear(a.seasonYear) : ''}`.trim() : (a.seasonYear ? fmtYear(a.seasonYear) : ''); }
 function fmtDate(v, withTime) {
   if (!v) return '';
   const d = new Date(typeof v === 'number' && v < 1e12 ? v * 1000 : v);
   if (isNaN(d)) return '';
-  return d.toLocaleDateString(lang === 'ar' ? 'ar' : 'en', { year: 'numeric', month: 'long', day: 'numeric' }) +
-    (withTime ? ' · ' + d.toLocaleTimeString(lang === 'ar' ? 'ar' : 'en', { hour: 'numeric', minute: '2-digit' }) : '');
+  return d.toLocaleDateString(uiLocale(), { year: 'numeric', month: 'long', day: 'numeric' }) +
+    (withTime ? ' · ' + d.toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit' }) : '');
 }
 function countdownText(at, full) {
   let s = at - Math.floor(Date.now() / 1000);
   if (s <= 0) return t().now;
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
-  if (full) return `${d ? d + ' ' + t().day + ' ' : ''}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
-  if (d) return `${d} ${t().day} ${h} ${t().hour}`;
-  if (h) return `${h} ${t().hour} ${m} ${t().min}`;
-  return `${m} ${t().min} ${sec} ${t().sec}`;
+  if (full) return `${d ? fmtNum(d) + ' ' + t().day + ' ' : ''}${fmtPad(h)}:${fmtPad(m)}:${fmtPad(sec)}`;
+  if (d) return `${fmtNum(d)} ${t().day} ${fmtNum(h)} ${t().hour}`;
+  if (h) return `${fmtNum(h)} ${t().hour} ${fmtNum(m)} ${t().min}`;
+  return `${fmtNum(m)} ${t().min} ${fmtNum(sec)} ${t().sec}`;
 }
 function startCountdowns() {
   clearInterval(tickTimer);
   const tick = () => document.querySelectorAll('[data-cd]').forEach(el => {
     const at = Number(el.dataset.cd), ep = el.dataset.ep;
-    el.textContent = (ep ? `${t().ep} ${ep} · ` : '') + countdownText(at, el.dataset.full === '1');
+    el.textContent = (ep ? `${t().ep} ${fmtNum(ep)} · ` : '') + countdownText(at, el.dataset.full === '1');
   });
   tick(); tickTimer = setInterval(tick, 1000);
 }
@@ -535,7 +561,7 @@ function progressHtml(id, v, big = false) {
   return `<div class="progress-ctl ${big ? 'big' : ''}" data-prog-wrap="${esc(id)}">
     <div class="progress-row">
       <button type="button" class="prog-btn" data-prog="-1" data-id="${esc(id)}" aria-label="${ar ? 'إنقاص حلقة' : 'One episode less'}" ${prog <= 0 ? 'disabled' : ''}>${icon('minus')}</button>
-      <span class="prog-label">${ar ? 'تقدّمي' : 'Progress'} <b>${ar ? `${prog} من ${total || prog} حلقة` : `${prog} of ${total || prog} episodes`}</b>${total > 0 ? ` <small>${pct}%</small>` : ''}</span>
+      <span class="prog-label">${ar ? 'تقدّمي' : 'Progress'} <b>${ar ? `${fmtNum(prog)} من ${fmtNum(total || prog)} حلقة` : `${prog} of ${total || prog} episodes`}</b>${total > 0 ? ` <small>${fmtNum(pct)}${ar ? '٪' : '%'}</small>` : ''}</span>
       <button type="button" class="prog-btn" data-prog="1" data-id="${esc(id)}" aria-label="${ar ? 'حلقة إضافية شاهدتها' : 'One more episode watched'}" ${total > 0 && prog >= total ? 'disabled' : ''}>${icon('plus')}</button>
     </div>
     ${total > 0 ? `<div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${prog}" aria-label="${ar ? 'نسبة المشاهدة' : 'Watch progress'}"><span style="width:${pct}%"></span></div>` : ''}
@@ -580,7 +606,7 @@ function guestEpisodeNotifs() {
   const read = new Set(guestReadNotifs());
   return upcomingFavs().map(([id, v]) => ({ id: 'ep:' + id + ':' + v.nextAiring.airingAt, type: 'episode',
     title: (lang === 'ar' ? 'حلقة قادمة: ' : 'Upcoming episode: ') + (v.title || id),
-    body: `${t().nextEp} ${v.nextAiring.episode ?? ''} · ${countdownText(v.nextAiring.airingAt)}`,
+    body: `${t().nextEp} ${v.nextAiring.episode != null ? fmtNum(v.nextAiring.episode) : ''} · ${countdownText(v.nextAiring.airingAt)}`,
     href: '#/anime/' + encodeURIComponent(id), cover: v.cover,
     read: read.has('ep:' + id + ':' + v.nextAiring.airingAt), createdAt: v.nextAiring.airingAt * 1000 }));
 }
@@ -602,9 +628,9 @@ function notifBadgeCount() {
 }
 function updateBell() {
   const n = notifBadgeCount(), b = $('#bellBadge');
-  if (b) { b.textContent = n > 99 ? '99+' : n; b.hidden = !n; }
+  if (b) { b.textContent = n > 99 ? (lang === 'ar' ? fmtNum(99) + '+' : '99+') : fmtNum(n); b.hidden = !n; }
   const bell = $('#bellBtn');
-  if (bell) bell.setAttribute('aria-label', (lang === 'ar' ? 'الإشعارات' : 'Notifications') + (n ? ` (${n})` : ''));
+  if (bell) bell.setAttribute('aria-label', (lang === 'ar' ? 'الإشعارات' : 'Notifications') + (n ? ` (${fmtNum(n)})` : ''));
 }
 async function refreshNotifications() {
   if (!me) { serverNotifs = { items: [], unread: 0 }; updateBell(); return serverNotifs; }
@@ -668,10 +694,10 @@ const imgTag = (src, seed, cls = '', alt = '') => `<img class="${cls}" loading="
 function card(a) {
   a = normAnime(a); remember([a]);
   const fav = library[a.id]?.fav, sc = scoreOf(a);
-  const meta = [formatLabel(a.format), seasonLabel(a), a.episodes ? a.episodes + ' ' + t().ep : ''].filter(Boolean);
+  const meta = [formatLabel(a.format), seasonLabel(a), a.episodes ? fmtNum(a.episodes) + ' ' + t().ep : ''].filter(Boolean);
   return `<article class="card" role="link" tabindex="0" data-go="#/anime/${encodeURIComponent(a.id)}" aria-label="${esc(titleOf(a))}">
     <div class="card-poster">${imgTag(a.cover, a.id, '', titleOf(a))}
-      ${sc ? `<span class="card-score">${starFill()}${sc.toFixed(1)}</span>` : ''}
+      ${sc ? `<span class="card-score">${starFill()}${fmtScore(sc)}</span>` : ''}
       <button type="button" class="card-fav ${fav ? 'on' : ''}" data-fav="${esc(a.id)}" data-fav-btn="${esc(a.id)}" aria-label="${t().fav}: ${esc(titleOf(a))}" aria-pressed="${!!fav}">${fav ? heartFill() : icon('heart')}</button>
       ${a.nextAiring ? `<span class="card-count" data-cd="${a.nextAiring.airingAt}" data-ep="${a.nextAiring.episode ?? ''}"></span>` : ''}
     </div>
@@ -693,9 +719,9 @@ function gridSection(title, items, moreHref, sub) {
 function rankItem(a, i) {
   a = normAnime(a); remember([a]); const sc = scoreOf(a);
   return `<button class="rank-item" data-go="#/anime/${encodeURIComponent(a.id)}">
-    <span class="rank-num">${i + 1}</span>${imgTag(a.cover, a.id)}
+    <span class="rank-num">${fmtNum(i + 1)}</span>${imgTag(a.cover, a.id)}
     <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3>
-    <span class="card-sub">${sc ? `<span>${starFill()} ${sc.toFixed(1)}</span>` : ''}${a.popularity ? `<span>${t().popularity} ${Number(a.popularity).toLocaleString()}</span>` : ''}<span>${esc(seasonLabel(a))}</span></span></span>
+    <span class="card-sub">${sc ? `<span>${starFill()} ${fmtScore(sc)}</span>` : ''}${a.popularity ? `<span>${t().popularity} ${fmtNum(a.popularity)}</span>` : ''}<span>${esc(seasonLabel(a))}</span></span></span>
   </button>`;
 }
 function newsMeta(n) {
@@ -703,7 +729,7 @@ function newsMeta(n) {
     ${n.category ? `<span class="cat-tag">${esc(catLabel(n.category))}</span>` : ''}
     ${n.author ? `<span class="news-author"><span class="avatar sm">${n.authorAvatar ? `<img loading="lazy" src="${esc(n.authorAvatar)}" alt="">` : esc(n.author.trim().charAt(0))}</span>${t().by} ${esc(n.author)}${teamBadge(n.authorRole)}</span>` : ''}
     ${n.createdAt ? `<span>${icon('clock')} ${fmtDate(n.createdAt)}</span>` : ''}
-    ${n.views != null ? `<span>${icon('eye')} ${Number(n.views).toLocaleString()} ${t().views}</span>` : ''}</div>`;
+    ${n.views != null ? `<span>${icon('eye')} ${fmtNum(n.views)} ${t().views}</span>` : ''}</div>`;
 }
 function newsRow(n) {
   n = normNews(n);
@@ -798,7 +824,7 @@ async function mountComments(targetType, targetId) {
         <div class="comment-body">${renderBody(c.body || c.text || '')}</div>
         <div class="comment-acts">
           <button type="button" class="c-act ${c.likedByMe ? 'on' : ''}" data-like="${esc(c.id)}" aria-pressed="${!!c.likedByMe}"
-            aria-label="${ar ? 'إعجاب' : 'Like'}">${c.likedByMe ? heartFill() : icon('heart')}<span>${num(c.likeCount)}</span></button>
+            aria-label="${ar ? 'إعجاب' : 'Like'}">${c.likedByMe ? heartFill() : icon('heart')}<span>${fmtNum(c.likeCount)}</span></button>
           <button type="button" class="c-act" data-reply="${esc(c.id)}" aria-expanded="false">${icon('reply')}<span>${ar ? 'رد' : 'Reply'}</span></button>
           <button type="button" class="c-act" data-report="${esc(c.id)}">${icon('flag')}<span>${ar ? 'إبلاغ' : 'Report'}</span></button>
         </div>
@@ -940,7 +966,7 @@ async function viewHome(app) {
       ? home.featured.filter(a => a.banner).slice(0, 5) : home.featured.slice(0, 5);
     const schedItems = normList(schedRaw.items || schedRaw).filter(a => a.nextAiring)
       .sort((x, y) => x.nextAiring.airingAt - y.nextAiring.airingAt).slice(0, 5);
-    const seasonSub = home.seasonMeta ? `${t().seasons[home.seasonMeta.season] || ''} ${home.seasonMeta.year || ''}` : '';
+    const seasonSub = home.seasonMeta ? `${t().seasons[home.seasonMeta.season] || ''} ${home.seasonMeta.year ? fmtYear(home.seasonMeta.year) : ''}` : '';
 
     const newsBlock = news.length ? `<section class="section spotlight">${sectionHead(t().latestNews, '#/news')}
       <div class="news-lead">
@@ -955,14 +981,14 @@ async function viewHome(app) {
       ${schedItems.length ? `<div>${sectionHead(t().miniSchedule, '#/schedule')}
         ${schedItems.map(a => { remember([a]); const d = new Date(a.nextAiring.airingAt * 1000);
           return `<button class="mini-row" data-go="#/anime/${encodeURIComponent(a.id)}">${imgTag(a.cover, a.id)}
-            <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3><span class="card-sub"><span>${t().ep} ${a.nextAiring.episode ?? ''}</span></span></span>
-            <span class="when"><b data-cd="${a.nextAiring.airingAt}"></b><span>${t().days[d.getDay()]} · ${d.toLocaleTimeString(lang === 'ar' ? 'ar' : 'en', { hour: 'numeric', minute: '2-digit' })}</span></span></button>`; }).join('')}
+            <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3><span class="card-sub"><span>${t().ep} ${a.nextAiring.episode != null ? fmtNum(a.nextAiring.episode) : ''}</span></span></span>
+            <span class="when"><b data-cd="${a.nextAiring.airingAt}"></b><span>${t().days[d.getDay()]} · ${d.toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit' })}</span></span></button>`; }).join('')}
       </div>` : '<div></div>'}
       ${home.topRated.length ? `<div>${sectionHead(t().topRated, '#/top')}
         ${home.topRated.slice(0, 5).map(a => { remember([a]);
           return `<button class="mini-row" data-go="#/anime/${encodeURIComponent(a.id)}">${imgTag(a.cover, a.id)}
             <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3><span class="card-sub"><span>${esc(seasonLabel(a))}</span><span>${esc(formatLabel(a.format))}</span></span></span>
-            <span class="score-big">${starFill()}${scoreOf(a) ? scoreOf(a).toFixed(1) : '—'}</span></button>`; }).join('')}
+            <span class="score-big">${starFill()}${scoreOf(a) ? fmtScore(scoreOf(a)) : '—'}</span></button>`; }).join('')}
       </div>` : ''}
     </div></section>` : '';
 
@@ -970,7 +996,7 @@ async function viewHome(app) {
       <div class="genre-cloud">${home.genres.slice(0, 18).map(g => {
         const name = typeof g === 'string' ? g : (g.name || g.title || ''); if (!name) return '';
         const count = typeof g === 'object' ? (g.count ?? g.total) : null;
-        return `<a class="chip" href="#/browse?genre=${encodeURIComponent(name)}">${esc(genreLabel(name))}${count != null ? ` <small>${Number(count).toLocaleString()}</small>` : ''}</a>`;
+        return `<a class="chip" href="#/browse?genre=${encodeURIComponent(name)}">${esc(genreLabel(name))}${count != null ? ` <small>${fmtNum(count)}</small>` : ''}</a>`;
       }).join('')}</div></section>` : '';
 
     const charsBlock = home.characters.length ? `<section class="section spotlight">${sectionHead(t().characters, '#/characters')}
@@ -978,7 +1004,7 @@ async function viewHome(app) {
     const teamMembers = arr(teamRaw?.members).slice(0, 6);
     const teamBlock = `<section class="section spotlight">${sectionHead('فريق موساشي', '#/team')}
       <div class="team-home">
-        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.6.0" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.7.0" alt=""><strong>${esc(founderLabel(teamRaw?.founder?.name))}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
         ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}${teamBadge(u.role)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
       </div>
       ${teamMembers.length ? '' : `<p class="hint">المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.</p>`}
@@ -1019,7 +1045,7 @@ async function viewHome(app) {
       ${home.manga.length ? `<section class="section">${sectionHead(t().manga)}
         <div class="rail home-rail">${home.manga.slice(0, 14).map(m => { m = normAnime(m);
           return `<article class="card" role="link" tabindex="0" data-go="#/browse?q=${encodeURIComponent(titleOf(m))}">
-            <div class="card-poster">${imgTag(m.cover, m.id)}${scoreOf(m) ? `<span class="card-score">${starFill()}${scoreOf(m).toFixed(1)}</span>` : ''}</div>
+            <div class="card-poster">${imgTag(m.cover, m.id)}${scoreOf(m) ? `<span class="card-score">${starFill()}${fmtScore(scoreOf(m))}</span>` : ''}</div>
             <h3 dir="auto">${esc(titleOf(m))}</h3><div class="card-sub"><span>${t().manga}</span>${m.chapters ? `<span>${m.chapters} ${lang === 'ar' ? 'فصل' : 'ch'}</span>` : ''}</div></article>`; }).join('')}
         </div></section>` : ''}
       ${home.updates.length && home.updates.some(a => !home.latest.find(b => b.id === a.id)) ? railSection(t().updates, home.updates.slice(0, 14), '#/browse?sort=updated') : ''}`;
@@ -1041,12 +1067,12 @@ function startHero(list) {
         <span class="hero-kicker">${icon('flame')} ${t().featured}</span>
         <h1 class="hero-title" dir="auto">${esc(titleOf(a))}</h1>
         <div class="hero-meta">
-          ${sc ? `<span class="gold">${starFill()} ${sc.toFixed(1)}</span>` : ''}
+          ${sc ? `<span class="gold">${starFill()} ${fmtScore(sc)}</span>` : ''}
           ${a.format ? `<span>${esc(formatLabel(a.format))}</span>` : ''}
           ${seasonLabel(a) ? `<span>${esc(seasonLabel(a))}</span>` : ''}
-          ${a.episodes ? `<span>${a.episodes} ${t().ep}</span>` : ''}
+          ${a.episodes ? `<span>${fmtNum(a.episodes)} ${t().ep}</span>` : ''}
           ${a.genres.slice(0, 3).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}
-          ${a.nextAiring ? `<span>${icon('clock')} ${t().nextEp} ${a.nextAiring.episode ?? ''} · <b data-cd="${a.nextAiring.airingAt}"></b></span>` : ''}
+          ${a.nextAiring ? `<span>${icon('clock')} ${t().nextEp} ${a.nextAiring.episode != null ? fmtNum(a.nextAiring.episode) : ''} · <b data-cd="${a.nextAiring.airingAt}"></b></span>` : ''}
         </div>
         ${descOf(a) ? `<p class="hero-desc" dir="auto">${esc(descOf(a))}</p>`
           : (lang === 'ar' && a.description ? `<p class="hero-desc">${'القصة بالعربية داخل صفحة التفاصيل.'}</p>` : '')}
@@ -1060,7 +1086,7 @@ function startHero(list) {
         <button type="button" class="hero-arrow" data-step="1" aria-label="${lang === 'ar' ? 'السابق' : 'Previous'}">${icon('chev', 'ic chev-prev')}</button>
         <button type="button" class="hero-arrow" data-step="-1" aria-label="${lang === 'ar' ? 'التالي' : 'Next'}">${icon('chev','ic chev-next')}</button></div>
       <div class="hero-thumbs">${list.map((s, j) => `<button type="button" class="${j === i ? 'on' : ''}" data-slide="${j}" aria-label="${esc(titleOf(s))}"${j === i ? ' aria-current="true"' : ''}><img loading="lazy" decoding="async" src="${esc(s.cover || fallbackPoster(s.id))}" alt=""></button>`).join('')}</div>
-      <div class="hero-dots">${list.map((_, j) => `<button type="button" class="${j === i ? 'on' : ''}" data-slide="${j}" aria-label="${lang === 'ar' ? 'شريحة' : 'Slide'} ${j + 1}"${j === i ? ' aria-current="true"' : ''}></button>`).join('')}</div>` : ''}`;
+      <div class="hero-dots">${list.map((_, j) => `<button type="button" class="${j === i ? 'on' : ''}" data-slide="${j}" aria-label="${lang === 'ar' ? 'شريحة' : 'Slide'} ${fmtNum(j + 1)}"${j === i ? ' aria-current="true"' : ''}></button>`).join('')}</div>` : ''}`;
     firstDraw = false;
     hero.querySelectorAll('[data-slide]').forEach(b => b.onclick = () => { i = Number(b.dataset.slide); draw(); restart(); });
     hero.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { i = (i + Number(b.dataset.step) + list.length) % list.length; draw(); restart(); });
@@ -1246,7 +1272,7 @@ async function viewNewsDetail(app, id) {
       ${item.excerpt && item.excerpt !== item.body.slice(0, 220) ? `<p class="standfirst">${esc(item.excerpt)}</p>` : ''}
       <div class="byline">
         <span class="avatar">${item.authorAvatar ? `<img src="${esc(item.authorAvatar)}" alt="">` : esc((item.author || 'M').trim().charAt(0))}</span>
-        <span><b>${esc(item.author || 'موساشي أنمي')}${teamBadge(item.authorRole || 'admin')}</b><span>${fmtDate(item.createdAt, true)}${item.views != null ? ` · ${Number(item.views).toLocaleString()} ${t().views}` : ''}</span></span>
+        <span><b>${esc(item.author || 'موساشي أنمي')}${teamBadge(item.authorRole || 'admin')}</b><span>${fmtDate(item.createdAt, true)}${item.views != null ? ` · ${fmtNum(item.views)} ${t().views}` : ''}</span></span>
         <span class="acts">
           <button class="act-btn" id="shareBtn">${icon('share')} ${t().share}</button>
           <button class="act-btn" id="copyBtn">${icon('copy')} ${t().copyLink}</button>
@@ -1286,7 +1312,7 @@ function filtersHtml(p) {
   const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(cur || '') === String(v) ? 'selected' : ''}>${esc(label)}</option>`;
   return `<form class="filters" id="filterForm">
     <label>${t().fGenre}<select name="genre">${opt('', t().all, p.get('genre'))}${GENRES.map(g => opt(g, genreLabel(g), p.get('genre'))).join('')}</select></label>
-    <label>${t().fYear}<select name="year">${opt('', t().all, p.get('year'))}${years.map(y => opt(y, y, p.get('year'))).join('')}</select></label>
+    <label>${t().fYear}<select name="year">${opt('', t().all, p.get('year'))}${years.map(y => opt(y, fmtYear(y), p.get('year'))).join('')}</select></label>
     <label>${t().fSeason}<select name="season">${opt('', t().all, p.get('season'))}${Object.keys(t().seasons).map(s => opt(s, t().seasons[s], p.get('season'))).join('')}</select></label>
     <label>${t().fStatus}<select name="status">${opt('', t().all, p.get('status'))}${Object.entries(t().statuses).map(([k, v]) => opt(k, v, p.get('status'))).join('')}</select></label>
     <label>${t().fFormat}<select name="format">${opt('', t().all, p.get('format'))}${['TV','MOVIE','OVA','ONA','SPECIAL','TV_SHORT'].map(f => opt(f, formatLabel(f), p.get('format'))).join('')}</select></label>
@@ -1359,8 +1385,8 @@ async function viewSeason(app, p) {
     catch { const home = normHome(await api('/api/home')); items = which === 'upcoming' ? home.upcoming : home.currentSeason; meta = home.seasonMeta; }
     remember(items);
     const box = $('#seasonResults'); if (!box) return;
-    const seasonName = meta ? `${t().seasons[meta.season] || ''} ${meta.year || ''}`.trim() : '';
-    box.innerHTML = `${seasonName ? `<p class="season-kicker">${esc(seasonName)} · ${items.length} عمل</p>` : ''}
+    const seasonName = meta ? `${t().seasons[meta.season] || ''} ${meta.year ? fmtYear(meta.year) : ''}`.trim() : '';
+    box.innerHTML = `${seasonName ? `<p class="season-kicker">${esc(seasonName)} · ${fmtNum(items.length)} عمل</p>` : ''}
       ${items.length > 6 ? `<div class="rail season-lead">${items.slice(0, 6).map(card).join('')}</div>` : ''}
       ${items.length ? `<div class="grid">${(items.length > 6 ? items.slice(6) : items).map(card).join('')}</div>` : emptyBox(t().empty, t().emptyHint, 'calendar')}`;
     startCountdowns();
@@ -1387,12 +1413,12 @@ async function viewTop(app, p) {
     box.innerHTML = items.length ? `<div class="top-list">${items.slice(0, 10).map((a, i) => {
       const sc = scoreOf(a);
       return `<button class="top-item" data-go="#/anime/${encodeURIComponent(a.id)}">
-        <span class="rank-num">${i + 1}</span>${imgTag(a.cover, a.id)}
+        <span class="rank-num">${fmtNum(i + 1)}</span>${imgTag(a.cover, a.id)}
         <span style="flex:1;min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3>
-        <span class="card-sub"><span>${esc(formatLabel(a.format))}</span><span>${esc(seasonLabel(a))}</span>${a.popularity ? `<span>${t().popularity} ${Number(a.popularity).toLocaleString()}</span>` : ''}</span>
+        <span class="card-sub"><span>${esc(formatLabel(a.format))}</span><span>${esc(seasonLabel(a))}</span>${a.popularity ? `<span>${t().popularity} ${fmtNum(a.popularity)}</span>` : ''}</span>
         ${descOf(a) ? `<p dir="auto">${esc(descOf(a))}</p>` : ''}
         <span class="genre-row" style="margin-top:8px">${a.genres.slice(0, 3).map(g => `<span class="genre">${esc(genreLabel(g))}</span>`).join('')}</span></span>
-        ${sc ? `<span class="top-score"><b>${sc.toFixed(1)}</b><span>${t().score}</span></span>` : ''}</button>`;
+        ${sc ? `<span class="top-score"><b>${fmtScore(sc)}</b><span>${t().score}</span></span>` : ''}</button>`;
     }).join('')}</div>` : emptyBox(t().empty, t().emptyHint, 'trophy');
   } catch (e) { const box = $('#topResults'); if (box) box.innerHTML = errorBox(e); }
 }
@@ -1422,7 +1448,7 @@ async function viewSchedule(app, p) {
     const drawChips = () => {
       chips.innerHTML = days.map((d, i) => `<button class="day-chip ${i === selDay ? 'on' : ''}" data-day="${i}">
         <b>${i === 0 ? t().today : i === 1 ? t().tomorrow : t().days[d.getDay()]}</b>
-        <span>${d.toLocaleDateString(lang === 'ar' ? 'ar' : 'en', { day: 'numeric', month: 'short' })}</span></button>`).join('');
+        <span>${d.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' })}</span></button>`).join('');
       chips.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { selDay = Number(b.dataset.day); drawChips(); draw(); });
     };
     const draw = () => {
@@ -1433,8 +1459,8 @@ async function viewSchedule(app, p) {
       box.innerHTML = list.length ? `<div class="sched-list">${list.map(a => {
         const d = new Date(a.nextAiring.airingAt * 1000);
         return `<button class="sched-row" data-go="#/anime/${encodeURIComponent(a.id)}">
-          <span class="sched-time"><b>${d.toLocaleTimeString(lang === 'ar' ? 'ar' : 'en', { hour: 'numeric', minute: '2-digit' })}</b>
-          <span>${t().ep} ${a.nextAiring.episode ?? '—'}${a.manual ? ' · ' + t().manual : ''}</span></span>
+          <span class="sched-time"><b>${d.toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit' })}</b>
+          <span>${t().ep} ${a.nextAiring.episode != null ? fmtNum(a.nextAiring.episode) : '—'}${a.manual ? ' · ' + t().manual : ''}</span></span>
           ${imgTag(a.cover, a.id)}
           <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3>
           <span class="card-sub"><span>${esc(formatLabel(a.format))}</span>${a.genres.slice(0, 2).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}</span></span>
@@ -1463,7 +1489,7 @@ function charCircle(c) {
   const from = c.animeTitle || c.mediaTitle || c.from || '';
   const inner = `${img ? `<img class="char-img" loading="lazy" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
     <h3 dir="auto">${esc(name)}</h3>${from ? `<p dir="auto">${esc(from)}</p>` : ''}
-    ${c.favourites ? `<p class="fav-count">${icon('heart')} ${Number(c.favourites).toLocaleString()}</p>` : ''}`;
+    ${c.favourites ? `<p class="fav-count">${icon('heart')} ${fmtNum(c.favourites)}</p>` : ''}`;
   const href = c.id ? `#/character/${encodeURIComponent(c.id)}` : `#/characters?q=${encodeURIComponent(name)}`;
   return `<a class="person-circle person-link" href="${href}">${inner}</a>`;
 }
@@ -1514,10 +1540,10 @@ async function viewDetails(app, id) {
     remember([...relations, ...recs]);
     const facts = [
       [t().status, statusLabel(a.status)], [t().format, formatLabel(a.format)], [t().season, seasonLabel(a)],
-      [t().episodes, a.episodes], [t().duration, a.duration ? a.duration + ' ' + t().minute : null],
+      [t().episodes, a.episodes ? fmtNum(a.episodes) : a.episodes], [t().duration, a.duration ? fmtNum(a.duration) + ' ' + t().minute : null],
       [t().studio, a.studios.join(lang === 'ar' ? '، ' : ', ')],
-      [t().popularity, a.popularity ? Number(a.popularity).toLocaleString() : null],
-      [t().favourites, a.favourites ? Number(a.favourites).toLocaleString() : null],
+      [t().popularity, a.popularity ? fmtNum(a.popularity) : null],
+      [t().favourites, a.favourites ? fmtNum(a.favourites) : null],
       [t().fGenre, a.genres.map(genreLabel).join(lang === 'ar' ? '، ' : ', ')]
     ].filter(([, v]) => v !== null && v !== undefined && v !== '');
     app.innerHTML = `
@@ -1530,7 +1556,7 @@ async function viewDetails(app, id) {
           <h1 dir="auto">${esc(titleOf(a))}</h1>
           ${altTitles.length ? `<div class="detail-titles">${altTitles.map(x => `<span dir="auto">${esc(x)}</span>`).join('')}</div>` : ''}
           <div class="hero-meta">
-            ${sc ? `<span class="gold">${starFill()} ${sc.toFixed(1)} / 10</span>` : ''}
+            ${sc ? `<span class="gold">${starFill()} ${fmtScore(sc)} / ${fmtNum(10)}</span>` : ''}
             ${a.format ? `<span>${esc(formatLabel(a.format))}</span>` : ''}${seasonLabel(a) ? `<span>${esc(seasonLabel(a))}</span>` : ''}
             ${a.status ? `<span>${esc(statusLabel(a.status))}</span>` : ''}
             ${a.genres.slice(0, 4).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}
@@ -1543,7 +1569,7 @@ async function viewDetails(app, id) {
                 .map(([k, v]) => `<option value="${k}" ${lib.status === k && library[a.id] ? 'selected' : ''}>${v}</option>`).join('')}
             </select>
             <span class="stars" id="stars" role="group" aria-label="${t().myRating}">${[1,2,3,4,5].map(n =>
-              `<button type="button" data-star="${n}" class="${(lib.rating || 0) >= n ? 'on' : ''}" aria-label="${t().myRating} ${n}/5" aria-pressed="${(lib.rating || 0) === n}">${starFill()}</button>`).join('')}</span>
+              `<button type="button" data-star="${n}" class="${(lib.rating || 0) >= n ? 'on' : ''}" aria-label="${t().myRating} ${fmtNum(n)}/${fmtNum(5)}" aria-pressed="${(lib.rating || 0) === n}">${starFill()}</button>`).join('')}</span>
             <button type="button" class="btn ghost" id="listBtn">${icon('list')} ${lang === 'ar' ? 'أضف لقائمة' : 'Add to list'}</button>
             <button type="button" class="btn ghost" id="shareAnimeBtn">${icon('share')} ${t().share}</button>
             ${library[a.id] ? `<button type="button" class="btn ghost" id="removeBtn">${icon('trash')} ${t().remove}</button>` : ''}
@@ -1566,11 +1592,11 @@ async function viewDetails(app, id) {
         ${commentsHtml('anime', a.id)}
       </div>
       <aside class="detail-side">
-        ${sc ? `<div class="score-panel"><div class="big">${sc.toFixed(1)}</div><div class="of">${t().score} / 10</div>
-          ${a.scoreVotes || a.votes ? `<div class="votes">${Number(a.scoreVotes || a.votes).toLocaleString()} ${t().votes}</div>` : ''}</div>` : ''}
-        ${a.nextAiring ? `<div class="next-ep"><h3>${icon('clock')} ${t().nextEp} ${a.nextAiring.episode ?? ''}</h3>
+        ${sc ? `<div class="score-panel"><div class="big">${fmtScore(sc)}</div><div class="of">${t().score} / ${fmtNum(10)}</div>
+          ${a.scoreVotes || a.votes ? `<div class="votes">${fmtNum(a.scoreVotes || a.votes)} ${t().votes}</div>` : ''}</div>` : ''}
+        ${a.nextAiring ? `<div class="next-ep"><h3>${icon('clock')} ${t().nextEp} ${a.nextAiring.episode != null ? fmtNum(a.nextAiring.episode) : ''}</h3>
           <div class="cd" data-cd="${a.nextAiring.airingAt}" data-full="1"></div>
-          <p>${new Date(a.nextAiring.airingAt * 1000).toLocaleString(lang === 'ar' ? 'ar' : 'en', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}</p></div>` : ''}
+          <p>${new Date(a.nextAiring.airingAt * 1000).toLocaleString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}</p></div>` : ''}
         ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div class="fact"><small>${esc(k)}</small><strong>${esc(v)}</strong></div>`).join('')}</div>` : ''}
       </aside>
     </div>`;
@@ -1640,7 +1666,7 @@ async function openListPicker(a) {
         ${lists.length ? lists.map(l => {
           const inside = arr(l.items).some(i => String(i.id) === String(a.id));
           return `<div class="picker-row"><span style="min-width:0"><strong>${esc(l.name)}</strong>
-            <small>${arr(l.items).length} ${ar ? 'عمل' : 'items'} · ${l.privacy === 'private' ? (ar ? 'خاصة' : 'Private') : (ar ? 'عامة' : 'Public')}</small></span>
+            <small>${fmtNum(arr(l.items).length)} ${ar ? 'عمل' : 'items'} · ${l.privacy === 'private' ? (ar ? 'خاصة' : 'Private') : (ar ? 'عامة' : 'Public')}</small></span>
             <button type="button" class="mini-btn ${inside ? 'danger' : ''}" data-pick="${esc(l.id)}" data-inside="${inside ? 1 : 0}">
               ${inside ? (ar ? 'إزالة' : 'Remove') : (ar ? 'إضافة' : 'Add')}</button></div>`;
         }).join('') : `<p style="color:var(--muted)">${ar ? 'لا قوائم بعد — أنشئ أول قائمة:' : 'No lists yet — create your first:'}</p>`}
@@ -1685,10 +1711,10 @@ function libCard(id, v, readonly = false) {
     </div>
     <h3 dir="auto">${esc(v.title || id)}</h3>
     <div class="card-sub"><span>${esc(ST_LABEL()[v.status] || '')}</span>
-    ${num(v.rating) ? `<span style="color:var(--gold)">${starFill()} ${num(v.rating)}/5</span>` : ''}
+    ${num(v.rating) ? `<span style="color:var(--gold)">${starFill()} ${fmtNum(v.rating)}/${fmtNum(5)}</span>` : ''}
     ${arr(v.genres).slice(0, 2).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}</div>
     ${readonly
-      ? (total > 0 || prog > 0 ? `<div class="progress-ctl"><div class="progress-row"><span class="prog-label">${lang === 'ar' ? 'التقدم' : 'Progress'} <b>${lang === 'ar' ? `${prog} من ${total || prog} حلقة` : `${prog} of ${total || prog} episodes`}</b>${total ? ` <small>${pct}%</small>` : ''}</span></div>
+      ? (total > 0 || prog > 0 ? `<div class="progress-ctl"><div class="progress-row"><span class="prog-label">${lang === 'ar' ? 'التقدم' : 'Progress'} <b>${lang === 'ar' ? `${fmtNum(prog)} من ${fmtNum(total || prog)} حلقة` : `${prog} of ${total || prog} episodes`}</b>${total ? ` <small>${fmtNum(pct)}${lang === 'ar' ? '٪' : '%'}</small>` : ''}</span></div>
           ${total ? `<div class="progress-bar"><span style="width:${pct}%"></span></div>` : ''}</div>` : '')
       : progressHtml(id, v)}
   </article>`;
@@ -1705,12 +1731,12 @@ function viewLibrary(app, p) {
     <p>${me ? (ar ? 'متزامنة مع حسابك على كل أجهزتك.' : 'Synced with your account on every device.')
            : (ar ? 'محفوظة على هذا الجهاز — سجّل الدخول لمزامنتها.' : 'Saved on this device — log in to sync.')}</p></div>
     <div class="lib-stats">
-      <div class="stat hot"><b>${all.length}</b><span>${t().statTotal}</span></div>
-      <div class="stat"><b>${all.filter(([, v]) => v.fav).length}</b><span>${t().statFav}</span></div>
-      <div class="stat"><b>${all.filter(([, v]) => v.status === 'watching').length}</b><span>${t().statWatching}</span></div>
-      <div class="stat"><b>${all.filter(([, v]) => v.status === 'completed').length}</b><span>${t().statDone}</span></div>
-      <div class="stat"><b>${epsWatched.toLocaleString()}</b><span>${ar ? 'حلقة شاهدتها' : 'Episodes watched'}</span></div>
-      <div class="stat"><b>${hours.toLocaleString()}</b><span>${ar ? 'ساعة مشاهدة تقديرية' : 'Est. watch hours'}</span></div>
+      <div class="stat hot"><b>${fmtNum(all.length)}</b><span>${t().statTotal}</span></div>
+      <div class="stat"><b>${fmtNum(all.filter(([, v]) => v.fav).length)}</b><span>${t().statFav}</span></div>
+      <div class="stat"><b>${fmtNum(all.filter(([, v]) => v.status === 'watching').length)}</b><span>${t().statWatching}</span></div>
+      <div class="stat"><b>${fmtNum(all.filter(([, v]) => v.status === 'completed').length)}</b><span>${t().statDone}</span></div>
+      <div class="stat"><b>${fmtNum(epsWatched)}</b><span>${ar ? 'حلقة شاهدتها' : 'Episodes watched'}</span></div>
+      <div class="stat"><b>${fmtNum(hours)}</b><span>${ar ? 'ساعة مشاهدة تقديرية' : 'Est. watch hours'}</span></div>
     </div>
     <div class="tabs liquid-tabs lib-tabs" data-glide-key="library" role="tablist" aria-label="${t().libraryTitle}" style="margin:24px 0 28px">${tabs.map(([k, v]) =>
       `<button type="button" role="tab" aria-selected="${filter === k}" class="${filter === k ? 'on' : ''}" data-go-hash="#/library?f=${k}">${v}</button>`).join('')}</div>
@@ -1753,7 +1779,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.6.0" alt="شعار موساشي"><strong>موساشي <em>أنمي</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.7.0" alt="شعار موساشي"><strong>موساشي <em>أنمي</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -2017,7 +2043,7 @@ function barChart(rows) {
       return `<text x="0" y="${y + 17}" class="bc-label">${esc(r.label)}</text>
         <rect x="104" y="${y + 4}" width="${w - 150}" height="15" rx="7" class="bc-track"/>
         <rect x="104" y="${y + 4}" width="${bw.toFixed(1)}" height="15" rx="7" fill="${r.color || 'url(#bcGrad)'}"/>
-        <text x="${w - 38}" y="${y + 17}" class="bc-value">${num(r.value).toLocaleString()}</text>`; }).join('')}
+        <text x="${w - 38}" y="${y + 17}" class="bc-value">${fmtNum(r.value)}</text>`; }).join('')}
     <defs><linearGradient id="bcGrad" x1="0" x2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset=".55" stop-color="#c026d3"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
   </svg>`;
 }
@@ -2038,15 +2064,15 @@ function statsHtml(entries) {
     .map(([label, value]) => ({ label, value }));
   const statusRows = [['watching', '#a855f7'], ['planned', '#38bdf8'], ['completed', '#34d399'], ['dropped', '#fb7185']]
     .map(([k, color]) => ({ label: ST_LABEL()[k], value: vals.filter(v => v.status === k).length, color }));
-  const ratingRows = [5, 4, 3, 2, 1].map(n => ({ label: n + ' / 5', value: vals.filter(v => Math.round(num(v.rating)) === n).length, color: '#f5c451' }));
+  const ratingRows = [5, 4, 3, 2, 1].map(n => ({ label: fmtNum(n) + ' / ' + fmtNum(5), value: vals.filter(v => Math.round(num(v.rating)) === n).length, color: '#f5c451' }));
   return `<div class="lib-stats" style="margin-top:0">
-      <div class="stat hot"><b>${hours.toLocaleString()}</b><span>${ar ? 'ساعة مشاهدة تقديرية' : 'Est. watch hours'}</span></div>
-      <div class="stat"><b>${eps.toLocaleString()}</b><span>${ar ? 'حلقة شاهدتها' : 'Episodes watched'}</span></div>
-      <div class="stat"><b>${avg || '—'}</b><span>${ar ? 'متوسط تقييمي / 5' : 'My average rating / 5'}</span></div>
-      <div class="stat"><b>${vals.filter(v => v.fav).length}</b><span>${t().statFav}</span></div>
+      <div class="stat hot"><b>${fmtNum(hours)}</b><span>${ar ? 'ساعة مشاهدة تقديرية' : 'Est. watch hours'}</span></div>
+      <div class="stat"><b>${fmtNum(eps)}</b><span>${ar ? 'حلقة شاهدتها' : 'Episodes watched'}</span></div>
+      <div class="stat"><b>${avg ? fmtScore(avg) : '—'}</b><span>${ar ? 'متوسط تقييمي / ' + fmtNum(5) : 'My average rating / 5'}</span></div>
+      <div class="stat"><b>${fmtNum(vals.filter(v => v.fav).length)}</b><span>${t().statFav}</span></div>
     </div>
     <p class="hint" style="color:var(--muted);font-size:13px;margin:10px 0 22px">${ar
-      ? 'الساعات تقديرية: الحلقات المشاهدة × مدة الحلقة (24 دقيقة افتراضيًا عند غياب المدة).'
+      ? `الساعات تقديرية: الحلقات المشاهدة × مدة الحلقة (${fmtNum(24)} دقيقة افتراضيًا عند غياب المدة).`
       : 'Hours are estimated: episodes watched × episode length (24 min default).'}</p>
     <div class="two-col" style="margin-top:0">
       <section class="panel"><h2>${ar ? 'توزيع الحالات' : 'By status'}</h2>${barChart(statusRows)}</section>
@@ -2076,7 +2102,7 @@ async function renderListsTab(box) {
       ${lists.length ? lists.map(l => `<section class="panel list-panel">
         <div class="list-head"><div style="min-width:0"><h2>${esc(l.name)}</h2>
           ${l.desc ? `<p class="hint" style="margin:2px 0 0">${esc(l.desc)}</p>` : ''}
-          <p class="hint" style="margin:4px 0 0">${arr(l.items).length} ${ar ? 'عمل' : 'items'} ·
+          <p class="hint" style="margin:4px 0 0">${fmtNum(arr(l.items).length)} ${ar ? 'عمل' : 'items'} ·
             ${l.privacy === 'private' ? icon('lock') + ' ' + (ar ? 'خاصة' : 'Private') : icon('globe') + ' ' + (ar ? 'عامة' : 'Public')}</p></div>
           <span class="row-acts">
             <button type="button" class="mini-btn" data-edit-list="${esc(l.id)}">${t().edit}</button>
@@ -2155,9 +2181,9 @@ async function viewProfile(app, p) {
     ['planned', t().stPlanned], ['dropped', ar ? 'أوقفتها' : 'Dropped'], ['lists', ar ? 'قوائمي المخصصة' : 'My lists'],
     ['saved', ar ? 'أخبار محفوظة' : 'Saved news'],
     ['ratings', ar ? 'تقييماتي' : 'My ratings'], ['comments', ar ? 'تعليقاتي' : 'My comments'], ['settings', ar ? 'الإعدادات' : 'Settings']];
-  const stats = [[all.length, t().statTotal], [all.filter(([, v]) => v.fav).length, t().statFav],
-    [all.filter(([, v]) => v.status === 'watching').length, t().statWatching],
-    [all.filter(([, v]) => v.status === 'completed').length, t().statDone], [saved.length, ar ? 'خبر محفوظ' : 'Saved news']];
+  const stats = [[fmtNum(all.length), t().statTotal], [fmtNum(all.filter(([, v]) => v.fav).length), t().statFav],
+    [fmtNum(all.filter(([, v]) => v.status === 'watching').length), t().statWatching],
+    [fmtNum(all.filter(([, v]) => v.status === 'completed').length), t().statDone], [fmtNum(saved.length), ar ? 'خبر محفوظ' : 'Saved news']];
   app.innerHTML = `
     <section class="profile-hero">
       <div class="profile-cover">${me.cover ? `<img src="${esc(me.cover)}" alt="">` : '<img src="' + BASE + '/hero-art.webp" alt="">'}<div class="profile-cover-shade"></div>
@@ -2170,11 +2196,11 @@ async function viewProfile(app, p) {
           <p>${me.username ? `<span dir="ltr">@${esc(me.username)}</span> · ` : ''}<span dir="ltr">${esc(me.email)}</span></p>
           ${me.bio ? `<p class="profile-bio">${esc(me.bio)}</p>` : ''}
           <p class="profile-since">${ar ? 'انضم في' : 'Joined'} ${fmtDate(me.createdAt)}
-            · <b>${num(me.followersCount)}</b> ${ar ? 'متابِع' : 'followers'}
-            · <b>${num(me.followingCount)}</b> ${ar ? 'أتابع' : 'following'}</p></div>
+            · <b>${fmtNum(me.followersCount)}</b> ${ar ? 'متابِع' : 'followers'}
+            · <b>${fmtNum(me.followingCount)}</b> ${ar ? 'أتابع' : 'following'}</p></div>
         <span style="margin-inline-start:auto;display:flex;gap:9px;flex-wrap:wrap">
           ${me.username ? `<a class="btn plain sm" href="#/user/${encodeURIComponent(me.username)}">${icon('globe')} ${ar ? 'ملفي العام' : 'Public profile'}</a>` : ''}
-          <a class="btn plain sm" href="#/notifications">${icon('bell')} ${ar ? 'الإشعارات' : 'Notifications'}${notifBadgeCount() ? ` (${notifBadgeCount()})` : ''}</a>
+          <a class="btn plain sm" href="#/notifications">${icon('bell')} ${ar ? 'الإشعارات' : 'Notifications'}${notifBadgeCount() ? ` (${fmtNum(notifBadgeCount())})` : ''}</a>
           <a class="btn plain sm" href="${BASE}/api/me/calendar.ics" download>${icon('calendar')} ${ar ? 'تقويم الحلقات ICS' : 'Episodes calendar (ICS)'}</a>
           ${me.avatar ? `<button type="button" class="btn plain sm" id="avatarDel">${icon('trash')} ${ar ? 'حذف الصورة' : 'Remove photo'}</button>` : ''}
           ${canPublishUi() ? `<a class="btn sm" href="#/publish">${icon('edit')} ${ar ? 'انشر خبر' : 'Publish news'}</a>` : ''}
@@ -2388,8 +2414,8 @@ async function viewUser(app, username) {
         <p><span dir="ltr">@${esc(u.username || username)}</span></p>
         ${u.bio ? `<p class="profile-bio">${esc(u.bio)}</p>` : ''}
         <p class="profile-since">${ar ? 'انضم في' : 'Joined'} ${fmtDate(u.createdAt)}
-          · <b id="followersCount">${num(u.followersCount)}</b> ${ar ? 'متابِع' : 'followers'}
-          · <b>${num(u.followingCount)}</b> ${ar ? 'يتابع' : 'following'}</p></div>
+          · <b id="followersCount">${fmtNum(u.followersCount)}</b> ${ar ? 'متابِع' : 'followers'}
+          · <b>${fmtNum(u.followingCount)}</b> ${ar ? 'يتابع' : 'following'}</p></div>
       <span style="margin-inline-start:auto">${followBtn}</span>
     </div></section>`;
   if (isPrivate) {
@@ -2398,12 +2424,12 @@ async function viewUser(app, username) {
   } else {
     const st = j.stats;
     const statsBlock = st ? `<div class="lib-stats">
-      <div class="stat hot"><b>${num(st.libraryCount)}</b><span>${t().statTotal}</span></div>
-      <div class="stat"><b>${num(st.favorites)}</b><span>${t().statFav}</span></div>
-      <div class="stat"><b>${num(st.watching)}</b><span>${t().stWatching}</span></div>
-      <div class="stat"><b>${num(st.completed)}</b><span>${t().statDone}</span></div>
-      <div class="stat"><b>${num(st.episodesWatched).toLocaleString()}</b><span>${ar ? 'حلقة شاهدها' : 'Episodes watched'}</span></div>
-      <div class="stat"><b>${num(st.avgRating) || '—'}</b><span>${ar ? 'متوسط تقييمه / 5' : 'Avg rating / 5'}</span></div>
+      <div class="stat hot"><b>${fmtNum(st.libraryCount)}</b><span>${t().statTotal}</span></div>
+      <div class="stat"><b>${fmtNum(st.favorites)}</b><span>${t().statFav}</span></div>
+      <div class="stat"><b>${fmtNum(st.watching)}</b><span>${t().stWatching}</span></div>
+      <div class="stat"><b>${fmtNum(st.completed)}</b><span>${t().statDone}</span></div>
+      <div class="stat"><b>${fmtNum(st.episodesWatched)}</b><span>${ar ? 'حلقة شاهدها' : 'Episodes watched'}</span></div>
+      <div class="stat"><b>${num(st.avgRating) ? fmtScore(st.avgRating) : '—'}</b><span>${ar ? 'متوسط تقييمه / ' + fmtNum(5) : 'Avg rating / 5'}</span></div>
     </div>` : `<p class="hint" style="color:var(--muted);margin-top:20px">${icon('lock')} ${ar ? 'الإحصائيات مخفية من صاحب الملف.' : 'Stats hidden by the owner.'}</p>`;
     const listSections = j.lists ? [['favorites', t().fav], ['watching', t().stWatching], ['completed', t().stCompleted],
         ['planned', t().stPlanned], ['dropped', t().stDropped]]
@@ -2412,7 +2438,7 @@ async function viewUser(app, username) {
         <div class="grid">${arr(j.lists[k]).map(v => libCard(v.id, v, true)).join('')}</div></section>`).join('')
       : `<p class="hint" style="color:var(--muted);margin-top:20px">${icon('lock')} ${ar ? 'القوائم مخفية من صاحب الملف.' : 'Lists hidden by the owner.'}</p>`;
     const customBlock = arr(j.customLists).map(l => `<section class="section">
-      ${sectionHead(l.name, null, [l.desc, arr(l.items).length + ' ' + (ar ? 'عمل' : 'items'),
+      ${sectionHead(l.name, null, [l.desc, fmtNum(arr(l.items).length) + ' ' + (ar ? 'عمل' : 'items'),
         l.privacy === 'private' ? (ar ? 'خاصة' : 'Private') : ''].filter(Boolean).join(' · '))}
       ${arr(l.items).length ? `<div class="grid">${arr(l.items).map(i => libCard(i.id,
         { title: i.title, cover: i.cover, status: '', rating: 0, fav: false, progress: 0, episodes: 0, genres: [] }, true)).join('')}</div>`
@@ -2430,7 +2456,7 @@ async function viewUser(app, username) {
       j.isFollowing = !!r.following;
       fb.setAttribute('aria-pressed', String(j.isFollowing));
       fb.innerHTML = `${icon(j.isFollowing ? 'check' : 'plus')} ${j.isFollowing ? (ar ? 'تتابعه' : 'Following') : (ar ? 'متابعة' : 'Follow')}`;
-      const fc = $('#followersCount'); if (fc && r.followersCount != null) fc.textContent = num(r.followersCount);
+      const fc = $('#followersCount'); if (fc && r.followersCount != null) fc.textContent = fmtNum(r.followersCount);
       toast(j.isFollowing ? (ar ? 'بدأت بمتابعته' : 'Following') : (ar ? 'ألغيت المتابعة' : 'Unfollowed'));
     } catch (e) { toast(e.message); }
     fb.disabled = false;
@@ -2459,7 +2485,7 @@ function sourcesHtml(j) {
         <span class="genre">${esc(ar ? role[0] : role[1])}</span>
         <span class="source-status st-${esc(src.status)}">${esc(ar ? st[0] : st[1])}</span></div>
       <p>${esc(ar ? src.noteAr : src.noteEn)}</p>
-      ${src.count != null ? `<p class="source-meta">${ar ? 'منشور حاليًا' : 'Published now'}: ${Number(src.count).toLocaleString()}</p>` : ''}
+      ${src.count != null ? `<p class="source-meta">${ar ? 'منشور حاليًا' : 'Published now'}: ${fmtNum(src.count)}</p>` : ''}
       ${when ? `<p class="source-meta">${ar ? 'آخر نجاح' : 'Last success'}: ${esc(when)}</p>` : ''}
     </article>`;
   }).join('');
@@ -2483,8 +2509,8 @@ function sourcesHtml(j) {
       <p class="source-meta">${ar ? 'حالة الترجمة' : 'Translation'}: <strong>${tr.configured
         ? (ar ? 'مهيأة وتعمل على الخادم' : 'Configured on the server')
         : (ar ? 'غير مهيأة بعد — أضف مفتاح الذكاء في بيئة البوت الرئيسية وأعد التشغيل' : 'Not configured yet')}</strong>
-        · ${ar ? 'ترجمات محفوظة' : 'Cached translations'}: ${Number(tr.cached || 0).toLocaleString()}
-        · ${ar ? 'تجاوزات يدوية' : 'Manual overrides'}: ${Number(tr.overrides || 0).toLocaleString()}</p>
+        · ${ar ? 'ترجمات محفوظة' : 'Cached translations'}: ${fmtNum(tr.cached || 0)}
+        · ${ar ? 'تجاوزات يدوية' : 'Manual overrides'}: ${fmtNum(tr.overrides || 0)}</p>
     </section>`;
 }
 async function viewAbout(app) {
@@ -2585,7 +2611,7 @@ async function viewCharacters(app, p) {
   const ar = lang === 'ar';
   const q = p.get('q') || '';
   app.innerHTML = `<div class="page-head spotlight"><h1>${ar ? 'أفضل الشخصيات' : 'Top characters'}</h1>
-    <p>${ar ? 'شخصيات أحبّها الجمهور حول العالم — اضغط أي شخصية لتدخل صفحتها وأعمالها ومؤدّيها.' : 'Characters loved by fans worldwide — open any character for their page, works and voice actors.'}</p></div>
+    <p>${ar ? 'شخصيات أحبّها الجمهور. اضغط أي شخصية لفتح صفحتها.' : 'Characters loved by fans worldwide — open any character for their page, works and voice actors.'}</p></div>
     <form class="char-search" id="charSearch"><input name="q" value="${esc(q)}" placeholder="${ar ? 'ابحث عن شخصية…' : 'Search a character…'}" aria-label="${ar ? 'ابحث عن شخصية' : 'Search a character'}">
     <button class="btn sm" type="submit">${icon('search')} ${ar ? 'بحث' : 'Search'}</button></form>
     <div id="charResults">${skeletonLines()}</div>`;
@@ -2598,7 +2624,7 @@ async function viewCharacters(app, p) {
     const box = $('#charResults'); if (!box) return;
     box.innerHTML = items.length
       ? `<div class="people-grid char-grid">${items.map((c, i) => personHtml(c,
-          [i < 3 && !q ? `#${i + 1}` : '', c.favourites ? `${Number(c.favourites).toLocaleString()} ${ar ? 'معجب' : 'fans'}` : ''].filter(Boolean).join(' · '))).join('')}</div>`
+          [i < 3 && !q ? fmtNum(i + 1) : '', c.favourites ? `${fmtNum(c.favourites)} ${ar ? 'معجب' : 'fans'}` : ''].filter(Boolean).join(' · '))).join('')}</div>`
       : emptyBox(ar ? 'لا شخصيات بهذا الاسم' : 'No characters found', ar ? 'جرّب اسمًا آخر أو تصفّح الأفضل.' : 'Try another name.', 'spark')
         + `<p style="text-align:center"><a class="btn sm" href="#/characters">${ar ? 'أفضل الشخصيات' : 'Top characters'}</a></p>`;
   } catch (e) { const box = $('#charResults'); if (box) box.innerHTML = errorBox(e); }
@@ -2618,7 +2644,7 @@ async function viewCharacter(app, id) {
         <h1 dir="auto">${esc(c.name)}</h1>
         ${c.native ? `<p class="char-native" dir="auto">${esc(c.native)}</p>` : ''}
         ${arr(c.alternative).length ? `<p class="char-alt" dir="auto">${arr(c.alternative).slice(0, 4).map(esc).join(' · ')}</p>` : ''}
-        ${c.favourites ? `<p class="fav-count big">${icon('heart')} ${Number(c.favourites).toLocaleString()} ${ar ? 'معجب حول العالم' : 'fans worldwide'}</p>` : ''}
+        ${c.favourites ? `<p class="fav-count big">${icon('heart')} ${fmtNum(c.favourites)} ${ar ? 'معجب حول العالم' : 'fans worldwide'}</p>` : ''}
         <p style="margin-top:16px"><a class="btn ghost sm" href="#/characters">${ar ? 'كل الشخصيات' : 'All characters'}</a></p>
       </div></section>
       ${desc ? `<h2>${ar ? 'عن الشخصية' : 'About'}</h2><p class="story" dir="auto">${esc(desc)}</p>`
@@ -2649,7 +2675,7 @@ async function viewStaff(app, id) {
         <h1 dir="auto">${esc(c.name)}</h1>
         ${c.native ? `<p class="char-native" dir="auto">${esc(c.native)}</p>` : ''}
         ${arr(c.occupations).length ? `<p class="char-alt">${arr(c.occupations).map(o => esc(roleLabel(o))).join(' · ')}</p>` : ''}
-        ${c.favourites ? `<p class="fav-count big">${icon('heart')} ${Number(c.favourites).toLocaleString()} ${ar ? 'معجب حول العالم' : 'fans worldwide'}</p>` : ''}
+        ${c.favourites ? `<p class="fav-count big">${icon('heart')} ${fmtNum(c.favourites)} ${ar ? 'معجب حول العالم' : 'fans worldwide'}</p>` : ''}
       </div></section>
       ${desc ? `<h2>${ar ? 'نبذة' : 'About'}</h2><p class="story" dir="auto">${esc(desc)}</p>`
              : (ar && c.description ? `<h2>نبذة</h2><p class="story">النبذة بالعربية تجهّز الآن، وستظهر هنا قريبًا.</p>` : '')}
@@ -2895,8 +2921,8 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.6.0" alt="شعار موساشي">
-        <strong dir="auto">${esc(j.founder?.name || 'Musashi')}${teamBadge('founder')}</strong>
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.7.0" alt="شعار موساشي">
+        <strong dir="auto">${esc(founderLabel(j.founder?.name))}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
       ${members.map(u => {
@@ -3136,9 +3162,9 @@ function visitsChart(visitsByDay) {
     const bh = Math.max(2, (h - padB - padT) * num(v) / max);
     const x = x0 + i * bw, y = h - padB - bh;
     const label = day.slice(5);
-    return `<g><title>${day}: ${num(v).toLocaleString()}</title>
+    return `<g><title>${day}: ${fmtNum(v)}</title>
       <rect x="${(x + 2).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(3, bw - 4).toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="url(#visitsGrad)"/>
-      ${num(v) ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" class="bc-value" text-anchor="middle">${num(v)}</text>` : ''}
+      ${num(v) ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" class="bc-value" text-anchor="middle">${fmtNum(v)}</text>` : ''}
       ${(i % Math.ceil(entries.length / 10) === 0 || i === entries.length - 1)
         ? `<text x="${(x + bw / 2).toFixed(1)}" y="${h - 12}" class="bc-label" text-anchor="middle">${label}</text>` : ''}</g>`;
   }).join('');
@@ -3170,7 +3196,7 @@ async function adminOverview() {
     ];
     box.innerHTML = `<h2>${t().overview}</h2><p class="hint">${fmtDate(Date.now(), true)}</p>
       <div class="lib-stats" style="margin-top:0">${stats.map(([v, l], i) =>
-        `<div class="stat ${i === 0 ? 'hot' : ''}"><b>${num(v).toLocaleString()}</b><span>${l}</span></div>`).join('')}</div>
+        `<div class="stat ${i === 0 ? 'hot' : ''}"><b>${fmtNum(v)}</b><span>${l}</span></div>`).join('')}</div>
       <section class="panel" style="margin-top:26px"><h2>${icon('chart')} ${ar ? 'الزيارات — آخر 30 يومًا' : 'Visits — last 30 days'}</h2>
         ${visitsChart(j.visitsByDay)}</section>
       <section class="panel" style="margin-top:22px"><h2>${icon('download')} ${ar ? 'النسخ الاحتياطي' : 'Backup'}</h2>
@@ -3189,7 +3215,7 @@ async function adminOverview() {
         <div class="news-list">${arr(news.topViewed).map(x => `<div class="news-row" style="cursor:default">
           ${x.image ? imgTag(x.image, x.id, '', x.title || '') : ''}
           <div style="min-width:0"><h3>${esc(x.title || '')}</h3>
-          <div class="news-meta"><span>${icon('eye')} ${num(x.views).toLocaleString()} ${t().views}</span>
+          <div class="news-meta"><span>${icon('eye')} ${fmtNum(x.views)} ${t().views}</span>
           <span>${fmtDate(x.createdAt)}</span></div></div></div>`).join('')}</div></section>` : ''}`;
     $('#backupExport').onclick = async e => {
       const btn = e.currentTarget; btn.disabled = true;
@@ -3215,7 +3241,7 @@ async function adminOverview() {
         const j2 = await adminApi('/api/admin/backup/import', { method: 'POST', body: JSON.stringify(data) });
         const c = j2.counts || {};
         okBox.textContent = (ar ? 'تم الاستيراد بنجاح: ' : 'Import done: ')
-          + Object.entries(c).map(([k, v]) => `${k}: ${num(v).toLocaleString()}`).join(' · ');
+          + Object.entries(c).map(([k, v]) => `${k}: ${fmtNum(v)}`).join(' · ');
         okBox.hidden = false; siteConfig = null; renderTicker();
       } catch (err) { errBox.textContent = err.message; errBox.hidden = false; }
     };
@@ -3244,7 +3270,7 @@ async function adminComments(box) {
         <b>${esc(c.name || t().guest)}</b><time>${fmtDate(c.createdAt, true)}</time>
         ${c.hidden ? `<span class="breaking-tag">${ar ? 'مخفي' : 'Hidden'}</span>` : ''}
         ${num(c.reportCount) ? `<span class="report-tag">${icon('flag')} ${num(c.reportCount)} ${ar ? 'بلاغ' : 'reports'}</span>` : ''}
-        <span class="report-tag">${icon('heart')} ${num(c.likeCount)}</span>
+        <span class="report-tag">${icon('heart')} ${fmtNum(c.likeCount)}</span>
         ${c.parentId ? `<span class="report-tag">${icon('reply')} ${ar ? 'رد' : 'Reply'}</span>` : ''}
         <p>${esc(c.text || c.body || '')}</p>
         ${arr(c.reports).length ? `<div class="report-reasons">${arr(c.reports).map(r =>
@@ -3464,7 +3490,7 @@ function applyShell() {
     if (chip) chip.onclick = e => { e.stopPropagation(); $('#userMenu').hidden = !$('#userMenu').hidden; };
     const ml = $('#menuLogout'); if (ml) ml.onclick = doLogout;
   }
-  $('#year').textContent = new Date().getFullYear();
+  $('#year').textContent = fmtYear(new Date().getFullYear());
   document.title = 'موساشي أنمي | ' + t().brand;
   const bottom = [['home', 'home', t().navHome], ['news', 'news', t().navNews],
     ['season', 'calendar', t().navSeason], ['characters', 'spark', 'الشخصيات'],
@@ -3619,7 +3645,7 @@ async function runSuggest(q) {
     groups =
       suggestGroup(t().sgAnime, anime.map(a => `<button data-go="#/anime/${encodeURIComponent(a.id)}">${imgTag(a.cover, a.id)}
         <span style="min-width:0"><span class="sg-t" dir="auto">${esc(titleOf(a))}</span>
-        <span class="sg-s">${esc(formatLabel(a.format))} · ${esc(seasonLabel(a))}${scoreOf(a) ? ' · ' + scoreOf(a).toFixed(1) : ''}</span></span></button>`).join('')) +
+        <span class="sg-s">${esc(formatLabel(a.format))} · ${esc(seasonLabel(a))}${scoreOf(a) ? ' · ' + fmtScore(scoreOf(a)) : ''}</span></span></button>`).join('')) +
       suggestGroup(t().sgNews, news.map(n => `<button data-go="#/news/${encodeURIComponent(n.id)}">${n.image ? imgTag(n.image, n.id) : ''}
         <span style="min-width:0"><span class="sg-t">${esc(n.title)}</span><span class="sg-s">${esc(catLabel(n.category))} · ${fmtDate(n.createdAt)}</span></span></button>`).join('')) +
       suggestGroup(t().sgArticles, articles.map(n => `<button data-go="#/news/${encodeURIComponent(n.id)}">${n.image ? imgTag(n.image, n.id) : ''}
@@ -3641,7 +3667,7 @@ async function runSuggest(q) {
       const items = normList(j.items || j).slice(0, 8); remember(items);
       groups = suggestGroup(t().sgAnime, items.map(a => `<button data-go="#/anime/${encodeURIComponent(a.id)}">${imgTag(a.cover, a.id)}
         <span style="min-width:0"><span class="sg-t" dir="auto">${esc(titleOf(a))}</span>
-        <span class="sg-s">${esc(formatLabel(a.format))} · ${esc(seasonLabel(a))}${scoreOf(a) ? ' · ' + scoreOf(a).toFixed(1) : ''}</span></span></button>`).join(''));
+        <span class="sg-s">${esc(formatLabel(a.format))} · ${esc(seasonLabel(a))}${scoreOf(a) ? ' · ' + fmtScore(scoreOf(a)) : ''}</span></span></button>`).join(''));
     } catch { groups = ''; }
   }
   box.innerHTML = (groups || `<div class="sg-empty">${t().empty}</div>`) +
