@@ -112,7 +112,7 @@ function validateBackup(obj){
  if(!obj||typeof obj!=='object'||Array.isArray(obj))
   return bad(tt('الملف ليس نسخة احتياطية صالحة.','This file is not a valid backup.'));
  if(obj.schema!==BACKUP_SCHEMA)
-  return bad(tt('صيغة الملف غير معروفة (schema لا يطابق نسخ Musashi).','Unknown file format (schema does not match a Musashi backup).'));
+  return bad(tt('صيغة الملف غير معروفة ولا تطابق نسخ Musashi.','Unknown file format. It does not match a Musashi backup.'));
  if(obj.version!==BACKUP_VERSION)
   return bad(tt('إصدار النسخة غير مدعوم: ','Unsupported backup version: ')+String(obj.version));
  var d=obj.data;

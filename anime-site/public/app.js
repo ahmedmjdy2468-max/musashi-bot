@@ -971,7 +971,7 @@ async function viewHome(app) {
     const teamMembers = arr(teamRaw?.members).slice(0, 6);
     const teamBlock = `<section class="section spotlight">${sectionHead(lang === 'ar' ? 'فريق موساشي' : 'Musashi team', '#/team')}
       <div class="team-home">
-        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.0.2" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}</strong><small>${lang === 'ar' ? 'مؤسس موساشي أنمي' : 'Founder'}</small></a>
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.0.3" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}</strong><small>${lang === 'ar' ? 'مؤسس موساشي أنمي' : 'Founder'}</small></a>
         ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
       </div>
       ${teamMembers.length ? '' : `<p class="hint">${lang === 'ar' ? 'المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.' : 'Moderators and editors appear here once appointed.'}</p>`}
@@ -1733,7 +1733,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.0.2" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.0.3" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -2875,7 +2875,7 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.0.2" alt="شعار موساشي">
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.0.3" alt="شعار موساشي">
         <strong dir="auto">${esc(j.founder?.name || 'Musashi')}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
@@ -2925,8 +2925,8 @@ async function adminSources() {
   const box = $('#adminMain'); if (!box) return;
   const ar = lang === 'ar';
   box.innerHTML = `<h2>${ar ? 'المصادر والتعريب' : 'Sources & translation'}</h2>
-    <p class="hint">${ar ? 'حالة كل مصدر فعليًا كما يراها الخادم الآن. أنستازيا: لا API عام موثق، والمحوّل معطّل إلا بنقطة رسمية ومفتاح وإذن من أنستازيا نفسها — لا نقاط مخفية ولا سحب محتوى، وبيانات الموقع ليست من مصادرها الداخلية.'
-      : 'Real status of each source as the server sees it now. Anastasia has no documented public API; the adapter stays disabled without an official endpoint, key and permission from Anastasia itself.'}</p>
+    <p class="hint">${ar ? 'حالة كل مصدر كما يراها الخادم الآن. أنستازيا بلا مصدر رسمي موثّق، لذلك يبقى الربط معطّلًا حتى إذن رسمي منها — بلا سحب محتوى.'
+      : 'Status of each source as the server sees it now. Anastasia has no documented official source, so the link stays off until official permission — no content pulling.'}</p>
     <div id="adminSourcesBox">${skeletonLines()}</div>`;
   try {
     const j = await adminApi('/api/admin/sources');

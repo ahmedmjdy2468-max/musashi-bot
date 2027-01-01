@@ -251,6 +251,10 @@ test('واجهة أمامية: كاش/إعادة/احتياط/مطابقة/رف�
   assert.equal(cat.statusLabel('partial'), 'جزئي');
   assert.equal(cat.statusLabel('down'), 'متوقف');
   assert.equal(cat.statusLabel('protected'), 'محمي');
+  assert.equal(cat.statusLabel('unknown'), 'غير معروف');
+  assert.ok(card.includes('غير مرخّص'));
+  assert.ok(!card.includes('>MAD<'));
+  assert.ok(!card.includes('>Them<'));
 });
 
 test('افتراضي مدمج: 22 مصدرًا بلا رابط، مرخّص واحد، وغير المرخّص يرفض المحتوى', async () => {

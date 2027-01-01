@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pccDyxHZMnB92qI2IKNIWPARWnz4S4fMZw9vS2aXYlE='; style-src 'self' 'sha256-S+JnWd/psKmKlcNuQzBdMa/pLixELSIaZlCxaX6c71s='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BvvQVcqzcJ7pS0vqLLfBEQ83ovSIiraBexDT3ho716w='; style-src 'self' 'sha256-oOGHqd1r9VoUBS6YcK1ePV2sZcCH0HwxFUuu11Hn9A8='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -206,7 +206,8 @@ select.sel{background:var(--card2);border:1px solid var(--line);border-radius:11
 .seg button{flex:1;padding:12px;font-weight:800;color:var(--muted)}
 .seg button.on{background:var(--blue2);color:#fff}
 .account-card{display:flex;gap:14px;align-items:center;width:100%;text-align:right}
-.account-card .sub{display:block;line-height:1.7;white-space:normal}
+.account-card .sub{display:block;line-height:1.55;white-space:normal}
+.account-card>svg{flex:none}
 .avatar{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:900;color:#fff;flex:none;position:relative}
 .avatar.sm{width:48px;height:48px;font-size:20px}
 .avatar.lg{width:92px;height:92px;font-size:38px;border:4px solid var(--bg)}
@@ -1077,7 +1078,7 @@ var STRINGS_AR={
 "chapterDownloadComplete_3e3d9":"اكتمل تحميل الفصل ",
 "chapterNumberInputIdAcNumberType_63acb":"<div class=\"field\"><label>رقم الفصل *</label><input id=\"acNumber\" type=\"number\" min=\"1\" required value=\"",
 "chapterPagesComeFromTheLicensed_e95ab":"<div>صفحات الفصول تأتي من كتالوج الخادم المرخّص. اضبط رابطه من الإعدادات ← الحساب والمزامنة، أو افتح فصلًا محمّلًا من التحميلات لقراءته دون إنترنت.</div>",
-"chapterStreak_56b99":" فصل · ستريك ",
+"chapterStreak_56b99":" فصل · سلسلة ",
 "chapterTitle_54a50":"<div class=\"field\"><label>عنوان الفصل</label><input id=\"acTitle\" maxlength=\"200\" placeholder=\"اختياري\"></div>",
 "chapterUpdates_0d2d6":"تحديثات الفصول<span class=\"cnt\">",
 "chapter_0b8e5":" فصل</span></div>",
@@ -1282,7 +1283,7 @@ var STRINGS_AR={
 "followDeviceLanguageOptionValueAr_1600d":">حسب لغة الجهاز</option><option value=\"ar\" ",
 "fonts":"الخطوط",
 "fri":"الجمعة",
-"fromCache_31da5":" (من الكاش)",
+"fromCache_31da5":" (من النسخة المحفوظة)",
 "fromTheLicensedSiteCatalog":"من كتالوج الموقع المرخّص",
 "fromTheSiteCatalog_62fb6":"من كتالوج الموقع</span>",
 "fromTheSiteCatalog_dedd7":" من كتالوج الموقع</div></div>",
@@ -1623,7 +1624,7 @@ var STRINGS_AR={
 "respondsConfirmed_86883":" يرد مؤكدًا · ",
 "respondsViaTheBackend_a57fb":" يرد عبر الخادم",
 "responseTime_29f5b":"<div class=\"kv\"><span class=\"k\">زمن الاستجابة</span><span class=\"v\">",
-"responsesAreFluctuatingBetweenAndA_bf2a7":"الردود متذبذبة بين 403 وصفحة تحقق «One moment»؛ /wp-json/ غير متاح فعليًا وقت الفحص.",
+"responsesAreFluctuatingBetweenAndA_bf2a7":"الردود متذبذبة، والمصدر غير متاح للقراءة وقت الفحص.",
 "restOfTheRankingUntil_f7fcf":"<div class=\"section-head\"><h2>بقية الترتيب</h2><span class=\"count-blue\">حتى ",
 "restoreDefaultSources_dca1f":"<button class=\"btn block\" data-action=\"restore-sources\">استعادة المصادر الافتراضية</button>",
 "results_a7a76":"<div class=\"section-head\"><h2>النتائج</h2><span class=\"count-blue\">",
@@ -1790,7 +1791,7 @@ var STRINGS_AR={
 "theCatalogIsEmptyYetOr_faa11":"الكتالوج فارغ بعد أو لا أعمال بهذا التصنيف",
 "theCatalogIsEmptyYetUpdates_f1da6":"الكتالوج فارغ بعد — ستظهر التحديثات فور إدخال صاحب الموقع أعماله",
 "theCatalogNeedsTheBackend":"الكتالوج يحتاج الخادم",
-"theHomePageAndWpJson_06140":"الصفحة الرئيسية و/wp-json/ يردان 403 (Attention Required) من بيئة الفحص.",
+"theHomePageAndWpJson_06140":"الصفحة الرئيسية محمية بتحقق إضافي وقت الفحص.",
 "theImplementedLicensedSourceTitlesThe_37afb":"<div class=\"src-url\">المصدر المرخّص المنفّذ: أعمال يدخلها صاحب الموقع بنفسه</div>",
 "theLinkChangedCheckTheResponse_5636a":"تغيّر الرابط؛ افحص الاستجابة للتحقق.",
 "theLinkMayBeOldOr_015da":"قد يكون الرابط قديمًا أو حُذف العمل من الكتالوج",
@@ -2452,7 +2453,7 @@ var STRINGS_EN={
 "followDeviceLanguageOptionValueAr_1600d":">Follow device language</option><option value=\"ar\" ",
 "fonts":"Fonts",
 "fri":"Fri",
-"fromCache_31da5":" (From cache)",
+"fromCache_31da5":" (From the saved copy)",
 "fromTheLicensedSiteCatalog":"From the licensed site catalog",
 "fromTheSiteCatalog_62fb6":"from the site catalog</span>",
 "fromTheSiteCatalog_dedd7":" from the site catalog</div></div>",
@@ -2793,7 +2794,7 @@ var STRINGS_EN={
 "respondsConfirmed_86883":" responds (confirmed) · ",
 "respondsViaTheBackend_a57fb":" Responds via the server",
 "responseTime_29f5b":"<div class=\"kv\"><span class=\"k\">Response time</span><span class=\"v\">",
-"responsesAreFluctuatingBetweenAndA_bf2a7":"Responses are fluctuating between 403 and a verification page «One moment»; /wp-json/ Not actually available at check time.",
+"responsesAreFluctuatingBetweenAndA_bf2a7":"Responses are fluctuating, and the source cannot be read at check time.",
 "restOfTheRankingUntil_f7fcf":"<div class=\"section-head\"><h2>Rest of the ranking</h2><span class=\"count-blue\">until ",
 "restoreDefaultSources_dca1f":"<button class=\"btn block\" data-action=\"restore-sources\">Restore default sources</button>",
 "results_a7a76":"<div class=\"section-head\"><h2>Results</h2><span class=\"count-blue\">",
@@ -2960,7 +2961,7 @@ var STRINGS_EN={
 "theCatalogIsEmptyYetOr_faa11":"The catalog is empty yet, or no titles in this genre",
 "theCatalogIsEmptyYetUpdates_f1da6":"The catalog is empty yet — updates will appear once the owner adds titles",
 "theCatalogNeedsTheBackend":"The catalog needs the server",
-"theHomePageAndWpJson_06140":"The home page and/wp-json/ 2 responding 403 (Attention Required) from the check environment.",
+"theHomePageAndWpJson_06140":"The home page is behind an extra check at check time.",
 "theImplementedLicensedSourceTitlesThe_37afb":"<div class=\"src-url\">The implemented licensed source: titles the site owner adds personally</div>",
 "theLinkChangedCheckTheResponse_5636a":"The link changed; check the response to verify.",
 "theLinkMayBeOldOr_015da":"The link may be old or the title was removed from the catalog",
@@ -4306,6 +4307,7 @@ var SourceCatalog=(function(){
   },
   state:function(){return state;},
   statusLabel:function(status){
+   if(status==='unknown')return 'غير معروف';
    return SOURCE_CATALOG_STATUS_AR[status]||status||'';
   }
  };
@@ -4389,11 +4391,11 @@ function sourceCatalogCardHTML(){
    return '<div class="row" style="min-width:0;flex-wrap:wrap"><span class="set-icon">'+
     ic(s.licensed?'checkCircle':'globe')+'</span>'+
     '<div class="info" style="min-width:0;flex:1 1 150px"><div class="t">'+esc(dispName)+
-    ' <span class="badge">'+esc(s.sExt)+'</span></div>'+
+    ' <span class="badge">'+esc(s.licensed?tt('مرخّص','Licensed'):tt('غير مرخّص','Unlicensed'))+'</span></div>'+
     '<div class="m" dir="ltr" style="text-align:left;overflow-wrap:anywhere">'+
     esc(s.baseUrl)+'</div>'+
     '<div class="m">'+tt('الحالة: ','Status: ')+
-    esc(tt(SourceCatalog.statusLabel(status),status))+
+    esc(tt(SourceCatalog.statusLabel(status),status==='unknown'?'Unknown':status))+
     (s.licensed?' · '+tt('مرخّص — بحث وفصول وصفحات من كتالوج الموقع','Licensed — search/chapters/pages from the site catalog')
      :' · '+esc(tt(s.reason||SOURCE_CATALOG_UNLICENSED,
        'Unlicensed external source: definition known for health-check/display only, no content is fetched. Content comes from the licensed Musashi catalog only.')))+
@@ -7688,7 +7690,8 @@ function luxPalettesHTML(st){
  h+='<div class="card"><button class="account-card" data-action="nav" data-id="'+(isLoggedIn()?'profile':'auth')+'">'+
   myAvatarHTML('')+
   '<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:19px">'+esc(isLoggedIn()?p.name:t('guest'))+'</div>'+
-  '<div class="sub">'+fmtHM(totalReadMin())+t('reading_ef023')+completedChapters()+t('chapterStreak_56b99')+streakDays()+t('days_37dcf')+ic('chevL')+'</button>'+
+  '<div class="sub">'+fmtHM(totalReadMin())+String(t('reading_ef023')).replace(/\s*·\s*$/,'')+'</div>'+
+  '<div class="sub">'+completedChapters()+t('chapterStreak_56b99')+streakDays()+String(t('days_37dcf')).replace(/<[^>]+>/g,'')+'</div></div>'+ic('chevL')+'</button>'+
   '<button class="btn block" data-action="nav" data-id="leaderboard" style="margin-top:14px">'+ic('trophy','sm')+t('topRankedYourRank_2c678')+(myRank()?'#'+myRank():'—')+'</button></div>';
  h+=accountSectionHTML();
  h+=t('appearanceAndDesign_688a5')+
@@ -11533,7 +11536,7 @@ function validateBackup(obj){
  if(!obj||typeof obj!=='object'||Array.isArray(obj))
   return bad(tt('الملف ليس نسخة احتياطية صالحة.','This file is not a valid backup.'));
  if(obj.schema!==BACKUP_SCHEMA)
-  return bad(tt('صيغة الملف غير معروفة (schema لا يطابق نسخ Musashi).','Unknown file format (schema does not match a Musashi backup).'));
+  return bad(tt('صيغة الملف غير معروفة ولا تطابق نسخ Musashi.','Unknown file format. It does not match a Musashi backup.'));
  if(obj.version!==BACKUP_VERSION)
   return bad(tt('إصدار النسخة غير مدعوم: ','Unsupported backup version: ')+String(obj.version));
  var d=obj.data;

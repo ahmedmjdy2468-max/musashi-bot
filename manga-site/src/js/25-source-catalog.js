@@ -263,6 +263,7 @@ var SourceCatalog=(function(){
   },
   state:function(){return state;},
   statusLabel:function(status){
+   if(status==='unknown')return 'غير معروف';
    return SOURCE_CATALOG_STATUS_AR[status]||status||'';
   }
  };
@@ -346,11 +347,11 @@ function sourceCatalogCardHTML(){
    return '<div class="row" style="min-width:0;flex-wrap:wrap"><span class="set-icon">'+
     ic(s.licensed?'checkCircle':'globe')+'</span>'+
     '<div class="info" style="min-width:0;flex:1 1 150px"><div class="t">'+esc(dispName)+
-    ' <span class="badge">'+esc(s.sExt)+'</span></div>'+
+    ' <span class="badge">'+esc(s.licensed?tt('مرخّص','Licensed'):tt('غير مرخّص','Unlicensed'))+'</span></div>'+
     '<div class="m" dir="ltr" style="text-align:left;overflow-wrap:anywhere">'+
     esc(s.baseUrl)+'</div>'+
     '<div class="m">'+tt('الحالة: ','Status: ')+
-    esc(tt(SourceCatalog.statusLabel(status),status))+
+    esc(tt(SourceCatalog.statusLabel(status),status==='unknown'?'Unknown':status))+
     (s.licensed?' · '+tt('مرخّص — بحث وفصول وصفحات من كتالوج الموقع','Licensed — search/chapters/pages from the site catalog')
      :' · '+esc(tt(s.reason||SOURCE_CATALOG_UNLICENSED,
        'Unlicensed external source: definition known for health-check/display only, no content is fetched. Content comes from the licensed Musashi catalog only.')))+
