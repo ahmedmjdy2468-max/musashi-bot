@@ -6,6 +6,7 @@
   --line:rgba(167,139,250,.14);--line2:rgba(167,139,250,.3);
   --violet:#7c3aed;--pink:#ec4899;--magenta:#c026d3;--accent:#a855f7;
   --accent-soft:rgba(168,85,247,.14);--gold:#f5c451;--ok:#34d399;--danger:#fb7185;
+  --cta:#2ecc71;--on-cta:#10151c;
   --grad:linear-gradient(120deg,var(--violet),var(--magenta) 55%,var(--pink));
   --shadow:0 18px 44px rgba(0,0,0,.5);--r:16px;
   --head:'Alexandria',sans-serif;--body:'IBM Plex Sans Arabic',sans-serif;
@@ -109,8 +110,8 @@ main{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad) 90px;min-height:62
 .ticker-items a:hover{color:var(--pink)}
 
 /* Buttons, chips, tabs */
-.btn{display:inline-flex;align-items:center;gap:8px;background:var(--cta,var(--grad));color:var(--on-cta,#fff);font-weight:700;font-size:14.5px;padding:11px 22px;border-radius:13px;transition:.2s;box-shadow:0 10px 26px rgba(168,85,247,.32)}
-.btn:hover{transform:translateY(-1px);box-shadow:0 14px 30px rgba(236,72,153,.35)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--cta,var(--grad));color:var(--on-cta,#fff);font-weight:700;font-size:14.5px;padding:11px 22px;border-radius:13px;transition:.2s;box-shadow:0 10px 26px color-mix(in srgb,var(--cta) 32%,transparent)}
+.btn:hover{transform:translateY(-1px);box-shadow:0 14px 30px color-mix(in srgb,var(--cta) 42%,transparent)}
 .btn svg{width:17px;height:17px}
 .btn.ghost{background:rgba(255,255,255,.09);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.24)}
 html[data-theme="light"] .btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line2)}

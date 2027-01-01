@@ -414,7 +414,7 @@ const myNotifs = ck => getJson('/api/me/notifications', { Cookie: ck });
 
 test('v2.2 library fields sanitized + merge keeps higher progress', async () => {
   const health = await getJson('/api/health');
-  assert.equal(health.version, '3.15.1');
+  assert.equal(health.version, '3.15.2');
   const soon = Math.floor(Date.now() / 1000) + 12 * 3600;
   const far = Math.floor(Date.now() / 1000) + 10 * 86400;
   const reg = await authPost('/api/auth/register', { name: 'سارة', email: 'sara@example.com', password: 'pass1234',
@@ -1053,6 +1053,8 @@ test('luxury palettes: optional, CTA-only loud color, WCAG, default unchanged', 
   assert.ok(html.includes('id="paletteBtn"') && html.includes('id="palettePanel"'), 'palette picker in shell');
   assert.ok(js.includes("store.get('theme', 'dark')"), 'default stays Musashi dark');
   assert.ok(css.includes('--violet:#7c3aed;--pink:#ec4899'), 'default identity untouched');
+  assert.ok(css.includes('--cta:#2ecc71;--on-cta:#10151c'), 'default primary buttons are green');
+  assert.ok(js.includes("id:'dark'") && js.includes("cta:'#2ecc71', onCta:'#10151c'"), 'default palette preview matches green CTA');
   const lum = hex => {
     const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
       .map(x => x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
@@ -1062,6 +1064,7 @@ test('luxury palettes: optional, CTA-only loud color, WCAG, default unchanged', 
     const x = lum(a), y = lum(b);
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   };
+  assert.ok(contrast('#10151c', '#2ecc71') >= 4.5, 'default cta text');
   for (const id of ['lux-cream', 'lux-navy', 'lux-charcoal']) {
     const block = css.match(new RegExp('html\\[data-theme="' + id + '"\\]\\{([^}]*)\\}'))[1];
     const v = {};

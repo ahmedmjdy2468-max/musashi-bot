@@ -12,7 +12,7 @@
   h1 em{font-style:normal;background:linear-gradient(120deg,#a855f7,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
   p{color:#9a93b4;line-height:2;margin:12px 0 26px;font-size:15px}
   .btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:12px 28px;border:0;border-radius:14px;cursor:pointer;
-    background:linear-gradient(120deg,#7c3aed,#c026d3 55%,#ec4899);color:#fff;font-family:inherit;font-weight:700;font-size:15px;
-    box-shadow:0 12px 30px rgba(168,85,247,.35)}
-  .btn:focus-visible{outline:2px solid #a855f7;outline-offset:3px}
+    background:#2ecc71;color:#10151c;font-family:inherit;font-weight:700;font-size:15px;
+    box-shadow:0 12px 30px rgba(46,204,113,.35)}
+  .btn:focus-visible{outline:2px solid #2ecc71;outline-offset:3px}
   small{display:block;margin-top:20px;color:#8f88ad;font-size:12.5px}
