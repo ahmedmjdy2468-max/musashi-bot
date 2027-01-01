@@ -6,6 +6,8 @@ import { card, renderQuoteCard, renderRankCard, rankTitle, progressBar } from ".
 import { IDENTITY, createAdReplyContext, getThemeImage } from "../../core/theme.js";
 import { fetchJsonWithRetry } from "../../lib/apiHelper.js";
 import { featureKeyFromCommand, assertFeatureOrReply } from "../../core/features.js";
+import { animeSiteLink } from "../../lib/animeSiteLink.js";
+import { ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 
 const ARABIC_QUOTES = [
   { q: "السيف بلا عقل... مجرد معدن.", a: "موساشي" },
@@ -207,38 +209,31 @@ const handler = async (m, { conn, bot, text, command, args }) => {
 
   // —— صورة أنمي ——
   if (["صورة_انمي", "صورة_أنمي", "waifu", "anime"].includes(cmd)) {
-    const endpoints = [
-      "https://api.waifu.pics/sfw/waifu",
-      "https://api.waifu.pics/sfw/neko",
-      "https://nekos.best/api/v2/neko",
-    ];
-    let imageUrl = null;
-    for (const ep of endpoints) {
-      try {
-        const data = await fetchJsonWithRetry(ep, {}, { timeoutMs: 10000, errorMessage: "anime" });
-        imageUrl = data?.url || data?.results?.[0]?.url || null;
-        if (imageUrl) break;
-      } catch {}
-    }
-    if (!imageUrl) return m.reply([
-      `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ تعذر جلب صورة أنمي حالياً. حاول لاحقاً.`,
+    const siteUrl = animeSiteLink();
+    const body = [
+      `╭─┈─┈─⟞ 🎌 صورة أنمي ⟝─┈─┈─╮`,
+      `┃ البوت لا يجلب صور أنمي من واجهات غير رسمية.`,
+      siteUrl
+        ? `┃ افتح موساشي أنمي من الزر الأخضر.`
+        : `┃ خدمة الموقع غير جاهزة بعد. اطلب من المالك تهيئتها ثم أعد المحاولة.`,
       `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    ].join("\n"));
-    const caption = card({
-      title: "صورة أنمي",
-      icon: "🎌",
-      lines: ["استمتع، يا محارب ⚔️", "_مصدر مجاني • SFW_"],
-    });
-    return conn.sendMessage(
+      `> *${IDENTITY.signature}*`,
+    ].join("\n");
+    if (!siteUrl) return m.reply(body);
+    const fallback = webCtaFallback(body, ".صورة_انمي");
+    const sent = await sendInteractiveCard(
+      conn,
       m.chat,
       {
-        image: { url: imageUrl },
-        caption,
-        contextInfo: createAdReplyContext(m.sender, { bot, img }),
+        title: "صورة أنمي",
+        body,
+        fallbackBody: fallback,
+        buttons: [ctaUrlButton("🎌 افتح موساشي أنمي", siteUrl)],
       },
-      { quoted: m }
+      m,
     );
+    if (!sent) await m.reply(fallback);
+    return;
   }
 
   // —— تحويل عملة بسيط ——
@@ -353,7 +348,7 @@ const handler = async (m, { conn, bot, text, command, args }) => {
         "*.نصيحة* — نصيحة سريعة",
         "*.طقس مدينة* — طقس مجاني",
         "*.حظ* — حظك اليوم",
-        "*.صورة_انمي* — صورة أنمي SFW",
+        "*.صورة_انمي* — يفتح موساشي أنمي بلا جلب غير رسمي",
         "*.عملة 10 USD EUR* — تحويل",
         "*.نكتة* — نكتة خفيفة",
         "*.بطاقة* — بطاقة رتبة",

@@ -88,46 +88,57 @@ test("gif reactions: without mention or quote → usage message, no media sent",
   const conn = mockConn();
   await handler(m, { conn, command: "ابتسامة" });
   assert.equal(conn.sent.length, 0, "no media without target");
-  assert.match(m.replies[0], /رياكة GIF/u);
+  assert.match(m.replies[0], /تفاعل/u);
   assert.match(m.replies[0], /\.ابتسامة @شخص/u);
+  assert.match(m.replies[0], /غير رسمي/u);
 });
 
-test("gif reactions: CDN host with mismatched certificate is rewritten to the matching HTTPS host", () => {
-  assert.equal(
-    resolveReactionGifUrl("https://cdn.otakugifs.xyz/gifs/smile/demo.gif"),
-    "https://otakugifs.b-cdn.net/gifs/smile/demo.gif",
-  );
-  assert.equal(
-    resolveReactionGifUrl("https://otakugifs.b-cdn.net/gifs/wave/demo.gif"),
-    "https://otakugifs.b-cdn.net/gifs/wave/demo.gif",
-  );
-  assert.throws(() => resolveReactionGifUrl("http://cdn.otakugifs.xyz/gifs/smile/demo.gif"), /غير آمن/);
-  assert.throws(() => resolveReactionGifUrl("https://evil.example/gifs/smile/demo.gif"), /غير مسموح/);
+test("gif reactions: unofficial GIF hosts are refused", () => {
+  assert.throws(() => resolveReactionGifUrl("https://cdn.otakugifs.xyz/gifs/smile/demo.gif"), /غير رسمي|غير متاح/);
+  const src = fs.readFileSync(new URL("../modules/games/reactions.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /api\.otakugifs\.xyz|nekos\.best|cdn\.otakugifs/);
 });
 
-test("gif reactions: live end-to-end — fetch real GIF, convert with ffmpeg, send gifPlayback video with mentions", { timeout: 120000 , skip: process.env.CI ? 'live network test — skipped in CI' : false}, async () => {
-  const url = await fetchReactionGifUrl("smile");
-  assert.match(url, /^https:\/\/otakugifs\.b-cdn\.net\//u);
+test("gif reactions: unofficial GIF fetch is refused without network", async () => {
+  let called = 0;
+  const original = global.fetch;
+  global.fetch = async () => {
+    called += 1;
+    throw new Error("should not fetch");
+  };
+  try {
+    await assert.rejects(() => fetchReactionGifUrl("smile"), /غير رسمي/);
+    await assert.rejects(() => gifToMp4Buffer(Buffer.from("gif")), /غير متاح/);
+  } finally {
+    global.fetch = original;
+  }
+  assert.equal(called, 0);
+});
 
-  const gifRes = await fetch(url);
-  assert.equal(gifRes.ok, true);
-  const mp4 = await gifToMp4Buffer(Buffer.from(await gifRes.arrayBuffer()));
-  assert.ok(mp4.length > 1000, "converted mp4 must not be empty");
-  assert.equal(mp4.slice(4, 8).toString("ascii"), "ftyp", "output must be a real MP4");
-
+test("gif reactions: mentioned target gets a text reaction without unofficial GIF", async () => {
   const target = "966500000002@s.whatsapp.net";
   const m = mockM({ mentionedJid: [target] });
   const conn = mockConn();
-  await handler(m, { conn, command: "ابتسامة" });
-
-  assert.equal(conn.sent.length, 1, "one media message sent");
+  let called = 0;
+  const original = global.fetch;
+  global.fetch = async () => {
+    called += 1;
+    throw new Error("should not fetch");
+  };
+  try {
+    await handler(m, { conn, command: "ابتسامة" });
+  } finally {
+    global.fetch = original;
+  }
+  assert.equal(called, 0);
+  assert.equal(conn.sent.length, 1, "one text message sent");
   const content = conn.sent[0].content;
-  assert.equal(content.gifPlayback, true, "must play as GIF");
-  assert.equal(content.mimetype, "video/mp4");
-  assert.ok(Buffer.isBuffer(content.video), "video must be a Buffer (converted mp4)");
+  assert.equal(content.gifPlayback, undefined);
+  assert.equal(content.video, undefined);
+  assert.match(content.text, /ابتسامة/u);
+  assert.match(content.text, /غير رسمي/u);
+  assert.doesNotMatch(content.text, /https?:\/\//);
   assert.ok(content.mentions.includes(m.sender) && content.mentions.includes(target));
-  assert.match(content.caption, /ابتسامة/u);
-  assert.deepEqual(m.reacts, ["⏳", "✅"]);
 });
 
 /* ══════════ إدارة الملفات الحية (control_plugins المعزّزة) ══════════ */
@@ -229,11 +240,9 @@ test("plugin store: non-developer is denied and recorded in the security log", {
   cleanDynamic();
 });
 
-test("plugin store: ffmpeg helper keeps tmp workspace clean", { timeout: 60000 , skip: process.env.CI ? 'live network test — skipped in CI' : false}, async () => {
-  const url = await fetchReactionGifUrl("wave");
-  const gifRes = await fetch(url);
+test("plugin store: unofficial GIF conversion stays refused and leaves no temp workspace", async () => {
   const before = fs.readdirSync(os.tmpdir()).filter((d) => d.startsWith("musashi-react-"));
-  await gifToMp4Buffer(Buffer.from(await gifRes.arrayBuffer()));
+  await assert.rejects(() => gifToMp4Buffer(Buffer.from("gif")), /غير متاح/);
   const after = fs.readdirSync(os.tmpdir()).filter((d) => d.startsWith("musashi-react-"));
   assert.equal(after.length, before.length, "no temp dirs left behind");
 });

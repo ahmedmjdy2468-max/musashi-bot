@@ -60,7 +60,8 @@ test("لا تعارض: صورة الأنمي انتقلت إلى .صورة_ان�
   const showcase = read("modules/games/showcase.js");
   assert.match(showcase, /"صورة_انمي", "صورة_أنمي"/);
   assert.doesNotMatch(showcase, /handler\.command = \[[^\]]*"انمي"/);
-  assert.match(showcase, /api\.waifu\.pics/, "مصدر الصورة كما هو");
+  assert.doesNotMatch(showcase, /api\.waifu\.pics|nekos\.best/, "لا جلب صور من واجهات غير رسمية");
+  assert.match(showcase, /افتح موساشي أنمي/);
   const features = read("core/features.js");
   assert.match(features, /commands: \["صورة_انمي", "صورة_أنمي", "توب_انمي", "توب_مانجا"\]/);
 });
