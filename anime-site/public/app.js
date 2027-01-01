@@ -971,7 +971,7 @@ async function viewHome(app) {
     const teamMembers = arr(teamRaw?.members).slice(0, 6);
     const teamBlock = `<section class="section spotlight">${sectionHead(lang === 'ar' ? 'فريق موساشي' : 'Musashi team', '#/team')}
       <div class="team-home">
-        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.0.5" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}</strong><small>${lang === 'ar' ? 'مؤسس موساشي أنمي' : 'Founder'}</small></a>
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.0.6" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}</strong><small>${lang === 'ar' ? 'مؤسس موساشي أنمي' : 'Founder'}</small></a>
         ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
       </div>
       ${teamMembers.length ? '' : `<p class="hint">${lang === 'ar' ? 'المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.' : 'Moderators and editors appear here once appointed.'}</p>`}
@@ -1196,7 +1196,7 @@ function renderBody(text) {
   const paras = String(text || '').split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
   const inline = raw => esc(raw)
     .replace(/!\[([^\]]*)\]\((https:\/\/[^\s)]+|\/(?:anime\/)?media\/[^\s)]+)\)/g,
-      (m, alt, url) => `<img class="article-img" src="${url}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer">`)
+      (m, alt, url) => `<img class="article-img" src="${url}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`)
     .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,
       (m, label, url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`)
     .replace(/(^|\s)@([A-Za-z0-9_.-]{3,30})/g,
@@ -1705,7 +1705,7 @@ function viewLibrary(app, p) {
 
 /* ---------- Accounts / profile / lists ---------- */
 const avatarHtml = (u, cls = 'avatar') => u?.avatar
-  ? `<span class="${cls}"><img src="${esc(u.avatar)}" alt=""></span>`
+  ? `<span class="${cls}"><img src="${esc(u.avatar)}" alt="" decoding="async" referrerpolicy="no-referrer"></span>`
   : `<span class="${cls}">${esc((u?.name || 'M').trim().charAt(0).toUpperCase() || 'M')}</span>`;
 async function loadMe() {
   try {
@@ -1733,7 +1733,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.0.5" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.0.6" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -2140,7 +2140,7 @@ async function viewProfile(app, p) {
     [all.filter(([, v]) => v.status === 'completed').length, t().statDone], [saved.length, ar ? 'خبر محفوظ' : 'Saved news']];
   app.innerHTML = `
     <section class="profile-hero">
-      <div class="profile-cover">${me.cover ? `<img src="${esc(me.cover)}" alt="">` : '<img src="' + BASE + '/hero-art.webp" alt="">'}<div class="profile-cover-shade"></div>
+      <div class="profile-cover">${me.cover ? `<img src="${esc(me.cover)}" alt="" decoding="async" referrerpolicy="no-referrer">` : '<img src="' + BASE + '/hero-art.webp" alt="">'}<div class="profile-cover-shade"></div>
         <label class="cover-btn">${icon('image')} ${ar ? 'تغيير الغلاف' : 'Change cover'}<input type="file" id="coverFile" accept="image/*" hidden></label>
         ${me.cover ? `<button class="cover-btn danger" id="coverDel">${icon('trash')}</button>` : ''}</div>
       <div class="profile-head2">
@@ -2360,7 +2360,7 @@ async function viewUser(app, username) {
     : `<button type="button" class="btn sm" id="followBtn" aria-pressed="${!!j.isFollowing}">
         ${icon(j.isFollowing ? 'check' : 'plus')} ${j.isFollowing ? (ar ? 'تتابعه' : 'Following') : (ar ? 'متابعة' : 'Follow')}</button>`;
   const head = `<section class="profile-hero">
-    <div class="profile-cover">${u.cover ? `<img src="${esc(u.cover)}" alt="">` : '<img src="' + BASE + '/hero-art.webp" alt="">'}
+    <div class="profile-cover">${u.cover ? `<img src="${esc(u.cover)}" alt="" decoding="async" referrerpolicy="no-referrer">` : '<img src="' + BASE + '/hero-art.webp" alt="">'}
       <div class="profile-cover-shade"></div></div>
     <div class="profile-head2">
       <span class="avatar-wrap">${avatarHtml(u, 'avatar big')}</span>
@@ -2716,7 +2716,7 @@ async function viewPublish(app) {
       const dataUrl = await cropImageFile(f, 1200, 675);
       const j = await api('/api/media/upload', { method: 'POST', body: JSON.stringify({ dataUrl, name: f.name }) });
       form.image.value = j.item.url;
-      $('#publishPreview').innerHTML = `<img src="${esc(j.item.url)}" alt="" style="width:100%;border-radius:16px">`;
+      $('#publishPreview').innerHTML = `<img src="${esc(j.item.url)}" alt="" decoding="async" referrerpolicy="no-referrer" style="width:100%;border-radius:16px">`;
       toast(ar ? 'تم رفع الصورة' : 'Image uploaded');
     } catch (ex) { toast(ex.message); }
   };
@@ -2805,7 +2805,7 @@ async function viewPublish(app) {
       <span class="cat-tag">${ar ? 'معاينة' : 'Preview'}</span>
       <h1 dir="auto">${esc(get('title') || (ar ? 'عنوان الخبر' : 'Title'))}</h1>
       ${get('summary') ? `<p class="standfirst">${esc(get('summary'))}</p>` : ''}
-      <div class="byline"><span class="avatar">${me.avatar ? `<img src="${esc(me.avatar)}" alt="">` : esc(me.name.trim().charAt(0))}</span>
+      <div class="byline"><span class="avatar">${me.avatar ? `<img src="${esc(me.avatar)}" alt="" decoding="async" referrerpolicy="no-referrer">` : esc(me.name.trim().charAt(0))}</span>
       <span><b>${esc(me.name)}${teamBadge(me.role)}</b><span>${fmtDate(Date.now(), true)}</span></span></div>
       ${get('image') ? `<figure><img src="${esc(get('image'))}" alt="" referrerpolicy="no-referrer"></figure>` : ''}
       <div class="article-body">${renderBody(get('body'))}</div>
@@ -2875,7 +2875,7 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.0.5" alt="شعار موساشي">
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.0.6" alt="شعار موساشي">
         <strong dir="auto">${esc(j.founder?.name || 'Musashi')}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
@@ -3451,7 +3451,7 @@ function applyShell() {
     ['characters', 'spark', lang === 'ar' ? 'الشخصيات' : 'Characters'], ['team', 'users', lang === 'ar' ? 'الفريق' : 'Team'],
     ['library', 'heart', t().navLibrary]];
   $('#bottomNav').innerHTML = bottom.map(([r, ic, label]) =>
-    `<a href="#/${r === 'profile' && !me ? 'login' : r}" data-route="${r}">${r === 'profile' && me?.avatar ? `<img class="bn-avatar" src="${esc(me.avatar)}" alt="">` : icon(ic)}<small>${esc(label)}</small></a>`).join('');
+    `<a href="#/${r === 'profile' && !me ? 'login' : r}" data-route="${r}">${r === 'profile' && me?.avatar ? `<img class="bn-avatar" src="${esc(me.avatar)}" alt="" decoding="async" referrerpolicy="no-referrer">` : icon(ic)}<small>${esc(label)}</small></a>`).join('');
   updateBell();
 }
 function markActive(path) {

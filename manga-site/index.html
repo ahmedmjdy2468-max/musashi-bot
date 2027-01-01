@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-o2/2EM5t0hlqk/VzdpnOOEzlKRiHbZ9U06/x/VBNk8o='; style-src 'self' 'sha256-oOGHqd1r9VoUBS6YcK1ePV2sZcCH0HwxFUuu11Hn9A8='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4x5NWXZjIIfMOjti/XUDxAv/MkE/5TU5vnEPOkDQR+I='; style-src 'self' 'sha256-oOGHqd1r9VoUBS6YcK1ePV2sZcCH0HwxFUuu11Hn9A8='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1253,11 +1253,11 @@ var STRINGS_AR={
 "editProfile_e6e89":"تعديل البروفايل</button>",
 "editTitle":"تعديل عمل",
 "edit_eceb4":"\">تعديل</button>",
-"emailOrUsername_252b0":"<div class=\"field\"><label for=\"loginId\">البريد الإلكتروني أو اسم المستخدم</label><input id=\"loginId\" dir=\"ltr\" style=\"text-align:left\" autocapitalize=\"none\" placeholder=\"you@example.com\"></div>",
+"emailOrUsername_252b0":"<div class=\"field\"><label for=\"loginId\">البريد الإلكتروني أو اسم المستخدم</label><input id=\"loginId\" dir=\"ltr\" style=\"text-align:left\" autocapitalize=\"none\" placeholder=\"البريد أو اسم المستخدم\"></div>",
 "email_0fc99":"الإيميل</span><span>",
 "email_61375":"<div class=\"kv\"><span class=\"k\">البريد الإلكتروني</span><span class=\"v\" dir=\"ltr\">",
-"email_6e826":"<div class=\"field\"><label for=\"regEmail\">البريد الإلكتروني</label><input id=\"regEmail\" type=\"email\" dir=\"ltr\" style=\"text-align:left\" placeholder=\"you@example.com\"></div>",
-"email_c93e1":"<div class=\"field\"><label for=\"forgotEmail\">البريد الإلكتروني</label><input id=\"forgotEmail\" type=\"email\" dir=\"ltr\" style=\"text-align:left\" placeholder=\"you@example.com\"></div>",
+"email_6e826":"<div class=\"field\"><label for=\"regEmail\">البريد الإلكتروني</label><input id=\"regEmail\" type=\"email\" dir=\"ltr\" style=\"text-align:left\" placeholder=\"اكتب بريدك هنا\"></div>",
+"email_c93e1":"<div class=\"field\"><label for=\"forgotEmail\">البريد الإلكتروني</label><input id=\"forgotEmail\" type=\"email\" dir=\"ltr\" style=\"text-align:left\" placeholder=\"اكتب بريدك هنا\"></div>",
 "enableNewChapterNotifications":"تفعيل إشعارات الفصول الجديدة",
 "enablePushNotifications_7d086":"<button class=\"btn\" data-action=\"push-enable\">تفعيل إشعارات الجهاز</button>",
 "enablePushToGetNewChapter_f7fe2":"فعّل إشعارات الجهاز لتصلك إشعارات الفصول الجديدة حتى والتطبيق مغلق",
@@ -1414,7 +1414,7 @@ var STRINGS_AR={
 "midnightBlue":"أزرق ليلي",
 "midnightGreen":"أخضر ليلي",
 "midnightViolet":"بنفسجي ليلي",
-"minDivClassBar_d4e1a":"د</span><div class=\"bar ",
+"minDivClassBar_d4e1a":" د</span><div class=\"bar ",
 "minToday_27e92":"/20د اليوم</div></div></div>",
 "min_0adeb":" دقيقة</span></div>",
 "min_77fa5":" دقيقة",
@@ -9969,7 +9969,7 @@ function vAuth(){
    '<div class="hint">'+esc(t('toCharactersLowercaseEnglishLettersAnd_fa9b3').replace(/<[^>]*>/g,''))+'</div>'+
    '<div class="user-status" id="regUserStatus"></div></div>'+
    '<div class="field"><label for="regEmail">'+esc(t('emailLabel'))+'</label>'+
-   '<input id="regEmail" type="email" dir="ltr" style="text-align:left" autocomplete="email" placeholder="you@example.com">'+
+   '<input id="regEmail" type="email" dir="ltr" style="text-align:left" autocomplete="email" placeholder="'+tt('اكتب بريدك هنا','you@example.com')+'">'+
    emailDomainChipsHTML('regEmail')+'</div>'+
    passwordFieldHTML('regPass',t('passwordLabel'),'new-password',true)+
    '<div class="field"><label>'+esc(t('gender'))+'</label>'+

@@ -1016,7 +1016,7 @@ function vAuth(){
    '<div class="hint">'+esc(t('toCharactersLowercaseEnglishLettersAnd_fa9b3').replace(/<[^>]*>/g,''))+'</div>'+
    '<div class="user-status" id="regUserStatus"></div></div>'+
    '<div class="field"><label for="regEmail">'+esc(t('emailLabel'))+'</label>'+
-   '<input id="regEmail" type="email" dir="ltr" style="text-align:left" autocomplete="email" placeholder="you@example.com">'+
+   '<input id="regEmail" type="email" dir="ltr" style="text-align:left" autocomplete="email" placeholder="'+tt('اكتب بريدك هنا','you@example.com')+'">'+
    emailDomainChipsHTML('regEmail')+'</div>'+
    passwordFieldHTML('regPass',t('passwordLabel'),'new-password',true)+
    '<div class="field"><label>'+esc(t('gender'))+'</label>'+

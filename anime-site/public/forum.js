@@ -26,7 +26,7 @@ function forumBody(text) {
   const paras = String(text || '').split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
   const inline = raw => esc(raw)
     .replace(/!\[([^\]]*)\]\((https:\/\/[^\s)]+|\/(?:anime\/)?media\/[^\s)]+)\)/g,
-      (m, alt, url) => `<img class="article-img" src="${url}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer">`)
+      (m, alt, url) => `<img class="article-img" src="${url}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`)
     .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,
       (m, label, url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`)
     .replace(/(^|\s)@([A-Za-z0-9_.-]{3,30})/g,
