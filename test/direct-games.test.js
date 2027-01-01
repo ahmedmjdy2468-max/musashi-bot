@@ -14,11 +14,11 @@ function fake() {
   return { sent, conn, m };
 }
 
-test("direct games: menu lists thirty-five distinct games with text fallback", async () => {
+test("direct games: menu lists thirty-eight distinct games with text fallback", async () => {
   resetDirectGames();
   const { sent, conn, m } = fake();
   await handler(m, { command: "العاب_مباشرة", conn });
-  assert.equal(DIRECT_GAMES.length, 35);
+  assert.equal(DIRECT_GAMES.length, 38);
   assert.match(JSON.stringify(sent), /كنز_الأبواب/);
   assert.match(JSON.stringify(sent), /أمثال/);
   assert.match(JSON.stringify(sent), /مزاد_المون/);
@@ -50,6 +50,9 @@ test("direct games: menu lists thirty-five distinct games with text fallback", a
   assert.match(JSON.stringify(sent), /وزن_الكلمة/);
   assert.match(JSON.stringify(sent), /همزة_الكلمة/);
   assert.match(JSON.stringify(sent), /ترتيب_زمني/);
+  assert.match(JSON.stringify(sent), /تاء_مربوطة/);
+  assert.match(JSON.stringify(sent), /ألف_مقصورة/);
+  assert.match(JSON.stringify(sent), /تنوين_الكلمة/);
   const menuPayload = sent.find((row) => row.payload)?.payload;
   const params = menuPayload?.interactiveMessage?.nativeFlowMessage?.buttons?.[0]?.buttonParamsJson
     || menuPayload?.buttons?.[0]?.buttonParamsJson
@@ -277,4 +280,19 @@ test("direct games: root, pattern, hamza and chronology work by text", async () 
   const blob = JSON.stringify(sent);
   assert.match(blob, /صحيح/);
   assert.match(blob, /كاتب|الهجرة/);
+});
+
+test("direct games: ta marbuta, alef maqsura and tanween work by text", async () => {
+  resetDirectGames();
+  const { sent, conn, m } = fake();
+  const rng = () => 0;
+  await handler(m, { command: "تاء_مربوطة", args: [], conn, rng });
+  await handler(m, { command: "تاء_مربوطة", args: ["مربوطة"], conn, rng });
+  await handler(m, { command: "ألف_مقصورة", args: [], conn, rng });
+  await handler(m, { command: "ألف_مقصورة", args: ["مقصورة"], conn, rng });
+  await handler(m, { command: "تنوين_الكلمة", args: [], conn, rng });
+  await handler(m, { command: "تنوين_الكلمة", args: ["ضم"], conn, rng });
+  const blob = JSON.stringify(sent);
+  assert.match(blob, /صحيح/);
+  assert.match(blob, /مدرسة|مستشفى|كتاب/);
 });

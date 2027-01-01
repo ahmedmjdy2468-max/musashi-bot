@@ -242,6 +242,7 @@ const tasks = [
       "test/casino-mines-economy-teamc.test.js",
       "test/command-policy.test.js",
       "test/direct-games.test.js",
+      "test/eye-game.test.js",
       "test/wallet-identity.test.js",
       "test/wallet-display.test.js",
       "test/public-copy.test.js",
