@@ -1,49 +1,30 @@
-import { fetchLyricsWithFallback } from "../../lib/apiHelper.js";
+/**
+ * كلمات الأغاني: لا عرض نص محمي من واجهة غير رسمية.
+ * اسم الأغنية يفتح بحث يوتيوب الرسمي بزر أخضر بلا رابط خام.
+ */
 import { IDENTITY } from "../../core/theme.js";
+import { sendOfficialYoutubeSearch } from "../../lib/officialMedia.js";
 
-const handler = async (m, { conn, text }) => {
-  if (!text) return m.reply([
-    "╭─┈─┈─⟞ 🎵 كلمات ⟝─┈─┈─╮",
-    "┃ اكتب اسم الأغنية بعد الأمر.",
-    "┃ مثال: *.كلمات Shiloh again*",
-    "╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯",
-  ].join("\n"));
+const handler = async (m, { conn, command, text }) => {
+  const query = String(text || "").trim();
+  const cmd = command || "كلمات";
 
-  try {
-    await m.react?.("⏳");
-    const data = await fetchLyricsWithFallback(text.trim());
-
-    const mins = Math.floor((data.duration || 0) / 60);
-    const secs = String((data.duration || 0) % 60).padStart(2, "0");
-
-    const result = [
-      `🎵 *${data.trackName || text}* 🎵`,
-      `👤 *الفنان:* ${data.artistName || "غير معروف"}`,
-      `💿 *الألبوم:* ${data.albumName || "غير معروف"}`,
-      `⏱️ *المدة:* ${mins}:${secs}`,
-      ``,
-      `📝 *كلمات الأغنية:*`,
-      `\`\`\``,
-      data.plainLyrics,
-      `\`\`\``,
-      `> *${IDENTITY.signature}*`,
-    ].join("\n");
-
-    await conn.sendMessage(m.chat, { text: result }, { quoted: m });
-    await m.react?.("✅");
-  } catch (err) {
-        console.error("[MUSASHI][plugins/tools/lyrics.js] exception", err?.stack || err);
-    await m.react?.("❌");
-    return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
+  if (!query) {
+    return m.reply(
+      `🎵 *كلمات الأغنية*\n\n` +
+        `> *.${cmd} اسم الأغنية*\n\n` +
+        `البوت لا يعرض كلمات محمية من واجهة غير رسمية. البحث يفتح يوتيوب الرسمي بزر أخضر.\n` +
+        `> *${IDENTITY.signature}*`
+    );
   }
+
+  await m.react?.("⏳");
+  await sendOfficialYoutubeSearch(conn, m, cmd, query);
+  await m.react?.("✅");
 };
 
 handler.usage = ["كلمات"];
 handler.command = ["كلمات"];
 handler.category = "tools";
-
-
-handler.desc = "عرض كلمات أغنية بالاسم";
+handler.desc = "يفتح بحث يوتيوب الرسمي لاسم الأغنية بزر أخضر، بلا عرض كلمات محمية وبلا رابط خام";
 export default handler;
