@@ -1,10 +1,10 @@
 import { generateImage, IMAGE_STYLES } from "../../lib/ai.js";
-import { IDENTITY, createAdReplyContext } from "../../core/theme.js";
+import { IDENTITY } from "../../core/theme.js";
 import { publicArabicFailure } from "../../core/publicCopy.js";
 
 /**
- * 🎨 توليد الصور — المساعد موساشي
- * يدعم أنماطاً جاهزة وأبعاداً مختلفة داخل الأمر نفسه.
+ * توليد الصور عبر التهيئة الرسمية فقط.
+ * بلا مفتاح رسمي لا تُطلب صورة من خدمة غير رسمية ولا تُرسل صورة بديلة.
  */
 
 const RATIOS = {
@@ -33,9 +33,7 @@ function parsePrompt(raw) {
   let prompt = String(raw || "").trim();
   let style = null;
   let size = [1024, 1024];
-  let model = "flux";
 
-  // نمط: --انمي أو --style=anime
   const styleMatch = prompt.match(/--(?:style=)?([^\s]+)/i);
   if (styleMatch) {
     const key = styleMatch[1].toLowerCase();
@@ -43,7 +41,6 @@ function parsePrompt(raw) {
     prompt = prompt.replace(styleMatch[0], "").trim();
   }
 
-  // نسبة: --16:9 أو كلمة (طولي/عريض/مربع)
   const ratioMatch = prompt.match(/--(\d{1,2}):(\d{1,2})/);
   if (ratioMatch) {
     const w = Math.min(1536, Math.max(256, Number(ratioMatch[1]) * 96));
@@ -60,14 +57,8 @@ function parsePrompt(raw) {
     }
   }
 
-  // موديل: --flux / --turbo
-  const modelMatch = prompt.match(/--(flux|turbo|kontext)/i);
-  if (modelMatch) {
-    model = modelMatch[1].toLowerCase();
-    prompt = prompt.replace(modelMatch[0], "").trim();
-  }
-
-  return { prompt: prompt.replace(/\s+/g, " ").trim(), style, size, model };
+  prompt = prompt.replace(/--(flux|turbo|kontext)/i, "").trim();
+  return { prompt: prompt.replace(/\s+/g, " ").trim(), style, size };
 }
 
 const handler = async (m, { conn, command, text }) => {
@@ -77,34 +68,26 @@ const handler = async (m, { conn, command, text }) => {
     return m.reply(
       `🎨 *توليد الصور*\n\n` +
         `> *.${command} قطة ساموراي تحت المطر*\n\n` +
+        `التوليد يتم عبر التهيئة الرسمية للمساعد موساشي فقط. بلا هذه التهيئة لا تُرسل صورة بديلة.\n\n` +
         `*خيارات:*\n` +
         `> \`--انمي\` \`--واقعي\` \`--سينمائي\` \`--سايبر\` \`--مائي\` \`--ثلاثي\` \`--شعار\` \`--مانجا\`\n` +
         `> \`--طولي\` \`--عريض\` \`--مربع\` أو \`--16:9\`\n\n` +
-        `*مثال:*\n> *.${command} تنين يطير فوق طوكيو --سينمائي --16:9*\n\n` +
         `> *${IDENTITY.signature}*`
     );
   }
 
-  const { prompt, style, size, model } = parsePrompt(raw);
+  const { prompt, style, size } = parsePrompt(raw);
 
   if (prompt.length < 3) {
-    return m.reply([
-      `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ الوصف قصير جداً، اكتب وصفاً أوضح للصورة.`,
-      `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    ].join("\n"));
+    return m.reply("الوصف قصير جداً، اكتب وصفاً أوضح للصورة.");
   }
 
   try {
     await m.react?.("🎨");
-    await m.reply(`🎨 *جاري رسم:* ${prompt.slice(0, 120)}…`);
-
     const image = await generateImage(prompt, {
       width: size[0],
       height: size[1],
-      model,
       style,
-      retries: 2,
     });
 
     await conn.sendMessage(
@@ -116,30 +99,21 @@ const handler = async (m, { conn, command, text }) => {
           `🎨 *${prompt.slice(0, 200)}*\n` +
           (style ? `🎚️ *النمط:* ${style}\n` : "") +
           `📐 *الأبعاد:* ${size[0]}×${size[1]}\n` +
-          `🌱 *Seed:* ${image.seed}\n` +
           `> *${IDENTITY.signature}*`,
-        contextInfo: createAdReplyContext(m.sender, {
-          bot: null,
-          title: prompt.slice(0, 60),
-          body: `${IDENTITY.officialBotName} • AI Art`,
-          img: null,
-        }),
       },
       { quoted: m }
     );
 
     await m.react?.("✅");
   } catch (err) {
-        console.error("[MUSASHI][plugins/ai/imagine.js] exception", err?.stack || err);
+    console.error("[MUSASHI][plugins/ai/imagine.js] exception", err?.stack || err);
     await m.react?.("❌");
-    return m.reply(`❌ ${publicArabicFailure(err, "تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — حاول مجدداً بعد قليل.")}`);
+    return m.reply(publicArabicFailure(err, "توليد الصور يحتاج تهيئة رسمية للمساعد موساشي."));
   }
 };
 
 handler.usage = ["تخيل", "رسم", "توليد"];
 handler.category = "ai";
 handler.command = ["تخيل", "رسم", "ارسم", "رسمة", "توليد", "صورة_ذكاء", "ارسم_لي"];
-
-
-handler.desc = "توليد صورة من وصف نصي";
+handler.desc = "توليد صورة عبر التهيئة الرسمية فقط، بلا خدمة صور غير رسمية";
 export default handler;

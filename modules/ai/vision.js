@@ -2,7 +2,7 @@
  * 🔴 MUSASHI BOT · modules/ai/vision.js
  * .اشرح_صورة (aiimg) — ذكاء اصطناعي يفهم الصور: رد على أي صورة واكتب سؤالك ليتحللها ويتحدث عنها.
  * بدون صورة يعمل كشات عادي بذاكرة محادثة، و«مسح» يبدأ محادثة جديدة.
- * الفهم البصري عبر طبقة المساعد موساشي الموحّدة lib/ai.js.
+ * الفهم البصري عبر التهيئة الرسمية فقط. بلا مفتاح لا تُرفع الصورة إلى خدمة غير رسمية.
  */
 import { aiVision, aiChatWithMemory, clearHistory, pushHistory, aiLoadingBox, aiReplyBox, aiUsageBox, aiMiniBox } from "../../lib/ai.js";
 import { publicArabicFailure } from "../../core/publicCopy.js";
@@ -66,5 +66,5 @@ handler.usage = ["اشرح_صورة"];
 handler.category = "ai";
 handler.command = ["اشرح_صورة"];
 handler.aliases = ["aiimg"];
-handler.desc = "ذكاء اصطناعي يفهم الصور — رد على أي صورة واكتب سؤالك (مثال: اشرحلي هذي) أو اكتب سؤالك مباشرة للشات — و«مسح» لمحادثة جديدة";
+handler.desc = "يفهم الصورة عبر التهيئة الرسمية، وبلا مفتاح يعطي وصفاً محلياً بلا رفع غير رسمي — و«مسح» لمحادثة جديدة";
 export default handler;

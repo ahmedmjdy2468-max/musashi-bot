@@ -2,8 +2,8 @@
  * 🔱 MUSASHI BOT · test/ai-expansion.test.js
  * اختبارات قسم الذكاء الاصطناعي الموسّع (بنمط Toki بحقوق AHMED MAGDI):
  * - الشخصيات: جيمي (ذكي) · كلود (محلل) · نوتراك (سريع) بذاكرة مستقلة
- * - بولينيشن: توليد صور Pollinations مجاني
- * - alias aiimg لأمر التخيل
+ * - بولينيشن: محادثة نصية مع المساعد موساشي
+ * - alias aiimg لأمر اشرح_صورة
  * كل الاستدعاءات الشبكية مُحاكاة (بدون إنترنت).
  */
 import test from "node:test";
@@ -21,7 +21,7 @@ const PLAYER = "966500000004@s.whatsapp.net";
 
 function setup() {
   global.db = { users: {}, groups: {}, settings: {}, touch: () => {}, flushSync: () => {} };
-  for (const k of ["GROQ_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"]) {
+  for (const k of ["GROQ_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "OCR_SPACE_API_KEY"]) {
     delete process.env[k];
   }
   resetPollinationsGate();
@@ -153,31 +153,30 @@ test("AI5) الشخصيات الثلاث لها ذاكرات مستقلة وأس
   }
 });
 
-test("AI6) aiimg (اشرح_صورة) يقرأ صورة مقتبسة ويرد بصندوق الرؤية", async () => {
+test("AI6) aiimg (اشرح_صورة) بلا مفتاح رسمي لا يرفع الصورة ويعطي وصفاً محلياً", async () => {
   setup();
-  let sawImage = false;
-  const fetchMock = mock.method(globalThis, "fetch", async (_url, init = {}) => {
-    const body = JSON.parse(init.body || "{}");
-    const parts = body?.messages?.find?.((x) => x.role === "user")?.content;
-    if (Array.isArray(parts) && parts.some((x) => x.type === "image_url")) sawImage = true;
-    return {
-      ok: true,
-      status: 200,
-      json: async () => ({ choices: [{ message: { content: "هذه صورة قطة نينجا" } }] }),
-    };
+  const sharpMod = await import("sharp");
+  const sharp = sharpMod.default || sharpMod;
+  const png = await sharp({
+    create: { width: 16, height: 12, channels: 3, background: { r: 10, g: 20, b: 30 } },
+  }).png().toBuffer();
+  const seen = [];
+  const fetchMock = mock.method(globalThis, "fetch", async (url) => {
+    seen.push(String(url));
+    throw new Error("should not fetch unofficial vision");
   });
   try {
     const conn = makeConn();
     const m = makeM({ command: "اشرح_صورة", text: "اشرحلي دي" });
-    m.quoted = { download: async () => Buffer.alloc(200, 9) };
+    m.quoted = { download: async () => png };
     await vision(m, { conn, text: "اشرحلي دي" });
     assert.equal(conn.sent.length, 2, "رسالة تحميل + الرد المعدّل");
     const final = conn.sent[1].payload;
     assert.match(String(final.text), /انـت/);
     assert.match(String(final.text), /الـرد/);
-    assert.match(String(final.text), /قطة نينجا/);
+    assert.match(String(final.text), /وصف محلي فقط/);
     assert.match(String(final.text), /AHMED MAGDI/);
-    assert.ok(sawImage, "لم تُرسل الصورة إلى نموذج الرؤية");
+    assert.equal(seen.some((url) => /pollinations/i.test(url)), false);
     assert.ok(m.reacts.includes("✅"));
   } finally {
     fetchMock.mock.restore();

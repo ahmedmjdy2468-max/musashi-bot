@@ -61,6 +61,7 @@ const tasks = [
       "test/tiktok-official.test.js",
       "test/edit-search.test.js",
       "test/honest-image-edit.test.js",
+      "test/honest-imagine.test.js",
       "test/sub-owner.test.js",
       "test/tools-expansion.test.js",
       "test/shazam.test.js",
