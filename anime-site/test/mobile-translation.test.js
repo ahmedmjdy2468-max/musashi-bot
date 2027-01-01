@@ -68,14 +68,14 @@ const post = (p, body, headers = {}) => fetch(APP + p, { method: 'POST',
 
 test('cache-busting: versioned assets, SW bump, no-cache headers, clean footer copy', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
-  assert.ok(html.includes('/anime/styles.css?v=3.15.0'));
-  assert.ok(html.includes('/anime/app.js?v=3.15.0'));
+  assert.ok(html.includes('/anime/styles.css?v=3.15.1'));
+  assert.ok(html.includes('/anime/app.js?v=3.15.1'));
   const sw = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'), 'utf8');
-  assert.ok(sw.includes('musashi-anime-v9-3.15.0'));
+  assert.ok(sw.includes('musashi-anime-v9-3.15.1'));
   const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
   assert.ok(!/AniList|Jikan|Kitsu/.test(js + html), 'no technical source wording in public UI');
   assert.ok(html.includes('بيتٌ عربي لعشّاق الأنمي'), 'professional Arabic footer copy');
-  for (const f of ['app.js?v=3.15.0', 'styles.css?v=3.15.0']) {
+  for (const f of ['app.js?v=3.15.1', 'styles.css?v=3.15.1']) {
     const r = await fetch(`${APP}/anime/${f}`);
     assert.equal(r.status, 200);
     assert.match(r.headers.get('cache-control') || '', /no-cache/);
@@ -127,13 +127,15 @@ test('email verification: no session before code, wrong code, resend cooldown, t
 test('translation: free fallback after failure, failed entries retry, story+character Arabic, title original', async () => {
   const health = await (await fetch(APP + '/api/health')).json();
   assert.equal(health.translationConfigured, true, 'free fallback counts as configured');
-  assert.equal(health.version, '3.15.0');
+  assert.equal(health.version, '3.15.1');
   // first attempt: free provider quota-warning payload -> honest failed, not cached
   const t0 = Date.now();
-  const det1 = await (await fetch(APP + '/api/anime/al-1')).json();
+  const det1res = await fetch(APP + '/api/anime/al-1');
+  const det1 = await det1res.json();
   assert.ok(Date.now() - t0 < 2000, 'detail returns fast, never waits on translation');
   assert.equal(det1.item.descriptionAr, null);
   assert.ok(['failed', 'pending'].includes(det1.item.translationStatus));
+  assert.equal(det1res.headers.get('cache-control'), 'no-store', 'pending Arabic must not be cached for minutes');
   // priority warm is deliberately deferred (~1.5s) so the detail page
   // finishes first — poll for the background attempt instead of assuming it
   for (let i = 0; i < 20 && mmCalls < 1; i++)
@@ -154,9 +156,11 @@ test('translation: free fallback after failure, failed entries retry, story+char
   assert.equal(det2.item.titles.romaji, 'Brave Heroes', 'original title kept');
   assert.ok(det2.item.characters[0].descriptionAr?.includes('ترجمة عربية'), 'character Arabic');
   const callsAfterOk = mmCalls;
-  const det3 = await (await fetch(APP + '/api/anime/al-1')).json();
+  const det3res = await fetch(APP + '/api/anime/al-1');
+  const det3 = await det3res.json();
   assert.equal(det3.item.descriptionAr, det2.item.descriptionAr);
   assert.equal(mmCalls, callsAfterOk, 'success served from permanent cache');
+  assert.match(det3res.headers.get('cache-control') || '', /^public, max-age=300/);
 });
 
 const authPost = (p, body, token) => post(p, body, token ? { Authorization: 'Bearer ' + token } : {});
@@ -258,7 +262,7 @@ test('purple team badge + publish UI markers in frontend', () => {
   assert.ok(js.includes('انشر خبر') && js.includes('كيف أنشر وأعيّن محررين'));
   assert.ok(js.includes('كيف تنضم وتنشر؟'));
   assert.ok(css.includes('.team-badge{'));
-  assert.ok(js.includes('logo.webp?v=3.15.0'), 'logo instead of M');
+  assert.ok(js.includes('logo.webp?v=3.15.1'), 'logo instead of M');
 });
 
 test('publish extras: linked anime, source, hashtags, @mention notification, schedule', async () => {

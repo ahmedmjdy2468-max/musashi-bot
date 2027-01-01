@@ -68,9 +68,11 @@ test('catalog JSON is gzipped with short public cache; private stays no-store', 
     }).on('error', reject);
   });
   assert.equal(raw.res.headers['content-encoding'], 'gzip');
-  assert.match(raw.res.headers['cache-control'], /^public, max-age=60/);
   const json = JSON.parse(zlib.gunzipSync(raw.buf).toString());
   assert.ok(json.trending.length >= 1);
+  const warming = json.trending.some(i => i.translationStatus === 'pending' || i.translationStatus === 'failed');
+  if (warming) assert.equal(raw.res.headers['cache-control'], 'no-store');
+  else assert.match(raw.res.headers['cache-control'], /^public, max-age=60/);
   const priv = await fetch(APP + '/api/admin/users', { headers: ADMIN });
   assert.equal(priv.headers.get('cache-control'), 'no-store');
   const js = await new Promise((resolve, reject) => {

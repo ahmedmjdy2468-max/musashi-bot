@@ -1252,6 +1252,12 @@ async function getSearch(p) {
 }
 
 /* unified global search: anime/manga/characters/studios (AniList) + local news/articles */
+const SEARCH_FORMAT_AR = { TV: 'مسلسل تلفزيوني', TV_SHORT: 'مسلسل قصير', MOVIE: 'فيلم', SPECIAL: 'حلقة خاصة',
+  OVA: 'أوفا', ONA: 'أونا', MUSIC: 'فيديو موسيقي', MANGA: 'مانغا', NOVEL: 'رواية', ONE_SHOT: 'قصة واحدة' };
+const SEARCH_STATUS_AR = { RELEASING: 'يُعرض الآن', FINISHED: 'منتهي', NOT_YET_RELEASED: 'لم يصدر بعد',
+  CANCELLED: 'ملغي', HIATUS: 'متوقف مؤقتًا', CURRENT: 'مستمر', FINISHED_MANGA: 'مكتمل' };
+const searchBit = v => SEARCH_FORMAT_AR[v] || SEARCH_STATUS_AR[v] || (v == null || v === '' ? '' : String(v));
+const searchSub = (...parts) => parts.map(searchBit).filter(Boolean).join(' · ');
 const uni = (type, id, title, image, subtitle) => ({ type, id, title: title || '', image: image || '', subtitle: subtitle || '' });
 async function getSearchAll(q) {
   const local = publishedNews(readNews()).filter(n => {
@@ -1271,10 +1277,10 @@ async function getSearchAll(q) {
         studios: Page(page:1,perPage:8){ results: studios(search:$q,sort:SEARCH_MATCH){ id name favourites } } }`;
       const d = await anilist(query, { q });
       return {
-        anime: (d.anime?.results || []).map(m => uni('anime', `al-${m.id}`, m.title?.english || m.title?.romaji, m.coverImage?.large, [m.format, m.seasonYear, m.status].filter(Boolean).join(' · '))),
-        manga: (d.manga?.results || []).map(m => uni('manga', `al-manga-${m.id}`, m.title?.english || m.title?.romaji, m.coverImage?.large, [m.format, m.status].filter(Boolean).join(' · '))),
+        anime: (d.anime?.results || []).map(m => uni('anime', `al-${m.id}`, m.title?.english || m.title?.romaji, m.coverImage?.large, searchSub(m.format, m.seasonYear, m.status))),
+        manga: (d.manga?.results || []).map(m => uni('manga', `al-manga-${m.id}`, m.title?.english || m.title?.romaji, m.coverImage?.large, searchSub(m.format, m.status))),
         characters: (d.characters?.results || []).map(c => uni('character', `char-${c.id}`, c.name?.full, c.image?.large, c.name?.native || '')),
-        studios: (d.studios?.results || []).map(s => uni('studio', `studio-${s.id}`, s.name, '', s.favourites ? `${s.favourites} favourites` : ''))
+        studios: (d.studios?.results || []).map(s => uni('studio', `studio-${s.id}`, s.name, '', s.favourites ? `${s.favourites} معجب` : ''))
       };
     },
     async () => {
@@ -1284,8 +1290,8 @@ async function getSearchAll(q) {
         kitsu(`/manga?page[limit]=8&filter[text]=${enc}`).then(j => (j.data || []).map(normKitsu)).catch(() => []),
         kitsuCharacters(q, 8).catch(() => [])
       ]);
-      const anime = animeRaw.map(a => uni('anime', a.id, a.title?.romaji || a.title?.english, a.cover, [a.format, a.seasonYear, a.status].filter(Boolean).join(' · ')));
-      const manga = mangaRaw.map(a => uni('manga', `kt-manga-${a.sourceId}`, a.title?.romaji || a.title?.english, a.cover, a.format || ''));
+      const anime = animeRaw.map(a => uni('anime', a.id, a.title?.romaji || a.title?.english, a.cover, searchSub(a.format, a.seasonYear, a.status)));
+      const manga = mangaRaw.map(a => uni('manga', `kt-manga-${a.sourceId}`, a.title?.romaji || a.title?.english, a.cover, searchSub(a.format)));
       const chars = characters.map(c => uni('character', c.id, c.name, c.image, c.native || ''));
       if (!anime.length && !manga.length && !chars.length) throw new Error('empty official search');
       return { anime, manga, characters: chars, studios: [] };
@@ -2178,8 +2184,16 @@ function hidePublicCatalogMeta(value) {
   }
   return out;
 }
+function catalogStillWarming(value) {
+  if (Array.isArray(value)) return value.some(catalogStillWarming);
+  if (!value || typeof value !== 'object') return false;
+  if (value.translationStatus === 'pending' || value.translationStatus === 'failed') return true;
+  return Object.values(value).some(catalogStillWarming);
+}
 function sendPublicCatalog(res, code, obj, opts = {}) {
-  return sendJson(res, code, hidePublicCatalogMeta(obj), opts);
+  const payload = hidePublicCatalogMeta(obj);
+  const cacheOpts = catalogStillWarming(payload) ? { ...opts, publicCache: 0 } : opts;
+  return sendJson(res, code, payload, cacheOpts);
 }
 function sendText(res, code, body, contentType, extra = {}) {
   sendBody(res, code, Buffer.from(String(body)), { 'Content-Type': contentType, ...extra });
@@ -2381,7 +2395,7 @@ const server = http.createServer(async (req, res) => {
       if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
       if (await forum.handle(req, res, { p, url, ip })) return; // forum API (forum.js)
 
-      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '3.15.0', translationConfigured: translationConfigured(), catalog: sourceStatus('anilist') === 'ok' || sourceStatus('jikan') === 'ok' || sourceStatus('kitsu') === 'ok' ? 'ok' : 'degraded', basePath: BASE_PATH, time: new Date().toISOString() });
+      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '3.15.1', translationConfigured: translationConfigured(), catalog: sourceStatus('anilist') === 'ok' || sourceStatus('jikan') === 'ok' || sourceStatus('kitsu') === 'ok' ? 'ok' : 'degraded', basePath: BASE_PATH, time: new Date().toISOString() });
       if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, isAdmin(req) ? sourcesPayload() : publicSourcesPayload());
       const translateMatch = /^\/api\/anime\/(.+)\/translate$/.exec(p);
       if (translateMatch && req.method === 'POST') {
