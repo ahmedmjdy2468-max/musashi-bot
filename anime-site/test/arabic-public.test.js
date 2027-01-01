@@ -53,6 +53,13 @@ test('desktop home season and characters show complete cards', () => {
   assert.match(js, /fmtNum\(m\.chapters\)/);
 });
 
+test('phone news chips stay on one row and season cards keep tidy metadata', () => {
+  assert.match(css, /#newsCats\.chip-row\{flex-wrap:nowrap;overflow-x:auto/);
+  assert.match(js, /class="card-kind"/);
+  assert.match(js, /class="card-state"/);
+  assert.match(css, /\.card \.card-sub\{flex-direction:column;flex-wrap:nowrap/);
+});
+
 test('titles stay original and public errors stay Arabic without vendor wording', () => {
   assert.match(js, /العناوين تبقى أصلية دائمًا/);
   assert.match(js, /function publicErrorText/);
