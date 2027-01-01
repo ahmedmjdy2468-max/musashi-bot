@@ -122,8 +122,11 @@ test('progress, countdown, ranks and forum counts keep a visible Arabic zero', (
 });
 
 test('phone browse filters sit in two even columns so results start sooner', () => {
-  assert.match(css, /@media\(max-width:720px\)\{[\s\S]*\.filters\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css, /@media\(max-width:720px\)\{[\s\S]*\.filters label\{flex:none;width:100%/);
+  assert.match(css, /overflow hardening \+ Arabic story \+ sources ===== \*\//);
+  const live = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(live, /\.filters\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(live, /\.filters label\{flex:none;width:100%/);
+  assert.match(live, /\.pass-wrap\{position:relative/);
   assert.match(js, /class="filters" id="filterForm"/);
   assert.match(js, /t\(\)\.fSort/);
 });

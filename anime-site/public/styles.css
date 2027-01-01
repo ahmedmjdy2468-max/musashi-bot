@@ -724,7 +724,7 @@ html[data-theme="light"]{--faint:#6f6694;--muted:#5d5484}
 .hero-title,.detail-head h1{text-align:inherit}
 @media(max-width:720px){.hero-body{padding-bottom:56px}.hero-dots{bottom:12px}}
 
-/* ===== v2.3.0: mobile / WhatsApp WebView overflow hardening + Arabic story + sources =====
+/* ===== v2.3.0: mobile / WhatsApp WebView overflow hardening + Arabic story + sources ===== */
 *,*::before,*::after{box-sizing:border-box}
 html,body{max-width:100%;overflow-x:clip}
 body{overflow-wrap:break-word}
