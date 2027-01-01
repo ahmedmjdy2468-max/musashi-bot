@@ -19,6 +19,7 @@ import { translateSegments } from "../../lib/subtitle-translate.js";
 import { buildCues, cuesToSrt, cuesToAss, resolveStyle, resolveFont, FONTS, DEFAULT_FONT } from "../../lib/subtitle-render.js";
 import { FONTS_DIR } from "../../core/paths.js";
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 function runFfmpeg(args, timeout = 180000) {
   return new Promise((resolve, reject) => {
@@ -75,7 +76,7 @@ const handler = async (m, { text = "", conn }) => {
   const providers = configuredProviders();
   if (!providers.length) {
     return m.reply(
-      "⚠️ التفريغ الصوتي غير مهيأ بعد: أضف مفتاح المساعد في ملف البيئة (.env) كما هو موثّق في .env.example، ثم أعد تشغيل البوت."
+      "⚠️ التفريغ الصوتي غير مهيأ بعد. اطلب من المالك تهيئته ثم أعد المحاولة."
     );
   }
 
@@ -180,8 +181,7 @@ const handler = async (m, { text = "", conn }) => {
       { quoted: m }
     );
   } catch (err) {
-    const msg = String(err?.message || "");
-    return m.reply(/[\u0600-\u06FF]/.test(msg) ? `❌ ${msg}` : "❌ تعذّرت معالجة الترجمة: خدمة التفريغ غير متاحة من الخادم الآن — افحص مفتاح المساعد واتصال الخادم بالإنترنت ثم حاول مجدداً.");
+    return m.reply(`❌ ${publicArabicFailure(err, "تعذّرت معالجة الترجمة: خدمة التفريغ غير متاحة من الخادم الآن — حاول مجدداً.")}`);
   } finally {
     try {
       fs.rmSync(workDir, { recursive: true, force: true });

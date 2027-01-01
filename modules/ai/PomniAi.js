@@ -1,5 +1,6 @@
 import { askAiWithFallback } from "../../lib/apiHelper.js";
 import { IDENTITY, createAdReplyContext } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const handler = async (m, { conn, text, bot }) => {
   if (!text) return m.reply([
@@ -45,8 +46,7 @@ ${text}
   } catch (err) {
         console.error("[MUSASHI][plugins/ai/PomniAi.js] exception", err?.stack || err);
     await m.react?.("❌");
-    return m.reply(/[\u0600-\u06FF]/.test(String(err?.message || "")) ? err.message :
-      "❌ تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — افحص اتصال الخادم بالإنترنت، وإن كانت الاستضافة تتطلب بروكسي فاضبط HTTPS_PROXY في ملف البيئة (.env) ثم أعد التشغيل.");
+    return m.reply(`❌ ${publicArabicFailure(err, "تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — حاول مجدداً بعد قليل.")}`);
   }
 };
 

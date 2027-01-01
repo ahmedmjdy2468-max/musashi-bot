@@ -13,6 +13,7 @@ import path from "path";
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
 import { IDENTITY } from "../../core/theme.js";
 import { ffmpegPath } from "../../lib/ffmpeg-resolver.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const execAsync = promisify(exec);
 
@@ -196,7 +197,7 @@ async function sendOtakuReaction(m, { conn, command }) {
   } catch (err) {
     await m.react?.("❌");
     return m.reply(
-      `❌ تعذّر إرسال الرياكة: ${err?.message || "حاول لاحقاً"}\n> *${plainCreditLine()}*`
+      `❌ تعذّر إرسال الرياكة: ${publicArabicFailure(err, "حاول لاحقاً")}\n> *${plainCreditLine()}*`
     );
   }
 }

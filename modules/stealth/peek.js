@@ -10,6 +10,7 @@
 import { inState } from "../../core/paths.js";
 import { readJson, writeJsonAtomic } from "../../core/state-io.js";
 import { isInstanceOwner } from "../../core/config.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 import { IDENTITY } from "../../core/theme.js";
 
 const STATE_FILE = () => inState("peek.json");
@@ -145,7 +146,7 @@ const handler = async (m, { args = [], conn, bot }) => {
         await sendRevealed(sock, m.chat, vo, buffer, cap, m);
         return;
       } catch (e) {
-        return m.reply(`❌ تعذّر تحميل وسائط العرض لمرة واحدة: ${e?.message || "خطأ"}`);
+        return m.reply(`❌ تعذّر تحميل وسائط العرض لمرة واحدة: ${publicArabicFailure(e, "حاول لاحقاً")}`);
       }
     }
   }

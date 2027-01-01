@@ -8,6 +8,7 @@
  */
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 async function imageBufferToPdf(buf, mime = "image/jpeg") {
   const pdfDoc = await PDFDocument.create();
@@ -93,7 +94,7 @@ const handler = async (m, { text = "", conn }) => {
       { quoted: m }
     );
   } catch (err) {
-    return m.reply(`❌ تعذّر إنشاء ملف المستند: ${err?.message || "خطأ"}`);
+    return m.reply(`❌ تعذّر إنشاء ملف المستند: ${publicArabicFailure(err, "حاول لاحقاً")}`);
   }
 };
 

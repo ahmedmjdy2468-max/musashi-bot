@@ -8,6 +8,7 @@
  *   .بحث_قران / .islamsearch <كلمة>       ← البحث في آيات القرآن الكريم
  */
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const SURAH_NAMES_AR = {
   الفاتحة: 1, البقرة: 2, "ال عمران": 3, النساء: 4, المائدة: 5, الانعام: 6, الاعراف: 7,
@@ -182,7 +183,7 @@ const handler = async (m, { command, text = "", conn }) => {
       );
     }
   } catch (err) {
-    return m.reply(`❌ تعذّر إتمام الطلب الإسلامي حالياً: ${err?.message || "خطأ في الاتصال"}`);
+    return m.reply(`❌ تعذّر إتمام الطلب الإسلامي حالياً: ${publicArabicFailure(err, "خطأ في الاتصال")}`);
   }
 };
 

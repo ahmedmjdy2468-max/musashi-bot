@@ -13,6 +13,7 @@ import os from "os";
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
 import { IDENTITY } from "../../core/theme.js";
 import { ffmpegPath } from "../../lib/ffmpeg-resolver.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 import {
   videoToSoundStickerParts,
   animateStickerForSound,
@@ -156,7 +157,7 @@ const handler = async (m, ctx = {}) => {
           `> *${plainCreditLine()}*`
       );
     } catch (err) {
-      return m.reply(`❌ تعذّر قراءة الملصق: ${err?.message || "حاول لاحقًا"}\n> *${plainCreditLine()}*`);
+      return m.reply(`❌ تعذّر قراءة الملصق: ${publicArabicFailure(err, "حاول لاحقًا")}\n> *${plainCreditLine()}*`);
     }
   }
 
@@ -215,8 +216,8 @@ const handler = async (m, ctx = {}) => {
       const friendly = err instanceof SoundStickerError && err.code === "CORRUPT_VIDEO"
         ? "الملف تالف أو ليس فيديو صالحاً"
         : needsFfmpeg
-          ? "ffmpeg غير مثبّت على الخادم (apt install ffmpeg)"
-          : msg;
+          ? "أداة تحويل الصوت غير جاهزة على الخادم"
+          : publicArabicFailure(err, "حاول لاحقًا");
       return m.reply(
         `❌ تعذّر إنشاء الملصق الصوتي: ${friendly}\n` +
           `> *${plainCreditLine()}*`

@@ -9,6 +9,7 @@ import {
   downloadTwitter, downloadThreads, downloadSpotify, downloadMediafire, downloadAndSend,
 } from "../../lib/downloaders.js";
 import { detectSource, cleanUrl, SOURCE_LABELS, downloadQueue, DEFAULT_MAX_BYTES } from "../../lib/downloads/safeDownload.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const jobsByChat = new Map(); // chat -> jobId
 
@@ -87,7 +88,7 @@ const handler = async (m, { conn, text = "" }) => {
     await m.react?.("✅");
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(`❌ فشل التحميل من ${SOURCE_LABELS[source]}: ${String(err?.message || err).replace(/^❌\s*/, "")}`);
+    return m.reply(`❌ فشل التحميل من ${SOURCE_LABELS[source]}: ${publicArabicFailure(err, "حاول لاحقاً")}`);
   } finally {
     if (jobsByChat.get(m.chat) === jobId) jobsByChat.delete(m.chat);
   }

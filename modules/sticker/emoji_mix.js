@@ -17,7 +17,7 @@ export function emojiKitchenUrl(left, right, env = process.env) {
   return `https://tenor.googleapis.com/v2/featured?key=${encodeURIComponent(key)}&contentfilter=high&media_filter=png_transparent&component=proactive&collection=emoji_kitchen_v5&q=${q}`;
 }
 
-const UNAVAILABLE = "😄 دمج الإيموجي غير مهيأ بعد. يضيف المالك مفتاح الدمج في ملف البيئة ثم يعيد تشغيل البوت.";
+const UNAVAILABLE = "😄 دمج الإيموجي غير مهيأ بعد. اطلب من المالك تهيئته ثم أعد المحاولة.";
 
 const handler = async (m, { args = [], text = "", conn }) => {
   let e1 = args[0];

@@ -38,7 +38,7 @@ test("assistant: status is المساعد موساشي only — no provider/mode
 test("assistant: missing key gives real actionable Arabic reason, no internal names", async () => {
   await assert.rejects(ask(tmpStore(), { env: {} }), (e) =>
     e instanceof AiError && e.code === "AI_NOT_CONFIGURED" &&
-    /المساعد موساشي غير مهيأ/.test(e.message) && /\.env\.example/.test(e.message) &&
+    /المساعد موساشي غير مهيأ/.test(e.message) && !/\.env|HTTPS_PROXY|ملف البيئة/.test(e.message) &&
     !FORBIDDEN_UI.test(e.message));
 });
 
@@ -111,10 +111,10 @@ test("assistant: 401 / API-key-invalid 400 / 403 give real Arabic reasons, no re
 test("assistant: exhausted 429 / 404 / 5xx / network / timeout classify in Arabic", async () => {
   const cases = [
     [async () => errJson(429, { status: "RESOURCE_EXHAUSTED", message: "quota exceeded" }, { "retry-after": "30" }), "AI_RATE", /استُنفدت حصة المساعد.*30 ثانية/],
-    [async () => errJson(404, { status: "NOT_FOUND", message: "model no longer available" }), "AI_MODEL", /اترك متغير النموذج.*فارغاً/],
+    [async () => errJson(404, { status: "NOT_FOUND", message: "model no longer available" }), "AI_MODEL", /إعداد المساعد الحالي غير متاح/],
     [async () => errJson(503, { status: "UNAVAILABLE" }), "AI_PROVIDER", /متعطلة أو مزدحمة مؤقتاً من جهتها/],
     [async () => { const e = new Error("getaddrinfo ENOTFOUND example"); e.cause = { code: "ENOTFOUND" }; throw e; }, "AI_NETWORK", /DNS/],
-    [async () => { throw new Error("connect ECONNREFUSED"); }, "AI_NETWORK", /افحص اتصال الخادم بالإنترنت.*HTTPS_PROXY/],
+    [async () => { throw new Error("connect ECONNREFUSED"); }, "AI_NETWORK", /حاول مجدداً بعد قليل/],
   ];
   for (const [fetchImpl, code, pattern] of cases) {
     await assert.rejects(ask(tmpStore(), { env: { GEMINI_API_KEY: "k" }, fetchImpl }),
@@ -135,7 +135,7 @@ test("assistant: proxy env is honoured (NO_PROXY respected) and proxy failure is
   assert.equal(proxyFor("http://localhost:3000/x", env), "");
   await assert.rejects(
     ask(tmpStore(), { env: { GEMINI_API_KEY: "k", HTTPS_PROXY: "http://127.0.0.1:9" }, fetchImpl: async () => { throw new Error("proxy connect failed"); } }),
-    (e) => e.code === "AI_PROXY" && /HTTPS_PROXY/.test(e.message) && !FORBIDDEN_UI.test(e.message),
+    (e) => e.code === "AI_PROXY" && /مسار الاتصال الحالي/.test(e.message) && !/HTTPS_PROXY|\.env/.test(e.message) && !FORBIDDEN_UI.test(e.message),
   );
 });
 

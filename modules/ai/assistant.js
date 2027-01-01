@@ -13,6 +13,7 @@ import {
 import { findClosestCommand } from "../../core/normalizeArabic.js";
 import { assistantKey, assistantModels, proxyFor, dispatcherFor, assistantFailure } from "../../lib/ai.js";
 import { isFeatureEnabled, setFeatureEnabled } from "../../core/features.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const AI_COMMAND_ERRORS = {
     cooldown: "الرجاء الانتظار قليلاً قبل إرسال طلب آخر.",
@@ -28,8 +29,8 @@ const AI_COMMAND_ERRORS = {
 function getSmartErrorMessage(error, context = "") {
     console.error(`[AI${context ? `:${context}` : ""}] ${error?.stack || error}`);
     const msg = String(error?.message || "");
-    // السبب المصنّف بالعربية يصل كما هو؛ غيره يُصنَّف ولا يُبتلع.
-    return /[\u0600-\u06FF]/.test(msg) ? msg : assistantFailure([error]);
+    // السبب المصنّف بالعربية يصل بعد تنقية الروابط والمفاتيح؛ غيره يُصنَّف ولا يُبتلع.
+    return /[\u0600-\u06FF]/.test(msg) ? publicArabicFailure(error, assistantFailure([error])) : assistantFailure([error]);
 }
 
 function suggestSimilarCommand(input, availableCommands) {
@@ -52,7 +53,7 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
             process.env.OPENROUTER_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim());
         return m.reply(configured
             ? "🤖 *المساعد موساشي*\n\n✅ مهيأ ويعمل تلقائياً بالإعداد الحالي المدعوم، مع بدائل تلقائية عند الازدحام.\nلا حاجة لاختيار أي إعداد يدوياً."
-            : "🤖 *المساعد موساشي*\n\n⚠️ غير مهيأ بعد: أضف مفتاح المساعد في ملف البيئة (.env) كما هو موثّق في .env.example، ثم أعد تشغيل البوت.");
+            : "🤖 *المساعد موساشي*\n\n⚠️ غير مهيأ بعد. اطلب من المالك تهيئته ثم أعد المحاولة.");
     }
 
     // 2. ".مسح_الذاكرة" — Clear AI conversation memory

@@ -2,6 +2,7 @@ import { askAiWithFallback } from "../../lib/apiHelper.js";
 import { IDENTITY } from "../../core/theme.js";
 import { addToMemory, buildContext } from "../../lib/aiMemory.js";
 import { getSmartErrorMessage } from "./assistant.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const handler = async (m, { text }) => {
   if (!text) return m.reply([
@@ -29,8 +30,7 @@ const handler = async (m, { text }) => {
   } catch (err) {
         console.error("[MUSASHI][plugins/ai/OpenAi.js] exception", err?.stack || err);
     await m.react?.("❌");
-    return m.reply(/[\u0600-\u06FF]/.test(String(err?.message || "")) ? err.message :
-      "❌ تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — افحص اتصال الخادم بالإنترنت، وإن كانت الاستضافة تتطلب بروكسي فاضبط HTTPS_PROXY في ملف البيئة (.env) ثم أعد التشغيل.");
+    return m.reply(`❌ ${publicArabicFailure(err, "تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — حاول مجدداً بعد قليل.")}`);
   }
 };
 

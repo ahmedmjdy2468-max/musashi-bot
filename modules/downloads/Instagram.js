@@ -6,10 +6,10 @@ import {
   downloadAndSend,
 } from "../../lib/downloaders.js";
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 function formatDownloadError(err) {
-  const raw = String(err?.message || err || "خطأ غير معروف");
-  const clean = raw.replace(/^❌\s*/, "").trim();
+  const clean = publicArabicFailure(err, "تعذّر التحميل الآن. جرّب رابطاً آخر أو انتظر قليلاً.").replace(/^❌\s*/, "").trim();
   const lines = clean.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 8);
   return [
     "╭─┈─┈─⟞ ❌ فشل التحميل ⟝─┈─┈─╮",

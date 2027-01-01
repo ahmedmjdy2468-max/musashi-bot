@@ -4,6 +4,7 @@
  * وإرسال فيديو MP4 بدون علامة مائية بشكل قياسي مضمون الوصول.
  */
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
 
@@ -121,7 +122,7 @@ const handler = async (m, { conn, text }) => {
   } catch (error) {
     console.error("[MUSASHI][search/tiktok.js]", error?.message || error);
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر جلب فيديو تيك توك حالياً: ${error?.message || "حاول مجدداً بعد قليل"}`);
+    return m.reply(`❌ تعذّر جلب فيديو تيك توك حالياً: ${publicArabicFailure(error, "حاول مجدداً بعد قليل")}`);
   }
 };
 

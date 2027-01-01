@@ -1,4 +1,5 @@
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
@@ -139,7 +140,7 @@ const handler = async (m, { command, text = "" }) => {
     );
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر البحث عن التطبيق: ${err?.message || "حاول لاحقاً"}\n> *${plainCreditLine()}*`);
+    return m.reply(`❌ تعذّر البحث عن التطبيق: ${publicArabicFailure(err, "حاول لاحقاً")}\n> *${plainCreditLine()}*`);
   }
 };
 

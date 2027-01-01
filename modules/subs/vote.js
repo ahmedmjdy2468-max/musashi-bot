@@ -5,6 +5,7 @@
  * يصل حتى 12 خيارًا، ويصلح في الجروب والخاص، ومن أي بوت أساسي أو فرعي.
  */
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const MAX_OPTIONS = 12;
 
@@ -38,7 +39,7 @@ const run = async (m, { conn, text = "", command }) => {
       },
     }, { quoted: m });
   } catch (err) {
-    return m.reply(`❌ تعذّر إنشاء الاستفتاء: ${err?.message || "حاول مرة أخرى"}`);
+    return m.reply(`❌ تعذّر إنشاء الاستفتاء: ${publicArabicFailure(err, "حاول مرة أخرى")}`);
   }
 };
 

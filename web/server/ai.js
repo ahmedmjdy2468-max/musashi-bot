@@ -128,36 +128,36 @@ function mapHttp(status, data, headers) {
   const detail = `${err.status || ""} ${err.message || ""} ${JSON.stringify(err.details || "")}`;
   if (status === 401 || /API_KEY_INVALID|api key not valid|invalid api key|incorrect api key/i.test(detail)) {
     return new AiError(502, "AI_KEY",
-      "مفتاح المساعد مرفوض: تأكد أنك نسخته كاملاً بلا مسافات أو علامات اقتباس، وأنه مفعّل، ثم حدّثه في ملف البيئة (.env) وأعد تشغيل البوت.");
+      "مفتاح المساعد مرفوض. اطلب من المالك تحديثه ثم أعد المحاولة.");
   }
   if (status === 403 || /PERMISSION_DENIED/i.test(detail)) {
     if (/location|region|country|not supported|unsupported/i.test(detail)) {
       return new AiError(502, "AI_REGION",
-        "خدمة المساعد غير متاحة من موقع خادم الاستضافة الحالي — جرّب استضافة في منطقة أخرى أو مرّر اتصال الخادم عبر بروكسي (HTTPS_PROXY في ملف البيئة) ثم أعد التشغيل.");
+        "خدمة المساعد غير متاحة من موقع خادم الاستضافة الحالي. اطلب من المالك فحص الاتصال ثم أعد المحاولة.");
     }
     return new AiError(502, "AI_FORBIDDEN",
-      "رُفض الوصول بمفتاح المساعد الحالي: تحقق أن الخدمة مفعّلة لهذا المفتاح وأنه غير مقيّد بنطاق أو عنوان آخر، أو أنشئ مفتاحاً جديداً وحدّثه في ملف البيئة (.env) ثم أعد تشغيل البوت.");
+      "رُفض الوصول بمفتاح المساعد الحالي. اطلب من المالك مراجعته ثم أعد المحاولة.");
   }
   if (status === 404 || /NOT_FOUND|no longer available|not found.*model|model.*not found/i.test(detail)) {
     return new AiError(502, "AI_MODEL",
-      "إعداد المساعد الحالي غير متاح بعد الآن: اترك متغير النموذج في ملف البيئة (.env) فارغاً ليُستخدم الإعداد الحالي المدعوم، أو حدّثه، ثم أعد تشغيل البوت.");
+      "إعداد المساعد الحالي غير متاح بعد الآن. اطلب من المالك تحديثه ثم أعد المحاولة.");
   }
   if (status === 429 || /RESOURCE_EXHAUSTED|rate.?limit|quota/i.test(detail)) {
     const quota = /quota|billing|exceeded your current/i.test(detail);
     return new AiError(429, "AI_RATE", quota
-      ? `استُنفدت حصة المساعد الحالية لهذا المفتاح — انتظر تجدّد الحصة أو فعّل خطة مدفوعة أو استخدم مفتاحاً آخر في ملف البيئة (.env).${retryHint(data, headers)}`
+      ? `استُنفدت حصة المساعد الحالية — انتظر تجدّد الحصة ثم حاول مجدداً.${retryHint(data, headers)}`
       : `المساعد مزدحم الآن بسبب كثرة الطلبات.${retryHint(data, headers)}`);
   }
   if (status === 400 || /INVALID_ARGUMENT/i.test(detail)) {
     return new AiError(400, "AI_BAD_REQUEST",
-      "رفضت خدمة المساعد إعداد الطلب الحالي: اترك متغير النموذج في ملف البيئة (.env) فارغاً ليُستخدم الإعداد المدعوم، ثم أعد تشغيل البوت وحاول مجدداً.");
+      "رفضت خدمة المساعد إعداد الطلب الحالي. اطلب من المالك مراجعته ثم أعد المحاولة.");
   }
   if (status >= 500) {
     return new AiError(502, "AI_PROVIDER",
       "خدمة المساعد متعطلة أو مزدحمة مؤقتاً من جهتها — حاول بعد دقائق، فإن استمر فالمشكلة ليست في إعداداتك.");
   }
   return new AiError(502, "AI_PROVIDER",
-    `فشل طلب المساعد (رمز HTTP ${status}) — حاول مجدداً، فإن تكرر فافحص مفتاح المساعد واتصال الخادم في ملف البيئة (.env).`);
+    "فشل طلب المساعد — حاول مجدداً، فإن تكرر فاطلب من المالك فحص الاتصال.");
 }
 
 function mapNetwork(e, proxyUsed) {
@@ -173,14 +173,14 @@ function mapNetwork(e, proxyUsed) {
   }
   if (proxyUsed || /proxy/i.test(msg)) {
     return new AiError(502, "AI_PROXY",
-      "تعذّر الوصول إلى المساعد عبر البروكسي المضبوط في ملف البيئة — تحقق من عنوان HTTPS_PROXY وبياناته وأنه يعمل، وتأكد أن اعتماديات البوت مثبّتة كاملة (npm install)، أو احذفه إن كان الخادم يتصل مباشرة، ثم أعد تشغيل البوت.");
+      "تعذّر الوصول إلى المساعد عبر مسار الاتصال الحالي. اطلب من المالك فحص اتصال الاستضافة ثم أعد المحاولة.");
   }
   if (/ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(`${code} ${msg}`)) {
     return new AiError(502, "AI_NETWORK",
       "تعذّر الوصول إلى خدمة المساعد: خادم الاستضافة لا يحلّ أسماء النطاقات (DNS) حالياً — افحص اتصال الخادم بالإنترنت وإعدادات DNS ثم حاول مجدداً.");
   }
   return new AiError(502, "AI_NETWORK",
-    "تعذّر الوصول إلى خدمة المساعد من خادم الاستضافة — افحص اتصال الخادم بالإنترنت، وإن كانت الاستضافة تتطلب بروكسي فاضبط HTTPS_PROXY في ملف البيئة (.env) ثم أعد التشغيل.");
+    "تعذّر الوصول إلى خدمة المساعد من خادم الاستضافة — حاول مجدداً بعد قليل.");
 }
 
 // ───────────────────────── البروكسي ─────────────────────────
@@ -276,7 +276,7 @@ export async function aiChat(store, history, { env = process.env, fetchImpl = fe
   const providers = providerOrder(s, env);
   if (!providers.length) {
     throw new AiError(503, "AI_NOT_CONFIGURED",
-      "المساعد موساشي غير مهيأ بعد: أضف مفتاح المساعد في ملف البيئة (.env) كما هو موثّق في .env.example، ثم أعد تشغيل البوت.");
+      "المساعد موساشي غير مهيأ بعد. اطلب من المالك تهيئته ثم أعد المحاولة.");
   }
   const messages = [{ role: "system", content: String(s.systemPrompt || AI_DEFAULTS.systemPrompt).slice(0, 2000) }, ...clean];
   const errors = [];

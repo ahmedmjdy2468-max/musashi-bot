@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { createSticker } from "../../core/utils.js";
 import { IDENTITY, getThemeImage, createAdReplyContext } from "../../core/theme.js";
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const TWEMOJI_BASES = [
   "https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg",
@@ -70,7 +71,7 @@ const handler = async (m, { conn, text = "" }) => {
     await m.react?.("✅");
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر تحويل الإيموجي: ${err?.message || "حاول لاحقاً"}\n> *${plainCreditLine()}*`);
+    return m.reply(`❌ تعذّر تحويل الإيموجي: ${publicArabicFailure(err, "حاول لاحقاً")}\n> *${plainCreditLine()}*`);
   }
 };
 

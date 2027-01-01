@@ -4,6 +4,7 @@
  * وإرسال مباشر لصور عالية الدقة (HD) بدون أعطال reply_status أو sendCarousel.
  */
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const UA = "MusashiBot/5.0";
 
@@ -142,7 +143,7 @@ const handler = async (m, { conn, bot, text }) => {
   } catch (error) {
     console.error("[MUSASHI][search/Pinterest.js]", error?.message || error);
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر إكمال بحث بينترست حالياً: ${error?.message || "حاول لاحقاً"}`);
+    return m.reply(`❌ تعذّر إكمال بحث بينترست حالياً: ${publicArabicFailure(error, "حاول لاحقاً")}`);
   }
 };
 

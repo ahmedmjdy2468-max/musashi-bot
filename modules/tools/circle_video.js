@@ -9,6 +9,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { ffmpegPath } from "../../lib/ffmpeg-resolver.js";
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const SIZE = 480;          // قطر الدائرة (مربع 480×480)
 const MAX_SECONDS = 30;    // أقصى مدة معالجة
@@ -88,7 +89,7 @@ const handler = async (m, { conn }) => {
     await m.react?.("✅");
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر إنشاء الفيديو الدائري: ${err?.message || "خطأ"}`);
+    return m.reply(`❌ تعذّر إنشاء الفيديو الدائري: ${publicArabicFailure(err, "حاول لاحقاً")}`);
   }
 };
 

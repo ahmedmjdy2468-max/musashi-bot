@@ -5,6 +5,7 @@
  * الفهم البصري عبر طبقة المساعد موساشي الموحّدة lib/ai.js.
  */
 import { aiVision, aiChatWithMemory, clearHistory, pushHistory, aiLoadingBox, aiReplyBox, aiUsageBox, aiMiniBox } from "../../lib/ai.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const PERSONA = "ai-vision";
 const SYSTEM =
@@ -54,7 +55,7 @@ const handler = async (m, { conn, text = "" }) => {
     await m.react?.("❌");
     await conn
       .sendMessage(m.chat, {
-        text: aiReplyBox({ userText: text.trim(), answer: `❌ ${err?.message || "تعذّر تحليل الصورة: المساعد موساشي غير متاح من الخادم الآن — افحص مفتاح المساعد واتصال الخادم بالإنترنت ثم حاول مجدداً."}` }),
+        text: aiReplyBox({ userText: text.trim(), answer: `❌ ${publicArabicFailure(err, "تعذّر تحليل الصورة: المساعد موساشي غير متاح من الخادم الآن — حاول مجدداً.")}` }),
         edit: loadingMsg?.key,
       })
       .catch(() => {});

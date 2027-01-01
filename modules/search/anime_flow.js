@@ -9,6 +9,7 @@ import { searchAnime, getAnimeInfo } from "../../core/animeinfo.js";
 import { IDENTITY } from "../../core/theme.js";
 import { ctaUrlButton, sendInteractiveCard, sendSectionMenu, webCtaFallback } from "../../lib/interactive.js";
 import { arabicPlatformButtons, arabicPlatformsText, arabicProviderConfigured, fetchArabicServers, validArabicServers } from "../../lib/arabicMedia.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 export function animeProviderConfigured(env = process.env) {
   return arabicProviderConfigured(env);
@@ -141,7 +142,7 @@ export function createAnimeFlowHandler(deps = {}) {
     await m.react?.("✅");
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر إكمال طلب الأنمي: ${String(err?.message || err).slice(0, 160)}`);
+    return m.reply(`❌ تعذّر إكمال طلب الأنمي: ${publicArabicFailure(err, "حاول لاحقاً")}`);
   }
   };
   handler.command = ["انمي_حلقات", "انمي_حلقة"];

@@ -24,6 +24,7 @@ import {
 } from "../../core/limits.js";
 import { isInstanceOwner } from "../../core/config.js";
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const pendingPicks = new Map();
 const PICK_TTL = 10 * 60 * 1000;
@@ -203,7 +204,7 @@ const handler = async (m, { command, text = "", args = [], conn, bot }) => {
         title: picked.title, type: prev.type, season: prev.season, episode: prev.episode,
       }), m);
     } catch (err) {
-      return m.reply(`❌ تعذّر تجهيز المشاهدة: ${String(err?.message || err).slice(0, 160)}`);
+      return m.reply(`❌ تعذّر تجهيز المشاهدة: ${publicArabicFailure(err, "حاول لاحقاً")}`);
     }
   }
 
@@ -237,7 +238,7 @@ const handler = async (m, { command, text = "", args = [], conn, bot }) => {
       `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
     ].join("\n"));
   } catch (err) {
-    return m.reply(`❌ خطأ أثناء البحث: ${String(err?.message || err).slice(0, 160)}`);
+    return m.reply(`❌ خطأ أثناء البحث: ${publicArabicFailure(err, "حاول لاحقاً")}`);
   }
 };
 

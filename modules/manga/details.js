@@ -102,7 +102,7 @@ const handler = async (m, { conn, args }) => {
     return m.reply(
       errorBox({
         title: "تعذر جلب التفاصيل",
-        reason: `المصدر لا يستجيب (${String(e?.message).slice(0, 40)}).`,
+        reason: "المصدر لا يستجيب.",
         fix: "أعد المحاولة بعد لحظات، أو اكتب .مصادر لرؤية حالة المصادر.",
         example: ".مصادر",
       })

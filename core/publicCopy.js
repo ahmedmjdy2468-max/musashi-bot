@@ -24,6 +24,8 @@ const LEAK_PATTERNS = [
 const JID_RE = /\b\d{5,}(?::\d+)?@(?:s\.whatsapp\.net|lid|g\.us)\b/g;
 const SIGNED_URL_RE = /https?:\/\/[^\s]+[?&](?:t|token|sig|signature|c|key)=[^\s]+/gi;
 const BOT_TOKEN_URL_RE = /https?:\/\/api\.telegram\.org\/(?:file\/)?bot[^/\s]+\/[^\s]*/gi;
+const BARE_URL_RE = /https?:\/\/[^\s]+/gi;
+const ARABIC_RE = /[\u0600-\u06FF]/;
 
 export function sanitizePublicText(input, fallback = "تعذّر إكمال الطلب الآن. حاول مرة أخرى بعد لحظات.") {
   let text = String(input ?? "").trim();
@@ -38,6 +40,15 @@ export function sanitizePublicText(input, fallback = "تعذّر إكمال ال
 
 export function publicFailure(err, fallback) {
   return sanitizePublicText(err?.message || err, fallback);
+}
+
+/** رد عام: عربي بعد التنقية، وبلا روابط. النص الإنجليزي أو الفارغ يرجع للرسالة الاحتياطية. */
+export function publicArabicFailure(err, fallback = "تعذّر إكمال الطلب الآن. حاول مرة أخرى بعد لحظات.") {
+  const raw = String(err?.message || err || "").trim();
+  if (!ARABIC_RE.test(raw)) return fallback;
+  const clean = sanitizePublicText(raw, fallback).replace(BARE_URL_RE, "رابط");
+  if (!ARABIC_RE.test(clean)) return fallback;
+  return clean;
 }
 
 /** رسالة عامة عندما تكون خدمة الموقع غير جاهزة — بلا أسماء إعدادات. */
