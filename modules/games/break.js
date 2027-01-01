@@ -1,16 +1,15 @@
-import { fetchWithRetry } from "../../lib/apiHelper.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
-const FALLBACK_BREAK = [
-  { question: "موساشي", response: "م و س ا ش ي" },
-  { question: "ساموراي", response: "س ا م و ر ا ي" },
-  { question: "ايتاتشي", response: "ا ي ت ا ت ش ي" },
-  { question: "ناروتو", response: "ن ا ر و ت و" },
-  { question: "فلسطين", response: "ف ل س ط ي ن" },
-  { question: "الأسطورة", response: "ا ل أ س ط و ر ة" },
+export const BREAK_WORDS = [
+  "مكتبة", "حديقة", "مدرسة", "قلم", "كتاب", "نافذة", "طريق", "مدينة",
+  "سفينة", "جسر", "مصباح", "دفتر", "مفتاح", "سحابة", "نهر", "واحة",
 ];
+
+export function spacedLetters(word) {
+  return [...String(word)].join(" ");
+}
 
 handler.before = async (m, { conn }) => {
   if (!m.text || !global.break?.games[m.chat] || !global.break?.scores[m.chat]) return;
@@ -62,31 +61,16 @@ async function handler(m, { conn }) {
     delete global.break.games[m.chat];
   }
 
-  const data = await fetchWithRetry(
-    async (signal) => {
-      const res = await fetch(
-        "https://raw.githubusercontent.com/Xov445447533/Xov11111/master/src/JSON/venom-%D8%AA%D9%81%D9%83%D9%8A%D9%83.json",
-        { signal }
-      );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    },
-    {
-      timeoutMs: 10000,
-      fallbackFn: async () => FALLBACK_BREAK,
-    }
-  );
-
-  const q = data[Math.floor(Math.random() * data.length)];
+  const word = BREAK_WORDS[Math.floor(Math.random() * BREAK_WORDS.length)];
 
   await m.reply(
-    `╭─┈─┈─┈─⟞🔨⟝─┈─┈─┈─╮\n┃ *⌯︙ ${q.question}*\n╰─┈─┈─┈─⟞⚙️⟝─┈─┈─┈─╯\n> _*فكك الكلمة بسرعة خلال 30 ثانية لتكسب نقطة!*_`
+    `╭─┈─┈─┈─⟞🔨⟝─┈─┈─┈─╮\n┃ *⌯︙ ${word}*\n╰─┈─┈─┈─⟞⚙️⟝─┈─┈─┈─╯\n> _*فكك الكلمة بسرعة خلال 30 ثانية لتكسب نقطة!*_`
   );
 
   if (!global.break.scores[m.chat]) global.break.scores[m.chat] = {};
 
   global.break.games[m.chat] = {
-    answer: q.response,
+    answer: spacedLetters(word),
     timeout: setTimeout(() => {
       if (global.break.games[m.chat]) {
         delete global.break.games[m.chat];
@@ -100,4 +84,5 @@ async function handler(m, { conn }) {
 handler.usage = ["تفكيك"];
 handler.category = "games";
 handler.command = ["تفكيك"];
+handler.desc = "لعبة تفكيك كلمات عربية من قائمة محلية، بلا جلب خارجي";
 export default handler;

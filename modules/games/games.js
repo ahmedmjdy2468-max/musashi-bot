@@ -1,14 +1,10 @@
-import { fetchWithRetry } from "../../lib/apiHelper.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
 
-const FALLBACK_QUIZ = [
-  { question: "موساشي", response: "موساشي" },
-  { question: "ساموراي", response: "ساموراي" },
-  { question: "كاتانا", response: "كاتانا" },
-  { question: "إيتاتشي", response: "إيتاتشي" },
-  { question: "ون بيس", response: "ون بيس" },
+export const TYPING_WORDS = [
+  "مكتبة", "حديقة", "مدرسة", "قلم", "كتاب", "نافذة", "طريق", "مدينة",
+  "سفينة", "جسر", "مصباح", "دفتر", "مفتاح", "سحابة", "نهر", "واحة",
 ];
 
 handler.before = async (m, { conn }) => {
@@ -61,31 +57,16 @@ async function handler(m, { conn }) {
     delete global.quiz.games[m.chat];
   }
 
-  const data = await fetchWithRetry(
-    async (signal) => {
-      const res = await fetch(
-        "https://raw.githubusercontent.com/Xov445447533/Xov11111/master/src/JSON/venom-%D9%83%D8%AA%D8%A7%D8%A8%D9%87.json",
-        { signal }
-      );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    },
-    {
-      timeoutMs: 10000,
-      fallbackFn: async () => FALLBACK_QUIZ,
-    }
-  );
-
-  const q = data[Math.floor(Math.random() * data.length)];
+  const word = TYPING_WORDS[Math.floor(Math.random() * TYPING_WORDS.length)];
 
   await m.reply(
-    `╭─┈─┈─┈─⟞🍧⟝─┈─┈─┈─╮\n┃ *⌯︙ ${q.question}*\n╰─┈─┈─┈─⟞🍬⟝─┈─┈─┈─╯\n> _*اكتب الكلمة بسرعة خلال 30 ثانية لتكسب نقطة!*_`
+    `╭─┈─┈─┈─⟞🍧⟝─┈─┈─┈─╮\n┃ *⌯︙ ${word}*\n╰─┈─┈─┈─⟞🍬⟝─┈─┈─┈─╯\n> _*اكتب الكلمة بسرعة خلال 30 ثانية لتكسب نقطة!*_`
   );
 
   if (!global.quiz.scores[m.chat]) global.quiz.scores[m.chat] = {};
 
   global.quiz.games[m.chat] = {
-    answer: q.response,
+    answer: word,
     timeout: setTimeout(() => {
       if (global.quiz.games[m.chat]) {
         delete global.quiz.games[m.chat];
@@ -99,4 +80,5 @@ async function handler(m, { conn }) {
 handler.usage = ["مسابقه"];
 handler.category = "games";
 handler.command = ["مسابقه"];
+handler.desc = "لعبة سرعة كتابة كلمات عربية من قائمة محلية، بلا جلب خارجي";
 export default handler;

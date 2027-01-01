@@ -1,4 +1,3 @@
-import { fetchWithRetry } from "../../lib/apiHelper.js";
 import { grantReward, formatRewardBadges } from "../../core/samurai.js";
 import { recordGameResult } from "../../core/gamestats.js";
 import { recordQuestProgress } from "../../core/quests.js";
@@ -29,24 +28,7 @@ async function handler(m, { conn }) {
     delete global.gameActive[m.chat];
   }
 
-  const data = await fetchWithRetry(
-    async (signal) => {
-      const res = await fetch(
-        "https://gist.githubusercontent.com/Kyutaka101/799d5646ceed992bf862026847473852/raw/dcbecff259b1d94615d7c48079ed1396ed42ef67/gistfile1.txt",
-        { signal }
-      );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      if (!Array.isArray(json) || !json.length) throw new Error("Empty flags list");
-      return json;
-    },
-    {
-      timeoutMs: 8000,
-      fallbackFn: async () => FALLBACK_COUNTRIES,
-    }
-  );
-
-  const country = data[Math.floor(Math.random() * data.length)];
+  const country = FALLBACK_COUNTRIES[Math.floor(Math.random() * FALLBACK_COUNTRIES.length)];
 
   const msg = await conn.sendMessage(m.chat, {
     image: { url: country.img },

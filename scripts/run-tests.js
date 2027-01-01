@@ -243,6 +243,7 @@ const tasks = [
       "test/command-policy.test.js",
       "test/direct-games.test.js",
       "test/eye-game.test.js",
+      "test/local-word-games.test.js",
       "test/wallet-identity.test.js",
       "test/wallet-display.test.js",
       "test/public-copy.test.js",
