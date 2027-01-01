@@ -81,7 +81,7 @@ BOT_PHONE_NUMBER=«رقم البوت بالدولي بدون +، مثال: 96891
 OWNER_PHONE_NUMBER=«رقمك بالدولي بدون +»
 OWNER_NAME=«اسمك»
 
-# ── الذكاء الاصطناعي (اختياري — بدونها يعمل pollinations المجاني ببطء) ──
+# ── المساعد موساشي (يلزم مفتاح رسمي واحد على الأقل) ──
 AI_PROVIDER=groq
 GROQ_API_KEY=«مفتاح مجاني من console.groq.com/keys»
 GEMINI_API_KEY=«مفتاح مجاني من aistudio.google.com/apikey — بديل»

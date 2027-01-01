@@ -125,7 +125,7 @@ async function AiChat(options = {}) {
   if (key) {
     const envModel = clean(process.env.GEMINI_MODEL).replace(/^models\//i, "");
     const models = [envModel, "gemini-2.5-flash", "gemini-2.5-flash-lite"]
-      .filter((m, i, a) => m && !/^gemini-(1\.|2\.0|2\.5)/i.test(m) && a.indexOf(m) === i);
+      .filter((m, i, a) => m && !/^gemini-(1\.|2\.0|3\.)/i.test(m) && a.indexOf(m) === i);
     let last;
     for (const model of models) {
       try {
@@ -155,12 +155,7 @@ async function AiChat(options = {}) {
     throw new Error("رد فارغ");
   }
 
-  const encodedText = encodeURIComponent(options.system ? `${options.system}\n\n${text}` : text);
-  const response = await fetch(`https://text.pollinations.ai/${encodedText}?model=openai`, {
-    signal: AbortSignal.timeout(30000), ...(dispatcher ? { dispatcher } : {}),
-  });
-  if (!response.ok) { const e = new Error(`HTTP ${response.status}`); e.status = response.status; throw e; }
-  return (await response.text()).trim();
+  throw new Error("المساعد موساشي غير مهيأ بعد. اطلب من المالك تهيئته ثم أعد المحاولة.");
 }
 
 /* =========== Qu.ax Upload =========== */

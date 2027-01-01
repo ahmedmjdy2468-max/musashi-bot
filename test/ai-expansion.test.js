@@ -93,6 +93,7 @@ test("AI2) بدون نص تشرح الشخصية طريقة الاستخدام",
 
 test("AI3) جيمي يجيب عبر الطبقة الموحدة (شبكة مُحاكاة) ويعدّل رسالة التحميل", async () => {
   setup();
+  process.env.GROQ_API_KEY = "test-only-key";
   const fetchMock = mock.method(globalThis, "fetch", async () => ({
     ok: true,
     status: 200,
@@ -115,8 +116,9 @@ test("AI3) جيمي يجيب عبر الطبقة الموحدة (شبكة مُح
   }
 });
 
-test("AI4) بولينيشن شات نصي مجاني يرد بصندوق النمط الجديد", async () => {
+test("AI4) بولينيشن شات نصي رسمي يرد بصندوق النمط الجديد", async () => {
   setup();
+  process.env.GROQ_API_KEY = "test-only-key";
   const fetchMock = mock.method(globalThis, "fetch", async () => ({
     ok: true,
     status: 200,
@@ -187,6 +189,7 @@ test("AI7) أمر مسح يفرّغ ذاكرة المحادثة للشخصية",
   setup();
   const sender = "966511111111@s.whatsapp.net";
   const conn = makeConn();
+  process.env.GROQ_API_KEY = "test-only-key";
   const m = makeM({ command: "جيمي", text: "مرحبا", sender });
   const fetchMock = mock.method(globalThis, "fetch", async () => ({
     ok: true,

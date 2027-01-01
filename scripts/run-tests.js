@@ -62,6 +62,7 @@ const tasks = [
       "test/edit-search.test.js",
       "test/honest-image-edit.test.js",
       "test/honest-imagine.test.js",
+      "test/official-assistant.test.js",
       "test/sub-owner.test.js",
       "test/tools-expansion.test.js",
       "test/shazam.test.js",
