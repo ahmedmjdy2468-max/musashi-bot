@@ -71,6 +71,7 @@ const tasks = [
       "test/hidden-contacts.test.js",
       "test/identity-cards.test.js",
       "test/honest-reactions.test.js",
+      "test/seal-memory.test.js",
       "test/sub-owner.test.js",
       "test/tools-expansion.test.js",
       "test/shazam.test.js",
