@@ -77,12 +77,26 @@ test("absolutizeUrl/safeFileName: روابط المزوّدين وأسماء ا�
   assert.equal(safeFileName("", ".mp4"), "musashi.mp4");
 });
 
-test("unified: ريديت إرشاد صادق بلا محاولة تحميل ميتة", async () => {
+test("unified: ريديت يفتح الصفحة الرسمية بلا رابط خام", async () => {
   const replies = [];
+  const sent = [];
   const m = { chat: "c@g.us", reply: async (t) => replies.push(String(t)), react: async () => {} };
-  await unified(m, { conn: {}, text: "https://www.reddit.com/r/x/comments/abc/t/" });
-  assert.match(replies[0], /رديت/);
-  assert.doesNotMatch(replies[0], /https?:\/\//);
+  const conn = { sendMessage: async (...args) => { sent.push(args); } };
+  let called = 0;
+  const original = global.fetch;
+  global.fetch = async () => {
+    called += 1;
+    throw new Error("should not fetch");
+  };
+  try {
+    await unified(m, { conn, text: "https://www.reddit.com/r/x/comments/abc/t/" });
+  } finally {
+    global.fetch = original;
+  }
+  const out = [...replies, ...sent.map((args) => JSON.stringify(args))].join("\n");
+  assert.equal(called, 0);
+  assert.match(out, /ريديت الرسمي/);
+  assert.doesNotMatch(out, /https?:\/\//);
 });
 
 test("hub: لا توكن للمانجا/الأنمي، بحث، وبلا منع تكبير", () => {

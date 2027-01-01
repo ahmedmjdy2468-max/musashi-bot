@@ -67,22 +67,31 @@ test("apk search stays on the official store and prints no raw link", async () =
 
 test("reddit command guides the user when called without input", async () => {
   const { m, replies } = fakeContext();
-  await redditHandler(m, { conn: { async sendMessage() {} }, text: "" });
+  await redditHandler(m, { conn: { async sendMessage() {} }, command: "رديت", text: "" });
   assert.equal(replies.length, 1);
   assert.match(replies[0], /رديت/u);
+  assert.match(replies[0], /ريديت الرسمي/u);
 });
 
-test("reddit subreddit fetch lists real recent posts", async (t) => {
-  const { m, replies } = fakeContext();
-  await redditHandler(m, { conn: { async sendMessage() {} }, text: "whatsapp" });
-  assert.equal(replies.length, 1);
-  if (/تعذّر الوصول إلى ريديت/.test(replies[0])) {
-    t.skip("ريديت رفض الطلب من عنوان CI/الشبكة — يُختبر محلياً");
-    return;
+test("reddit subreddit opens the official page without fetch or raw link", async () => {
+  const { m, conn, replies, sent } = fakeContext();
+  let called = 0;
+  const original = global.fetch;
+  global.fetch = async () => {
+    called += 1;
+    throw new Error("should not fetch");
+  };
+  try {
+    await redditHandler(m, { conn, command: "رديت", text: "whatsapp" });
+  } finally {
+    global.fetch = original;
   }
-  assert.match(replies[0], /r\/whatsapp/u);
-  assert.match(replies[0], /reddit\.com/u);
-}, { timeout: 45000 });
+  const out = [...replies, ...sent.map((args) => JSON.stringify(args))].join("\n");
+  assert.equal(called, 0);
+  assert.match(out, /ريديت الرسمي/u);
+  assert.doesNotMatch(out, /https?:\/\//u);
+  assert.doesNotMatch(out, /rss2json/u);
+});
 
 test("anime ranking still exposes its Arabic commands", async () => {
   const { default: ranking } = await import("../modules/search/anime_ranking.js");
