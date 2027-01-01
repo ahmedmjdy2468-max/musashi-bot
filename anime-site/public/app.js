@@ -1004,7 +1004,7 @@ async function viewHome(app) {
     const teamMembers = arr(teamRaw?.members).slice(0, 6);
     const teamBlock = `<section class="section spotlight">${sectionHead('فريق موساشي', '#/team')}
       <div class="team-home">
-        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.11.0" alt=""><strong>${esc(founderLabel(teamRaw?.founder?.name))}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.12.0" alt=""><strong>${esc(founderLabel(teamRaw?.founder?.name))}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
         ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}${teamBadge(u.role)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
       </div>
       ${teamMembers.length ? '' : `<p class="hint">المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.</p>`}
@@ -1779,7 +1779,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.11.0" alt="شعار موساشي"><strong>موساشي <em>أنمي</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.12.0" alt="شعار موساشي"><strong>موساشي <em>أنمي</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -2921,7 +2921,7 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.11.0" alt="شعار موساشي">
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.12.0" alt="شعار موساشي">
         <strong dir="auto">${esc(founderLabel(j.founder?.name))}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
@@ -3763,15 +3763,17 @@ function showInstallChip() {
     <button type="button" class="btn sm" id="installBtn">${ar ? 'تثبيت' : 'Install'}</button>
     <button type="button" class="modal-close" id="installDismiss" aria-label="${ar ? 'إغلاق' : 'Dismiss'}">${icon('x')}</button>`;
   document.body.appendChild(chip);
+  document.body.classList.add('has-install');
   $('#installBtn').onclick = async () => {
     chip.remove();
+    document.body.classList.remove('has-install');
     try { await deferredInstall.prompt(); await deferredInstall.userChoice; } catch {}
     deferredInstall = null;
   };
-  $('#installDismiss').onclick = () => { sessionStorage.setItem('man-install-dismissed', '1'); chip.remove(); };
+  $('#installDismiss').onclick = () => { sessionStorage.setItem('man-install-dismissed', '1'); chip.remove(); document.body.classList.remove('has-install'); };
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstallChip(); });
-window.addEventListener('appinstalled', () => { deferredInstall = null; $('#installChip')?.remove(); });
+window.addEventListener('appinstalled', () => { deferredInstall = null; $('#installChip')?.remove(); document.body.classList.remove('has-install'); });
 window.addEventListener('offline', () => toast(lang === 'ar' ? 'انقطع الاتصال — تعرض النسخة المحفوظة' : 'You are offline — showing cached content'));
 window.addEventListener('online', () => toast(lang === 'ar' ? 'عاد الاتصال' : 'Back online'));
 if ('serviceWorker' in navigator) {

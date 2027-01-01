@@ -53,6 +53,13 @@ test('desktop home season and characters show complete cards', () => {
   assert.match(js, /fmtNum\(m\.chapters\)/);
 });
 
+test('remaining home rails become complete grids and the phone install prompt stays clear', () => {
+  assert.match(css, /@media\(min-width:1100px\)\{\s*\.rail\.home-rail:not\(\.home-rail-all\)\{[^}]*grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.rail\.home-rail:not\(\.home-rail-all\)>:nth-child\(n\+13\)\{display:none\}/);
+  assert.match(css, /body\.has-install main\{padding-bottom:168px\}/);
+  assert.match(js, /document\.body\.classList\.add\('has-install'\)/);
+});
+
 test('phone news chips stay on one row and season cards keep tidy metadata', () => {
   assert.match(css, /#newsCats\.chip-row\{flex-wrap:nowrap;overflow-x:auto/);
   assert.match(js, /class="card-kind"/);
