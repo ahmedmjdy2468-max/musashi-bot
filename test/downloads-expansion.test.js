@@ -49,17 +49,21 @@ test("apk command guides the user when called without input", async () => {
   assert.match(replies[0], /تطبيق/u);
 });
 
-test("apk search returns real app results with download links", async (t) => {
-  const { m, replies } = fakeContext();
-  await apkHandler(m, { command: "تطبيق", args: ["telegram"], text: "telegram" });
-  assert.equal(replies.length, 1);
-  if (/تعذّر البحث/.test(replies[0])) {
-    t.skip("المصدر الخارجي apkcombo رفض الطلب من عنوان CI (مثل HTTP 403) — يُختبر محلياً");
-    return; // t.skip وحدها لا توقف التنفيذ — التأكيدات بعدها كانت تفشل رغم التخطي
-  }
-  assert.match(replies[0], /apkcombo\.com/u);
-  assert.match(replies[0], /\/download/u);
-}, { timeout: 45000 });
+test("apk search stays on the official store and prints no raw link", async () => {
+  const { m, conn, replies, sent } = fakeContext();
+  let called = 0;
+  global.fetch = async () => {
+    called += 1;
+    throw new Error("should not fetch");
+  };
+  await apkHandler(m, { conn, command: "تطبيق", args: ["telegram"], text: "telegram" });
+  const out = [...replies, ...sent.map((args) => JSON.stringify(args))].join("\n");
+  assert.equal(called, 0);
+  assert.match(out, /المتجر الرسمي/u);
+  assert.doesNotMatch(out, /https?:\/\//u);
+  assert.doesNotMatch(out, /apkcombo/u);
+  delete global.fetch;
+});
 
 test("reddit command guides the user when called without input", async () => {
   const { m, replies } = fakeContext();
