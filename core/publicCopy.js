@@ -5,7 +5,7 @@
  */
 
 const LEAK_PATTERNS = [
-  [/GIPHY_API_KEY/gi, "مفتاح الملصقات"],
+  [/GIPHY_API_KEY|TENOR_API_KEY/gi, "مفتاح الملصقات"],
   [/TELEGRAM_BOT_TOKEN/gi, "إعداد الحزم"],
   [/GEMINI_API_KEY|GROQ_API_KEY|OPENROUTER_API_KEY|OPENAI_API_KEY|AI_API_KEY/gi, "مفتاح المساعد"],
   [/\bGiphy\b/gi, "مكتبة الملصقات"],
@@ -22,7 +22,7 @@ const LEAK_PATTERNS = [
 ];
 
 const JID_RE = /\b\d{5,}(?::\d+)?@(?:s\.whatsapp\.net|lid|g\.us)\b/g;
-const SIGNED_URL_RE = /https?:\/\/[^\s]+[?&](?:t|token|sig|signature|c)=[^\s]+/gi;
+const SIGNED_URL_RE = /https?:\/\/[^\s]+[?&](?:t|token|sig|signature|c|key)=[^\s]+/gi;
 const BOT_TOKEN_URL_RE = /https?:\/\/api\.telegram\.org\/(?:file\/)?bot[^/\s]+\/[^\s]*/gi;
 
 export function sanitizePublicText(input, fallback = "تعذّر إكمال الطلب الآن. حاول مرة أخرى بعد لحظات.") {
