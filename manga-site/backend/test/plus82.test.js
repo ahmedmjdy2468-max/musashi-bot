@@ -245,8 +245,9 @@ test('نطاقات مانجا ليك الخمسة لفحص الصحة فقط', (
     'mangaleknet.com', 'lekmanga.online', 'like-manga.net',
     'lekmanga.site', 'manga-leko.site']);
   const htmlOut = sb.sourceDomainHTML(lek);
-  assert.ok(htmlOut.includes('lekmanga.online'));
-  assert.ok(htmlOut.includes('لا يُجلب أي محتوى'));
+  assert.ok(!htmlOut.includes('lekmanga.online'));
+  assert.ok(!htmlOut.includes('mangaleknet.com'));
+  assert.ok(htmlOut.includes('لا يجلب أي محتوى') || htmlOut.includes('لا يُجلب أي محتوى'));
 });
 
 /* ---------- رسائل مهمة: API ---------- */

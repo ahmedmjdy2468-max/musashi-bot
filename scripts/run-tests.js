@@ -207,6 +207,7 @@ const tasks = [
       "manga-site/backend/test/phaseC.test.js",
       "manga-site/backend/test/phaseD.test.js",
       "manga-site/backend/test/plus82.test.js",
+      "manga-site/backend/test/public-copy.test.js",
       "manga-site/backend/test/pwa.test.js",
       "manga-site/backend/test/rebrand.test.js",
       "manga-site/backend/test/security-manga.test.js",

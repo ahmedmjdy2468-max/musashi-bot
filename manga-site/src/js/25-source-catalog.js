@@ -348,8 +348,9 @@ function sourceCatalogCardHTML(){
     ic(s.licensed?'checkCircle':'globe')+'</span>'+
     '<div class="info" style="min-width:0;flex:1 1 150px"><div class="t">'+esc(dispName)+
     ' <span class="badge">'+esc(s.licensed?tt('مرخّص','Licensed'):tt('غير مرخّص','Unlicensed'))+'</span></div>'+
-    '<div class="m" dir="ltr" style="text-align:left;overflow-wrap:anywhere">'+
-    esc((function(){try{return new URL(s.baseUrl).hostname;}catch(e){return s.baseUrl;}})())+'</div>'+
+    '<div class="m">'+esc(s.licensed
+     ?tt('كتالوج الموقع المرخّص','Licensed site catalog')
+     :tt('النطاق مخفي — فحص صحة فقط، بلا جلب محتوى','Domain hidden — health check only, no content fetch'))+'</div>'+
     '<div class="m">'+tt('الحالة: ','Status: ')+
     esc(tt(SourceCatalog.statusLabel(status),status==='unknown'?'Unknown':status))+
     (s.licensed?' · '+tt('مرخّص — بحث وفصول وصفحات من كتالوج الموقع','Licensed — search/chapters/pages from the site catalog')

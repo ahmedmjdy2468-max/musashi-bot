@@ -34,7 +34,7 @@ function mangadexConfig() {
     unavailableReason: enabled ? null : 'mangadex_disabled',
     unavailableDetail: enabled
       ? null
-      : 'المصدر الرسمي MangaDex غير مفعّل. اضبط MANGADEX_ENABLED=1 لاستخدام واجهته الرسمية.',
+      : 'المصدر الرسمي MangaDex غير مفعّل على هذا الخادم.',
   };
 }
 
@@ -49,13 +49,13 @@ function ownerSourceConfig() {
   if (!urlConfigured && !keyConfigured) {
     unavailableReason = 'source_key_missing';
     unavailableDetail =
-      'مصدر المالك غير متاح: يلزم OWNER_SOURCE_API_URL و OWNER_SOURCE_API_KEY.';
+      'مصدر المالك غير متاح: الرابط والمفتاح غير مضبوطين على الخادم.';
   } else if (!urlConfigured) {
     unavailableReason = 'source_url_missing';
-    unavailableDetail = 'مصدر المالك غير متاح: OWNER_SOURCE_API_URL غير مضبوط.';
+    unavailableDetail = 'مصدر المالك غير متاح: رابط المصدر غير مضبوط على الخادم.';
   } else if (!keyConfigured) {
     unavailableReason = 'source_key_missing';
-    unavailableDetail = 'مصدر المالك غير متاح: لا مفتاح OWNER_SOURCE_API_KEY.';
+    unavailableDetail = 'مصدر المالك غير متاح: مفتاح المصدر غير مضبوط على الخادم.';
   } else {
     available = true;
   }

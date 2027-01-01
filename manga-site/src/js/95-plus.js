@@ -1082,18 +1082,9 @@ function sourceDomains(s){
 }
 function sourceDomainHTML(s){
  var domains=sourceDomains(s);
- var current=s.preferredDomain||domains[0]||'';
- var h='<div style="margin-top:10px"><label class="sub" style="display:block;margin-bottom:6px">'+
-  tt('الخادم/النطاق المفضّل (لفحص الصحة والإعداد فقط — لا يُجلب أي محتوى منه)','Preferred server/domain (health-check & config only — no content is fetched from it)')+'</label>';
- if(domains.length>1){
-  h+='<select class="sel" data-plus-change="source-domain" data-id="'+esc(s.id)+'" style="width:100%">'+
-   domains.map(function(d){
-    return '<option value="'+esc(d)+'"'+(d===current?' selected':'')+'>'+esc(d)+'</option>';
-   }).join('')+'</select>';
- }else if(domains.length===1){
-  h+='<div style="display:flex;gap:8px"><input dir="ltr" style="flex:1;text-align:left" id="srcDomain-'+esc(s.id)+'" value="'+esc(current)+'" aria-label="'+tt('النطاق','Domain')+'">'+
-   '<button class="btn ghost" data-action="source-domain-save" data-id="'+esc(s.id)+'">'+tt('حفظ','Save')+'</button></div>';
- }else{
+ var h='<div style="margin-top:10px"><div class="sub">'+
+  tt('النطاق مخفي عن الزائر. فحص الصحة لا يجلب أي محتوى من هذا المصدر.','The domain is hidden from visitors. A health check fetches no content from this source.')+'</div>';
+ if(!domains.length){
   h+='<div class="sub">'+tt('لا نطاق معروف لهذا المصدر بعد — أضف رابطه من إعدادات المصدر.','No known domain for this source yet — add its link from source settings.')+'</div>';
  }
  return h+'</div>';

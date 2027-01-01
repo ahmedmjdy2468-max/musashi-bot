@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AjN6D7JkaIF8NJd3ooNh2IarfRyUbxct8XxUkvEg1cI='; style-src 'self' 'sha256-yKiNiqRErzTiqj7dFcyFIS3P2Qb6IQ4gKMrDit3GJRw='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DHXAA731XJeR+Q8dVUO+cfUgU5fa/uhQCQhT++bO+t0='; style-src 'self' 'sha256-vpk9J0RbqNxsrwnWVvteSld+KeCi6EtzP3sqg3gKf5g='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -35,7 +35,7 @@
 :root{
  --bg:#000;--bg2:#0a0a0a;--card:#161616;--card2:#1e1e1e;--line:#262626;
  --text:#fff;--muted:#b5b5b5;--faint:#9a9a9a;--blue:#63b3f7;--blue2:#2f6fb4;
- --blue-soft:#173a5c;--green:#2ecc71;--red:#ff6b6b;--gold:#f5c542;--silver:#cfd8dc;--bronze:#e09a5a;
+ --blue-soft:#173a5c;--green:#2ecc71;--cta:#2ecc71;--red:#ff6b6b;--gold:#f5c542;--silver:#cfd8dc;--bronze:#e09a5a;
  --radius:18px;--cols:2;
 }
 body.theme-gray{--bg:#111418;--bg2:#15181d;--card:#1c2026;--card2:#242932;--line:#2c323c}
@@ -72,7 +72,8 @@ svg.ic.sm{width:19px;height:19px}
 .btn.danger{background:#3a1717;color:var(--red)}
 .btn.block{width:100%}
 .btn:disabled{opacity:.55;cursor:default}
-.chips{display:flex;gap:9px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chips{display:flex;gap:9px;overflow-x:auto;padding:4px 12px 10px;scroll-padding-inline:16px;scrollbar-width:none}
+@media (max-width:520px){.chips{flex-wrap:wrap;overflow-x:visible}}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:13px;padding:9px 15px;font-weight:700;display:inline-flex;gap:7px;align-items:center;min-height:40px}
 .chip.on{background:var(--blue-soft);color:var(--blue);border-color:var(--blue2)}
@@ -510,8 +511,9 @@ html[dir=ltr] .rec-text{line-height:1.7}
 .auth-note b{color:var(--text)}
 /* ===== المرحلة أ: حساب سحابي ===== */
 .reg-avatar{position:relative;width:fit-content;margin:4px auto 18px;text-align:center}
+.reg-avatar-pic{position:relative;width:92px;height:92px;margin:0 auto}
 .reg-avatar .hint{color:var(--faint);font-size:12.5px;margin-top:8px}
-.reg-avatar-cam{position:absolute;inset-inline-end:-4px;top:64px;width:36px;height:36px;border-radius:50%;background:var(--blue);color:var(--on-accent,#fff);display:grid;place-items:center;border:3px solid var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.reg-avatar-cam{position:absolute;inset-inline-end:-6px;bottom:-2px;width:36px;height:36px;border-radius:50%;background:var(--cta,var(--green));color:var(--on-accent,#10151c);display:grid;place-items:center;border:3px solid var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.45)}
 .domain-chips{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:9px}
 .domain-chips .hint{color:var(--faint);font-size:12.5px}
 .domain-chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-weight:800;font-size:13px;color:var(--muted);direction:ltr}
@@ -976,8 +978,8 @@ var STRINGS_AR={
 "andRanking_22043":"، والترتيب ",
 "andTheTitleWasAddedTo_b6bbe":" وأُضيف العمل إليها",
 "andWonTAppearInSearch_a4c37":" ولن يظهر في البحث",
-"apiPublicAvailableWordPressREST":"مصدر رسمي متاح",
-"apiPublicAvailableWordPressRESTWp_9169e":"مصدر رسمي متاح",
+"apiPublicAvailableWordPressREST":"واجهة استجابة عامة — بلا جلب محتوى",
+"apiPublicAvailableWordPressRESTWp_9169e":"واجهة استجابة عامة — بلا جلب محتوى",
 "app.description":"Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.",
 "app.title":"Musashi — مانجا عربي",
 "appColors":"ألوان التطبيق",
@@ -1147,7 +1149,7 @@ var STRINGS_AR={
 "computedFromYourCompletedChaptersAnd_4ae4c":" · تُحسب من فصولك المكتملة ودقائق قراءتك الفعلية</div></div>",
 "confirmedSources_aef17":" مصدر مؤكد",
 "connectTheBackendToEnablePush_89d08":"اربط الخادم لتفعيل إشعارات الجهاز — الفحص الدوري يحتاج الخادم أيضًا",
-"connectedBackend_d66a1":"<div class=\"auth-note\">الخادم المربوط: <span dir=\"ltr\">",
+"connectedBackend_d66a1":"<div class=\"auth-note\">الحساب يُحفظ على خادم الموقع. ",
 "connectedConfirmed":"متصل مؤكد",
 "connectedToTheBackend":"متصل بالخادم",
 "contentAndStorage_8d030":"<div class=\"section-head\"><h2 style=\"color:var(--blue)\">المحتوى والتخزين</h2></div><div class=\"card\">",
@@ -1895,7 +1897,7 @@ var STRINGS_AR={
 "whenYouCreateAnAccountYour_beb35":"<p class=\"sub\" style=\"line-height:1.85\">عند إنشاء الحساب تُرفع مفضلتك وتقدمك وسجلك وقوائمك وإعداداتك الحالية إلى حسابك بلا فقد.</p>",
 "willBeDeleted":"سيتم حذف «",
 "willDelete":"سيُحذف «",
-"workingAPIPublicAvailable":"تعمل — مصدر رسمي متاح",
+"workingAPIPublicAvailable":"تعمل — فحص صحة فقط، بلا جلب محتوى",
 "wpJsonRespondingJSONAndHas_74838":"المصدر يرد ويمكن قراءة بياناته من المتصفح.",
 "wpJsonRespondingJSONAndHas_8da78":"المصدر يرد ويمكن قراءة بياناته من المتصفح.",
 "writeACommentOnChapter_9c57b":"اكتب تعليقًا على الفصل ",
@@ -2151,8 +2153,8 @@ var STRINGS_EN={
 "andRanking_22043":", and ranking ",
 "andTheTitleWasAddedTo_b6bbe":" and the title was added to it",
 "andWonTAppearInSearch_a4c37":" and won't appear in search",
-"apiPublicAvailableWordPressREST":"Official source available",
-"apiPublicAvailableWordPressRESTWp_9169e":"Official source available",
+"apiPublicAvailableWordPressREST":"Public response check — no content fetch",
+"apiPublicAvailableWordPressRESTWp_9169e":"Public response check — no content fetch",
 "app.description":"Musashi — an Arabic manga and manhwa reader from the site licensed catalog, with a library, favorites, offline chapter downloads and new-chapter notifications.",
 "app.title":"Musashi — Manga Reader",
 "appColors":"App colors",
@@ -2322,7 +2324,7 @@ var STRINGS_EN={
 "computedFromYourCompletedChaptersAnd_4ae4c":" · Computed from your completed chapters and actual reading minutes</div></div>",
 "confirmedSources_aef17":" confirmed sources",
 "connectTheBackendToEnablePush_89d08":"Connect the server to enable device alerts — periodic checks need it too",
-"connectedBackend_d66a1":"<div class=\"auth-note\">Connected server: <span dir=\"ltr\">",
+"connectedBackend_d66a1":"<div class=\"auth-note\">The account is saved on the site server. ",
 "connectedConfirmed":"Connected (confirmed)",
 "connectedToTheBackend":"Connected to the server",
 "contentAndStorage_8d030":"<div class=\"section-head\"><h2 style=\"color:var(--blue)\">Content and storage</h2></div><div class=\"card\">",
@@ -3070,7 +3072,7 @@ var STRINGS_EN={
 "whenYouCreateAnAccountYour_beb35":"<p class=\"sub\" style=\"line-height:1.85\">When you create an account, your current favorites, progress, history, lists and settings upload to it with no loss.</p>",
 "willBeDeleted":"Will be deleted «",
 "willDelete":"Will delete «",
-"workingAPIPublicAvailable":"working — official source available",
+"workingAPIPublicAvailable":"working — health check only, no content fetch",
 "wpJsonRespondingJSONAndHas_74838":"The source responds and its data can be read in the browser.",
 "wpJsonRespondingJSONAndHas_8da78":"The source responds and its data can be read in the browser.",
 "writeACommentOnChapter_9c57b":"Write a comment on chapter ",
@@ -4413,8 +4415,9 @@ function sourceCatalogCardHTML(){
     ic(s.licensed?'checkCircle':'globe')+'</span>'+
     '<div class="info" style="min-width:0;flex:1 1 150px"><div class="t">'+esc(dispName)+
     ' <span class="badge">'+esc(s.licensed?tt('مرخّص','Licensed'):tt('غير مرخّص','Unlicensed'))+'</span></div>'+
-    '<div class="m" dir="ltr" style="text-align:left;overflow-wrap:anywhere">'+
-    esc((function(){try{return new URL(s.baseUrl).hostname;}catch(e){return s.baseUrl;}})())+'</div>'+
+    '<div class="m">'+esc(s.licensed
+     ?tt('كتالوج الموقع المرخّص','Licensed site catalog')
+     :tt('النطاق مخفي — فحص صحة فقط، بلا جلب محتوى','Domain hidden — health check only, no content fetch'))+'</div>'+
     '<div class="m">'+tt('الحالة: ','Status: ')+
     esc(tt(SourceCatalog.statusLabel(status),status==='unknown'?'Unknown':status))+
     (s.licensed?' · '+tt('مرخّص — بحث وفصول وصفحات من كتالوج الموقع','Licensed — search/chapters/pages from the site catalog')
@@ -6596,10 +6599,11 @@ function applySettings(previewTheme){
  root.style.setProperty('--blue',blueMain);
  root.style.setProperty('--blue2',lux?lux.link2:(theme==='light'?hexMix(ac[1],'#000000',.25):ac[1]));
  root.style.setProperty('--blue-soft',lux?lux.soft:(theme==='light'?hexMix(ac[0],'#ffffff',.82):ac[2]));
- /* اللون الصارخ للأزرار الرئيسية فقط؛ بلا لوحة فاخرة يتبع لون التمييز */
- root.style.setProperty('--cta',lux?lux.cta:blueMain);
+ /* أزرار الإجراء خضراء؛ اللوحات الفاخرة تحتفظ بلون زرها الخاص */
+ var ctaDefault='#2ecc71';
+ root.style.setProperty('--cta',lux?lux.cta:ctaDefault);
  /* نص مقروء فوق لون الزر: داكن على الفاتح، أبيض على الغامق */
- var ctaHex=lux?lux.cta:blueMain;
+ var ctaHex=lux?lux.cta:ctaDefault;
  var rgb=[1,3,5].map(function(i){return parseInt(ctaHex.slice(i,i+2),16);});
  var lum=(0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2])/255;
  root.style.setProperty('--on-accent',lux?lux.onCta:(lum>0.55?'#10151c':'#ffffff'));
@@ -7505,12 +7509,17 @@ function sourcesListHTML(list){
   if(s.ms!=null&&health!=='unknown')statusTxt+=' · '+num(s.ms)+tt(' مللي ث',' ms');
   return '<div class="card src-card" id="src-'+esc(s.id)+'"><div class="src-head"><span class="src-name">'+esc(sourceDisplayName(s))+'</span><span class="ar-badge">'+tt('عربي','AR')+'</span>'+
    switchHTML(s.enabled,'toggle-source','data-id="'+esc(s.id)+'"',sourceDisplayName(s))+'</div>'+
-   '<div class="src-url">'+(s.url?esc((function(){try{return new URL(s.url).hostname;}catch(e){return s.url;}})()):t('noLinkAddItFromSettings_0834a'))+'</div>'+
+   '<div class="src-url">'+(s.url
+    ?esc(tt('رابط المصدر محفوظ لفحص الصحة فقط، ولا يُجلب منه محتوى.','The source link is kept for health checks only. No content is fetched from it.'))
+    :t('noLinkAddItFromSettings_0834a'))+'</div>'+
    (ui.srcTab==='installed'?t('extensionInstalledVersion_e9b51')+(Math.max(1,SOURCES_SEED.findIndex(function(x){return x.id===s.id;})+1))+'</div>':'')+
-   '<div class="api-line"><span class="api-badge '+(['api','none','blocked','down','nourl','unknown'].indexOf(s.apiKind)>=0?s.apiKind:'unknown')+'">'+ic(s.apiKind==='api'?'checkCircle':s.apiKind==='none'?'alert':'shield','sm')+esc(sourceApiLabel(s))+'</span>'+
-   (sourceApiDetail(s)?'<div class="api-detail">'+esc(sourceApiDetail(s))+'</div>':'')+
-   t('converterStatus_1075d')+esc(sourceStatusLabel(s.adapterStatus||'partial'))+'</div>'+
-   t('lastCheckedAPI_ec8b7')+(s.checkedAt?dayLabel(s.checkedAt)+' · '+fmtTime(s.checkedAt):esc(fmtApiChecked(s)))+'</div></div>'+
+   (s.checkedAt
+    ?'<div class="api-line"><span class="api-badge '+(['api','none','blocked','down','nourl','unknown'].indexOf(s.apiKind)>=0?s.apiKind:'unknown')+'">'+ic(s.apiKind==='api'?'checkCircle':s.apiKind==='none'?'alert':'shield','sm')+esc(sourceApiLabel(s))+'</span>'+
+     (sourceApiDetail(s)?'<div class="api-detail">'+esc(sourceApiDetail(s))+'</div>':'')+
+     t('converterStatus_1075d')+esc(sourceStatusLabel(s.adapterStatus||'partial'))+'</div>'
+    :'<div class="api-line"><span class="api-badge unknown">'+ic('alert','sm')+esc(t('notCheckedYet'))+'</span>'+
+     '<div class="api-detail">'+esc(tt('حالة المصدر تظهر بعد فحص الاستجابة. لا يُجلب محتوى من المصادر غير المرخّصة.','Source status appears after a response check. Unlicensed sources are not used for content.'))+'</div>')+
+   t('lastCheckedAPI_ec8b7')+(s.checkedAt?dayLabel(s.checkedAt)+' · '+fmtTime(s.checkedAt):esc(t('notCheckedYet')))+'</div></div>'+
    '<div class="src-foot"><span class="'+statusCls+'"><span class="status-dot"></span>'+esc(statusTxt)+'</span>'+
    '<button class="icon-btn" data-action="source-shield" data-id="'+esc(s.id)+t('ariaLabelSecurityStatusStyleColor_e0b6c')+ic('shield')+'</button>'+
    '<button class="icon-btn" data-action="edit-source" data-id="'+esc(s.id)+t('ariaLabelSourceSettingsStyleColor_06f94')+ic('gear')+'</button>'+
@@ -10083,9 +10092,11 @@ function vAuth(){
  }else if(tab==='register'){
   h+='<form id="registerForm" novalidate>'+
    '<div class="reg-avatar">'+
+   '<div class="reg-avatar-pic">'+
    '<span id="regAvatarPreview">'+myAvatarHTML('lg')+'</span>'+
    '<button type="button" class="reg-avatar-cam" data-action="reg-avatar-pick" '+
    'aria-label="'+esc(t('chooseProfilePicture'))+'">'+ic('camera','sm')+'</button>'+
+   '</div>'+
    '<input type="file" id="regAvatarFile" accept="image/*" hidden>'+
    '<div class="hint">'+esc(t('profilePictureOptionalHint'))+'</div></div>'+
    '<div class="field"><label for="regName">'+esc(t('displayNameLabel'))+'</label>'+
@@ -10106,13 +10117,14 @@ function vAuth(){
    '<div class="field"><label for="regBirth">'+esc(t('birthDate'))+'</label>'+
    '<input id="regBirth" type="date" max="'+maxBirthDate()+'" value="'+esc(S.profile.birth||'')+'">'+
    '<div class="hint">'+esc(t('minAge13Hint'))+'</div></div>'+
-   /* رمز إعداد المشرف الأول: اختياري مطوي — لا مشرف لأول مسجّل،
-      ورمز إعداد المشرف يعرفه المالك فقط */
-   '<details class="field"><summary>'+
-   esc(tt('رمز إعداد المشرف (للمالك فقط، اختياري)','Admin setup code (owner only, optional)'))+
-   '</summary><input id="regAdminSetup" type="password" dir="ltr" '+
-   'style="text-align:left" autocomplete="off" '+
-   'placeholder="'+esc(tt('رمز المالك','Owner code'))+'"></details>'+
+   /* رمز إعداد المشرف يظهر للمالك فقط عند فتح التسجيل مع setup=1 */
+   (ownerSetupVisible()
+    ?'<details class="field"><summary>'+
+     esc(tt('رمز إعداد المشرف (للمالك فقط، اختياري)','Admin setup code (owner only, optional)'))+
+     '</summary><input id="regAdminSetup" type="password" dir="ltr" '+
+     'style="text-align:left" autocomplete="off" '+
+     'placeholder="'+esc(tt('رمز المالك','Owner code'))+'"></details>'
+    :'')+
    registerConsentHTML()+
    '<button class="btn block" type="submit" id="regSubmit" disabled style="padding:15px;font-size:16px">'+
    esc(t('createAccountSubmit'))+'</button></form>'+
@@ -10135,8 +10147,16 @@ function vAuth(){
    t('logInAndMergeMyLocal_9580d')+
    t('guestDataOnThisDeviceMerges_e46ff');
  }
- h+=t('connectedBackend_d66a1')+esc(backendUrl())+t('youCanChangeItInSettings_354e2');
+ h+='<div class="auth-note">'+esc(tt(
+  'الحساب يُحفظ على خادم الموقع. رابط الخادم يظهر في الإعدادات.',
+  'The account is saved on the site server. The server URL is in Settings.'))+'</div>';
  return h+'</div>';
+}
+function ownerSetupVisible(){
+ try{
+  var q=String((typeof location!=='undefined'&&location.search)||'');
+  return /(?:^|[?&])setup=1(?:&|$)/.test(q);
+ }catch(e){return false;}
 }
 ACTIONS['auth-tab']=function(id){ui.authTab=id;render(true);};
 ACTIONS['reg-avatar-pick']=function(){
@@ -12635,18 +12655,9 @@ function sourceDomains(s){
 }
 function sourceDomainHTML(s){
  var domains=sourceDomains(s);
- var current=s.preferredDomain||domains[0]||'';
- var h='<div style="margin-top:10px"><label class="sub" style="display:block;margin-bottom:6px">'+
-  tt('الخادم/النطاق المفضّل (لفحص الصحة والإعداد فقط — لا يُجلب أي محتوى منه)','Preferred server/domain (health-check & config only — no content is fetched from it)')+'</label>';
- if(domains.length>1){
-  h+='<select class="sel" data-plus-change="source-domain" data-id="'+esc(s.id)+'" style="width:100%">'+
-   domains.map(function(d){
-    return '<option value="'+esc(d)+'"'+(d===current?' selected':'')+'>'+esc(d)+'</option>';
-   }).join('')+'</select>';
- }else if(domains.length===1){
-  h+='<div style="display:flex;gap:8px"><input dir="ltr" style="flex:1;text-align:left" id="srcDomain-'+esc(s.id)+'" value="'+esc(current)+'" aria-label="'+tt('النطاق','Domain')+'">'+
-   '<button class="btn ghost" data-action="source-domain-save" data-id="'+esc(s.id)+'">'+tt('حفظ','Save')+'</button></div>';
- }else{
+ var h='<div style="margin-top:10px"><div class="sub">'+
+  tt('النطاق مخفي عن الزائر. فحص الصحة لا يجلب أي محتوى من هذا المصدر.','The domain is hidden from visitors. A health check fetches no content from this source.')+'</div>';
+ if(!domains.length){
   h+='<div class="sub">'+tt('لا نطاق معروف لهذا المصدر بعد — أضف رابطه من إعدادات المصدر.','No known domain for this source yet — add its link from source settings.')+'</div>';
  }
  return h+'</div>';

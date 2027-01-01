@@ -1004,9 +1004,11 @@ function vAuth(){
  }else if(tab==='register'){
   h+='<form id="registerForm" novalidate>'+
    '<div class="reg-avatar">'+
+   '<div class="reg-avatar-pic">'+
    '<span id="regAvatarPreview">'+myAvatarHTML('lg')+'</span>'+
    '<button type="button" class="reg-avatar-cam" data-action="reg-avatar-pick" '+
    'aria-label="'+esc(t('chooseProfilePicture'))+'">'+ic('camera','sm')+'</button>'+
+   '</div>'+
    '<input type="file" id="regAvatarFile" accept="image/*" hidden>'+
    '<div class="hint">'+esc(t('profilePictureOptionalHint'))+'</div></div>'+
    '<div class="field"><label for="regName">'+esc(t('displayNameLabel'))+'</label>'+
@@ -1027,13 +1029,14 @@ function vAuth(){
    '<div class="field"><label for="regBirth">'+esc(t('birthDate'))+'</label>'+
    '<input id="regBirth" type="date" max="'+maxBirthDate()+'" value="'+esc(S.profile.birth||'')+'">'+
    '<div class="hint">'+esc(t('minAge13Hint'))+'</div></div>'+
-   /* رمز إعداد المشرف الأول: اختياري مطوي — لا مشرف لأول مسجّل،
-      ورمز إعداد المشرف يعرفه المالك فقط */
-   '<details class="field"><summary>'+
-   esc(tt('رمز إعداد المشرف (للمالك فقط، اختياري)','Admin setup code (owner only, optional)'))+
-   '</summary><input id="regAdminSetup" type="password" dir="ltr" '+
-   'style="text-align:left" autocomplete="off" '+
-   'placeholder="'+esc(tt('رمز المالك','Owner code'))+'"></details>'+
+   /* رمز إعداد المشرف يظهر للمالك فقط عند فتح التسجيل مع setup=1 */
+   (ownerSetupVisible()
+    ?'<details class="field"><summary>'+
+     esc(tt('رمز إعداد المشرف (للمالك فقط، اختياري)','Admin setup code (owner only, optional)'))+
+     '</summary><input id="regAdminSetup" type="password" dir="ltr" '+
+     'style="text-align:left" autocomplete="off" '+
+     'placeholder="'+esc(tt('رمز المالك','Owner code'))+'"></details>'
+    :'')+
    registerConsentHTML()+
    '<button class="btn block" type="submit" id="regSubmit" disabled style="padding:15px;font-size:16px">'+
    esc(t('createAccountSubmit'))+'</button></form>'+
@@ -1056,8 +1059,16 @@ function vAuth(){
    t('logInAndMergeMyLocal_9580d')+
    t('guestDataOnThisDeviceMerges_e46ff');
  }
- h+=t('connectedBackend_d66a1')+esc(backendUrl())+t('youCanChangeItInSettings_354e2');
+ h+='<div class="auth-note">'+esc(tt(
+  'الحساب يُحفظ على خادم الموقع. رابط الخادم يظهر في الإعدادات.',
+  'The account is saved on the site server. The server URL is in Settings.'))+'</div>';
  return h+'</div>';
+}
+function ownerSetupVisible(){
+ try{
+  var q=String((typeof location!=='undefined'&&location.search)||'');
+  return /(?:^|[?&])setup=1(?:&|$)/.test(q);
+ }catch(e){return false;}
 }
 ACTIONS['auth-tab']=function(id){ui.authTab=id;render(true);};
 ACTIONS['reg-avatar-pick']=function(){
