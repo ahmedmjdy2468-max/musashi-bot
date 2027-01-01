@@ -1954,7 +1954,7 @@ function startChapterDownload(workId,chapter){
  }).then(function(res){
   delete ui.downloadsActive[key];
   if(res.status==='complete')
-   toast(tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+' ('+fmtBytes(res.sizeBytes)+') · '+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server'));
+   toast(tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+' ('+fmtBytes(res.sizeBytes)+') · '+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server'));
   else if(res.cancelled)
    toast(res.done
     ?t('downloadCancelledSaved_1b1cf')+res.done+t('pagesYouCanResumeTheRest_f2f35')
@@ -2033,7 +2033,7 @@ function readerSaveButtonHTML(r){
  var active=ui.downloadsActive[dlKey(r.workId,r.chapter)];
  if(active)
   return '<button class="reader-save-float saving" data-action="cancel-download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'">'+ic('x','sm')+tt('جارٍ الحفظ…','Saving…')+'</button>';
- return '<button class="reader-save-float" data-action="download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'">'+ic('download','sm')+tt('احفظ هذا الفصل على جهازك','Save this chapter on your device')+'<small>'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</small></button>';
+ return '<button class="reader-save-float" data-action="download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'">'+ic('download','sm')+tt('احفظ هذا الفصل على جهازك','Save this chapter on your device')+'<small>'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</small></button>';
 }
 
 /* --- PWA: تسجيل SW + تثبيت + تحديث آمن (المرحلة د) ---

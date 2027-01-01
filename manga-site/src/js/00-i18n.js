@@ -15,7 +15,7 @@ var STRINGS_AR={
 "account":"الحساب",
 "accountSync_7346d":"<div class=\"section-head\"><h2 style=\"color:var(--blue)\">الحساب والمزامنة</h2></div><div class=\"card\">",
 "account_38128":"<div class=\"kv\"><span class=\"k\">الحساب</span><span class=\"v\" dir=\"ltr\">",
-"accountsSyncServerURLSOURCEBACKEND_6b7ff":"<div class=\"hint\">رابط سيرفر الحسابات والمزامنة. اتركه فارغًا لوضع ضيف محلي كامل.</div></div>",
+"accountsSyncServerURLSOURCEBACKEND_6b7ff":"<div class=\"hint\">رابط خادم الحسابات والمزامنة. اتركه فارغًا لوضع ضيف محلي كامل.</div></div>",
 "activeSource_d3a05":" مصدر نشط</span></div>",
 "activeSourcesOf_cceb2":" مصدر نشط من ",
 "actualConsecutiveReadingDaysKeepGoing":"أيام قراءة متتالية فعلية — واصل!",

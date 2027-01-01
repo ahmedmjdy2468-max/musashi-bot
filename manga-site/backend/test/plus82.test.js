@@ -486,7 +486,7 @@ test('تخزين عندي: المحفوظة أولًا والتصدير ثانو
     pages: 12, where: 'downloads' }));
   const page = sb.downloadsPageHTML();
   for (const s of ['التخزين عندي', 'الفصول المحفوظة على جهازك',
-    'يُحفظ على جهازك — لا يُرفع إلى السيرفر',
+    'يُحفظ على جهازك — لا يُرفع إلى الخادم',
     'المساحة المستخدمة تقريبًا', 'اقرأ', 'تصدير CBZ', 'حذف',
     'استيراد فصل من ملفك (ZIP/CBZ)', 'تصدير CBZ (ثانوي)',
     'عمل الجهاز - الفصل 2.cbz']) {
@@ -503,7 +503,7 @@ test('تخزين عندي: المحفوظة أولًا والتصدير ثانو
   const sheet = sb.downloadOptionsHTML('w-site', 4);
   assert.ok(sheet.includes('محفوظ ✓ — اقرأ بدون نت'));
   assert.ok(sheet.indexOf('اقرأ') < sheet.indexOf('تصدير CBZ'));
-  assert.ok(sheet.includes('يُحفظ على جهازك — لا يُرفع إلى السيرفر'));
+  assert.ok(sheet.includes('يُحفظ على جهازك — لا يُرفع إلى الخادم'));
   assert.ok(!sheet.includes('اختر مجلد الحفظ'));
   sb.window.showDirectoryPicker = () => Promise.resolve(null);
   assert.ok(sb.downloadOptionsHTML('w-site', 4).includes('اختر مجلد الحفظ'));
@@ -554,7 +554,7 @@ test('حفظ بضغطة: زر واحد مباشر وحالة محفوظ وقائ
   assert.equal(sb.readerSaveButtonHTML({ workId: 'w-one', chapter: 1 }), '');
   const floating = sb.readerSaveButtonHTML({ workId: 'w-one', chapter: 2 });
   assert.ok(floating.includes('احفظ هذا الفصل على جهازك'));
-  assert.ok(floating.includes('يُحفظ على جهازك — لا يُرفع إلى السيرفر'));
+  assert.ok(floating.includes('يُحفظ على جهازك — لا يُرفع إلى الخادم'));
   assert.ok(floating.includes('data-action="download"'));
   /* إنجليزي */
   sb.S.settings.lang = 'en';

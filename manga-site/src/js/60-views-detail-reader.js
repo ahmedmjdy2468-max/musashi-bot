@@ -114,7 +114,7 @@ function vDetail(id){
  }else if(!chapters.length){
   h+=emptyHTML('book',t('noPublishedChaptersYet'),t('theOwnerAddedThisTitleBut_aa521'));
  }else{
-  h+='<div class="sub save-local-note">'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</div>';
+  h+='<div class="sub save-local-note">'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</div>';
   var sorted=chapters.slice().sort(function(a,b){return b.number-a.number;});
   var shown=ui.detailAllChapters?sorted:sorted.slice(0,30);
   h+='<div>'+shown.map(function(ch){

@@ -68,14 +68,14 @@ const post = (p, body, headers = {}) => fetch(APP + p, { method: 'POST',
 
 test('cache-busting: versioned assets, SW bump, no-cache headers, clean footer copy', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
-  assert.ok(html.includes('/anime/styles.css?v=3.0.6'));
-  assert.ok(html.includes('/anime/app.js?v=3.0.6'));
+  assert.ok(html.includes('/anime/styles.css?v=3.0.7'));
+  assert.ok(html.includes('/anime/app.js?v=3.0.7'));
   const sw = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'), 'utf8');
-  assert.ok(sw.includes('musashi-anime-v8-3.0.6'));
+  assert.ok(sw.includes('musashi-anime-v8-3.0.7'));
   const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
   assert.ok(!/AniList|Jikan|Kitsu/.test(js + html), 'no technical source wording in public UI');
   assert.ok(html.includes('بيتٌ عربي لعشّاق الأنمي'), 'professional Arabic footer copy');
-  for (const f of ['app.js?v=3.0.6', 'styles.css?v=3.0.6']) {
+  for (const f of ['app.js?v=3.0.7', 'styles.css?v=3.0.7']) {
     const r = await fetch(`${APP}/anime/${f}`);
     assert.equal(r.status, 200);
     assert.match(r.headers.get('cache-control') || '', /no-cache/);
@@ -127,7 +127,7 @@ test('email verification: no session before code, wrong code, resend cooldown, t
 test('translation: free fallback after failure, failed entries retry, story+character Arabic, title original', async () => {
   const health = await (await fetch(APP + '/api/health')).json();
   assert.equal(health.translationConfigured, true, 'free fallback counts as configured');
-  assert.equal(health.version, '3.0.6');
+  assert.equal(health.version, '3.0.7');
   // first attempt: free provider quota-warning payload -> honest failed, not cached
   const t0 = Date.now();
   const det1 = await (await fetch(APP + '/api/anime/al-1')).json();
@@ -258,7 +258,7 @@ test('purple team badge + publish UI markers in frontend', () => {
   assert.ok(js.includes('انشر خبر') && js.includes('كيف أنشر وأعيّن محررين'));
   assert.ok(js.includes('كيف تنضم وتنشر؟'));
   assert.ok(css.includes('.team-badge{'));
-  assert.ok(js.includes('logo.webp?v=3.0.6'), 'logo instead of M');
+  assert.ok(js.includes('logo.webp?v=3.0.7'), 'logo instead of M');
 });
 
 test('publish extras: linked anime, source, hashtags, @mention notification, schedule', async () => {

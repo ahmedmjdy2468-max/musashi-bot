@@ -447,10 +447,11 @@ function luxPalettesHTML(st){
 /* ============ downloads / storage / notifications / updates ============ */
 function fmtBytes(bytes){
  if(bytes==null||!isFinite(bytes))return t('unknown');
- if(bytes<1024)return Math.round(bytes)+' B';
- if(bytes<1024*1024)return (bytes/1024).toFixed(1)+' KB';
- if(bytes<1024*1024*1024)return (bytes/1048576).toFixed(2)+' MB';
- return (bytes/1073741824).toFixed(2)+' GB';
+ var ar=typeof effectiveLang==='function'&&effectiveLang()!=='en';
+ if(bytes<1024)return Math.round(bytes)+(ar?' بايت':' B');
+ if(bytes<1024*1024)return (bytes/1024).toFixed(1)+(ar?' كيلوبايت':' KB');
+ if(bytes<1024*1024*1024)return (bytes/1048576).toFixed(2)+(ar?' ميغابايت':' MB');
+ return (bytes/1073741824).toFixed(2)+(ar?' غيغابايت':' GB');
 }
 function textBytes(str){
  try{return new Blob([str||'']).size;}
@@ -527,7 +528,7 @@ function vStorage(){
  var snap=storageSnapshot();
  var cacheBytes=snap.sourceCacheBytes;
  var known=snap.downloadsKnown+snap.appBytes+snap.sourceCacheBytes+snap.fallbackImgBytes;
- var h=pageHead(t('storage'))+'<div class="sub" style="line-height:1.8;margin-bottom:12px">'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</div>';
+ var h=pageHead(t('storage'))+'<div class="sub" style="line-height:1.8;margin-bottom:12px">'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</div>';
  h+=t('knownSpaceActuallyUsed_9100f')+esc(fmtBytes(known))+'</span></div>'+
   '<div class="progress" style="height:12px;margin:13px 0 8px"><i id="storageBar" style="width:0%"></i></div>'+
   t('calculatingBrowserEstimate_fbfbc')+

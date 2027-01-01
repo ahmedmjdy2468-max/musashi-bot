@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4x5NWXZjIIfMOjti/XUDxAv/MkE/5TU5vnEPOkDQR+I='; style-src 'self' 'sha256-oOGHqd1r9VoUBS6YcK1ePV2sZcCH0HwxFUuu11Hn9A8='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GKda0PydmIXZkEFxZ4tGDhfynBm6HDiL5TbvYunzidE='; style-src 'self' 'sha256-H/IxpwlkCGdKVZGjVJ62XaxVdZuVqfj8JuerEjPbii4='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -335,10 +335,10 @@ select.sel{background:var(--card2);border:1px solid var(--line);border-radius:11
 .reason{color:var(--blue);font-size:13px;font-weight:700;line-height:1.6}
 .hide-btn{align-self:flex-start;color:var(--muted)}
 .notif-unread{border-color:var(--blue2)!important}
-.kv{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .kv:last-child{border-bottom:0}
-.kv .k{color:var(--muted)}
-.kv .v{font-weight:800}
+.kv .k{color:var(--muted);min-width:0;flex:1 1 10rem}
+.kv .v{font-weight:800;white-space:nowrap}
 @media(max-width:480px){.topbar{gap:1px}.icon-btn{width:38px;height:38px}.logo{font-size:20px;gap:7px;min-width:0;overflow:hidden}.logo-badge{width:36px;height:36px;flex:none}.page-title{font-size:21px}}
 @media(max-width:380px){.slide .cover{width:112px}.slide-title{font-size:19px}.detail-main .cover{width:108px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
@@ -925,7 +925,7 @@ var STRINGS_AR={
 "account":"الحساب",
 "accountSync_7346d":"<div class=\"section-head\"><h2 style=\"color:var(--blue)\">الحساب والمزامنة</h2></div><div class=\"card\">",
 "account_38128":"<div class=\"kv\"><span class=\"k\">الحساب</span><span class=\"v\" dir=\"ltr\">",
-"accountsSyncServerURLSOURCEBACKEND_6b7ff":"<div class=\"hint\">رابط سيرفر الحسابات والمزامنة. اتركه فارغًا لوضع ضيف محلي كامل.</div></div>",
+"accountsSyncServerURLSOURCEBACKEND_6b7ff":"<div class=\"hint\">رابط خادم الحسابات والمزامنة. اتركه فارغًا لوضع ضيف محلي كامل.</div></div>",
 "activeSource_d3a05":" مصدر نشط</span></div>",
 "activeSourcesOf_cceb2":" مصدر نشط من ",
 "actualConsecutiveReadingDaysKeepGoing":"أيام قراءة متتالية فعلية — واصل!",
@@ -6976,7 +6976,7 @@ function vDetail(id){
  }else if(!chapters.length){
   h+=emptyHTML('book',t('noPublishedChaptersYet'),t('theOwnerAddedThisTitleBut_aa521'));
  }else{
-  h+='<div class="sub save-local-note">'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</div>';
+  h+='<div class="sub save-local-note">'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</div>';
   var sorted=chapters.slice().sort(function(a,b){return b.number-a.number;});
   var shown=ui.detailAllChapters?sorted:sorted.slice(0,30);
   h+='<div>'+shown.map(function(ch){
@@ -7741,10 +7741,11 @@ function luxPalettesHTML(st){
 /* ============ downloads / storage / notifications / updates ============ */
 function fmtBytes(bytes){
  if(bytes==null||!isFinite(bytes))return t('unknown');
- if(bytes<1024)return Math.round(bytes)+' B';
- if(bytes<1024*1024)return (bytes/1024).toFixed(1)+' KB';
- if(bytes<1024*1024*1024)return (bytes/1048576).toFixed(2)+' MB';
- return (bytes/1073741824).toFixed(2)+' GB';
+ var ar=typeof effectiveLang==='function'&&effectiveLang()!=='en';
+ if(bytes<1024)return Math.round(bytes)+(ar?' بايت':' B');
+ if(bytes<1024*1024)return (bytes/1024).toFixed(1)+(ar?' كيلوبايت':' KB');
+ if(bytes<1024*1024*1024)return (bytes/1048576).toFixed(2)+(ar?' ميغابايت':' MB');
+ return (bytes/1073741824).toFixed(2)+(ar?' غيغابايت':' GB');
 }
 function textBytes(str){
  try{return new Blob([str||'']).size;}
@@ -7821,7 +7822,7 @@ function vStorage(){
  var snap=storageSnapshot();
  var cacheBytes=snap.sourceCacheBytes;
  var known=snap.downloadsKnown+snap.appBytes+snap.sourceCacheBytes+snap.fallbackImgBytes;
- var h=pageHead(t('storage'))+'<div class="sub" style="line-height:1.8;margin-bottom:12px">'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</div>';
+ var h=pageHead(t('storage'))+'<div class="sub" style="line-height:1.8;margin-bottom:12px">'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</div>';
  h+=t('knownSpaceActuallyUsed_9100f')+esc(fmtBytes(known))+'</span></div>'+
   '<div class="progress" style="height:12px;margin:13px 0 8px"><i id="storageBar" style="width:0%"></i></div>'+
   t('calculatingBrowserEstimate_fbfbc')+
@@ -8927,10 +8928,10 @@ function readerDownloadRowHTML(r){
  if(active)
   return '<button class="row" data-action="cancel-download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info"><span class="t" style="display:block">'+tt('إلغاء الحفظ','Cancel saving')+'</span><span class="m">'+tt('جارٍ الحفظ على جهازك…','Saving on your device…')+'</span></span>'+ic('x')+'</button>';
  if(entry&&entry.status==='complete')
-  return '<div class="row"><span class="info"><span class="t" style="display:block">'+tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+'</span><span class="m">'+num(entry.pageCount)+' '+tt('صفحة','pages')+' · '+fmtBytes(num(entry.sizeBytes))+' · '+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</span></span>'+ic('checkCircle')+'</div>'+
+  return '<div class="row"><span class="info"><span class="t" style="display:block">'+tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+'</span><span class="m">'+num(entry.pageCount)+' '+tt('صفحة','pages')+' · '+fmtBytes(num(entry.sizeBytes))+' · '+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</span></span>'+ic('checkCircle')+'</div>'+
    '<button class="row" data-action="export-chapter" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info"><span class="t" style="display:block">'+tt('تصدير CBZ','Export CBZ')+'</span><span class="m">'+tt('خيار ثانوي: ملف في مجلد التنزيلات','Secondary: a file in Downloads')+'</span></span>'+ic('download')+'</button>'+
    '<button class="row" data-action="del-download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info"><span class="t" style="display:block">'+tt('حذف المحفوظ','Delete saved chapter')+'</span></span>'+ic('trash')+'</button>';
- return '<button class="row" data-action="download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info"><span class="t" style="display:block">'+tt('احفظ هذا الفصل على جهازك','Save this chapter on your device')+'</span><span class="m">'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</span></span>'+ic('download')+'</button>';
+ return '<button class="row" data-action="download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info"><span class="t" style="display:block">'+tt('احفظ هذا الفصل على جهازك','Save this chapter on your device')+'</span><span class="m">'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</span></span>'+ic('download')+'</button>';
 }
 ACTIONS['reader-more']=function(){
  var r=ui.reader;if(!r)return;
@@ -10907,7 +10908,7 @@ function startChapterDownload(workId,chapter){
  }).then(function(res){
   delete ui.downloadsActive[key];
   if(res.status==='complete')
-   toast(tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+' ('+fmtBytes(res.sizeBytes)+') · '+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server'));
+   toast(tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+' ('+fmtBytes(res.sizeBytes)+') · '+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server'));
   else if(res.cancelled)
    toast(res.done
     ?t('downloadCancelledSaved_1b1cf')+res.done+t('pagesYouCanResumeTheRest_f2f35')
@@ -10986,7 +10987,7 @@ function readerSaveButtonHTML(r){
  var active=ui.downloadsActive[dlKey(r.workId,r.chapter)];
  if(active)
   return '<button class="reader-save-float saving" data-action="cancel-download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'">'+ic('x','sm')+tt('جارٍ الحفظ…','Saving…')+'</button>';
- return '<button class="reader-save-float" data-action="download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'">'+ic('download','sm')+tt('احفظ هذا الفصل على جهازك','Save this chapter on your device')+'<small>'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</small></button>';
+ return '<button class="reader-save-float" data-action="download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'">'+ic('download','sm')+tt('احفظ هذا الفصل على جهازك','Save this chapter on your device')+'<small>'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</small></button>';
 }
 
 /* --- PWA: تسجيل SW + تثبيت + تحديث آمن (المرحلة د) ---
@@ -12308,11 +12309,11 @@ function downloadOptionsHTML(workId,chapter){
  var supported=fsAccessSupported();
  var h='<h3>'+esc(title)+' — '+tt('الفصل ','Chapter ')+esc(chapter)+'</h3>';
  if(entry&&entry.status==='complete')
-  h+='<div class="sub" style="line-height:1.8;margin-bottom:10px">'+tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+' ('+esc(fmtBytes(num(entry.sizeBytes)))+')<br>'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</div>'+
+  h+='<div class="sub" style="line-height:1.8;margin-bottom:10px">'+tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+' ('+esc(fmtBytes(num(entry.sizeBytes)))+')<br>'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</div>'+
    '<button class="btn block" data-action="read" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('play','sm')+tt('اقرأ','Read')+'</button>';
  else
   h+='<button class="btn block" data-action="download" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('download','sm')+tt('احفظ للقراءة','Save to read')+'</button>'+
-   '<div class="sub" style="line-height:1.8;margin:8px 0 14px">'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</div>';
+   '<div class="sub" style="line-height:1.8;margin:8px 0 14px">'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</div>';
  if(exported)
   h+='<div class="sub" style="line-height:1.8;margin:10px 0">'+tt('مصدّر أصلًا: ','Already exported: ')+esc(exported.filename)+' · '+esc(fmtBytes(num(exported.sizeBytes)))+'</div>';
  h+='<button class="btn ghost block" data-action="export-chapter" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'" style="margin-top:10px">'+ic('download','sm')+tt('تصدير CBZ','Export CBZ')+'</button>'+
@@ -12335,7 +12336,7 @@ function deviceSaveInfoHTML(){
  var h='<div class="card" style="margin-bottom:14px"><b>'+
   tt('تصدير CBZ والمجلد (ثانوي)','CBZ export & folder (secondary)')+'</b>'+
   '<div class="sub" style="line-height:1.8;margin:6px 0 10px">'+
-  tt('الحفظ الأساسي بضغطة «احفظ للقراءة» على جهازك. تصدير CBZ واختيار مجلد خياران ثانويان بعد الحفظ أو من هنا. يُحفظ على جهازك — لا يُرفع إلى السيرفر.','Saving is one tap on “Save to read” on your device. CBZ export and folder choice are secondary, after saving or from here. Saved on your device — not uploaded to the server.')+
+  tt('الحفظ الأساسي بضغطة «احفظ للقراءة» على جهازك. تصدير CBZ واختيار مجلد خياران ثانويان بعد الحفظ أو من هنا. يُحفظ على جهازك — لا يُرفع إلى الخادم.','Saving is one tap on “Save to read” on your device. CBZ export and folder choice are secondary, after saving or from here. Saved on your device — not uploaded to the server.')+
   '</div>';
  if(supported){
   h+='<button class="btn ghost block" data-action="choose-save-folder">'+
@@ -12408,7 +12409,7 @@ function downloadsPageHTML(){
   .sort(function(a,b){return num(b.at)-num(a.at);});
  var h=pageHead(tt('التخزين عندي','My storage'))+
   '<div class="card" style="margin-bottom:14px"><b>'+tt('الفصول المحفوظة على جهازك','Chapters saved on your device')+'</b>'+
-  '<div class="sub" style="line-height:1.8;margin-top:6px">'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+' · '+tt('المساحة المستخدمة تقريبًا: ','Approximate space used: ')+esc(downloadsSizeText())+'</div></div>';
+  '<div class="sub" style="line-height:1.8;margin-top:6px">'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+' · '+tt('المساحة المستخدمة تقريبًا: ','Approximate space used: ')+esc(downloadsSizeText())+'</div></div>';
  if(!saved.length)
   h+='<div class="card"><div class="sub" style="line-height:1.8">'+tt('لا فصول محفوظة بعد. افتح أي عمل واضغط «احفظ للقراءة» بجانب الفصل فيُحفظ على جهازك وتقرأه هنا دون نت.','No saved chapters yet. Open any title and tap “Save to read” beside a chapter to save it on your device and read it here offline.')+'</div></div>';
  else h+='<div class="card">'+saved.map(function(d){
@@ -12439,7 +12440,7 @@ function importSectionHTML(){
  return '<div class="card" style="margin-top:14px"><b>'+
   tt('استيراد فصل من ملفك (ZIP/CBZ)','Import a chapter from your file (ZIP/CBZ)')+'</b>'+
   '<div class="sub" style="margin:6px 0 12px;line-height:1.8">'+
-  tt('لملفات تملكها أو مرخّصة لك فقط. يُحفظ على جهازك — لا يُرفع إلى السيرفر، وملفك الأصلي يبقى كما هو.','For files you own or are licensed to use only. Saved on your device — not uploaded to the server, and your original file stays as it is.')+'</div>'+
+  tt('لملفات تملكها أو مرخّصة لك فقط. يُحفظ على جهازك — لا يُرفع إلى الخادم، وملفك الأصلي يبقى كما هو.','For files you own or are licensed to use only. Saved on your device — not uploaded to the server, and your original file stays as it is.')+'</div>'+
   '<div class="field"><label for="impTitle">'+tt('اسم العمل','Work title')+'</label>'+
   '<input id="impTitle" placeholder="'+tt('اتركه فارغًا لاستخدام اسم الملف','Leave empty to use the file name')+'"></div>'+
   '<div class="field"><label for="impChapter">'+tt('رقم الفصل','Chapter number')+'</label>'+
@@ -12507,7 +12508,7 @@ function sourceDomainHTML(s){
  var domains=sourceDomains(s);
  var current=s.preferredDomain||domains[0]||'';
  var h='<div style="margin-top:10px"><label class="sub" style="display:block;margin-bottom:6px">'+
-  tt('السيرفر/النطاق المفضّل (لفحص الصحة والإعداد فقط — لا يُجلب أي محتوى منه)','Preferred server/domain (health-check & config only — no content is fetched from it)')+'</label>';
+  tt('الخادم/النطاق المفضّل (لفحص الصحة والإعداد فقط — لا يُجلب أي محتوى منه)','Preferred server/domain (health-check & config only — no content is fetched from it)')+'</label>';
  if(domains.length>1){
   h+='<select class="sel" data-plus-change="source-domain" data-id="'+esc(s.id)+'" style="width:100%">'+
    domains.map(function(d){
@@ -12683,7 +12684,7 @@ function plusStorageHTML(){
    }).join('')+'</select></div>';
  if(!S.downloads.length)
   h+='<div class="sub" style="line-height:1.8">'+
-   tt('لا فصول محفوظة بعد. اضغط «احفظ للقراءة» بجانب أي فصل أو استورد ملفك من صفحة التخزين عندي. يُحفظ على جهازك — لا يُرفع إلى السيرفر.','No saved chapters yet. Tap “Save to read” beside any chapter or import your file from My storage. Saved on your device — not uploaded to the server.')+'</div>';
+   tt('لا فصول محفوظة بعد. اضغط «احفظ للقراءة» بجانب أي فصل أو استورد ملفك من صفحة التخزين عندي. يُحفظ على جهازك — لا يُرفع إلى الخادم.','No saved chapters yet. Tap “Save to read” beside any chapter or import your file from My storage. Saved on your device — not uploaded to the server.')+'</div>';
  else if(!list.length)
   h+='<div class="sub">'+tt('لا نتائج مطابقة لبحثك.','No downloads match your search.')+'</div>';
  else h+=list.map(function(d){
@@ -12806,7 +12807,7 @@ ACTIONS['ann-delete-local']=function(id){
 };
 ACTIONS['ann-delete-server']=function(id){
  confirmModal(tt('حذف الرسالة للجميع','Delete message for everyone'),
-  tt('ستُحذف من السيرفر ولن يراها أي مستخدم.','It will be removed from the server for all users.'),
+  tt('ستُحذف من الخادم ولن يراها أي مستخدم.','It will be removed from the server for all users.'),
   tt('حذف','Delete'),function(){
    api('/api/admin/announcements/'+encodeURIComponent(id),{method:'DELETE'})
     .then(function(){fetchAnnouncements(true);toast(tt('حُذفت الرسالة','Message deleted'));})

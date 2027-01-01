@@ -426,3 +426,15 @@ test('أنيميشن تحميل موساشي: عملة مون وكاتانا و�
   assert.match(ctx.skeletonRowsHTML(2), /musashi-loader/);
   ctx.stopTimers();
 });
+
+test('أحجام التخزين بالعربية: الرقم قبل الوحدة ولا تنكسر القيمة', () => {
+  assert.ok(html.includes('.kv .v{font-weight:800;white-space:nowrap}'));
+  const ctx = loadFrontend();
+  assert.equal(ctx.fmtBytes(0), '0 بايت');
+  assert.equal(ctx.fmtBytes(4608), '4.5 كيلوبايت');
+  assert.equal(ctx.fmtBytes(1.19 * 1048576), '1.19 ميغابايت');
+  assert.equal(ctx.fmtBytes(10 * 1073741824), '10.00 غيغابايت');
+  ctx.S.settings.lang = 'en';
+  assert.equal(ctx.fmtBytes(4608), '4.5 KB');
+  ctx.stopTimers();
+});
