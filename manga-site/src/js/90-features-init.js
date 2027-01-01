@@ -1028,12 +1028,12 @@ function vAuth(){
    '<input id="regBirth" type="date" max="'+maxBirthDate()+'" value="'+esc(S.profile.birth||'')+'">'+
    '<div class="hint">'+esc(t('minAge13Hint'))+'</div></div>'+
    /* رمز إعداد المشرف الأول: اختياري مطوي — لا مشرف لأول مسجّل،
-      والرمز من بيئة السيرفر (ADMIN_SETUP_TOKEN) يعرفه المالك فقط */
+      ورمز إعداد المشرف يعرفه المالك فقط */
    '<details class="field"><summary>'+
    esc(tt('رمز إعداد المشرف (للمالك فقط، اختياري)','Admin setup code (owner only, optional)'))+
    '</summary><input id="regAdminSetup" type="password" dir="ltr" '+
    'style="text-align:left" autocomplete="off" '+
-   'placeholder="ADMIN_SETUP_TOKEN"></details>'+
+   'placeholder="'+esc(tt('رمز المالك','Owner code'))+'"></details>'+
    registerConsentHTML()+
    '<button class="btn block" type="submit" id="regSubmit" disabled style="padding:15px;font-size:16px">'+
    esc(t('createAccountSubmit'))+'</button></form>'+

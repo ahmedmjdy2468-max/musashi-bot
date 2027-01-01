@@ -371,7 +371,7 @@ function validateZipEntries(entries){
   return{ok:false,error:tt('صور أكثر من 400 صفحة في فصل واحد غير مدعومة.','More than 400 pages in one chapter is not supported.')};
  var total=images.reduce(function(a,e){return a+num(e.uncompressedSize);},0);
  if(total>250*1024*1024)
-  return{ok:false,error:tt('حجم الصور بعد الفك أكبر من 250MB.','Uncompressed images exceed 250MB.')};
+  return{ok:false,error:tt('حجم الصور بعد الفك أكبر من 250 ميغابايت.','Uncompressed images exceed 250MB.')};
  var bad=images.filter(function(e){return e.method!==0&&e.method!==8;})[0];
  if(bad)return{ok:false,error:tt('طريقة ضغط غير مدعومة داخل الأرشيف.','Unsupported compression method inside the archive.')};
  if(images.some(function(e){return e.encrypted;}))
@@ -510,7 +510,7 @@ function imageMimeFromName(name){
 function importChapterFile(file,title,chapter){
  if(!file)return Promise.reject(new Error(tt('اختر ملفًا أولًا.','Choose a file first.')));
  if(file.size>300*1024*1024)
-  return Promise.reject(new Error(tt('الملف أكبر من 300MB.','File is larger than 300MB.')));
+  return Promise.reject(new Error(tt('الملف أكبر من 300 ميغابايت.','File is larger than 300MB.')));
  return file.arrayBuffer().then(function(buffer){
   return extractZipImages(buffer);
  }).then(function(images){

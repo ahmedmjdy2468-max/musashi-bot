@@ -14,11 +14,11 @@ function fake() {
   return { sent, conn, m };
 }
 
-test("direct games: menu lists thirty-one distinct games with text fallback", async () => {
+test("direct games: menu lists thirty-five distinct games with text fallback", async () => {
   resetDirectGames();
   const { sent, conn, m } = fake();
   await handler(m, { command: "العاب_مباشرة", conn });
-  assert.equal(DIRECT_GAMES.length, 31);
+  assert.equal(DIRECT_GAMES.length, 35);
   assert.match(JSON.stringify(sent), /كنز_الأبواب/);
   assert.match(JSON.stringify(sent), /أمثال/);
   assert.match(JSON.stringify(sent), /مزاد_المون/);
@@ -46,6 +46,20 @@ test("direct games: menu lists thirty-one distinct games with text fallback", as
   assert.match(JSON.stringify(sent), /جمع_المؤنث/);
   assert.match(JSON.stringify(sent), /حرف_سادس/);
   assert.match(JSON.stringify(sent), /جمع_المذكر/);
+  assert.match(JSON.stringify(sent), /جذر_الكلمة/);
+  assert.match(JSON.stringify(sent), /وزن_الكلمة/);
+  assert.match(JSON.stringify(sent), /همزة_الكلمة/);
+  assert.match(JSON.stringify(sent), /ترتيب_زمني/);
+  const menuPayload = sent.find((row) => row.payload)?.payload;
+  const params = menuPayload?.interactiveMessage?.nativeFlowMessage?.buttons?.[0]?.buttonParamsJson
+    || menuPayload?.buttons?.[0]?.buttonParamsJson
+    || "";
+  if (params) {
+    const parsed = JSON.parse(params);
+    for (const section of parsed.sections || []) {
+      assert.ok((section.rows || []).length <= 10, "قسم القائمة يتجاوز عشرة صفوف");
+    }
+  }
 });
 
 test("direct games: doors, dice, arrow and vote work by text commands", async () => {
@@ -238,4 +252,29 @@ test("direct games: sixth letter and masculine plural work by text", async () =>
   const blob = JSON.stringify(sent);
   assert.match(blob, /صحيح/);
   assert.match(blob, /مستشفى|معلم/);
+});
+
+test("direct games: root, pattern, hamza and chronology work by text", async () => {
+  resetDirectGames();
+  const { sent, conn, m } = fake();
+  const rng = () => 0;
+  await handler(m, { command: "جذر_الكلمة", args: [], conn, rng });
+  await handler(m, { command: "جذر_الكلمة", args: ["كتب"], conn, rng });
+  await handler(m, { command: "وزن_الكلمة", args: [], conn, rng });
+  await handler(m, { command: "وزن_الكلمة", args: ["فاعل"], conn, rng });
+  await handler(m, { command: "همزة_الكلمة", args: [], conn, rng });
+  await handler(m, { command: "همزة_الكلمة", args: ["قطع"], conn, rng });
+  await handler(m, { command: "ترتيب_زمني", args: [], conn, rng });
+  const prompt = sent.map((row) => row.text || "").find((text) => text.includes("ترتيب زمني")) || "";
+  const lines = prompt.split("\n").filter((line) => /^\d\)/.test(line));
+  const rank = { "الهجرة النبوية": 1, "فتح مكة": 2, "حجة الوداع": 3 };
+  const answer = lines
+    .map((line, idx) => ({ idx: idx + 1, name: line.replace(/^\d\)\s*/, "") }))
+    .sort((a, b) => rank[a.name] - rank[b.name])
+    .map((row) => row.idx)
+    .join(" ");
+  await handler(m, { command: "ترتيب_زمني", args: answer.split(" "), conn, rng });
+  const blob = JSON.stringify(sent);
+  assert.match(blob, /صحيح/);
+  assert.match(blob, /كاتب|الهجرة/);
 });

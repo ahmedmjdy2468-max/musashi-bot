@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-C1KoLJLtwZKPZ5cSbwxYimqvUme3hUtft/bdYCUc0Uc='; style-src 'self' 'sha256-yKiNiqRErzTiqj7dFcyFIS3P2Qb6IQ4gKMrDit3GJRw='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AjN6D7JkaIF8NJd3ooNh2IarfRyUbxct8XxUkvEg1cI='; style-src 'self' 'sha256-yKiNiqRErzTiqj7dFcyFIS3P2Qb6IQ4gKMrDit3GJRw='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -947,7 +947,7 @@ var STRINGS_AR={
 "addedAfterTheURLsInSelection_beca0":"<div class=\"hint\">تُضاف بعد الروابط وبترتيب اختيارها؛ تُحفظ في مجلد uploads في الخادم</div></div>",
 "addedTo":"أُضيف إلى «",
 "addedToFavorites":"أُضيف إلى المفضلة",
-"addingTitlesAndChaptersIsAdmin_787fa":"إدخال الأعمال والفصول للمشرف فقط. المشرف يُضبط صراحةً من بيئة الخادم: حساب ADMIN_EMAIL أو رمز إعداد ADMIN_SETUP_TOKEN عند التسجيل.",
+"addingTitlesAndChaptersIsAdmin_787fa":"إدخال الأعمال والفصول للمشرف فقط. صلاحية المشرف تُضبط من إعدادات الخادم عند التسجيل.",
 "adminNeedsTheBackend":"الإدارة تحتاج الخادم",
 "admin_7ad8c":" <span class=\"admin-tag\">مشرف</span>",
 "admin_bdb55":"<span class=\"admin-tag\">مشرف</span>",
@@ -2122,7 +2122,7 @@ var STRINGS_EN={
 "addedAfterTheURLsInSelection_beca0":"<div class=\"hint\">Added after the URLs in selection order; stored in the server uploads folder</div></div>",
 "addedTo":"Added to «",
 "addedToFavorites":"Added to favorites",
-"addingTitlesAndChaptersIsAdmin_787fa":"Adding titles and chapters is admin-only. Admin is set explicitly from the server environment: the ADMIN_EMAIL account, or an ADMIN_SETUP_TOKEN code at registration.",
+"addingTitlesAndChaptersIsAdmin_787fa":"Adding titles and chapters is admin-only. Admin access is set from the server settings at registration.",
 "adminNeedsTheBackend":"Admin needs the server",
 "admin_7ad8c":" <span class=\"admin-tag\">Admin</span>",
 "admin_bdb55":"<span class=\"admin-tag\">Admin</span>",
@@ -10107,12 +10107,12 @@ function vAuth(){
    '<input id="regBirth" type="date" max="'+maxBirthDate()+'" value="'+esc(S.profile.birth||'')+'">'+
    '<div class="hint">'+esc(t('minAge13Hint'))+'</div></div>'+
    /* رمز إعداد المشرف الأول: اختياري مطوي — لا مشرف لأول مسجّل،
-      والرمز من بيئة السيرفر (ADMIN_SETUP_TOKEN) يعرفه المالك فقط */
+      ورمز إعداد المشرف يعرفه المالك فقط */
    '<details class="field"><summary>'+
    esc(tt('رمز إعداد المشرف (للمالك فقط، اختياري)','Admin setup code (owner only, optional)'))+
    '</summary><input id="regAdminSetup" type="password" dir="ltr" '+
    'style="text-align:left" autocomplete="off" '+
-   'placeholder="ADMIN_SETUP_TOKEN"></details>'+
+   'placeholder="'+esc(tt('رمز المالك','Owner code'))+'"></details>'+
    registerConsentHTML()+
    '<button class="btn block" type="submit" id="regSubmit" disabled style="padding:15px;font-size:16px">'+
    esc(t('createAccountSubmit'))+'</button></form>'+
@@ -11924,7 +11924,7 @@ function validateZipEntries(entries){
   return{ok:false,error:tt('صور أكثر من 400 صفحة في فصل واحد غير مدعومة.','More than 400 pages in one chapter is not supported.')};
  var total=images.reduce(function(a,e){return a+num(e.uncompressedSize);},0);
  if(total>250*1024*1024)
-  return{ok:false,error:tt('حجم الصور بعد الفك أكبر من 250MB.','Uncompressed images exceed 250MB.')};
+  return{ok:false,error:tt('حجم الصور بعد الفك أكبر من 250 ميغابايت.','Uncompressed images exceed 250MB.')};
  var bad=images.filter(function(e){return e.method!==0&&e.method!==8;})[0];
  if(bad)return{ok:false,error:tt('طريقة ضغط غير مدعومة داخل الأرشيف.','Unsupported compression method inside the archive.')};
  if(images.some(function(e){return e.encrypted;}))
@@ -12063,7 +12063,7 @@ function imageMimeFromName(name){
 function importChapterFile(file,title,chapter){
  if(!file)return Promise.reject(new Error(tt('اختر ملفًا أولًا.','Choose a file first.')));
  if(file.size>300*1024*1024)
-  return Promise.reject(new Error(tt('الملف أكبر من 300MB.','File is larger than 300MB.')));
+  return Promise.reject(new Error(tt('الملف أكبر من 300 ميغابايت.','File is larger than 300MB.')));
  return file.arrayBuffer().then(function(buffer){
   return extractZipImages(buffer);
  }).then(function(images){

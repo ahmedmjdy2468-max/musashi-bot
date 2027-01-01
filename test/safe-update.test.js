@@ -2,7 +2,7 @@
  * 🔄 MUSASHI BOT · test/safe-update.test.js
  * سكربت التحديث الآمن (scripts/safe-update.js):
  * - استبدال الكود القديم بالكامل من مجلد المصدر (بعد فك ضغط الحزمة).
- * - حماية مطلقة: state/ و session/ و .env و data/ و node_modules/ و backups/ لا تُمس أبداً.
+ * - حماية مطلقة: state/ و session/ و sub/ و .env و data/ و anime-site/data و node_modules/ و backups/ لا تُمس أبداً.
  * - نسخة احتياطية تلقائية قبل أي تعديل في backups/pre-update-<وقت>/.
  * - رفض مصدر غير صالح + تقارير عربية واضحة.
  * بلا أي أوامر shell — كل شيء fs خالص على مجلدات مؤقتة معزولة.
@@ -13,7 +13,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { runSafeUpdate, PROTECTED, SESSION_DIRS } from "../scripts/safe-update.js";
+import { runSafeUpdate, PROTECTED, SESSION_DIRS, NESTED_PROTECTED } from "../scripts/safe-update.js";
 
 function makeRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "musashi-update-"));
@@ -30,6 +30,10 @@ function makeSource(root, { withProtected = true } = {}) {
   write(path.join(src, "core", "UltraDB.js"), "// نسخة الكود الجديدة");
   write(path.join(src, "lib", "bankWeb.js"), "// بنك جديد");
   write(path.join(src, "BUILD_INFO"), "abc1234");
+  write(path.join(src, "anime-site", "server.js"), "// خادم أنمي جديد");
+  write(path.join(src, "anime-site", "data", "store.json"), '{"users":[]}');
+  write(path.join(src, "manga-site", "backend", "data", "app.db"), "قاعدة-فارغة");
+  write(path.join(src, "sub", "creds.json"), '{"noiseKey":"يجب ألا يُنسخ"}');
   if (withProtected) {
     write(path.join(src, "state", "database.json"), '{"bad":"يجب ألا يُنسخ"}');
     write(path.join(src, ".env"), "GROQ_API_KEY=سر-خطير");
@@ -44,13 +48,20 @@ function makeLiveBot(root) {
   write(path.join(root, "core", "oldModule.js"), "// ملف قديم يجب حذفه مع التحديث");
   write(path.join(root, "state", "database.json"), '{"users":{"966500000001@s.whatsapp.net":{"cookies":500}}}');
   write(path.join(root, "session", "creds.json"), '{"noiseKey":"جلسة-حقيقية"}');
+  write(path.join(root, "sub", "creds.json"), '{"noiseKey":"جلسة-فرعية"}');
   write(path.join(root, ".env"), "GROQ_API_KEY=gsk_السر_الحقيقي_لا_يُمس");
   write(path.join(root, "data", "cache.bin"), "بيانات تشغيل");
+  write(path.join(root, "anime-site", "data", "store.json"), '{"users":["حساب-حي"]}');
+  write(path.join(root, "anime-site", "server.js"), "// خادم أنمي قديم");
+  write(path.join(root, "manga-site", "backend", "data", "app.db"), "قاعدة-مانجا-حية");
 }
 
 test("SU1) الحمايات المطلقة معرفة صحيحة", () => {
-  for (const p of ["state", "session", "data", "node_modules", "backups", ".env", ".git", "tmp"]) {
+  for (const p of ["state", "session", "sub", "data", "node_modules", "backups", ".env", ".git", "tmp"]) {
     assert.ok(PROTECTED.has(p), `محمية مفقودة: ${p}`);
+  }
+  for (const p of ["anime-site/data", "manga-site/backend/data", "manga-site/backend/uploads"]) {
+    assert.ok(NESTED_PROTECTED.includes(p), `حماية متداخلة مفقودة: ${p}`);
   }
   for (const s of ["session", "sub", "auth_info_baileys"]) {
     assert.ok(SESSION_DIRS.has(s), `مجلد جلسات مفقود: ${s}`);
@@ -83,8 +94,12 @@ test("SU2) التحديث يستبدل الكود ويزيل الملفات ال
     "قاعدة البيانات تضررت!"
   );
   assert.equal(fs.readFileSync(path.join(root, "session", "creds.json"), "utf8"), '{"noiseKey":"جلسة-حقيقية"}', "جلسة واتساب تضررت!");
+  assert.equal(fs.readFileSync(path.join(root, "sub", "creds.json"), "utf8"), '{"noiseKey":"جلسة-فرعية"}', "جلسات البوتات الفرعية تضررت!");
   assert.equal(fs.readFileSync(path.join(root, ".env"), "utf8"), "GROQ_API_KEY=gsk_السر_الحقيقي_لا_يُمس", ".env تضرر!");
   assert.equal(fs.readFileSync(path.join(root, "data", "cache.bin"), "utf8"), "بيانات تشغيل", "data/ تضرر!");
+  assert.equal(fs.readFileSync(path.join(root, "anime-site", "server.js"), "utf8"), "// خادم أنمي جديد", "كود الأنمي لم يُحدَّث");
+  assert.equal(fs.readFileSync(path.join(root, "anime-site", "data", "store.json"), "utf8"), '{"users":["حساب-حي"]}', "حسابات الأنمي تضررت!");
+  assert.equal(fs.readFileSync(path.join(root, "manga-site", "backend", "data", "app.db"), "utf8"), "قاعدة-مانجا-حية", "قاعدة المانجا تضررت!");
 
   assert.ok(report.backupPath && report.backupPath.startsWith("backups" + path.sep + "pre-update-"), "لا نسخة احتياطية");
   const backupDb = fs.readFileSync(path.join(root, report.backupPath, "database.json"), "utf8");
@@ -101,7 +116,7 @@ test("SU3) محتويات المصدر المحمية لا تُنسخ فوق ا�
   makeLiveBot(root);
   const report = runSafeUpdate({ root });
   assert.equal(report.ok, true);
-  assert.deepEqual(report.protected.sort(), [".env", ".git", "state"]);
+  assert.deepEqual(report.protected.sort(), [".env", ".git", "state", "sub"]);
   assert.ok(!fs.readFileSync(path.join(root, "state", "database.json"), "utf8").includes("يجب ألا يُنسخ"));
   assert.ok(!fs.readFileSync(path.join(root, ".env"), "utf8").includes("سر-خطير"));
 });

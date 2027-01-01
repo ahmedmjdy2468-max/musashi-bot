@@ -9,7 +9,8 @@
  * ما يفعله:
  *   1) نسخة احتياطية تلقائية قبل أي شيء → backups/pre-update-<وقت>/ (قاعدة البيانات + جلسات واتساب)
  *   2) استبدال الكود القديم بالكامل (core, lib, commands, modules, system, scripts, test, ...)
- *   3) حماية مطلقة: state/ و session/ و data/ و .env و node_modules/ و backups/ و tmp/ لا تُمس أبداً
+ *   3) حماية مطلقة: state/ و session/ و sub/ و data/ و .env و node_modules/ و backups/ و tmp/
+ *      و anime-site/data و manga-site/backend/data و manga-site/backend/uploads لا تُمس أبداً
  *
  * بعد التشغيل: نفّذ npm install --omit=dev ثم أعد تشغيل البوت.
  */
@@ -21,6 +22,7 @@ import { pathToFileURL } from "node:url";
 export const PROTECTED = new Set([
   "state",
   "session",
+  "sub",
   "data",
   "node_modules",
   "backups",
@@ -30,6 +32,13 @@ export const PROTECTED = new Set([
   ".env",
   ".git",
 ]);
+
+/** بيانات تشغيل داخل مجلدات الكود — تُحفظ عند استبدال تلك المجلدات. */
+export const NESTED_PROTECTED = [
+  "anime-site/data",
+  "manga-site/backend/data",
+  "manga-site/backend/uploads",
+];
 
 /** مجلدات جلسات واتساب البديلة (Baileys). */
 export const SESSION_DIRS = new Set(["session", "sub", "auth_info_baileys"]);
@@ -45,6 +54,48 @@ function copyDir(src, dest) {
     const d = path.join(dest, entry.name);
     if (entry.isDirectory()) copyDir(s, d);
     else fs.copyFileSync(s, d);
+  }
+}
+
+function snapshotNested(root) {
+  const saved = [];
+  for (const rel of NESTED_PROTECTED) {
+    const live = path.join(root, rel);
+    if (!fs.existsSync(live)) continue;
+    const hold = fs.mkdtempSync(path.join(root, "tmp", "safe-update-hold-"));
+    const dest = path.join(hold, "payload");
+    if (fs.statSync(live).isDirectory()) copyDir(live, dest);
+    else {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(live, dest);
+    }
+    saved.push({ rel, hold, dest, directory: fs.statSync(live).isDirectory() });
+  }
+  return saved;
+}
+
+function restoreNested(root, saved) {
+  for (const item of saved) {
+    const live = path.join(root, item.rel);
+    fs.rmSync(live, { recursive: true, force: true });
+    fs.mkdirSync(path.dirname(live), { recursive: true });
+    if (item.directory) copyDir(item.dest, live);
+    else fs.copyFileSync(item.dest, live);
+    fs.rmSync(item.hold, { recursive: true, force: true });
+  }
+}
+
+function backupNested(root, backupDir, log) {
+  for (const rel of NESTED_PROTECTED) {
+    const live = path.join(root, rel);
+    if (!fs.existsSync(live)) continue;
+    const dest = path.join(backupDir, rel);
+    if (fs.statSync(live).isDirectory()) copyDir(live, dest);
+    else {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(live, dest);
+    }
+    log(`💾 حُفظت نسخة احتياطية من ${rel}.`);
   }
 }
 
@@ -81,21 +132,28 @@ export function runSafeUpdate({ source = "musashi-bot", root = process.cwd(), lo
       const s = path.join(root, f);
       if (fs.existsSync(s)) fs.copyFileSync(s, path.join(backupDir, f));
     }
+    backupNested(root, backupDir, log);
     report.backupPath = path.relative(root, backupDir);
 
     // 2) استبدال الكود + حماية البيانات
+    fs.mkdirSync(path.join(root, "tmp"), { recursive: true });
+    const nestedHold = snapshotNested(root);
     const skipInSource = [];
-    for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-      const name = entry.name;
-      if (isProtectedEntry(name)) {
-        skipInSource.push(name);
-        continue;
+    try {
+      for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+        const name = entry.name;
+        if (isProtectedEntry(name)) {
+          skipInSource.push(name);
+          continue;
+        }
+        const dest = path.join(root, name);
+        if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true });
+        if (entry.isDirectory()) copyDir(path.join(src, name), dest);
+        else fs.copyFileSync(path.join(src, name), dest);
+        report.updated.push(name);
       }
-      const dest = path.join(root, name);
-      if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true });
-      if (entry.isDirectory()) copyDir(path.join(src, name), dest);
-      else fs.copyFileSync(path.join(src, name), dest);
-      report.updated.push(name);
+    } finally {
+      restoreNested(root, nestedHold);
     }
     report.protected = skipInSource;
     report.ok = true;
