@@ -59,6 +59,7 @@ const tasks = [
       "test/sticker-unified-anime-flow.test.js",
       "test/tiktok-guard.test.js",
       "test/edit-search.test.js",
+      "test/honest-image-edit.test.js",
       "test/sub-owner.test.js",
       "test/tools-expansion.test.js",
       "test/shazam.test.js",
