@@ -90,7 +90,8 @@ test('health + anastasia adapter disabled by default', async () => {
 
 test('home expanded sections + legacy aliases', async () => {
   const home = await (await fetch(APP + '/api/home')).json();
-  assert.equal(home.provider, 'anilist');
+  assert.equal(home.provider, undefined);
+  assert.equal(home.trending[0].source, 'catalog');
   // Legacy duplicate aliases (season/updated) were slimmed out of the
   // payload; the frontend normHome reads currentSeason/updates directly.
   for (const k of ['featured', 'trending', 'latest', 'currentSeason', 'upcoming', 'popular', 'topRated', 'newest', 'manga', 'characters', 'genres', 'updates', 'seasonMeta']) {
@@ -101,7 +102,7 @@ test('home expanded sections + legacy aliases', async () => {
   assert.equal(home.trending[0].favourites, 321);
   assert.equal(home.characters[0].name, 'Hero');
   assert.ok(home.genres.includes('Action'));
-  assert.equal(home.updates[0].source, 'anilist-airing');
+  assert.equal(home.updates[0].source, 'airing');
   assert.equal(home.updates[0].episode, 7);
   assert.equal(home.featured[0].pinned, false); // no pins yet -> trending fallback
 });

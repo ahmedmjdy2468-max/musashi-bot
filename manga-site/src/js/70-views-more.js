@@ -84,10 +84,10 @@ function sourcesListHTML(list){
   var health=s.healthState||(s.status==='ok'?'confirmed':s.status==='unconfirmed'?'unconfirmed':s.checkedAt?'down':'unknown');
   var statusCls=health==='confirmed'?'status-ok':health==='unconfirmed'||health==='unknown'?'status-warn':'status-bad';
   var statusTxt=health==='confirmed'?t('connectedConfirmed'):health==='unconfirmed'?t('unconfirmed'):health==='unknown'?t('notCheckedYet'):t('offline');
-  if(s.ms!=null&&health!=='unknown')statusTxt+=' · '+num(s.ms)+'ms';
-  return '<div class="card src-card" id="src-'+esc(s.id)+'"><div class="src-head"><span class="src-name">'+esc(sourceDisplayName(s))+'</span><span class="ar-badge">AR</span>'+
+  if(s.ms!=null&&health!=='unknown')statusTxt+=' · '+num(s.ms)+tt(' مللي ث',' ms');
+  return '<div class="card src-card" id="src-'+esc(s.id)+'"><div class="src-head"><span class="src-name">'+esc(sourceDisplayName(s))+'</span><span class="ar-badge">'+tt('عربي','AR')+'</span>'+
    switchHTML(s.enabled,'toggle-source','data-id="'+esc(s.id)+'"',sourceDisplayName(s))+'</div>'+
-   '<div class="src-url">'+(s.url?esc(s.url):t('noLinkAddItFromSettings_0834a'))+'</div>'+
+   '<div class="src-url">'+(s.url?esc((function(){try{return new URL(s.url).hostname;}catch(e){return s.url;}})()):t('noLinkAddItFromSettings_0834a'))+'</div>'+
    (ui.srcTab==='installed'?t('extensionInstalledVersion_e9b51')+(Math.max(1,SOURCES_SEED.findIndex(function(x){return x.id===s.id;})+1))+'</div>':'')+
    '<div class="api-line"><span class="api-badge '+(['api','none','blocked','down','nourl','unknown'].indexOf(s.apiKind)>=0?s.apiKind:'unknown')+'">'+ic(s.apiKind==='api'?'checkCircle':s.apiKind==='none'?'alert':'shield','sm')+esc(sourceApiLabel(s))+'</span>'+
    (sourceApiDetail(s)?'<div class="api-detail">'+esc(sourceApiDetail(s))+'</div>':'')+
@@ -116,9 +116,9 @@ function pingToast(s,res){
  if(res.state==='unconfirmed'||res.via==='root')
   return t('unconfirmed_110ea')+s.name+t('respondedToTheOpaqueNoCors_9072e')+num(res.ms)+t('msCanTReadStatusCode')+cachedNote;
  if(!res.ok)return t('couldnTConnectTo_0d519')+s.name;
- if(res.via==='api')return s.name+t('respondsConfirmed_1311c')+num(res.code)+') · '+num(res.ms)+'ms'+cachedNote;
- if(res.via==='backend')return s.name+t('respondsViaTheBackend_a57fb')+(res.code?' ('+num(res.code)+')':'')+' · '+num(res.ms)+'ms'+cachedNote;
- return s.name+t('respondsConfirmed_86883')+num(res.ms)+'ms'+cachedNote;
+ if(res.via==='api')return s.name+t('respondsConfirmed_1311c')+num(res.code)+') · '+num(res.ms)+tt(' مللي ث',' ms')+cachedNote;
+ if(res.via==='backend')return s.name+t('respondsViaTheBackend_a57fb')+(res.code?' ('+num(res.code)+')':'')+' · '+num(res.ms)+tt(' مللي ث',' ms')+cachedNote;
+ return s.name+t('respondsConfirmed_86883')+num(res.ms)+tt(' مللي ث',' ms')+cachedNote;
 }
 
 
@@ -315,9 +315,9 @@ function vStats(){
  h+='<div class="card" style="margin-top:14px;display:flex;align-items:center;gap:14px"><span class="set-icon" style="color:#ffb04d;background:#3a2a12">'+ic('flame')+'</span>'+
   t('streak_d6826')+streak+t('days_794e5')+(streak?t('actualConsecutiveReadingDaysKeepGoing'):t('readTodayToStartYourStreak'))+'</div></div></div>';
  h+='<div class="stat-grid">'+
-  '<div class="stat-box">'+ic('clock')+'<div class="v" dir="ltr">'+fmtHM_en(totalMin)+t('totalReadingTime_634d4')+
+  '<div class="stat-box">'+ic('clock')+'<div class="v"'+(effectiveLang()==='en'?' dir="ltr"':'')+'>'+(effectiveLang()==='en'?fmtHM_en(totalMin):t('hoursMinutesHM',{h:Math.floor(totalMin/60),m:totalMin%60}))+t('totalReadingTime_634d4')+
   '<div class="stat-box">'+ic('book')+'<div class="v">'+completed+t('completedChapters_ae13d')+
-  '<div class="stat-box">'+ic('timer')+'<div class="v" dir="ltr">'+fmtHM_en(longest)+t('longestSession_a6d9e');
+  '<div class="stat-box">'+ic('timer')+'<div class="v"'+(effectiveLang()==='en'?' dir="ltr"':'')+'>'+(effectiveLang()==='en'?fmtHM_en(longest):t('hoursMinutesHM',{h:Math.floor(longest/60),m:longest%60}))+t('longestSession_a6d9e');
  h+=t('weeklyActivity_2ad25')+
   (effectiveLang()==='en'?week:week.slice().reverse()).map(function(d,i,arr){var height=Math.max(5,Math.round(d[1]/max*104));
    return '<div class="bar-col"><span class="bv">'+d[1]+t('minDivClassBar_d4e1a')+(((effectiveLang()==='en'&&i===arr.length-1)||(effectiveLang()!=='en'&&i===0))?'today':'')+'" style="height:'+height+'px"></div><span class="bl">'+d[0]+'</span></div>';}).join('')+'</div></div>';
@@ -329,7 +329,7 @@ function vStats(){
    most.filter(function(m){return !!work(m[0]);}).map(function(m){var w=work(m[0]);
     return '<div class="row"><button data-action="open-work" data-id="'+esc(w.id)+'" style="padding:0">'+coverHTML(w,false)+'</button>'+
     '<div class="info"><div class="t ltr">'+esc(w.title)+'</div><div class="m">'+esc(sourceNameForWork(w))+'</div></div>'+
-    '<b style="color:var(--blue)">'+fmtHM(m[1])+'</b></div>';}).join('')+'</div>';
+    '<b style="color:var(--blue)"'+(effectiveLang()==='en'?' dir="ltr"':'')+'>'+(effectiveLang()==='en'?fmtHM(m[1]):t('hoursMinutesHM',{h:Math.floor(m[1]/60),m:m[1]%60}))+'</b></div>';}).join('')+'</div>';
  h+='<button class="btn block" data-action="share-stats" style="margin-top:18px">'+ic('share','sm')+t('shareReadingSummary_edbff');
  return h;
 }
@@ -363,7 +363,7 @@ function accountSectionHTML(){
    '<button class="btn block" data-action="nav" data-id="auth" style="margin-top:14px">'+ic('user','sm')+t('logInCreateAccount_a99d1');
  }
  h+=t('backendURL_f6072')+
-  '<input id="backendUrlInput" dir="ltr" style="text-align:left" placeholder="http://localhost:8787" value="'+esc(backendUrl())+'">'+
+  '<input id="backendUrlInput" dir="ltr" style="text-align:left" placeholder="'+tt('الصق رابط الخادم هنا','Paste the server URL here')+'" value="'+esc(backendUrl())+'">'+
   t('accountsSyncServerURLSOURCEBACKEND_6b7ff')+
   t('saveBackendURLAndTestIt_68e59')+
   (ui.backendMsg?'<div class="sync-line">'+esc(ui.backendMsg)+'</div>':'')+
@@ -396,7 +396,8 @@ function luxPalettesHTML(st){
  h+='<div class="card"><button class="account-card" data-action="nav" data-id="'+(isLoggedIn()?'profile':'auth')+'">'+
   myAvatarHTML('')+
   '<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:19px">'+esc(isLoggedIn()?p.name:t('guest'))+'</div>'+
-  '<div class="sub">'+fmtHM(totalReadMin())+t('reading_ef023')+completedChapters()+t('chapterStreak_56b99')+streakDays()+t('days_37dcf')+ic('chevL')+'</button>'+
+  '<div class="sub">'+(effectiveLang()==='en'?fmtHM(totalReadMin()):t('hoursMinutesHM',{h:Math.floor(totalReadMin()/60),m:totalReadMin()%60}))+String(t('reading_ef023')).replace(/\s*·\s*$/,'')+'</div>'+
+  '<div class="sub">'+completedChapters()+t('chapterStreak_56b99')+streakDays()+String(t('days_37dcf')).replace(/<[^>]+>/g,'')+'</div></div>'+ic('chevL')+'</button>'+
   '<button class="btn block" data-action="nav" data-id="leaderboard" style="margin-top:14px">'+ic('trophy','sm')+t('topRankedYourRank_2c678')+(myRank()?'#'+myRank():'—')+'</button></div>';
  h+=accountSectionHTML();
  h+=t('appearanceAndDesign_688a5')+
@@ -446,10 +447,11 @@ function luxPalettesHTML(st){
 /* ============ downloads / storage / notifications / updates ============ */
 function fmtBytes(bytes){
  if(bytes==null||!isFinite(bytes))return t('unknown');
- if(bytes<1024)return Math.round(bytes)+' B';
- if(bytes<1024*1024)return (bytes/1024).toFixed(1)+' KB';
- if(bytes<1024*1024*1024)return (bytes/1048576).toFixed(2)+' MB';
- return (bytes/1073741824).toFixed(2)+' GB';
+ var ar=typeof effectiveLang==='function'&&effectiveLang()!=='en';
+ if(bytes<1024)return Math.round(bytes)+(ar?' بايت':' B');
+ if(bytes<1024*1024)return (bytes/1024).toFixed(1)+(ar?' كيلوبايت':' KB');
+ if(bytes<1024*1024*1024)return (bytes/1048576).toFixed(2)+(ar?' ميغابايت':' MB');
+ return (bytes/1073741824).toFixed(2)+(ar?' غيغابايت':' GB');
 }
 function textBytes(str){
  try{return new Blob([str||'']).size;}
@@ -526,7 +528,7 @@ function vStorage(){
  var snap=storageSnapshot();
  var cacheBytes=snap.sourceCacheBytes;
  var known=snap.downloadsKnown+snap.appBytes+snap.sourceCacheBytes+snap.fallbackImgBytes;
- var h=pageHead(t('storage'))+'<div class="sub" style="line-height:1.8;margin-bottom:12px">'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</div>';
+ var h=pageHead(t('storage'))+'<div class="sub" style="line-height:1.8;margin-bottom:12px">'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</div>';
  h+=t('knownSpaceActuallyUsed_9100f')+esc(fmtBytes(known))+'</span></div>'+
   '<div class="progress" style="height:12px;margin:13px 0 8px"><i id="storageBar" style="width:0%"></i></div>'+
   t('calculatingBrowserEstimate_fbfbc')+

@@ -699,7 +699,7 @@ function mergedNotifs() {
 }
 
 /* ---------- Shared components ---------- */
-const imgTag = (src, seed, cls = '', alt = '') => `<img class="${cls}" loading="lazy" src="${esc(src || fallbackPoster(seed))}" alt="${esc(alt)}" data-fallback="${esc(fallbackPoster(seed))}">`;
+const imgTag = (src, seed, cls = '', alt = '') => `<img class="${cls}" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(src || fallbackPoster(seed))}" alt="${esc(alt)}" data-fallback="${esc(fallbackPoster(seed))}">`;
 function card(a) {
   a = normAnime(a); remember([a]);
   const fav = library[a.id]?.fav, sc = scoreOf(a);
@@ -736,7 +736,7 @@ function rankItem(a, i) {
 function newsMeta(n) {
   return `<div class="news-meta">${n.breaking ? `<span class="breaking-tag">${t().breaking}</span>` : ''}
     ${n.category ? `<span class="cat-tag">${esc(catLabel(n.category))}</span>` : ''}
-    ${n.author ? `<span class="news-author"><span class="avatar sm">${n.authorAvatar ? `<img loading="lazy" src="${esc(n.authorAvatar)}" alt="">` : esc(n.author.trim().charAt(0))}</span>${t().by} ${esc(n.author)}${teamBadge(n.authorRole)}</span>` : ''}
+    ${n.author ? `<span class="news-author"><span class="avatar sm">${n.authorAvatar ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(n.authorAvatar)}" alt="">` : esc(n.author.trim().charAt(0))}</span>${t().by} ${esc(n.author)}${teamBadge(n.authorRole)}</span>` : ''}
     ${n.createdAt ? `<span>${icon('clock')} ${fmtDate(n.createdAt)}</span>` : ''}
     ${n.views != null ? `<span>${icon('eye')} ${fmtNum(n.views)} ${t().views}</span>` : ''}</div>`;
 }
@@ -773,7 +773,7 @@ const errorBox = e => `<div class="empty"><div class="e-ic">${icon('alert')}</di
 function adSlot(position) {
   const ads = arr(siteConfig?.ads).filter(a => a && a.active !== false && (!a.position || a.position === position || position === 'home'));
   const a = ads[0]; if (!a) return '';
-  const inner = `${a.image ? `<img loading="lazy" src="${esc(a.image)}" alt="${esc(a.title || '')}">` : ''}
+  const inner = `${a.image ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(a.image)}" alt="${esc(a.title || '')}">` : ''}
     ${(a.title || a.body) ? `<div class="ad-text"><h3>${esc(a.title || '')}</h3>${a.body ? `<p>${esc(a.body)}</p>` : ''}</div>` : ''}`;
   return `<aside class="ad-slot"><span class="ad-label">${t().adLabel}</span>
     ${a.link || a.url ? `<a href="${esc(a.link || a.url)}" target="_blank" rel="sponsored noopener">${inner}</a>` : inner}</aside>`;
@@ -823,7 +823,7 @@ async function mountComments(targetType, targetId) {
   const commentHtml = c => {
     const name = c.name || c.author || t().guest;
     return `<div class="comment ${c.hidden ? 'is-hidden' : ''}" data-comment="${esc(c.id)}">
-      ${c.avatar ? `<span class="avatar"><img loading="lazy" src="${esc(c.avatar)}" alt=""></span>`
+      ${c.avatar ? `<span class="avatar"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(c.avatar)}" alt=""></span>`
         : `<span class="avatar">${esc(String(name).trim().charAt(0) || 'م')}</span>`}
       <div style="min-width:0;flex:1">
         <b>${c.username ? `<a href="#/user/${encodeURIComponent(c.username)}">${esc(name)}</a>` : esc(name)}${teamBadge(c.authorRole)}</b>
@@ -1070,7 +1070,7 @@ function startHero(list) {
   const draw = () => {
     const a = list[i], sc = scoreOf(a), fav = library[a.id]?.fav;
     // First hero image is the LCP candidate: fetch it first; later slides are auto.
-    hero.innerHTML = `<img class="hero-bg" fetchpriority="${firstDraw ? 'high' : 'auto'}" decoding="async" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" data-fallback="${BASE}/hero-art.webp">
+    hero.innerHTML = `<img class="hero-bg" fetchpriority="${firstDraw ? 'high' : 'auto'}" decoding="async" referrerpolicy="no-referrer" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" data-fallback="${BASE}/hero-art.webp">
       <div class="hero-shade"></div>
       <div class="hero-body">
         <span class="hero-kicker">${icon('flame')} ${t().featured}</span>
@@ -1248,7 +1248,7 @@ function renderBody(text) {
   const paras = String(text || '').split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
   const inline = raw => esc(raw)
     .replace(/!\[([^\]]*)\]\((https:\/\/[^\s)]+|\/(?:anime\/)?media\/[^\s)]+)\)/g,
-      (m, alt, url) => `<img class="article-img" src="${url}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer">`)
+      (m, alt, url) => `<img class="article-img" src="${url}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`)
     .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,
       (m, label, url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`)
     .replace(/(^|\s)@([A-Za-z0-9_.-]{3,30})/g,
@@ -1486,7 +1486,7 @@ async function viewSchedule(app, p) {
 /* ---------- Anime details ---------- */
 function personHtml(c, sub, extra = '') {
   const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
-  const inner = `${img ? `<img class="char-img" loading="lazy" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
+  const inner = `${img ? `<img class="char-img" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
     <strong dir="auto">${esc(name)}</strong><small>${esc(sub || '')}</small>`;
   const isStaff = /^(?:kt-)?staff-/.test(String(c.id || ''));
   const href = c.id ? `#/${isStaff ? 'staff' : 'character'}/${encodeURIComponent(c.id)}`
@@ -1496,7 +1496,7 @@ function personHtml(c, sub, extra = '') {
 function charCircle(c) {
   const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
   const from = c.animeTitle || c.mediaTitle || c.from || '';
-  const inner = `${img ? `<img class="char-img" loading="lazy" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
+  const inner = `${img ? `<img class="char-img" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
     <h3 dir="auto">${esc(name)}</h3>${from ? `<p dir="auto">${esc(from)}</p>` : ''}
     ${c.favourites ? `<p class="fav-count">${icon('heart')} ${fmtNum(c.favourites)}</p>` : ''}`;
   const href = c.id ? `#/character/${encodeURIComponent(c.id)}` : `#/characters?q=${encodeURIComponent(name)}`;
@@ -1557,7 +1557,7 @@ async function viewDetails(app, id) {
     ].filter(([, v]) => v !== null && v !== undefined && v !== '');
     app.innerHTML = `
     <section class="detail-banner">
-      <img class="hero-bg" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" data-fallback="${BASE}/hero-art.webp">
+      <img class="hero-bg" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" decoding="async" referrerpolicy="no-referrer" data-fallback="${BASE}/hero-art.webp">
       <div class="hero-shade"></div>
       <div class="detail-head">
         ${imgTag(a.cover, a.id, 'detail-cover')}
@@ -1760,7 +1760,7 @@ function viewLibrary(app, p) {
 
 /* ---------- Accounts / profile / lists ---------- */
 const avatarHtml = (u, cls = 'avatar') => u?.avatar
-  ? `<span class="${cls}"><img src="${esc(u.avatar)}" alt=""></span>`
+  ? `<span class="${cls}"><img src="${esc(u.avatar)}" alt="" decoding="async" referrerpolicy="no-referrer"></span>`
   : `<span class="${cls}">${esc((u?.name || 'M').trim().charAt(0).toUpperCase() || 'M')}</span>`;
 async function loadMe() {
   try {
@@ -2195,7 +2195,7 @@ async function viewProfile(app, p) {
     [fmtNum(all.filter(([, v]) => v.status === 'completed').length), t().statDone], [fmtNum(saved.length), ar ? 'خبر محفوظ' : 'Saved news']];
   app.innerHTML = `
     <section class="profile-hero">
-      <div class="profile-cover">${me.cover ? `<img src="${esc(me.cover)}" alt="">` : '<img src="' + BASE + '/hero-art.webp" alt="">'}<div class="profile-cover-shade"></div>
+      <div class="profile-cover">${me.cover ? `<img src="${esc(me.cover)}" alt="" decoding="async" referrerpolicy="no-referrer">` : '<img src="' + BASE + '/hero-art.webp" alt="" decoding="async">'}<div class="profile-cover-shade"></div>
         <label class="cover-btn">${icon('image')} ${ar ? 'تغيير الغلاف' : 'Change cover'}<input type="file" id="coverFile" accept="image/*" hidden></label>
         ${me.cover ? `<button class="cover-btn danger" id="coverDel">${icon('trash')}</button>` : ''}</div>
       <div class="profile-head2">
@@ -2415,7 +2415,7 @@ async function viewUser(app, username) {
     : `<button type="button" class="btn sm" id="followBtn" aria-pressed="${!!j.isFollowing}">
         ${icon(j.isFollowing ? 'check' : 'plus')} ${j.isFollowing ? (ar ? 'تتابعه' : 'Following') : (ar ? 'متابعة' : 'Follow')}</button>`;
   const head = `<section class="profile-hero">
-    <div class="profile-cover">${u.cover ? `<img src="${esc(u.cover)}" alt="">` : '<img src="' + BASE + '/hero-art.webp" alt="">'}
+    <div class="profile-cover">${u.cover ? `<img src="${esc(u.cover)}" alt="" decoding="async" referrerpolicy="no-referrer">` : '<img src="' + BASE + '/hero-art.webp" alt="" decoding="async">'}
       <div class="profile-cover-shade"></div></div>
     <div class="profile-head2">
       <span class="avatar-wrap">${avatarHtml(u, 'avatar big')}</span>
@@ -2648,7 +2648,7 @@ async function viewCharacter(app, id) {
     const media = arr(c.media);
     remember(media.filter(m => m.id).map(m => ({ id: m.id, title: m.title, cover: m.cover, format: m.format, status: m.status, score: m.score })));
     app.innerHTML = `<section class="char-hero">
-      <div class="char-photo">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<span class="ph">${icon('user')}</span>`}</div>
+      <div class="char-photo">${c.image ? `<img src="${esc(c.image)}" alt="" decoding="async" referrerpolicy="no-referrer">` : `<span class="ph">${icon('user')}</span>`}</div>
       <div style="min-width:0"><span class="hero-kicker">${icon('spark')} ${ar ? 'شخصية' : 'Character'}</span>
         <h1 dir="auto">${esc(c.name)}</h1>
         ${c.native ? `<p class="char-native" dir="auto">${esc(c.native)}</p>` : ''}
@@ -2679,7 +2679,7 @@ async function viewStaff(app, id) {
     const media = arr(c.media);
     remember(media.filter(m => m.id).map(m => ({ id: m.id, title: m.title, cover: m.cover, format: m.format, status: m.status, score: m.score })));
     app.innerHTML = `<section class="char-hero">
-      <div class="char-photo">${c.image ? `<img src="${esc(c.image)}" alt="">` : `<span class="ph">${icon('user')}</span>`}</div>
+      <div class="char-photo">${c.image ? `<img src="${esc(c.image)}" alt="" decoding="async" referrerpolicy="no-referrer">` : `<span class="ph">${icon('user')}</span>`}</div>
       <div style="min-width:0"><span class="hero-kicker">${icon('spark')} ${ar ? 'مؤدّي صوت / طاقم عمل' : 'Voice actor / staff'}</span>
         <h1 dir="auto">${esc(c.name)}</h1>
         ${c.native ? `<p class="char-native" dir="auto">${esc(c.native)}</p>` : ''}
@@ -2771,7 +2771,7 @@ async function viewPublish(app) {
       const dataUrl = await cropImageFile(f, 1200, 675);
       const j = await api('/api/media/upload', { method: 'POST', body: JSON.stringify({ dataUrl, name: f.name }) });
       form.image.value = j.item.url;
-      $('#publishPreview').innerHTML = `<img src="${esc(j.item.url)}" alt="" style="width:100%;border-radius:16px">`;
+      $('#publishPreview').innerHTML = `<img src="${esc(j.item.url)}" alt="" decoding="async" referrerpolicy="no-referrer" style="width:100%;border-radius:16px">`;
       toast(ar ? 'تم رفع الصورة' : 'Image uploaded');
     } catch (ex) { toast(ex.message); }
   };
@@ -2786,7 +2786,7 @@ async function viewPublish(app) {
     const url = e.target.value.trim();
     form.image.value = url;
     $('#publishPreview').innerHTML = /^https:\/\//.test(url)
-      ? `<img src="${esc(url)}" alt="" style="width:100%;border-radius:16px" referrerpolicy="no-referrer">` : '';
+      ? `<img src="${esc(url)}" alt="" style="width:100%;border-radius:16px" decoding="async" referrerpolicy="no-referrer">` : '';
   };
   $('#insertLinkBtn').onclick = () => {
     const label = prompt(ar ? 'نص الرابط:' : 'Link text:'); if (!label) return;
@@ -2860,9 +2860,9 @@ async function viewPublish(app) {
       <span class="cat-tag">${ar ? 'معاينة' : 'Preview'}</span>
       <h1 dir="auto">${esc(get('title') || (ar ? 'عنوان الخبر' : 'Title'))}</h1>
       ${get('summary') ? `<p class="standfirst">${esc(get('summary'))}</p>` : ''}
-      <div class="byline"><span class="avatar">${me.avatar ? `<img src="${esc(me.avatar)}" alt="">` : esc(me.name.trim().charAt(0))}</span>
+      <div class="byline"><span class="avatar">${me.avatar ? `<img src="${esc(me.avatar)}" alt="" decoding="async" referrerpolicy="no-referrer">` : esc(me.name.trim().charAt(0))}</span>
       <span><b>${esc(me.name)}${teamBadge(me.role)}</b><span>${fmtDate(Date.now(), true)}</span></span></div>
-      ${get('image') ? `<figure><img src="${esc(get('image'))}" alt="" referrerpolicy="no-referrer"></figure>` : ''}
+      ${get('image') ? `<figure><img src="${esc(get('image'))}" alt="" decoding="async" referrerpolicy="no-referrer"></figure>` : ''}
       <div class="article-body">${renderBody(get('body'))}</div>
       ${get('animeId') ? `<p class="hint">${icon('check')} ${ar ? 'مرتبط بـ' : 'Linked to'}: ${esc(get('animeTitle'))}</p>` : ''}
       ${tags.length ? `<div class="article-tags">${tags.map(tag => `<span class="chip">#${esc(tag)}</span>`).join('')}</div>` : ''}
@@ -2935,7 +2935,7 @@ async function viewTeam(app) {
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
       ${members.map(u => {
-        const inner = `${u.avatar ? `<img loading="lazy" src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'M').trim().charAt(0).toUpperCase())}</span>`}
+        const inner = `${u.avatar ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'M').trim().charAt(0).toUpperCase())}</span>`}
           <strong dir="auto">${esc(u.name)}${teamBadge(u.role)}</strong><small>${esc(u.teamRole || '')}${u.username ? ` · <span dir="ltr">@${esc(u.username)}</span>` : ''}</small>
           ${u.bio ? `<p class="person-desc">${esc(u.bio)}</p>` : ''}`;
         return u.username ? `<a class="person person-link team-card" href="#/user/${encodeURIComponent(u.username)}">${inner}<span class="person-open">${ar ? 'افتح الملف' : 'Open profile'}</span></a>`
@@ -2980,8 +2980,8 @@ async function adminSources() {
   const box = $('#adminMain'); if (!box) return;
   const ar = lang === 'ar';
   box.innerHTML = `<h2>${ar ? 'المصادر والتعريب' : 'Sources & translation'}</h2>
-    <p class="hint">${ar ? 'حالة كل مصدر فعليًا كما يراها الخادم الآن. أنستازيا: لا API عام موثق، والمحوّل معطّل إلا بنقطة رسمية ومفتاح وإذن من أنستازيا نفسها — لا نقاط مخفية ولا سحب محتوى، وبيانات الموقع ليست من مصادرها الداخلية.'
-      : 'Real status of each source as the server sees it now. Anastasia has no documented public API; the adapter stays disabled without an official endpoint, key and permission from Anastasia itself.'}</p>
+    <p class="hint">${ar ? 'حالة كل مصدر كما يراها الخادم الآن. أنستازيا بلا مصدر رسمي موثّق، لذلك يبقى الربط معطّلًا حتى إذن رسمي منها — بلا سحب محتوى.'
+      : 'Status of each source as the server sees it now. Anastasia has no documented official source, so the link stays off until official permission — no content pulling.'}</p>
     <div id="adminSourcesBox">${skeletonLines()}</div>`;
   try {
     const j = await adminApi('/api/admin/sources');
@@ -3273,7 +3273,7 @@ async function adminComments(box) {
     const shown = items.filter(c => filter === 'all' ? true
       : filter === 'reported' ? num(c.reportCount) > 0 : c.hidden);
     list.innerHTML = shown.length ? shown.map(c => `<div class="comment admin-comment ${c.hidden ? 'is-hidden' : ''}">
-      ${c.avatar ? `<span class="avatar"><img loading="lazy" src="${esc(c.avatar)}" alt=""></span>`
+      ${c.avatar ? `<span class="avatar"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(c.avatar)}" alt=""></span>`
         : `<span class="avatar">${esc(String(c.name || 'م').trim().charAt(0) || 'م')}</span>`}
       <div style="min-width:0;flex:1">
         <b>${esc(c.name || t().guest)}</b><time>${fmtDate(c.createdAt, true)}</time>
@@ -3405,7 +3405,7 @@ async function adminEntity(key) {
               <button class="mini-btn danger" data-del="${esc(x.id)}">${t().del}</button></div></div></div>`).join('')}</div>`
         : `<div class="table-wrap"><table><thead><tr><th></th><th>${fl('title')}</th><th></th></tr></thead><tbody>
           ${items.map(x => `<tr>
-            <td>${(x.image || x.cover) ? `<img class="thumb" loading="lazy" src="${esc(x.image || x.cover)}" alt="">` : ''}</td>
+            <td>${(x.image || x.cover) ? `<img class="thumb" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(x.image || x.cover)}" alt="">` : ''}</td>
             <td><span class="cell-t">${esc(cellTitle(x))}${newsBadge(x)}</span><span class="cell-s">${esc(cellSub(x))}</span></td>
             <td><div class="row-acts">
               ${key === 'comments' ? '' : `<button class="mini-btn" data-edit="${esc(x.id)}">${t().edit}</button>`}
@@ -3505,7 +3505,7 @@ function applyShell() {
     ['season', 'calendar', t().navSeason], ['characters', 'spark', 'الشخصيات'],
     ['team', 'users', 'الفريق']];
   $('#bottomNav').innerHTML = bottom.map(([r, ic, label]) =>
-    `<a href="#/${r === 'profile' && !me ? 'login' : r}" data-route="${r}">${r === 'profile' && me?.avatar ? `<img class="bn-avatar" src="${esc(me.avatar)}" alt="">` : icon(ic)}<small>${esc(label)}</small></a>`).join('');
+    `<a href="#/${r === 'profile' && !me ? 'login' : r}" data-route="${r}">${r === 'profile' && me?.avatar ? `<img class="bn-avatar" src="${esc(me.avatar)}" alt="" decoding="async" referrerpolicy="no-referrer">` : icon(ic)}<small>${esc(label)}</small></a>`).join('');
   updateBell();
 }
 function markActive(path) {
@@ -3660,7 +3660,7 @@ async function runSuggest(q) {
       suggestGroup(t().sgArticles, articles.map(n => `<button data-go="#/news/${encodeURIComponent(n.id)}">${n.image ? imgTag(n.image, n.id) : ''}
         <span style="min-width:0"><span class="sg-t">${esc(n.title)}</span><span class="sg-s">${esc(catLabel(n.category))}</span></span></button>`).join('')) +
       suggestGroup(t().sgChars, chars.map(c => `<button data-go="#/character/${encodeURIComponent(c.id || '')}">
-        ${(c.image?.large || c.image) ? `<img class="round" loading="lazy" src="${esc(c.image?.large || c.image)}" alt="">` : ''}
+        ${(c.image?.large || c.image) ? `<img class="round" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(c.image?.large || c.image)}" alt="">` : ''}
         <span style="min-width:0"><span class="sg-t" dir="auto">${esc(c.name?.full || c.name || '')}</span>
         <span class="sg-s" dir="auto">${esc(c.animeTitle || c.from || '')}</span></span></button>`).join('')) +
       suggestGroup(t().sgStudios, studios.map(s => {
