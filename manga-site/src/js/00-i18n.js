@@ -401,7 +401,7 @@ var STRINGS_AR={
 "ifTheEmailIsRegisteredA_23a10":"إن كان البريد مسجلًا فسيصلك رمز الاستعادة",
 "ifYouLikedIt":"إذا أعجبك",
 "ifYouLikedIt_e59cb":"<div class=\"field\" style=\"margin-top:14px\"><label>إذا أعجبك</label><select id=\"recFrom\">",
-"imageIsTooLargeMoreThan_a44ef":"الصورة ضخمة جدًا (أكثر من 15MB) — اختر أصغر",
+"imageIsTooLargeMoreThan_a44ef":"الصورة ضخمة جدًا (أكثر من 15 ميغابايت) — اختر أصغر",
 "inTheSiteCatalog_c8934":" في كتالوج الموقع",
 "including_05a25":"، منها ",
 "incompleteDownload_21228":" تحميل ناقص",

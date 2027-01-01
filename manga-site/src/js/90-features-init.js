@@ -1584,7 +1584,7 @@ document.addEventListener('submit',function(e){
      سياق آمن فقط، مع تدهور رشيق على file:// أو بلا دعم.
    - الحفظ الأساسي بضغطة واحدة: صور الصفحات Blob في IndexedDB
      عند المستخدم فقط للقراءة داخل الموقع دون نت (الحجم من
-     البايتات الفعلية، حذف/استئناف لكل صفحة). تصدير CBZ واختيار
+     البايتات الفعلية، حذف/استئناف لكل صفحة). تصدير ملف الفصل واختيار
      مجلد (95-plus) خياران ثانويان بعد الحفظ أو في التخزين.
    - إشعارات فصول جديدة: Web Push عبر الباكند إن هُيئت مفاتيح VAPID،
      وفحص دوري داخل التطبيق (عند الفتح وكل 15 دقيقة وعند العودة
@@ -2009,7 +2009,7 @@ function savedChapterMenuHTML(workId,chapter){
  if(ui.savedMenuKey!==dlKey(workId,chapter))return '';
  return '<div class="saved-menu" role="menu">'+
   '<button data-action="read" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('play','sm')+tt('اقرأ','Read')+'</button>'+
-  '<button data-action="export-chapter" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('download','sm')+tt('تصدير CBZ','Export CBZ')+'</button>'+
+  '<button data-action="export-chapter" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('download','sm')+tt('تصدير ملف الفصل','Export CBZ')+'</button>'+
   '<button class="danger" data-action="del-download" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('trash','sm')+tt('حذف','Delete')+'</button></div>';
 }
 function downloadButtonHTML(workId,chapter,cls){

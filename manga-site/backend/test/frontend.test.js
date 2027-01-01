@@ -438,3 +438,14 @@ test('أحجام التخزين بالعربية: الرقم قبل الوحدة
   assert.equal(ctx.fmtBytes(4608), '4.5 KB');
   ctx.stopTimers();
 });
+
+test('نصوص التخزين والاستيراد عربية بلا وحدات أو صيغ ظاهرة للمستخدم', () => {
+  assert.ok(html.includes('أكثر من 15 ميغابايت'));
+  assert.ok(!html.includes('أكثر من 15MB'));
+  assert.ok(html.includes('استيراد فصل من ملفك المضغوط'));
+  assert.ok(html.includes('تصدير ملف الفصل (اختياري)'));
+  assert.ok(!html.includes('استيراد فصل من ملفك (ZIP/CBZ)'));
+  assert.ok(!html.includes('تصدير CBZ (ثانوي)'));
+  assert.ok(!html.includes("tt('تصدير CBZ'"));
+  assert.ok(!html.includes('مجلد التنزيلات (Downloads)'));
+});
