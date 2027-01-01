@@ -10,7 +10,7 @@
 var SOURCE_CATALOG_FIELDS=['id','name','baseUrl','sExt','headers','sorts',
  'sortUrls','listUrl','tagPrefix','genre','genreUrls','olds'];
 var SOURCE_CATALOG_KNOWN=['MAD','Them','Licensed'];
-var SOURCE_CATALOG_UNLICENSED='مصدر خارجي غير مرخّص: التعريف معروف لفحص الصحة والعرض فقط، ولا يُجلب منه أي محتوى (لا كشط ولا تجاوز حماية). المحتوى المتاح من كتالوج موساشي المرخّص فقط.';
+var SOURCE_CATALOG_UNLICENSED='مصدر خارجي غير مرخّص: للعرض والفحص فقط، ولا يُجلب منه أي محتوى.';
 var SOURCE_CATALOG_STATUS_AR={working:'يعمل',partial:'جزئي',down:'متوقف',protected:'محمي'};
 var SOURCE_CATALOG_TTL_MS=6*60*60*1000;
 var SOURCE_CATALOG_URL_KEY='musashi_source_catalog_url_v1';
@@ -349,7 +349,7 @@ function sourceCatalogCardHTML(){
     '<div class="info" style="min-width:0;flex:1 1 150px"><div class="t">'+esc(dispName)+
     ' <span class="badge">'+esc(s.licensed?tt('مرخّص','Licensed'):tt('غير مرخّص','Unlicensed'))+'</span></div>'+
     '<div class="m" dir="ltr" style="text-align:left;overflow-wrap:anywhere">'+
-    esc(s.baseUrl)+'</div>'+
+    esc((function(){try{return new URL(s.baseUrl).hostname;}catch(e){return s.baseUrl;}})())+'</div>'+
     '<div class="m">'+tt('الحالة: ','Status: ')+
     esc(tt(SourceCatalog.statusLabel(status),status==='unknown'?'Unknown':status))+
     (s.licensed?' · '+tt('مرخّص — بحث وفصول وصفحات من كتالوج الموقع','Licensed — search/chapters/pages from the site catalog')

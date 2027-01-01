@@ -375,7 +375,8 @@ var ACTIONS={
  'leaderboard-retry':function(){ui.leaderboard.state='idle';fetchLeaderboard(true);render(true);},
  'share-stats':function(){
    var sv=isLoggedIn()?ui.serverStats.data:null;
-   var txt=t('myReadingStatsInMusashiTotal_51a36')+fmtHM_en(sv?num(sv.readMinutes):totalReadMin())+t('text_8715d')+(sv?num(sv.completedChapters):completedChapters())+t('chapterCompleteStreak_e8a82')+(sv?num(sv.streak):streakDays())+t('daysLongestSession_2d514')+fmtHM_en(sv?num(sv.longestSessionMinutes):longestSessionMin())+t('andRanking_22043')+(myRank()?'#'+myRank():'—')+t('amongReaders_c7aae');
+   var hm=function(min){min=Math.max(0,Math.floor(Number(min)||0));return effectiveLang()==='en'?fmtHM_en(min):t('hoursMinutesHM',{h:Math.floor(min/60),m:min%60});};
+   var txt=t('myReadingStatsInMusashiTotal_51a36')+hm(sv?num(sv.readMinutes):totalReadMin())+t('text_8715d')+(sv?num(sv.completedChapters):completedChapters())+t('chapterCompleteStreak_e8a82')+(sv?num(sv.streak):streakDays())+t('daysLongestSession_2d514')+hm(sv?num(sv.longestSessionMinutes):longestSessionMin())+t('andRanking_22043')+(myRank()?'#'+myRank():'—')+t('amongReaders_c7aae');
    shareContent({title:t('myReadingStatsInMusashi'),text:txt,
     url:appUrl(routeToHash({view:'stats'})),
     copyMsg:t('readingSummaryCopied')});
