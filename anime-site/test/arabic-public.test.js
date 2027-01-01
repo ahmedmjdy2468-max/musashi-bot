@@ -50,5 +50,9 @@ test('titles stay original and public errors stay Arabic without vendor wording'
   assert.match(js, /تعذّر فتح هذا القسم الآن/);
   assert.doesNotMatch(html, /AniList|Jikan|Kitsu|Top 10/);
   assert.ok(html.includes('أفضل الشخصيات') && html.includes('فريق موساشي'));
+  assert.match(html, /aria-label="موساشي أنمي"/);
+  assert.match(html, /<strong>موساشي <em>أنمي<\/em><\/strong>/);
+  assert.doesNotMatch(html, /MUSASHI <em>ANIME<\/em>/);
+  assert.match(css, /@media\(max-width:560px\)\{\.brand-text\{display:flex\}/);
   assert.match(css, /\.team-home-card strong\{[^}]*inline-flex/);
 });

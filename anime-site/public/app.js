@@ -384,9 +384,9 @@ function setMeta(title, desc, image) {
   set('meta[name="twitter:description"]', 'content', desc);
   set('meta[name="twitter:image"]', 'content', image);
 }
-const defaultMeta = () => setMeta('MUSASHI ANIME | ' + t().brand,
-  lang === 'ar' ? 'أخبار الأنمي والمقالات والموسم الحالي وجدول البث وأفضل عشرة ومكتبتك الشخصية — MUSASHI ANIME'
-    : 'Anime news, articles, current season, airing schedule, Top 10 and your library — MUSASHI ANIME', BASE + '/hero-art.webp');
+const defaultMeta = () => setMeta('موساشي أنمي | ' + t().brand,
+  lang === 'ar' ? 'أخبار الأنمي والمقالات والموسم الحالي وجدول البث وأفضل عشرة ومكتبتك الشخصية — موساشي أنمي'
+    : 'Anime news, articles, current season, airing schedule, Top 10 and your library — موساشي أنمي', BASE + '/hero-art.webp');
 
 /* ---------- Library / favorites (localStorage, preserved) ---------- */
 window.__items = {};
@@ -978,7 +978,7 @@ async function viewHome(app) {
     const teamMembers = arr(teamRaw?.members).slice(0, 6);
     const teamBlock = `<section class="section spotlight">${sectionHead('فريق موساشي', '#/team')}
       <div class="team-home">
-        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.5.0" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.6.0" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
         ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}${teamBadge(u.role)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
       </div>
       ${teamMembers.length ? '' : `<p class="hint">المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.</p>`}
@@ -1246,7 +1246,7 @@ async function viewNewsDetail(app, id) {
       ${item.excerpt && item.excerpt !== item.body.slice(0, 220) ? `<p class="standfirst">${esc(item.excerpt)}</p>` : ''}
       <div class="byline">
         <span class="avatar">${item.authorAvatar ? `<img src="${esc(item.authorAvatar)}" alt="">` : esc((item.author || 'M').trim().charAt(0))}</span>
-        <span><b>${esc(item.author || 'MUSASHI ANIME')}${teamBadge(item.authorRole || 'admin')}</b><span>${fmtDate(item.createdAt, true)}${item.views != null ? ` · ${Number(item.views).toLocaleString()} ${t().views}` : ''}</span></span>
+        <span><b>${esc(item.author || 'موساشي أنمي')}${teamBadge(item.authorRole || 'admin')}</b><span>${fmtDate(item.createdAt, true)}${item.views != null ? ` · ${Number(item.views).toLocaleString()} ${t().views}` : ''}</span></span>
         <span class="acts">
           <button class="act-btn" id="shareBtn">${icon('share')} ${t().share}</button>
           <button class="act-btn" id="copyBtn">${icon('copy')} ${t().copyLink}</button>
@@ -1267,7 +1267,7 @@ async function viewNewsDetail(app, id) {
     ${related.length ? `<section class="section" style="max-width:820px;margin-inline:auto">${sectionHead(t().related, item.type === 'article' ? '#/articles' : '#/news')}
       <div class="news-list">${related.slice(0, 4).map(newsRow).join('')}</div></section>` : ''}`;
     window.scrollTo({ top: 0 });
-    setMeta(item.title + ' | MUSASHI ANIME', item.excerpt || item.title, item.image || BASE + '/hero-art.webp');
+    setMeta(item.title + ' | موساشي أنمي', item.excerpt || item.title, item.image || BASE + '/hero-art.webp');
     track(item.type, item.id);
     const url = location.href;
     $('#shareBtn').onclick = async () => {
@@ -1348,7 +1348,7 @@ async function viewBrowse(app, p) {
 async function viewSeason(app, p) {
   const which = p.get('which') === 'upcoming' ? 'upcoming' : 'current';
   app.innerHTML = `<div class="page-head spotlight"><h1>${which === 'upcoming' ? t().seasonUpcoming : t().seasonCurrent}</h1>
-    <p>أعمال الموسم مرتبة حسب الشعبية، مع موعد الحلقة القادمة إن توفّر.</p></div>
+    <p>أعمال الموسم مرتبة حسب الشعبية، مع موعد الحلقة القادمة.</p></div>
     <div class="tabs" style="margin-top:20px">
       <button class="${which === 'current' ? 'on' : ''}" data-go-hash="#/season">${t().seasonCurrent}</button>
       <button class="${which === 'upcoming' ? 'on' : ''}" data-go-hash="#/season?which=upcoming">${t().seasonUpcoming}</button>
@@ -1601,7 +1601,7 @@ async function viewDetails(app, id) {
         }
       })();
     }
-    setMeta(titleOf(a) + ' | MUSASHI ANIME', (descOf(a) || a.description || titleOf(a)).slice(0, 200), a.banner || a.cover || BASE + '/hero-art.webp');
+    setMeta(titleOf(a) + ' | موساشي أنمي', (descOf(a) || a.description || titleOf(a)).slice(0, 200), a.banner || a.cover || BASE + '/hero-art.webp');
     track('anime', a.id);
     $('#favBtn').onclick = () => { toggleFav(a); render(); };
     $('#statusSel').onchange = e => { if (!e.target.value) return; const e1 = ensureLib(a); e1.status = e.target.value;
@@ -1753,7 +1753,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.5.0" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.6.0" alt="شعار موساشي"><strong>موساشي <em>أنمي</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -2372,7 +2372,7 @@ async function viewUser(app, username) {
   }
   const u = j.user || {};
   const isPrivate = !j.isOwner && u.privacy && u.privacy.publicProfile === false;
-  setMeta((u.name || username) + ' | MUSASHI ANIME',
+  setMeta((u.name || username) + ' | موساشي أنمي',
     u.bio || (ar ? `ملف ${u.name || username} على موساشي أنمي` : `${u.name || username} on Musashi Anime`),
     u.cover || u.avatar || BASE + '/hero-art.webp');
   const followBtn = j.isOwner
@@ -2492,7 +2492,7 @@ async function viewAbout(app) {
   app.innerHTML = `<div class="page-head"><h1>${ar ? 'حول موساشي أنمي' : 'About Musashi Anime'}</h1>
     <p>${ar ? 'حكاية بيتٍ عربي صُنع بحب لعشّاق الأنمي.' : 'The story of a home made with love for anime fans.'}</p></div>
     <section class="about-hero"><img src="${BASE}/hero-art.webp" alt=""><div class="about-hero-shade"></div>
-      <div class="about-hero-text"><strong>MUSASHI <em>ANIME</em></strong>
+      <div class="about-hero-text"><strong>موساشي <em>أنمي</em></strong>
       <p>${ar ? 'هنا تجتمع الأخبار والمقالات ومواسم الأنمي وجداول البث وأفضل الشخصيات، مع مكتبة شخصية تحفظ أعمالك وتتابع حلقاتك أينما كنت.' : 'News, articles, seasons, broadcast schedules and beloved characters, with a personal library that follows you everywhere.'}</p></div></section>
     <div class="about-grid">
       <article class="panel"><h2>${icon('news')} ${ar ? 'أخبار تليق بشغفك' : 'News worthy of your passion'}</h2>
@@ -2569,7 +2569,7 @@ const LEGAL_PAGES = {
 function viewLegal(app, kind) {
   const page = LEGAL_PAGES[kind] || LEGAL_PAGES.privacy;
   const tabs = [['privacy', 'سياسة الخصوصية'], ['terms', 'شروط الاستخدام'], ['copyright', 'إبلاغ حقوق النشر']];
-  setMeta(page.title + ' | MUSASHI ANIME', page.sub, BASE + '/hero-art.webp');
+  setMeta(page.title + ' | موساشي أنمي', page.sub, BASE + '/hero-art.webp');
   app.innerHTML = `<article class="legal" dir="rtl">
     <div class="page-head legal-head"><h1>${page.title}</h1><p>${page.sub}</p>
       <p class="legal-meta">المشغّل: أحمد (موساشي) · اليمن · تاريخ السريان وآخر تحديث: 18 ديسمبر 2026</p></div>
@@ -2630,7 +2630,7 @@ async function viewCharacter(app, id) {
       ${arr(c.voiceActors).length ? `<h2>${ar ? 'المؤدّون' : 'Voice actors'}</h2>
         <div class="people-grid">${arr(c.voiceActors).map(v => personHtml(v, ar ? 'مؤدّي صوت' : 'Voice actor')).join('')}</div>` : ''}`;
     window.scrollTo({ top: 0 });
-    setMeta(c.name + ' | MUSASHI ANIME', (desc || c.name).slice(0, 200), c.image || BASE + '/hero-art.webp');
+    setMeta(c.name + ' | موساشي أنمي', (desc || c.name).slice(0, 200), c.image || BASE + '/hero-art.webp');
     track('character', c.id);
   } catch (e) { app.innerHTML = errorBox(e); }
 }
@@ -2660,7 +2660,7 @@ async function viewStaff(app, id) {
         : `<a class="card" href="#/browse?q=${encodeURIComponent(m.title || '')}"><div class="card-poster">${imgTag(m.cover, m.title)}</div><h3 dir="auto">${esc(m.title)}</h3>
            <div class="card-sub"><span>${esc(formatLabel(m.format))}</span>${m.role ? `<span>${esc(roleLabel(m.role))}</span>` : ''}</div></a>`).join('')}</div>` : ''}`;
     window.scrollTo({ top: 0 });
-    setMeta(c.name + ' | MUSASHI ANIME', (desc || c.name).slice(0, 200), c.image || BASE + '/hero-art.webp');
+    setMeta(c.name + ' | موساشي أنمي', (desc || c.name).slice(0, 200), c.image || BASE + '/hero-art.webp');
     track('staff', c.id);
   } catch (e) { app.innerHTML = errorBox(e); }
 }
@@ -2895,7 +2895,7 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.5.0" alt="شعار موساشي">
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.6.0" alt="شعار موساشي">
         <strong dir="auto">${esc(j.founder?.name || 'Musashi')}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
@@ -3465,7 +3465,7 @@ function applyShell() {
     const ml = $('#menuLogout'); if (ml) ml.onclick = doLogout;
   }
   $('#year').textContent = new Date().getFullYear();
-  document.title = 'MUSASHI ANIME | ' + t().brand;
+  document.title = 'موساشي أنمي | ' + t().brand;
   const bottom = [['home', 'home', t().navHome], ['news', 'news', t().navNews],
     ['season', 'calendar', t().navSeason], ['characters', 'spark', 'الشخصيات'],
     ['team', 'users', 'الفريق']];
