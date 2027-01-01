@@ -51,6 +51,23 @@ test("wallet identity: same message with LID+PN adopts phone wallet", () => {
   assert.equal(canonicalWalletJid(LID), PN);
 });
 
+test("wallet identity: merge keeps inventory, certificates and insurance", () => {
+  resetDb();
+  global.db.users[PN] = { mon: 4, xp: 1, inventory: { potion: 2 } };
+  global.db.users[LID] = { mon: 3, xp: 1, inventory: { potion: 1, shield: 2 } };
+  global.db.bank.certificates = { [PN]: [{ id: "c1" }], [LID]: [{ id: "c2" }] };
+  global.db.bank.insurance = { [LID]: { until: 50, claims: 1 } };
+  global.db.bank.scheduled = { [LID]: [{ id: "s1" }] };
+  const ok = mergeVerifiedWallets(PN, LID);
+  assert.equal(ok.ok, true);
+  assert.equal(global.db.users[PN].inventory.potion, 3);
+  assert.equal(global.db.users[PN].inventory.shield, 2);
+  assert.equal(global.db.bank.certificates[PN].length, 2);
+  assert.equal(global.db.bank.certificates[LID], undefined);
+  assert.equal(global.db.bank.insurance[PN].until, 50);
+  assert.equal(global.db.bank.scheduled[PN][0].id, "s1");
+});
+
 test("wallet identity: LID-only message does not invent a phone mapping", () => {
   resetDb();
   const message = { sender: LID, key: { participant: LID } };

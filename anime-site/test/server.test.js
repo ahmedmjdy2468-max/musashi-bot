@@ -90,7 +90,8 @@ test('health + anastasia adapter disabled by default', async () => {
 
 test('home expanded sections + legacy aliases', async () => {
   const home = await (await fetch(APP + '/api/home')).json();
-  assert.equal(home.provider, 'anilist');
+  assert.equal(home.provider, undefined);
+  assert.equal(home.trending[0].source, 'catalog');
   // Legacy duplicate aliases (season/updated) were slimmed out of the
   // payload; the frontend normHome reads currentSeason/updates directly.
   for (const k of ['featured', 'trending', 'latest', 'currentSeason', 'upcoming', 'popular', 'topRated', 'newest', 'manga', 'characters', 'genres', 'updates', 'seasonMeta']) {
@@ -101,7 +102,7 @@ test('home expanded sections + legacy aliases', async () => {
   assert.equal(home.trending[0].favourites, 321);
   assert.equal(home.characters[0].name, 'Hero');
   assert.ok(home.genres.includes('Action'));
-  assert.equal(home.updates[0].source, 'anilist-airing');
+  assert.equal(home.updates[0].source, 'airing');
   assert.equal(home.updates[0].episode, 7);
   assert.equal(home.featured[0].pinned, false); // no pins yet -> trending fallback
 });
@@ -408,7 +409,7 @@ const myNotifs = ck => getJson('/api/me/notifications', { Cookie: ck });
 
 test('v2.2 library fields sanitized + merge keeps higher progress', async () => {
   const health = await getJson('/api/health');
-  assert.equal(health.version, '3.0.0');
+  assert.equal(health.version, '3.0.8');
   const soon = Math.floor(Date.now() / 1000) + 12 * 3600;
   const far = Math.floor(Date.now() / 1000) + 10 * 86400;
   const reg = await authPost('/api/auth/register', { name: 'سارة', email: 'sara@example.com', password: 'pass1234',

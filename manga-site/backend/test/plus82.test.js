@@ -162,7 +162,7 @@ test('ZIP: تصدير stored ثم قراءة واستيراد صور مرتبة 
     { name: 'a.txt', data: new Uint8Array([1]) }]).arrayBuffer();
   await assert.rejects(() => sb.extractZipImages(noImages), /لا صور/);
   await assert.rejects(
-    () => sb.extractZipImages(new Uint8Array([1, 2, 3]).buffer), /ZIP/);
+    () => sb.extractZipImages(new Uint8Array([1, 2, 3]).buffer), /مضغوط/);
 });
 
 test('ZIP deflate: فك ضغط فصل CBZ مضغوط فعليًا', async () => {
@@ -486,24 +486,24 @@ test('تخزين عندي: المحفوظة أولًا والتصدير ثانو
     pages: 12, where: 'downloads' }));
   const page = sb.downloadsPageHTML();
   for (const s of ['التخزين عندي', 'الفصول المحفوظة على جهازك',
-    'يُحفظ على جهازك — لا يُرفع إلى السيرفر',
-    'المساحة المستخدمة تقريبًا', 'اقرأ', 'تصدير CBZ', 'حذف',
-    'استيراد فصل من ملفك (ZIP/CBZ)', 'تصدير CBZ (ثانوي)',
+    'يُحفظ على جهازك — لا يُرفع إلى الخادم',
+    'المساحة المستخدمة تقريبًا', 'اقرأ', 'تصدير ملف الفصل', 'حذف',
+    'استيراد فصل من ملفك المضغوط', 'تصدير ملف الفصل (اختياري)',
     'عمل الجهاز - الفصل 2.cbz']) {
     assert.ok(page.includes(s), 'التخزين عندي يشمل: ' + s);
   }
   assert.ok(page.indexOf('الفصول المحفوظة على جهازك') <
-    page.indexOf('تصدير CBZ (ثانوي)'), 'المحفوظة قبل التصدير الثانوي');
+    page.indexOf('تصدير ملف الفصل (اختياري)'), 'المحفوظة قبل التصدير الاختياري');
   const storage = sb.plusStorageHTML();
   for (const s of ['التخزين عندي — الفصول المحفوظة',
-    'محفوظ ✓ — اقرأ بدون نت', 'اقرأ', 'تصدير CBZ', 'حذف']) {
+    'محفوظ ✓ — اقرأ بدون نت', 'اقرأ', 'تصدير ملف الفصل', 'حذف']) {
     assert.ok(storage.includes(s), 'تخزين يشمل: ' + s);
   }
   /* خيارات ما بعد الحفظ: قراءة ثم تصدير ثانوي، لا ورقة أول ضغط */
   const sheet = sb.downloadOptionsHTML('w-site', 4);
   assert.ok(sheet.includes('محفوظ ✓ — اقرأ بدون نت'));
-  assert.ok(sheet.indexOf('اقرأ') < sheet.indexOf('تصدير CBZ'));
-  assert.ok(sheet.includes('يُحفظ على جهازك — لا يُرفع إلى السيرفر'));
+  assert.ok(sheet.indexOf('اقرأ') < sheet.indexOf('تصدير ملف الفصل'));
+  assert.ok(sheet.includes('يُحفظ على جهازك — لا يُرفع إلى الخادم'));
   assert.ok(!sheet.includes('اختر مجلد الحفظ'));
   sb.window.showDirectoryPicker = () => Promise.resolve(null);
   assert.ok(sb.downloadOptionsHTML('w-site', 4).includes('اختر مجلد الحفظ'));
@@ -517,7 +517,7 @@ test('حفظ بضغطة: زر واحد مباشر وحالة محفوظ وقائ
   assert.ok(unsaved.includes('احفظ للقراءة'));
   assert.ok(unsaved.includes('data-action="download"'));
   assert.ok(!unsaved.includes('download-device'));
-  assert.ok(!unsaved.includes('تصدير CBZ'));
+  assert.ok(!unsaved.includes('تصدير ملف الفصل'));
   /* فعل الزر يحفظ مباشرة بلا openDownloadOptions */
   const src = require('node:fs').readFileSync(
     require('node:path').join(SITE_DIR, 'src/js/80-actions-reader.js'), 'utf8');
@@ -545,7 +545,7 @@ test('حفظ بضغطة: زر واحد مباشر وحالة محفوظ وقائ
     'القائمة مخفية حتى الضغط');
   sb.ui.savedMenuKey = sb.dlKey('w-one', 1);
   const menu = sb.downloadButtonHTML('w-one', 1);
-  for (const s of ['اقرأ', 'تصدير CBZ', 'حذف',
+  for (const s of ['اقرأ', 'تصدير ملف الفصل', 'حذف',
     'data-action="read"', 'data-action="export-chapter"',
     'data-action="del-download"']) {
     assert.ok(menu.includes(s), 'قائمة محفوظ تشمل: ' + s);
@@ -554,7 +554,7 @@ test('حفظ بضغطة: زر واحد مباشر وحالة محفوظ وقائ
   assert.equal(sb.readerSaveButtonHTML({ workId: 'w-one', chapter: 1 }), '');
   const floating = sb.readerSaveButtonHTML({ workId: 'w-one', chapter: 2 });
   assert.ok(floating.includes('احفظ هذا الفصل على جهازك'));
-  assert.ok(floating.includes('يُحفظ على جهازك — لا يُرفع إلى السيرفر'));
+  assert.ok(floating.includes('يُحفظ على جهازك — لا يُرفع إلى الخادم'));
   assert.ok(floating.includes('data-action="download"'));
   /* إنجليزي */
   sb.S.settings.lang = 'en';

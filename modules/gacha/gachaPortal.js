@@ -23,6 +23,7 @@ import {
 import { getCurrentWeaponBanner } from "../../core/duels.js";
 import { ensureUserRecord } from "../../core/samurai.js";
 import { recordQuestProgress } from "../../core/quests.js";
+import { getBalance } from "../../lib/economy/currency.js";
 
 const FREE_PULL_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
@@ -150,7 +151,7 @@ const handler = async (m, { conn, bot, command, text = "" }) => {
   if (cmd === normalizeArabic("غاتشا") || cmd === normalizeArabic("بوابة_الغاتشا")) {
     const banner = getCurrentFeaturedBanner(now);
     const pity = getPityStatus(m.sender, now);
-    const cookies = Number(global.db?.users?.[m.sender]?.cookies || 0);
+    const cookies = getBalance(global.db?.users?.[m.sender] || {});
     const webUrl = gameLink("gacha", m.chat, m.sender, pushName);
     const body = portalBody({ banner, pity, cookies, webUrl });
     const isGroup = String(m.chat || "").endsWith("@g.us");

@@ -168,7 +168,7 @@ async function deliver(m, conn, text, { groupAck = true } = {}) {
 async function replyGameLink(m, conn, game) {
   let url = game.url;
   if (url.startsWith("/games/")) url = gameLink(game.id, m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
-  if (!url) return m.reply("⚙️ رابط ألعاب الويب غير مهيأ. اطلب من المالك ضبط GAMES_URL على رابط HTTPS عام.");
+  if (!url) return m.reply("⚙️ خدمة ألعاب الموقع غير جاهزة بعد. اطلب من المالك تهيئتها ثم أعد المحاولة.");
   const body = `🎮 *${game.name}*\n${game.description}\n\n👇 افتح اللعبة من الزر الأخضر بالأسفل.`;
   const isGroup = String(m.chat || "").endsWith("@g.us");
   try {

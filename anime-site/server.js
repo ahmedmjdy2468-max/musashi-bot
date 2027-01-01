@@ -2217,6 +2217,24 @@ function sendJson(res, code, obj, opts = {}) {
   sendBody(res, code, Buffer.from(JSON.stringify(obj)),
     { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache });
 }
+const PUBLIC_SOURCE = {
+  anilist: 'catalog', jikan: 'catalog', kitsu: 'catalog',
+  'anilist-airing': 'airing', 'anilist-updated': 'updated', 'jikan-airing': 'airing',
+};
+function hidePublicCatalogMeta(value) {
+  if (Array.isArray(value)) return value.map(hidePublicCatalogMeta);
+  if (!value || typeof value !== 'object') return value;
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (k === 'provider') continue;
+    if (k === 'source' && typeof v === 'string' && PUBLIC_SOURCE[v]) out[k] = PUBLIC_SOURCE[v];
+    else out[k] = hidePublicCatalogMeta(v);
+  }
+  return out;
+}
+function sendPublicCatalog(res, code, obj, opts = {}) {
+  return sendJson(res, code, hidePublicCatalogMeta(obj), opts);
+}
 function sendText(res, code, body, contentType, extra = {}) {
   sendBody(res, code, Buffer.from(String(body)), { 'Content-Type': contentType, ...extra });
 }
@@ -2417,7 +2435,7 @@ const server = http.createServer(async (req, res) => {
       if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
       if (await forum.handle(req, res, { p, url, ip })) return; // forum API (forum.js)
 
-      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '3.0.0', translationConfigured: translationConfigured(), catalog: sourceStatus('anilist') === 'ok' || sourceStatus('jikan') === 'ok' || sourceStatus('kitsu') === 'ok' ? 'ok' : 'degraded', basePath: BASE_PATH, time: new Date().toISOString() });
+      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '3.0.8', translationConfigured: translationConfigured(), catalog: sourceStatus('anilist') === 'ok' || sourceStatus('jikan') === 'ok' || sourceStatus('kitsu') === 'ok' ? 'ok' : 'degraded', basePath: BASE_PATH, time: new Date().toISOString() });
       if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, isAdmin(req) ? sourcesPayload() : publicSourcesPayload());
       const translateMatch = /^\/api\/anime\/(.+)\/translate$/.exec(p);
       if (translateMatch && req.method === 'POST') {
@@ -2428,26 +2446,26 @@ const server = http.createServer(async (req, res) => {
           return sendJson(res, 401, { error: 'not_logged_in', message: 'سجّل الدخول لطلب الترجمة، أو انتظر ظهورها هنا قريبًا.' });
         if (rateLimited(translateHits, tu ? `u:${tu.id}` : `ip:${ip}`, 10)) return sendJson(res, 429, { error: 'rate_limited', message: 'محاولات ترجمة كثيرة، انتظر قليلًا ثم حاول مجددًا.' });
         const r = await getDetails(safeDecode(translateMatch[1]), { forceTranslate: true });
-        return sendJson(res, 200, r);
+        return sendPublicCatalog(res, 200, r);
       }
-      if (p === '/api/home') return sendJson(res, 200, await getHome(), { publicCache: 60 });
+      if (p === '/api/home') return sendPublicCatalog(res, 200, await getHome(), { publicCache: 60 });
       if (p === '/api/search/all') {
         const q = clean(url.searchParams.get('q'), 100);
         if (!q) return sendJson(res, 400, { error: 'q_required' });
-        return sendJson(res, 200, await getSearchAll(q), { publicCache: 60 });
+        return sendPublicCatalog(res, 200, await getSearchAll(q), { publicCache: 60 });
       }
-      if (p === '/api/search') { const r = await getSearch(url.searchParams); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
-      if (p === '/api/top') { const r = await getTop(url.searchParams); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
-      if (p === '/api/season') { const r = await getSeason(url.searchParams.get('which') === 'upcoming' ? 'upcoming' : 'current'); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
-      if (p === '/api/schedule') { const r = await getSchedule(); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
+      if (p === '/api/search') { const r = await getSearch(url.searchParams); return sendPublicCatalog(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
+      if (p === '/api/top') { const r = await getTop(url.searchParams); return sendPublicCatalog(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
+      if (p === '/api/season') { const r = await getSeason(url.searchParams.get('which') === 'upcoming' ? 'upcoming' : 'current'); return sendPublicCatalog(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
+      if (p === '/api/schedule') { const r = await getSchedule(); return sendPublicCatalog(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
       if (p === '/api/characters' && req.method === 'GET')
-        return sendJson(res, 200, await getCharacters(clean(url.searchParams.get('q'), 100)), { publicCache: 60 });
+        return sendPublicCatalog(res, 200, await getCharacters(clean(url.searchParams.get('q'), 100)), { publicCache: 60 });
       if (p.startsWith('/api/staff/') && req.method === 'GET')
-        return sendJson(res, 200, await getStaff(safeDecode(p.slice('/api/staff/'.length))), { publicCache: 300 });
+        return sendPublicCatalog(res, 200, await getStaff(safeDecode(p.slice('/api/staff/'.length))), { publicCache: 300 });
       if (p.startsWith('/api/character/') && req.method === 'GET')
-        return sendJson(res, 200, await getCharacter(safeDecode(p.slice(15))), { publicCache: 300 });
+        return sendPublicCatalog(res, 200, await getCharacter(safeDecode(p.slice(15))), { publicCache: 300 });
       if (p === '/api/team' && req.method === 'GET') return sendJson(res, 200, teamPayload(), { publicCache: 60 });
-      if (p.startsWith('/api/anime/')) return sendJson(res, 200, await getDetails(safeDecode(p.slice(11))), { publicCache: 300 });
+      if (p.startsWith('/api/anime/')) return sendPublicCatalog(res, 200, await getDetails(safeDecode(p.slice(11))), { publicCache: 300 });
       if (p === '/api/anastasia/news') return sendJson(res, 200, await anastasiaNews());
       if (p === '/api/site-config' && req.method === 'GET') return sendJson(res, 200, siteConfig(), { publicCache: 60 });
 

@@ -463,7 +463,7 @@ function vProfile(){
   return pageHead(t('myProfile'))+
    '<div class="notif-empty"><div class="bell-wrap">'+ic('user')+'</div>'+
    t('youAreBrowsingAsAGuest_27575')+
-   t('yourDataIsSavedOnThis_2a683')+fmtHM(totalReadMin())+t('reading_ef023')+completedChapters()+t('completedChapterStreak_1fe6d')+streakDays()+t('daysLogInToSyncIt_a0c96')+
+   t('yourDataIsSavedOnThis_2a683')+(effectiveLang()==='en'?fmtHM(totalReadMin()):t('hoursMinutesHM',{h:Math.floor(totalReadMin()/60),m:totalReadMin()%60}))+t('reading_ef023')+completedChapters()+t('completedChapterStreak_1fe6d')+streakDays()+t('daysLogInToSyncIt_a0c96')+
    '<div class="sub" style="margin-top:10px;line-height:1.8">'+esc(t('guestLocalStatsNote'))+'</div>'+
    '<button class="btn block" data-action="nav" data-id="auth" style="margin-top:22px;padding:15px">'+ic('user','sm')+t('logInCreateAccount_a99d1')+
    '<button class="btn ghost block" data-action="nav" data-id="stats" style="margin-top:12px">'+ic('chart','sm')+t('readingStats_fa6f0');
@@ -989,7 +989,7 @@ function vAuth(){
  if(!backendUrl()){
   h+=t('theBackendIsNotConnectedYet_f32c0')+
    t('backendURL_92ff2')+
-   '<input id="authBackendUrl" dir="ltr" style="text-align:left" placeholder="http://localhost:8787" value="">'+
+   '<input id="authBackendUrl" dir="ltr" style="text-align:left" placeholder="'+tt('الصق رابط الخادم هنا','Paste the server URL here')+'" value="">'+
    t('localExampleHttpLocalhostOrYour_64396')+
    t('saveURLAndTestIt_46ed9');
   return h+'</div>';
@@ -1016,7 +1016,7 @@ function vAuth(){
    '<div class="hint">'+esc(t('toCharactersLowercaseEnglishLettersAnd_fa9b3').replace(/<[^>]*>/g,''))+'</div>'+
    '<div class="user-status" id="regUserStatus"></div></div>'+
    '<div class="field"><label for="regEmail">'+esc(t('emailLabel'))+'</label>'+
-   '<input id="regEmail" type="email" dir="ltr" style="text-align:left" autocomplete="email" placeholder="you@example.com">'+
+   '<input id="regEmail" type="email" dir="ltr" style="text-align:left" autocomplete="email" placeholder="'+tt('اكتب بريدك هنا','you@example.com')+'">'+
    emailDomainChipsHTML('regEmail')+'</div>'+
    passwordFieldHTML('regPass',t('passwordLabel'),'new-password',true)+
    '<div class="field"><label>'+esc(t('gender'))+'</label>'+
@@ -1584,7 +1584,7 @@ document.addEventListener('submit',function(e){
      سياق آمن فقط، مع تدهور رشيق على file:// أو بلا دعم.
    - الحفظ الأساسي بضغطة واحدة: صور الصفحات Blob في IndexedDB
      عند المستخدم فقط للقراءة داخل الموقع دون نت (الحجم من
-     البايتات الفعلية، حذف/استئناف لكل صفحة). تصدير CBZ واختيار
+     البايتات الفعلية، حذف/استئناف لكل صفحة). تصدير ملف الفصل واختيار
      مجلد (95-plus) خياران ثانويان بعد الحفظ أو في التخزين.
    - إشعارات فصول جديدة: Web Push عبر الباكند إن هُيئت مفاتيح VAPID،
      وفحص دوري داخل التطبيق (عند الفتح وكل 15 دقيقة وعند العودة
@@ -1954,7 +1954,7 @@ function startChapterDownload(workId,chapter){
  }).then(function(res){
   delete ui.downloadsActive[key];
   if(res.status==='complete')
-   toast(tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+' ('+fmtBytes(res.sizeBytes)+') · '+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server'));
+   toast(tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+' ('+fmtBytes(res.sizeBytes)+') · '+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server'));
   else if(res.cancelled)
    toast(res.done
     ?t('downloadCancelledSaved_1b1cf')+res.done+t('pagesYouCanResumeTheRest_f2f35')
@@ -2009,7 +2009,7 @@ function savedChapterMenuHTML(workId,chapter){
  if(ui.savedMenuKey!==dlKey(workId,chapter))return '';
  return '<div class="saved-menu" role="menu">'+
   '<button data-action="read" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('play','sm')+tt('اقرأ','Read')+'</button>'+
-  '<button data-action="export-chapter" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('download','sm')+tt('تصدير CBZ','Export CBZ')+'</button>'+
+  '<button data-action="export-chapter" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('download','sm')+tt('تصدير ملف الفصل','Export CBZ')+'</button>'+
   '<button class="danger" data-action="del-download" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('trash','sm')+tt('حذف','Delete')+'</button></div>';
 }
 function downloadButtonHTML(workId,chapter,cls){
@@ -2033,7 +2033,7 @@ function readerSaveButtonHTML(r){
  var active=ui.downloadsActive[dlKey(r.workId,r.chapter)];
  if(active)
   return '<button class="reader-save-float saving" data-action="cancel-download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'">'+ic('x','sm')+tt('جارٍ الحفظ…','Saving…')+'</button>';
- return '<button class="reader-save-float" data-action="download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'">'+ic('download','sm')+tt('احفظ هذا الفصل على جهازك','Save this chapter on your device')+'<small>'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</small></button>';
+ return '<button class="reader-save-float" data-action="download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'">'+ic('download','sm')+tt('احفظ هذا الفصل على جهازك','Save this chapter on your device')+'<small>'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</small></button>';
 }
 
 /* --- PWA: تسجيل SW + تثبيت + تحديث آمن (المرحلة د) ---

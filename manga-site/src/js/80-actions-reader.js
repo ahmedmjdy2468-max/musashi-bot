@@ -375,7 +375,8 @@ var ACTIONS={
  'leaderboard-retry':function(){ui.leaderboard.state='idle';fetchLeaderboard(true);render(true);},
  'share-stats':function(){
    var sv=isLoggedIn()?ui.serverStats.data:null;
-   var txt=t('myReadingStatsInMusashiTotal_51a36')+fmtHM_en(sv?num(sv.readMinutes):totalReadMin())+t('text_8715d')+(sv?num(sv.completedChapters):completedChapters())+t('chapterCompleteStreak_e8a82')+(sv?num(sv.streak):streakDays())+t('daysLongestSession_2d514')+fmtHM_en(sv?num(sv.longestSessionMinutes):longestSessionMin())+t('andRanking_22043')+(myRank()?'#'+myRank():'—')+t('amongReaders_c7aae');
+   var hm=function(min){min=Math.max(0,Math.floor(Number(min)||0));return effectiveLang()==='en'?fmtHM_en(min):t('hoursMinutesHM',{h:Math.floor(min/60),m:min%60});};
+   var txt=t('myReadingStatsInMusashiTotal_51a36')+hm(sv?num(sv.readMinutes):totalReadMin())+t('text_8715d')+(sv?num(sv.completedChapters):completedChapters())+t('chapterCompleteStreak_e8a82')+(sv?num(sv.streak):streakDays())+t('daysLongestSession_2d514')+hm(sv?num(sv.longestSessionMinutes):longestSessionMin())+t('andRanking_22043')+(myRank()?'#'+myRank():'—')+t('amongReaders_c7aae');
    shareContent({title:t('myReadingStatsInMusashi'),text:txt,
     url:appUrl(routeToHash({view:'stats'})),
     copyMsg:t('readingSummaryCopied')});
@@ -1068,10 +1069,10 @@ function readerDownloadRowHTML(r){
  if(active)
   return '<button class="row" data-action="cancel-download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info"><span class="t" style="display:block">'+tt('إلغاء الحفظ','Cancel saving')+'</span><span class="m">'+tt('جارٍ الحفظ على جهازك…','Saving on your device…')+'</span></span>'+ic('x')+'</button>';
  if(entry&&entry.status==='complete')
-  return '<div class="row"><span class="info"><span class="t" style="display:block">'+tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+'</span><span class="m">'+num(entry.pageCount)+' '+tt('صفحة','pages')+' · '+fmtBytes(num(entry.sizeBytes))+' · '+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</span></span>'+ic('checkCircle')+'</div>'+
-   '<button class="row" data-action="export-chapter" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info"><span class="t" style="display:block">'+tt('تصدير CBZ','Export CBZ')+'</span><span class="m">'+tt('خيار ثانوي: ملف في مجلد التنزيلات','Secondary: a file in Downloads')+'</span></span>'+ic('download')+'</button>'+
+  return '<div class="row"><span class="info"><span class="t" style="display:block">'+tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+'</span><span class="m">'+num(entry.pageCount)+' '+tt('صفحة','pages')+' · '+fmtBytes(num(entry.sizeBytes))+' · '+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</span></span>'+ic('checkCircle')+'</div>'+
+   '<button class="row" data-action="export-chapter" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info"><span class="t" style="display:block">'+tt('تصدير ملف الفصل','Export CBZ')+'</span><span class="m">'+tt('خيار اختياري: ملف في مجلد التنزيلات','Secondary: a file in Downloads')+'</span></span>'+ic('download')+'</button>'+
    '<button class="row" data-action="del-download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info"><span class="t" style="display:block">'+tt('حذف المحفوظ','Delete saved chapter')+'</span></span>'+ic('trash')+'</button>';
- return '<button class="row" data-action="download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info"><span class="t" style="display:block">'+tt('احفظ هذا الفصل على جهازك','Save this chapter on your device')+'</span><span class="m">'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</span></span>'+ic('download')+'</button>';
+ return '<button class="row" data-action="download" data-id="'+esc(r.workId)+'" data-ch="'+esc(r.chapter)+'"><span class="info"><span class="t" style="display:block">'+tt('احفظ هذا الفصل على جهازك','Save this chapter on your device')+'</span><span class="m">'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</span></span>'+ic('download')+'</button>';
 }
 ACTIONS['reader-more']=function(){
  var r=ui.reader;if(!r)return;

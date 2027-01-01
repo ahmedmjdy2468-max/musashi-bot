@@ -14,6 +14,8 @@ import { scopedWebLink } from "../../lib/bank/webToken.js";
 import { displayJid } from "../../core/privacy.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
 import { getGameHistory } from "../../core/casino.js";
+import { getBalance } from "../../lib/economy/currency.js";
+import { WEB_NOT_READY } from "../../core/publicCopy.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
 
 const HUB_COMMANDS = ["هاب", "المركز", "مركز_الألعاب", "مركز_الالعاب", "العاب_ويب", "ألعاب_ويب"];
@@ -27,7 +29,7 @@ async function sendHub(m, conn) {
   const acc = ensureBankAccount(m.sender);
   if (!acc) return m.reply("⚠️ تعذّر فتح حسابك.");
   const user = global.db?.users?.[m.sender] || {};
-  const wallet = Number(user.cookies || 0);
+  const wallet = getBalance(user);
   const bank = Number(acc.balance || 0);
   const history = getGameHistory(m.sender, 20);
   const wins = winsFromHistory(history);
@@ -53,7 +55,7 @@ async function sendHub(m, conn) {
     "> 🎉 *حفلة الألعاب:* صيد النجوم · جواهر · ذاكرة الألوان · رميات السلة · متاهة الكنز · ألوان مخادعة · ترتيب الأرقام (أو *.حفلة_الألعاب*)",
     "> 🏦 *أنظمة بأمر واحد:* 🎴 *.غاتشا* · 🗡️ *.الاسلحة* · 🏦 *.بنك* · 👑 *.توب* · ⚔️ *.عشيرة* · 🎛️ *.لوحة_البوت*",
     "> 🎰 *كازينو:* روليت · ألغام",
-    url ? "> ⏳ الرابط صالح ساعة واحدة — اطلب رابطاً جديداً بعد انتهائه" : "> ⚙️ خدمة ويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
+    url ? "> ⏳ زر الفتح صالح ساعة واحدة — أعد .هاب بعد انتهائه" : `> ${WEB_NOT_READY}`,
     MENU_BORDER,
     `> *${creditLine()}*`,
   ].join("\n");

@@ -13,6 +13,8 @@ import { IDENTITY } from "../../core/theme.js";
 import { openWebviewButton, ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 import { casinoLink } from "../../lib/gamesWeb.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
+import { getBalance } from "../../lib/economy/currency.js";
+import { WEB_NOT_READY } from "../../core/publicCopy.js";
 import {
   rouletteSpinShared,
   parseRouletteBet,
@@ -56,10 +58,10 @@ function rouletteCard(m, conn, isGroup) {
     MENU_BORDER,
     `> 🎯 *الرهانات:* احمر · اسود · زوجي · فردي (×2) · رقم محدد (×36)`,
     `> 💰 *الحدود:* من ${CASINO_MIN_BET} إلى ${CASINO_MAX_BET} مون`,
-    `> 👛 *المحفظة:* ${Number(user.cookies || 0)} · 🏦 *البنك:* ${Number(acc?.balance || 0)}`,
+    `> 👛 *المحفظة:* ${getBalance(user)} · 🏦 *البنك:* ${Number(acc?.balance || 0)}`,
     "",
     `> 📌 الصيغة: *.روليت <مبلغ> <نوع>* — مثال: *.روليت 500 احمر* أو *.روليت 500 رقم 7*`,
-    url ? "> ♾️ الرابط مفتوح دائماً — لا تنتهي صلاحيته" : "> ⚙️ خدمة ويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
+    url ? "> 👇 افتح اللعبة من الزر الأخضر بالأسفل." : `> ${WEB_NOT_READY}`,
     MENU_BORDER,
     `> *${creditLine()}*`,
   ].join("\n");
@@ -103,13 +105,13 @@ function minesCard(m, conn, isGroup) {
     `> 🕸️ *الشبكة:* ${MINES_SIZE} خانة (5×5) · 3 ألغام مخبأة · ${MINES_SAFE} خانة آمنة`,
     `> 📈 المضاعف لا يقل عن ×1.18 لكل خانة آمنة ويزيد بعمق الجولة (عائد متوقع ≥102% حتى ${MINES_AUTO_CASHOUT_AT} خانة)`,
     `> ⚠️ عند ${MINES_AUTO_CASHOUT_AT} خانة آمنة سحب تلقائي إجباري — لا استمرار بعدها لأن المضاعف مُسقَّف وتنهار قيمته`,
-    `> 👛 *المحفظة:* ${Number(user.cookies || 0)} · 🏦 *البنك:* ${Number(acc?.balance || 0)}`,
+    `> 👛 *المحفظة:* ${getBalance(user)} · 🏦 *البنك:* ${Number(acc?.balance || 0)}`,
     "",
     `> 📌 الصيغ:`,
     `> 　.الغام <مبلغ> — بدء جولة`,
     `> 　.الغام فك <1-${MINES_SIZE}> — كشف خانة`,
     `> 　.الغام سحب — سحب أرباحك وإغلاق الجولة`,
-    url ? "> ♾️ الرابط مفتوح دائماً — لا تنتهي صلاحيته" : "> ⚙️ خدمة ويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)",
+    url ? "> 👇 افتح اللعبة من الزر الأخضر بالأسفل." : `> ${WEB_NOT_READY}`,
     MENU_BORDER,
     `> *${creditLine()}*`,
   ].join("\n");
