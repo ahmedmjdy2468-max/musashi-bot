@@ -1,8 +1,8 @@
-import { fetchTextWithRetry } from "../../lib/apiHelper.js";
 import { normalizeArabic } from "../../core/normalizeArabic.js";
-import { formatBox, createAdReplyContext } from "../../core/theme.js";
+import { formatBox, createAdReplyContext, IDENTITY } from "../../core/theme.js";
 import { isIP } from "node:net";
-import { isPrivateIp } from "../../lib/downloads/safeDownload.js";
+import { isPrivateIp, assertPublicUrl } from "../../lib/downloads/safeDownload.js";
+import { ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 
 function styledReply(title, text) {
     return formatBox(title, String(text || "").split("\n"));
@@ -105,54 +105,25 @@ export async function extractViewOnceMedia(m, conn) {
     };
 }
 
-/**
- * تقصير رابط عبر خدمات مجانية مع مهلة 15 ثانية وإعادة محاولة
- */
-export async function shortenUrlWithFallback(targetUrl) {
-    const safeUrl = validateSafeUrl(targetUrl);
+/** التقصير عبر خدمات طرف ثالث أُوقف. الرابط الأصلي يُفتح بزر أخضر. */
+export async function shortenUrlWithFallback() {
+    throw new Error("تقصير الروابط عبر خدمة غير رسمية غير متاح");
+}
 
-    // المصدر الأول: is.gd
-    try {
-        const res = await fetchTextWithRetry(
-            `https://is.gd/create.php?format=simple&url=${encodeURIComponent(safeUrl)}`,
-            {},
-            { timeoutMs: 15000, retries: 1 }
-        );
-        const short = String(res || "").trim();
-        if (/^https?:\/\/is\.gd\/\w+/i.test(short)) {
-            return short;
-        }
-    } catch {
-        // الانتقال للمصدر الاحتياطي
-    }
-
-    // المصدر الثاني: tinyurl.com
-    try {
-        const res = await fetchTextWithRetry(
-            `https://tinyurl.com/api-create.php?url=${encodeURIComponent(safeUrl)}`,
-            {},
-            { timeoutMs: 15000, retries: 1 }
-        );
-        const short = String(res || "").trim();
-        if (/^https?:\/\/tinyurl\.com\/\w+/i.test(short)) {
-            return short;
-        }
-    } catch {
-        // الانتقال للمصدر الثالث
-    }
-
-    // المصدر الثالث: v.gd
-    const res = await fetchTextWithRetry(
-        `https://v.gd/create.php?format=simple&url=${encodeURIComponent(safeUrl)}`,
-        {},
-        { timeoutMs: 15000, retries: 1 }
+async function sendGreenUrl(conn, m, command, page, title, body) {
+    const fallback = webCtaFallback(body, `.${command}`);
+    const sent = await sendInteractiveCard(
+        conn,
+        m.chat,
+        {
+            title,
+            body,
+            fallbackBody: fallback,
+            buttons: [ctaUrlButton("افتح الرابط", page)],
+        },
+        m,
     );
-    const short = String(res || "").trim();
-    if (/^https?:\/\/v\.gd\/\w+/i.test(short)) {
-        return short;
-    }
-
-    throw new Error("تعذر تقصير الرابط حالياً من جميع المصادر المتاحة.");
+    if (!sent) await m.reply(fallback);
 }
 
 const handler = async (m, { conn, text, command }) => {
@@ -205,13 +176,16 @@ const handler = async (m, { conn, text, command }) => {
                     )
                 );
             }
-            const shortUrl = await shortenUrlWithFallback(rawUrl);
-            return await m.reply(
-                styledReply(
-                    "تقصير الروابط",
-                    `✅ *تم اختصار الرابط بنجاح:*\n\n🔗 *الأصلي:* ${rawUrl}\n⚡ *المختصر:* ${shortUrl}`
-                )
+            const safeUrl = validateSafeUrl(rawUrl);
+            await sendGreenUrl(
+                conn,
+                m,
+                command || "تقصير",
+                safeUrl,
+                "فتح الرابط",
+                `🔗 *فتح الرابط*\n\nالبوت لا يقصّر الروابط عبر خدمة غير رسمية، ولا يعرض رابطاً خاماً.\n> *${IDENTITY.signature}*`,
             );
+            return;
         }
 
         // 3) جلب محتوى رابط (.جلب)
@@ -227,16 +201,24 @@ const handler = async (m, { conn, text, command }) => {
             }
 
             const safeUrl = validateSafeUrl(rawUrl);
+            await assertPublicUrl(safeUrl);
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), 15000);
             let res;
             try {
                 res = await fetch(safeUrl, {
                     signal: controller.signal,
-                    headers: { "User-Agent": "MusashiBot/2.0" }
+                    headers: { "User-Agent": "MusashiBot/2.0" },
+                    redirect: "manual",
                 });
             } finally {
                 clearTimeout(timer);
+            }
+
+            if ([301, 302, 303, 307, 308].includes(res.status)) {
+                return await m.reply(
+                    styledReply("جلب الرابط", "❌ إعادة التوجيه غير مدعومة في الجلب المباشر.")
+                );
             }
 
             if (!res.ok) {
@@ -255,10 +237,19 @@ const handler = async (m, { conn, text, command }) => {
                 );
             }
 
+            if (contentType.includes("text/html")) {
+                return await m.reply(
+                    styledReply(
+                        "جلب الرابط",
+                        "صفحات الويب لا تُكشط. أرسل رابط ملف مباشر، أو افتح الصفحة بنفسك."
+                    )
+                );
+            }
+
             if (contentType.includes("image/")) {
                 return await conn.sendMessage(
                     m.chat,
-                    { image: buf, caption: `🌐 *تم الجلب من:* ${safeUrl}\n*『 𝑀𝑈𝑆𝐴𝑆𝐻𝐼 𝐵𝑂𝑇 ⚔️ 』*`, ...msgUrl() },
+                    { image: buf, caption: `🌐 *تم جلب الملف*\n> *${IDENTITY.signature}*`, ...msgUrl() },
                     { quoted: m }
                 );
             }
@@ -266,7 +257,7 @@ const handler = async (m, { conn, text, command }) => {
             if (contentType.includes("video/")) {
                 return await conn.sendMessage(
                     m.chat,
-                    { video: buf, caption: `🌐 *تم الجلب من:* ${safeUrl}\n*『 𝑀𝑈𝑆𝐴𝑆𝐻𝐼 𝐵𝑂𝑇 ⚔️ 』*`, ...msgUrl() },
+                    { video: buf, caption: `🌐 *تم جلب الملف*\n> *${IDENTITY.signature}*`, ...msgUrl() },
                     { quoted: m }
                 );
             }
@@ -293,7 +284,7 @@ const handler = async (m, { conn, text, command }) => {
             return await m.reply(
                 styledReply(
                     "جلب محتوى الرابط",
-                    `🌐 *الرابط:* ${safeUrl}\n📦 *النوع:* ${contentType || "text/plain"}\n\n${textBody.slice(0, 3000)}`
+                    `📦 *النوع:* ${contentType || "text/plain"}\n\n${textBody.slice(0, 3000)}`
                 )
             );
         }
@@ -309,7 +300,7 @@ handler.help = ["افتحها", "تقصير", "جلب"];
 handler.tags = ["tools"];
 handler.category = "tools";
 handler.usage = ["افتحها", "تقصير <رابط>", "جلب <رابط>"];
-handler.desc = "فتح رسائل العرض لمرة واحدة، تقصير الروابط، وجلب محتوى الروابط بأمان";
+handler.desc = "فتح رسائل العرض لمرة واحدة، فتح الرابط بزر أخضر بلا تقصير غير رسمي، وجلب ملف مباشر بلا كشط صفحات";
 handler.command = ["افتحها", "فتح_مرة", "عرض_مرة", "تقصير", "اختصار", "جلب", "فحص_رابط"];
 
 export default handler;

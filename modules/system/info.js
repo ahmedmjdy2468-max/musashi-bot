@@ -2,7 +2,7 @@ import os from 'os';
 import { IDENTITY, DEVELOPER, OFFICIAL_CHANNEL, getThemeImage, createAdReplyContext } from "../../core/theme.js";
 import { resolveInstanceOwner } from "../../core/config.js";
 import { renderBotIntroCard } from "../../core/design/cards.js";
-import { sendInteractiveCard, ctaUrlButton, quickReplyButton } from "../../lib/interactive.js";
+import { sendInteractiveCard, ctaUrlButton, quickReplyButton, webCtaFallback } from "../../lib/interactive.js";
 
 const handler = async (m, { conn, bot }) => {
   const usedRam = (process.memoryUsage().rss / 1024 / 1024).toFixed(1);
@@ -29,22 +29,18 @@ const handler = async (m, { conn, bot }) => {
   const subCount = subBots?.list?.()?.length || 0;
   const subConnected = subBots?.list?.()?.filter(b => b.connected)?.length || 0;
   const instance = resolveInstanceOwner({ bot, conn });
-  const botNumber = conn.user?.id?.split(':')[0] || IDENTITY.botPhone;
   
   const msg = `
 ╭─┈─┈─⟞ 🔱 معلومات البوت ⟝─┈─┈─╮
 ┃ ⚔️ *البوت:* ${IDENTITY.officialBotName} (${IDENTITY.botName})
-┃ 📱 *رقم البوت:* \`wa.me/+${botNumber}\`
-┃ 👑 *مالك النسخة:* \`${instance.ownerName}\` (\`+${instance.ownerPhone}\`)
+┃ 👑 *مالك النسخة:* \`${instance.ownerName}\`
 ┃ 🚀 *التشغيل:* \`${uptimeHours.toString().padStart(2, '0')}:${uptimeMins.toString().padStart(2, '0')}:${uptimeSecs.toString().padStart(2, '0')}\`
 ╰─┈─┈─⟞ 🟣 ⟝─┈─┈─╯
 
 ╭─┈─┈─⟞ 👨🏻‍💻 المطور والقناة الرسمية ⟝─┈─┈─╮
 ┃ 👨🏻‍💻 *المطور الأصلي:* \`${DEVELOPER.name}\` (${DEVELOPER.displayName})
-┃ 📞 *تواصل المطور:* \`${DEVELOPER.formattedPhone}\`
-┃ 🆔 *JID المطور:* \`${DEVELOPER.jid}\`
 ┃ 📢 *اسم القناة:* \`${OFFICIAL_CHANNEL.name}\`
-┃ 🔗 *رابط القناة:* ${OFFICIAL_CHANNEL.inviteUrl}
+┃ القناة تُفتح من الزر الأخضر بلا رقم أو رابط مكشوف.
 ╰─┈─┈─⟞ 🟡 ⟝─┈─┈─╯
 
 ╭─┈─┈─⟞ 💻 النظام والذاكرة ⟝─┈─┈─╮
@@ -71,29 +67,27 @@ const handler = async (m, { conn, bot }) => {
     modulesCount: 163,
   }).catch(() => null);
 
-  if (introCard) {
-    try {
-      await sendInteractiveCard(
-        conn,
-        m.chat,
-        {
-          title: IDENTITY.botName,
-          body: msg,
-          footer: IDENTITY.signature,
-          image: introCard,
-          buttons: [
-            ctaUrlButton("📢 القناة الرسمية", OFFICIAL_CHANNEL.inviteUrl),
-            quickReplyButton("📂 قائمة الأوامر", ".اوامر"),
-          ],
-        },
-        global.reply_status || m
-      );
-      return;
-    } catch {}
-  }
+  const fallback = webCtaFallback(msg, ".معلومات");
+  const sent = await sendInteractiveCard(
+    conn,
+    m.chat,
+    {
+      title: IDENTITY.botName,
+      body: msg,
+      fallbackBody: fallback,
+      footer: IDENTITY.signature,
+      image: introCard || undefined,
+      buttons: [
+        ctaUrlButton("📢 القناة الرسمية", OFFICIAL_CHANNEL.inviteUrl),
+        quickReplyButton("📂 قائمة الأوامر", ".اوامر"),
+      ],
+    },
+    global.reply_status || m
+  ).catch(() => null);
+  if (sent) return;
 
   await conn.sendMessage(m.chat, {
-    text: msg,
+    text: fallback,
     contextInfo: createAdReplyContext(m.sender, { bot, img: getThemeImage(bot) })
   }, { quoted: global.reply_status || m });
 };
