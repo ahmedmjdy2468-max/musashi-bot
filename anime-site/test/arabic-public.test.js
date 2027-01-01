@@ -45,6 +45,14 @@ test('season and characters stay readable on the phone', () => {
   assert.match(css, /\.rail\.home-rail:not\(\.home-rail-all\)>:nth-child\(n\+5\)\{display:none\}/);
 });
 
+test('desktop home season and characters show complete cards', () => {
+  assert.match(css, /@media\(min-width:1100px\)\{\s*\.section\.spotlight \.rail\.home-rail\{[^}]*grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.section\.spotlight \.rail\.home-rail>:nth-child\(n\+13\)\{display:none\}/);
+  assert.match(css, /@media\(min-width:1100px\)\{[\s\S]*\.section\.spotlight \.people-rail\{[^}]*grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.section\.spotlight \.people-rail>:nth-child\(n\+13\)\{display:none\}/);
+  assert.match(js, /fmtNum\(m\.chapters\)/);
+});
+
 test('titles stay original and public errors stay Arabic without vendor wording', () => {
   assert.match(js, /العناوين تبقى أصلية دائمًا/);
   assert.match(js, /function publicErrorText/);
