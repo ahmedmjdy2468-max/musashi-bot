@@ -17,7 +17,7 @@ function seedState(){
   ownerId:'',loggedOut:true,privacy:{showEmail:false,showLibrary:true,showComments:true},
   syncMeta:{stamps:{},deleted:{},lastSeq:0,lastPushStamp:0,accountId:''},
   phase2Migrated:true,
-  settings:{theme:'amoled',accent:'sky',accentCustom:'#63b3f7',readDir:'rtl',night:true,font:'plex',cols:2,lang:'device',readerMode:'vertical',continueHome:true,pip:false,pipAuto:false,notifChapters:true,notifInteractions:true,autoSpeed:2.0}
+  settings:{theme:'amoled',accent:'sky',accentCustom:'#63b3f7',readDir:'rtl',night:true,font:'plex',cols:2,lang:'ar',readerMode:'vertical',continueHome:true,pip:false,pipAuto:false,notifChapters:true,notifInteractions:true,autoSpeed:2.0}
  };
 }
 var S;

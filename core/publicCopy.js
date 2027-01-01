@@ -39,3 +39,7 @@ export function sanitizePublicText(input, fallback = "تعذّر إكمال ال
 export function publicFailure(err, fallback) {
   return sanitizePublicText(err?.message || err, fallback);
 }
+
+/** رسالة عامة عندما تكون خدمة الموقع غير جاهزة — بلا أسماء إعدادات. */
+export const WEB_NOT_READY =
+  "⚙️ خدمة الموقع غير جاهزة بعد. اطلب من المالك تهيئتها ثم أعد المحاولة.";

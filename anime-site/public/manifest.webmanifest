@@ -22,9 +22,9 @@
     }
   ],
   "lang": "ar",
-  "name": "MUSASHI ANIME — أخبار أنمي موساشي",
+  "name": "موساشي أنمي — أخبار أنمي موساشي",
   "scope": "/anime/",
-  "short_name": "Musashi Anime",
+  "short_name": "موساشي أنمي",
   "start_url": "/anime/#/home",
   "theme_color": "#08070d",
   "shortcuts": [

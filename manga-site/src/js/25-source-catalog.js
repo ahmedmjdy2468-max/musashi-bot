@@ -10,7 +10,7 @@
 var SOURCE_CATALOG_FIELDS=['id','name','baseUrl','sExt','headers','sorts',
  'sortUrls','listUrl','tagPrefix','genre','genreUrls','olds'];
 var SOURCE_CATALOG_KNOWN=['MAD','Them','Licensed'];
-var SOURCE_CATALOG_UNLICENSED='مصدر خارجي غير مرخّص: التعريف معروف لفحص الصحة والعرض فقط، ولا يُجلب منه أي محتوى (لا كشط ولا تجاوز حماية). المحتوى المتاح من كتالوج موساشي المرخّص فقط.';
+var SOURCE_CATALOG_UNLICENSED='مصدر خارجي غير مرخّص: للعرض والفحص فقط، ولا يُجلب منه أي محتوى.';
 var SOURCE_CATALOG_STATUS_AR={working:'يعمل',partial:'جزئي',down:'متوقف',protected:'محمي'};
 var SOURCE_CATALOG_TTL_MS=6*60*60*1000;
 var SOURCE_CATALOG_URL_KEY='musashi_source_catalog_url_v1';
@@ -115,7 +115,7 @@ function validateSourceCatalogUrl(value){
   return{ok:false,error:'رابط كتالوج المصادر غير صالح.'};}
  if(u.protocol!=='https:'||u.hostname!=='raw.githubusercontent.com'||
     u.username||u.password)
-  return{ok:false,error:'رابط الكتالوج يجب أن يكون HTTPS على raw.githubusercontent.com فقط.'};
+  return{ok:false,error:'رابط كتالوج المصادر يجب أن يكون رابط ملف عام وآمن.'};
  return{ok:true,url:u.href};
 }
 
@@ -263,6 +263,7 @@ var SourceCatalog=(function(){
   },
   state:function(){return state;},
   statusLabel:function(status){
+   if(status==='unknown')return 'غير معروف';
    return SOURCE_CATALOG_STATUS_AR[status]||status||'';
   }
  };
@@ -307,18 +308,18 @@ function sourceCatalogCardHTML(){
  var cacheTxt=st.isDefault
   ?tt('افتراضي مدمج','Built-in default')
   :st.fetchedAt
-  ?(st.stale?tt('كاش قديم (فشل التحديث — يُعرض آخر محفوظ)','Stale cache (refresh failed — showing last saved)')
-    :st.cached?tt('من الكاش','From cache'):tt('محدّث الآن','Fresh'))
-  :tt('لا كاش بعد','No cache yet');
+  ?(st.stale?tt('نسخة قديمة (فشل التحديث — تُعرض آخر محفوظة)','Old copy (refresh failed — showing last saved)')
+    :st.cached?tt('من النسخة المحفوظة','From the saved copy'):tt('محدّث الآن','Fresh'))
+  :tt('لا نسخة محفوظة بعد','No saved copy yet');
  var h='<div class="card" style="margin-bottom:14px;overflow:hidden"><b>'+
-  tt('كتالوج المصادر البعيد (sources.json)','Remote source catalog (sources.json)')+'</b>'+
+  tt('كتالوج المصادر البعيد','Remote source catalog')+'</b>'+
   '<div class="hint" style="line-height:1.8;margin-top:8px">'+
-  tt('المصادر العربية الافتراضية مدمجة وتظهر فورًا بلا رابط. اختياريًا ضع رابط ملف JSON على raw.githubusercontent.com لتجاوزها؛ تحديث نطاق مصدر أو إضافة مصدر يكون بتحرير الملف فقط دون إعادة نشر الموقع. المصادر الخارجية (MAD/Them) لفحص الصحة والعرض فقط ولا يُجلب منها محتوى غير مرخّص؛ المحتوى من كتالوج موساشي المرخّص فقط.',
-     'Built-in Arabic sources appear immediately with no URL. Optionally paste a JSON file URL on raw.githubusercontent.com to override them; updating a domain or adding a source is a JSON edit only, no redeploy. External sources (MAD/Them) are health-check/display only with no unlicensed content fetching; content comes from the licensed Musashi catalog only.')+'</div>'+
+  tt('المصادر العربية الافتراضية مدمجة وتظهر فورًا بلا رابط. اختياريًا ضع رابط ملف مصادر عام لتجاوزها؛ تحديث المصدر يكون بتحرير ذلك الملف فقط. المصادر الخارجية للفحص والعرض فقط، ولا يُجلب منها محتوى غير مرخّص؛ المحتوى من كتالوج موساشي المرخّص فقط.',
+     'Built-in Arabic sources appear immediately with no URL. Optionally paste a public source-file URL to override them; updating a source is a file edit only. External sources are for checking and display only, with no unlicensed content fetching; content comes from the licensed Musashi catalog only.')+'</div>'+
   '<div class="field" style="margin-top:12px"><label for="sourceCatalogUrl">'+
   tt('رابط كتالوج المصادر (اختياري — تجاوز الافتراضي)','Source catalog URL (optional override)')+'</label>'+
   '<input id="sourceCatalogUrl" dir="ltr" style="text-align:left;width:100%;box-sizing:border-box" '+
-  'placeholder="https://raw.githubusercontent.com/USER/REPO/main/sources.json" value="'+
+  'placeholder="'+tt('الصق رابط ملف المصادر هنا','Paste the sources file URL here')+'" value="'+
   esc(url)+'"></div>'+
   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
   '<button class="btn" data-action="source-catalog-save" style="flex:1 1 140px;min-height:44px">'+
@@ -327,7 +328,7 @@ function sourceCatalogCardHTML(){
   ic('refresh','sm')+tt('تحديث الآن','Refresh now')+'</button></div>'+
   '<div class="sub" style="margin-top:10px;line-height:1.9">'+
   tt('آخر تحديث: ','Last updated: ')+esc(updated)+' · '+
-  tt('حالة الكاش: ','Cache: ')+esc(cacheTxt)+' · '+
+  tt('حالة النسخة: ','Copy status: ')+esc(cacheTxt)+' · '+
   tt('المصادر: ','Sources: ')+num(list.length)+
   (st.diagnostics&&st.diagnostics.length
    ?' · '+tt('تعريفات متخطاة: ','Skipped definitions: ')+num(st.diagnostics.length):'')+
@@ -346,11 +347,11 @@ function sourceCatalogCardHTML(){
    return '<div class="row" style="min-width:0;flex-wrap:wrap"><span class="set-icon">'+
     ic(s.licensed?'checkCircle':'globe')+'</span>'+
     '<div class="info" style="min-width:0;flex:1 1 150px"><div class="t">'+esc(dispName)+
-    ' <span class="badge">'+esc(s.sExt)+'</span></div>'+
+    ' <span class="badge">'+esc(s.licensed?tt('مرخّص','Licensed'):tt('غير مرخّص','Unlicensed'))+'</span></div>'+
     '<div class="m" dir="ltr" style="text-align:left;overflow-wrap:anywhere">'+
-    esc(s.baseUrl)+'</div>'+
+    esc((function(){try{return new URL(s.baseUrl).hostname;}catch(e){return s.baseUrl;}})())+'</div>'+
     '<div class="m">'+tt('الحالة: ','Status: ')+
-    esc(tt(SourceCatalog.statusLabel(status),status))+
+    esc(tt(SourceCatalog.statusLabel(status),status==='unknown'?'Unknown':status))+
     (s.licensed?' · '+tt('مرخّص — بحث وفصول وصفحات من كتالوج الموقع','Licensed — search/chapters/pages from the site catalog')
      :' · '+esc(tt(s.reason||SOURCE_CATALOG_UNLICENSED,
        'Unlicensed external source: definition known for health-check/display only, no content is fetched. Content comes from the licensed Musashi catalog only.')))+

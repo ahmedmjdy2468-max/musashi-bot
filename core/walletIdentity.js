@@ -58,6 +58,9 @@ function walletSnapshot(jid) {
     savings: num(acc.savings),
     vault: num(acc.vault?.amount ?? acc.vault),
     loans: loans.length,
+    items: Object.values(user.inventory && typeof user.inventory === "object" ? user.inventory : {})
+      .reduce((sum, qty) => sum + Math.max(0, num(qty)), 0),
+    certs: Array.isArray(store.bank?.certificates?.[jid]) ? store.bank.certificates[jid].length : 0,
   };
 }
 
@@ -70,11 +73,30 @@ function checksum(a, b) {
     savings: a.savings + b.savings,
     vault: a.vault + b.vault,
     loans: a.loans + b.loans,
+    items: a.items + b.items,
+    certs: a.certs + b.certs,
   };
 }
 
 function sameSum(expected, actual) {
-  return ["mon", "cookies", "xp", "bank", "savings", "vault", "loans"].every((k) => expected[k] === actual[k]);
+  return ["mon", "cookies", "xp", "bank", "savings", "vault", "loans", "items", "certs"].every((k) => expected[k] === actual[k]);
+}
+
+function mergeInventory(canonUser, aliasUser) {
+  const aliasBag = aliasUser?.inventory;
+  if (!aliasBag || typeof aliasBag !== "object") return;
+  const bag = (canonUser.inventory && typeof canonUser.inventory === "object") ? canonUser.inventory : {};
+  for (const [id, qty] of Object.entries(aliasBag)) {
+    bag[id] = Math.max(0, num(bag[id])) + Math.max(0, num(qty));
+  }
+  canonUser.inventory = bag;
+}
+
+function moveKeyed(store, aliasJid, canonicalJid, mergeFn) {
+  if (!store || typeof store !== "object" || store[aliasJid] == null) return;
+  if (store[canonicalJid] == null) store[canonicalJid] = store[aliasJid];
+  else if (mergeFn) store[canonicalJid] = mergeFn(store[canonicalJid], store[aliasJid]);
+  delete store[aliasJid];
 }
 
 function clone(value) {
@@ -116,6 +138,12 @@ export function mergeVerifiedWallets(canonicalJid, aliasJid, { dryRun = false } 
     bankAlias: clone(store.bank?.accounts?.[aliasJid]),
     loansCanon: clone(store.bank?.loans?.[canonicalJid]),
     loansAlias: clone(store.bank?.loans?.[aliasJid]),
+    certsCanon: clone(store.bank?.certificates?.[canonicalJid]),
+    certsAlias: clone(store.bank?.certificates?.[aliasJid]),
+    insCanon: clone(store.bank?.insurance?.[canonicalJid]),
+    insAlias: clone(store.bank?.insurance?.[aliasJid]),
+    schedCanon: clone(store.bank?.scheduled?.[canonicalJid]),
+    schedAlias: clone(store.bank?.scheduled?.[aliasJid]),
   };
 
   try {
@@ -127,8 +155,9 @@ export function mergeVerifiedWallets(canonicalJid, aliasJid, { dryRun = false } 
       if (aliasUser.cookies != null || canonUser.cookies != null) {
         addNum(canonUser, "cookies", aliasUser.cookies);
       }
+      mergeInventory(canonUser, aliasUser);
       for (const [key, value] of Object.entries(aliasUser)) {
-        if (["mon", "cookies", "xp"].includes(key)) continue;
+        if (["mon", "cookies", "xp", "inventory"].includes(key)) continue;
         if (canonUser[key] == null) canonUser[key] = clone(value);
       }
       delete store.users[aliasJid];
@@ -166,6 +195,23 @@ export function mergeVerifiedWallets(canonicalJid, aliasJid, { dryRun = false } 
         ];
         delete store.bank.loans[aliasJid];
       }
+      store.bank.certificates ||= {};
+      moveKeyed(store.bank.certificates, aliasJid, canonicalJid, (canon, alias) => [
+        ...(Array.isArray(canon) ? canon : []),
+        ...(Array.isArray(alias) ? alias : []),
+      ]);
+      store.bank.insurance ||= {};
+      moveKeyed(store.bank.insurance, aliasJid, canonicalJid, (canon, alias) => ({
+        ...alias,
+        ...canon,
+        until: Math.max(num(canon?.until), num(alias?.until)),
+        claims: num(canon?.claims) + num(alias?.claims),
+      }));
+      store.bank.scheduled ||= {};
+      moveKeyed(store.bank.scheduled, aliasJid, canonicalJid, (canon, alias) => [
+        ...(Array.isArray(canon) ? canon : []),
+        ...(Array.isArray(alias) ? alias : []),
+      ]);
     }
 
     store.identityAliases[aliasJid] = canonicalJid;
@@ -200,6 +246,21 @@ export function mergeVerifiedWallets(canonicalJid, aliasJid, { dryRun = false } 
         if (snap.loansAlias === undefined) delete store.bank.loans[aliasJid];
         else store.bank.loans[aliasJid] = snap.loansAlias;
       }
+      store.bank.certificates ||= {};
+      if (snap.certsCanon === undefined) delete store.bank.certificates[canonicalJid];
+      else store.bank.certificates[canonicalJid] = snap.certsCanon;
+      if (snap.certsAlias === undefined) delete store.bank.certificates[aliasJid];
+      else store.bank.certificates[aliasJid] = snap.certsAlias;
+      store.bank.insurance ||= {};
+      if (snap.insCanon === undefined) delete store.bank.insurance[canonicalJid];
+      else store.bank.insurance[canonicalJid] = snap.insCanon;
+      if (snap.insAlias === undefined) delete store.bank.insurance[aliasJid];
+      else store.bank.insurance[aliasJid] = snap.insAlias;
+      store.bank.scheduled ||= {};
+      if (snap.schedCanon === undefined) delete store.bank.scheduled[canonicalJid];
+      else store.bank.scheduled[canonicalJid] = snap.schedCanon;
+      if (snap.schedAlias === undefined) delete store.bank.scheduled[aliasJid];
+      else store.bank.scheduled[aliasJid] = snap.schedAlias;
     }
     return { ok: false, reason: err?.message || "merge_failed" };
   }

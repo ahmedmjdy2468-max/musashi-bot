@@ -73,7 +73,7 @@ before(async () => {
   await new Promise(r => stub.listen(18998, r));
   const cleanEnv = { ...process.env };
   for (const k of ['GEMINI_API_KEY','GOOGLE_GENERATIVE_AI_API_KEY','GOOGLE_API_KEY','GROQ_API_KEY','OPENROUTER_API_KEY','OPENAI_API_KEY','AI_API_KEY','AI_KEY','TRANSLATE_API_KEY','TRANSLATE_API_URL','TRANSLATE_BASE_URL','ANASTASIA_API_BASE','ANASTASIA_API_KEY']) delete cleanEnv[k];
-  app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv, NODE_ENV: 'development', PORT: '18999', ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir, TRANSLATE_FREE_FALLBACK: '0', ANILIST_API_URL: 'http://127.0.0.1:18998', JIKAN_API_URL: 'http://127.0.0.1:9' } });
+  app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv, NODE_ENV: 'development', PORT: '18999', ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir, TRANSLATE_FREE_FALLBACK: '0', ANILIST_API_URL: 'http://127.0.0.1:18998', KITSU_API_URL: 'http://127.0.0.1:9' } });
   for (let i = 0; i < 40; i++) {
     try { const r = await fetch(APP + '/api/health'); if (r.ok) break; } catch {}
     await new Promise(r => setTimeout(r, 200));
@@ -90,7 +90,8 @@ test('health + anastasia adapter disabled by default', async () => {
 
 test('home expanded sections + legacy aliases', async () => {
   const home = await (await fetch(APP + '/api/home')).json();
-  assert.equal(home.provider, 'anilist');
+  assert.equal(home.provider, undefined);
+  assert.equal(home.trending[0].source, 'catalog');
   // Legacy duplicate aliases (season/updated) were slimmed out of the
   // payload; the frontend normHome reads currentSeason/updates directly.
   for (const k of ['featured', 'trending', 'latest', 'currentSeason', 'upcoming', 'popular', 'topRated', 'newest', 'manga', 'characters', 'genres', 'updates', 'seasonMeta']) {
@@ -101,7 +102,7 @@ test('home expanded sections + legacy aliases', async () => {
   assert.equal(home.trending[0].favourites, 321);
   assert.equal(home.characters[0].name, 'Hero');
   assert.ok(home.genres.includes('Action'));
-  assert.equal(home.updates[0].source, 'anilist-airing');
+  assert.equal(home.updates[0].source, 'airing');
   assert.equal(home.updates[0].episode, 7);
   assert.equal(home.featured[0].pinned, false); // no pins yet -> trending fallback
 });
@@ -408,7 +409,7 @@ const myNotifs = ck => getJson('/api/me/notifications', { Cookie: ck });
 
 test('v2.2 library fields sanitized + merge keeps higher progress', async () => {
   const health = await getJson('/api/health');
-  assert.equal(health.version, '3.0.0');
+  assert.equal(health.version, '3.15.0');
   const soon = Math.floor(Date.now() / 1000) + 12 * 3600;
   const far = Math.floor(Date.now() / 1000) + 10 * 86400;
   const reg = await authPost('/api/auth/register', { name: 'سارة', email: 'sara@example.com', password: 'pass1234',
@@ -665,6 +666,9 @@ test('ICS calendar from library + manual episodes, escaped', async () => {
   assert.ok(ics.includes('SUMMARY:Test\\; Anime\\, X'));
   assert.ok(/DTSTART:\d{8}T\d{6}Z/.test(ics));
   assert.ok(ics.includes('حلقة يدوية')); // manual episode from admin collections test
+  assert.ok(ics.includes('X-WR-CALNAME:موساشي أنمي'));
+  assert.ok(ics.includes('موعد حلقة من موساشي أنمي') || ics.includes('حلقة قادمة من مكتبتك في موساشي أنمي'));
+  assert.ok(!ics.includes('MUSASHI ANIME'));
   assert.ok(ics.trimEnd().endsWith('END:VCALENDAR'));
 });
 
@@ -775,8 +779,8 @@ test('v2.3 sources: real status, anastasia disabled, translation unconfigured wi
   assert.equal(byId.anilist.role, 'primary');
   assert.equal(byId.anilist.status, 'ok');
   assert.ok(byId.anilist.lastOkAt > 0);
-  assert.equal(byId.jikan.role, 'fallback');
-  assert.ok(['unknown', 'error'].includes(byId.jikan.status));
+  assert.equal(byId.jikan, undefined);
+  assert.equal(byId.kitsu.role, 'fallback');
   assert.equal(byId.local.role, 'editorial');
   assert.equal(byId.anastasia.status, 'disabled');
   assert.equal(byId.anastasia.configured, false);
@@ -842,7 +846,7 @@ test('v2.3 translation cache: second request makes no translator call', async ()
   for (const k of ['GEMINI_API_KEY','GOOGLE_GENERATIVE_AI_API_KEY','GOOGLE_API_KEY','GROQ_API_KEY','OPENROUTER_API_KEY','OPENAI_API_KEY','AI_API_KEY','AI_KEY']) delete cleanEnv[k];
   const app2 = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv, NODE_ENV: 'development', PORT: '18996',
     ADMIN_TOKEN: 'test-token', DATA_DIR: dir2, ANILIST_API_URL: 'http://127.0.0.1:18998',
-    JIKAN_API_URL: 'http://127.0.0.1:9', TRANSLATE_API_URL: 'http://127.0.0.1:18997/translate' } });
+    KITSU_API_URL: 'http://127.0.0.1:9', TRANSLATE_API_URL: 'http://127.0.0.1:18997/translate' } });
   try {
     for (let i = 0; i < 40; i++) {
       try { const r = await fetch('http://127.0.0.1:18996/api/health'); if (r.ok) break; } catch {}
@@ -960,7 +964,7 @@ test('v2.4 team page payload + staff dedupe + warm public copy', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
   assert.ok(!/AniList|Jikan/.test(js), 'no source names in public frontend');
   assert.ok(!/AniList|Jikan/.test(html), 'no source names in public shell/footer');
-  for (const label of ['أفضل الشخصيات', 'فريق موساشي', 'أعمالي وأتابعها', 'من ${total || prog} حلقة', 'حلقة', 'بيتٌ عربي لعشّاق الأنمي', '#/character/', '#/team']) {
+  for (const label of ['أفضل الشخصيات', 'فريق موساشي', 'أعمالي وأتابعها', 'من ${fmtNum(total || prog)} حلقة', 'حلقة', 'بيتٌ عربي لعشّاق الأنمي', '#/character/', '#/team']) {
     assert.ok(js.includes(label) || html.includes(label), 'missing: ' + label);
   }
   assert.ok(js.includes("credentials: 'same-origin'"), 'fetch sends cookies explicitly');

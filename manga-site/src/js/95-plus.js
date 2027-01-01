@@ -112,7 +112,7 @@ function validateBackup(obj){
  if(!obj||typeof obj!=='object'||Array.isArray(obj))
   return bad(tt('الملف ليس نسخة احتياطية صالحة.','This file is not a valid backup.'));
  if(obj.schema!==BACKUP_SCHEMA)
-  return bad(tt('صيغة الملف غير معروفة (schema لا يطابق نسخ Musashi).','Unknown file format (schema does not match a Musashi backup).'));
+  return bad(tt('صيغة الملف غير معروفة ولا تطابق نسخ Musashi.','Unknown file format. It does not match a Musashi backup.'));
  if(obj.version!==BACKUP_VERSION)
   return bad(tt('إصدار النسخة غير مدعوم: ','Unsupported backup version: ')+String(obj.version));
  var d=obj.data;
@@ -366,7 +366,7 @@ function validateZipEntries(entries){
  if(!entries||!entries.length)
   return{ok:false,error:tt('الأرشيف فارغ.','The archive is empty.')};
  if(!images.length)
-  return{ok:false,error:tt('لا صور داخل الملف — ZIP/CBZ الفصل يجب أن يحتوي صور صفحات.','No images inside — a chapter ZIP/CBZ must contain page images.')};
+  return{ok:false,error:tt('لا صور داخل الملف — الملف المضغوط للفصل يجب أن يحتوي صور صفحات.','No images inside — a chapter ZIP/CBZ must contain page images.')};
  if(images.length>400)
   return{ok:false,error:tt('صور أكثر من 400 صفحة في فصل واحد غير مدعومة.','More than 400 pages in one chapter is not supported.')};
  var total=images.reduce(function(a,e){return a+num(e.uncompressedSize);},0);
@@ -439,7 +439,7 @@ function extractZipImages(buffer){
   return Promise.reject(new Error(
    e.message==='zip64_unsupported'
     ?tt('أرشيف ZIP64 غير مدعوم في المتصفح.','ZIP64 archives are not supported in the browser.')
-    :tt('الملف ليس ZIP/CBZ صالحًا.','The file is not a valid ZIP/CBZ.')));}
+    :tt('الملف ليس ملفًا مضغوطًا صالحًا.','The file is not a valid ZIP/CBZ.')));}
  var checked=validateZipEntries(entries);
  if(!checked.ok)return Promise.reject(new Error(checked.error));
  var images=checked.images.slice().sort(function(a,b){
@@ -557,9 +557,9 @@ function importChapterFile(file,title,chapter){
   });
  });
 }
-/* ---------- تصدير CBZ ثانوي + مجلد حفظ اختياري ----------
+/* ---------- تصدير ملف الفصل ثانوي + مجلد حفظ اختياري ----------
    الأساسي: «احفظ للقراءة» بضغطة واحدة إلى IndexedDB عند المستخدم.
-   تصدير CBZ لتنزيلات المتصفح واختيار مجلد خياران ثانويان بعد الحفظ.
+   تصدير ملف الفصل لتنزيلات المتصفح واختيار مجلد خياران ثانويان بعد الحفظ.
    مجلد مخصص: File System Access إن دعمه المتصفح (سطح مكتب غالبًا)؛
    كروم أندرويد لا يدعم showDirectoryPicker عادة، والمتصفح لا يستطيع
    الكتابة صامتًا في مجلد أندرويد عشوائي — الافتراضي Downloads. */
@@ -692,7 +692,7 @@ function saveBlobToDevice(blob,filename,opts){
 }
 function chooseSaveFolder(){
  if(!fsAccessSupported()){
-  toast(tt('متصفحك لا يدعم اختيار مجلد حفظ — التنزيل يذهب لمجلد التنزيلات (Downloads). على أندرويد لا يستطيع المتصفح الكتابة صامتًا في مجلد عشوائي.','Your browser cannot pick a save folder — downloads go to the Downloads folder. On Android a browser cannot silently write to an arbitrary folder.'));
+  toast(tt('متصفحك لا يدعم اختيار مجلد حفظ — التنزيل يذهب لمجلد التنزيلات. على أندرويد لا يستطيع المتصفح الكتابة صامتًا في مجلد عشوائي.','Your browser cannot pick a save folder — downloads go to the Downloads folder. On Android a browser cannot silently write to an arbitrary folder.'));
   return Promise.resolve(null);
  }
  return window.showDirectoryPicker({mode:'readwrite'})
@@ -705,7 +705,7 @@ function chooseSaveFolder(){
    });
   }).catch(function(e){
    if(e&&e.name==='AbortError')return null;
-   toast(tt('تعذّر اختيار المجلد — سيُستخدم مجلد التنزيلات (Downloads).','Could not pick a folder — the Downloads folder will be used.'));
+   toast(tt('تعذّر اختيار المجلد — سيُستخدم مجلد التنزيلات.','Could not pick a folder — the Downloads folder will be used.'));
    return null;
   });
 }
@@ -857,7 +857,7 @@ function startDeviceDownload(workId,chapter){
     res.folderName+tt('»: ','”: ')+res.filename);
   else
    toast(tt('نُزّل إلى جهازك: ','Downloaded to your device: ')+
-    res.filename+tt(' — تجده في مجلد التنزيلات (Downloads)',' — find it in your Downloads folder')+
+    res.filename+tt(' — تجده في مجلد التنزيلات',' — find it in your Downloads folder')+
     (res.folderFallback
      ?tt(' (تعذّر المجلد المختار فاستُخدمت التنزيلات)',' (chosen folder failed, Downloads used)'):''));
   if(view!=='reader')render(true);
@@ -868,7 +868,7 @@ function startDeviceDownload(workId,chapter){
    toast(tt('أُلغي التنزيل إلى الجهاز','Device download cancelled'));
   else if(e&&e.detail)toast(e.detail);
   else if(!backendUrl()&&!downloadEntry(workId,chapter))
-   toast(tt('التنزيل يحتاج اتصال الباكند بالكتالوج المرخّص.','Downloading needs the backend connected to the licensed catalog.'));
+   toast(tt('التنزيل يحتاج اتصال الخادم بالكتالوج المرخّص.','Downloading needs the server connected to the licensed catalog.'));
   else toast(tt('تعذّر تنزيل الفصل إلى الجهاز — تحقق من الاتصال وحاول مجددًا.','Could not download the chapter to your device — check your connection and retry.'));
   if(view!=='reader')render(true);
   return null;
@@ -885,20 +885,20 @@ function downloadOptionsHTML(workId,chapter){
  var supported=fsAccessSupported();
  var h='<h3>'+esc(title)+' — '+tt('الفصل ','Chapter ')+esc(chapter)+'</h3>';
  if(entry&&entry.status==='complete')
-  h+='<div class="sub" style="line-height:1.8;margin-bottom:10px">'+tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+' ('+esc(fmtBytes(num(entry.sizeBytes)))+')<br>'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</div>'+
+  h+='<div class="sub" style="line-height:1.8;margin-bottom:10px">'+tt('محفوظ ✓ — اقرأ بدون نت','Saved ✓ — read offline')+' ('+esc(fmtBytes(num(entry.sizeBytes)))+')<br>'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</div>'+
    '<button class="btn block" data-action="read" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('play','sm')+tt('اقرأ','Read')+'</button>';
  else
   h+='<button class="btn block" data-action="download" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('download','sm')+tt('احفظ للقراءة','Save to read')+'</button>'+
-   '<div class="sub" style="line-height:1.8;margin:8px 0 14px">'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+'</div>';
+   '<div class="sub" style="line-height:1.8;margin:8px 0 14px">'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+'</div>';
  if(exported)
   h+='<div class="sub" style="line-height:1.8;margin:10px 0">'+tt('مصدّر أصلًا: ','Already exported: ')+esc(exported.filename)+' · '+esc(fmtBytes(num(exported.sizeBytes)))+'</div>';
- h+='<button class="btn ghost block" data-action="export-chapter" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'" style="margin-top:10px">'+ic('download','sm')+tt('تصدير CBZ','Export CBZ')+'</button>'+
-  '<div class="sub" style="line-height:1.8;margin:8px 0 14px">'+tt('خيار ثانوي: ملف CBZ في مجلد تنزيلات المتصفح (Downloads).','Secondary: a CBZ file in your browser Downloads folder.')+'</div>';
+ h+='<button class="btn ghost block" data-action="export-chapter" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'" style="margin-top:10px">'+ic('download','sm')+tt('تصدير ملف الفصل','Export CBZ')+'</button>'+
+  '<div class="sub" style="line-height:1.8;margin:8px 0 14px">'+tt('خيار اختياري: ملف الفصل في مجلد تنزيلات المتصفح.','Secondary: a CBZ file in your browser Downloads folder.')+'</div>';
  if(supported)
   h+='<button class="btn ghost block" data-action="choose-save-folder">'+ic('folder','sm')+tt('اختر مجلد الحفظ','Choose save folder')+(ui.saveFolderName?' ('+esc(ui.saveFolderName)+')':'')+'</button>'+
-   '<div class="sub" style="line-height:1.8;margin:8px 0 14px">'+tt('لتصدير CBZ فقط: يُتذكَّر المجلد ويُطلب إذنه عند الاستخدام.','For CBZ export only: the folder is remembered and permission is requested on use.')+'</div>';
+   '<div class="sub" style="line-height:1.8;margin:8px 0 14px">'+tt('لتصدير ملف الفصل فقط: يُتذكَّر المجلد ويُطلب إذنه عند الاستخدام.','For CBZ export only: the folder is remembered and permission is requested on use.')+'</div>';
  else
-  h+='<div class="sub" style="line-height:1.8;margin-bottom:14px">'+tt('اختيار مجلد لتصدير CBZ غير مدعوم في هذا المتصفح — التصدير يذهب لمجلد التنزيلات (Downloads).','Choosing a folder for CBZ export is not supported in this browser — export goes to Downloads.')+'</div>';
+  h+='<div class="sub" style="line-height:1.8;margin-bottom:14px">'+tt('اختيار مجلد لتصدير ملف الفصل غير مدعوم في هذا المتصفح — التصدير يذهب لمجلد التنزيلات.','Choosing a folder for CBZ export is not supported in this browser — export goes to Downloads.')+'</div>';
  if(entry&&entry.status==='complete')
   h+='<button class="btn danger block" data-action="del-download" data-id="'+esc(workId)+'" data-ch="'+esc(chapter)+'">'+ic('trash','sm')+tt('حذف','Delete')+'</button>';
  h+='<button class="btn ghost block" data-action="modal-cancel" style="margin-top:8px">'+tt('إلغاء','Cancel')+'</button>';
@@ -910,9 +910,9 @@ function openDownloadOptions(workId,chapter){
 function deviceSaveInfoHTML(){
  var supported=fsAccessSupported();
  var h='<div class="card" style="margin-bottom:14px"><b>'+
-  tt('تصدير CBZ والمجلد (ثانوي)','CBZ export & folder (secondary)')+'</b>'+
+  tt('تصدير ملف الفصل والمجلد (اختياري)','CBZ export & folder (secondary)')+'</b>'+
   '<div class="sub" style="line-height:1.8;margin:6px 0 10px">'+
-  tt('الحفظ الأساسي بضغطة «احفظ للقراءة» على جهازك. تصدير CBZ واختيار مجلد خياران ثانويان بعد الحفظ أو من هنا. يُحفظ على جهازك — لا يُرفع إلى السيرفر.','Saving is one tap on “Save to read” on your device. CBZ export and folder choice are secondary, after saving or from here. Saved on your device — not uploaded to the server.')+
+  tt('الحفظ الأساسي بضغطة «احفظ للقراءة» على جهازك. تصدير ملف الفصل واختيار مجلد خياران اختياريان بعد الحفظ أو من هنا. يُحفظ على جهازك — لا يُرفع إلى الخادم.','Saving is one tap on “Save to read” on your device. CBZ export and folder choice are secondary, after saving or from here. Saved on your device — not uploaded to the server.')+
   '</div>';
  if(supported){
   h+='<button class="btn ghost block" data-action="choose-save-folder">'+
@@ -926,7 +926,7 @@ function deviceSaveInfoHTML(){
    tt('يُتذكَّر المجلد على هذا الجهاز ويُطلب إذنه عند كل استخدام؛ عند الرفض أو الفشل يذهب الملف لمجلد التنزيلات.','The folder is remembered on this device and permission is requested on each use; on denial or failure the file goes to Downloads.')+'</div>';
  }else{
   h+='<div class="sub" style="line-height:1.8">'+
-   tt('هذا المتصفح لا يدعم اختيار مجلد حفظ (كروم أندرويد عادةً)، ولا يستطيع الكتابة صامتًا في مجلد أندرويد عشوائي — الافتراضي مجلد التنزيلات (Downloads)، وانقل الملف بعدها إن أردت.','This browser cannot pick a save folder (usually Android Chrome) and cannot silently write to an arbitrary Android folder — Downloads is the default; move the file afterwards if you like.')+'</div>';
+   tt('هذا المتصفح لا يدعم اختيار مجلد حفظ (كروم أندرويد عادةً)، ولا يستطيع الكتابة صامتًا في مجلد أندرويد عشوائي — الافتراضي مجلد التنزيلات، وانقل الملف بعدها إن أردت.','This browser cannot pick a save folder (usually Android Chrome) and cannot silently write to an arbitrary Android folder — Downloads is the default; move the file afterwards if you like.')+'</div>';
  }
  return h+'</div>';
 }
@@ -968,7 +968,7 @@ function downloadRowHTML(d,kind){
  h+='<button class="btn ghost" data-action="export-chapter" data-id="'+
   esc(d.workId)+'" data-ch="'+num(d.chapter)+
   '" style="min-height:44px;padding:8px 10px;font-size:13.5px;flex:1 1 42%">'+ic('download','sm')+
-  tt('تصدير CBZ','Export CBZ')+'</button>'+
+  tt('تصدير ملف الفصل','Export CBZ')+'</button>'+
   '<button class="btn ghost" data-action="del-download" data-id="'+
   esc(d.workId)+'" data-ch="'+num(d.chapter)+
   '" style="min-height:44px;padding:8px 10px;font-size:13.5px;flex:1 1 42%" aria-label="'+
@@ -985,19 +985,19 @@ function downloadsPageHTML(){
   .sort(function(a,b){return num(b.at)-num(a.at);});
  var h=pageHead(tt('التخزين عندي','My storage'))+
   '<div class="card" style="margin-bottom:14px"><b>'+tt('الفصول المحفوظة على جهازك','Chapters saved on your device')+'</b>'+
-  '<div class="sub" style="line-height:1.8;margin-top:6px">'+tt('يُحفظ على جهازك — لا يُرفع إلى السيرفر','Saved on your device — not uploaded to the server')+' · '+tt('المساحة المستخدمة تقريبًا: ','Approximate space used: ')+esc(downloadsSizeText())+'</div></div>';
+  '<div class="sub" style="line-height:1.8;margin-top:6px">'+tt('يُحفظ على جهازك — لا يُرفع إلى الخادم','Saved on your device — not uploaded to the server')+' · '+tt('المساحة المستخدمة تقريبًا: ','Approximate space used: ')+esc(downloadsSizeText())+'</div></div>';
  if(!saved.length)
   h+='<div class="card"><div class="sub" style="line-height:1.8">'+tt('لا فصول محفوظة بعد. افتح أي عمل واضغط «احفظ للقراءة» بجانب الفصل فيُحفظ على جهازك وتقرأه هنا دون نت.','No saved chapters yet. Open any title and tap “Save to read” beside a chapter to save it on your device and read it here offline.')+'</div></div>';
  else h+='<div class="card">'+saved.map(function(d){
    return downloadRowHTML(d,isImportedDownload(d)?'imported':'site');}).join('')+'</div>';
  h+=importSectionHTML();
- h+='<div class="section-head"><h2>'+ic('download')+tt('تصدير CBZ (ثانوي)','CBZ export (secondary)')+'</h2></div>'+deviceSaveInfoHTML();
+ h+='<div class="section-head"><h2>'+ic('download')+tt('تصدير ملف الفصل (اختياري)','CBZ export (secondary)')+'</h2></div>'+deviceSaveInfoHTML();
  if(!exported.length)
-  h+='<div class="card"><div class="sub" style="line-height:1.8">'+tt('لا ملفات CBZ مصدّرة بعد. التصدير خيار ثانوي من قائمة الفصل المحفوظ أو من هنا.','No exported CBZ files yet. Export is a secondary option from a saved chapter menu or here.')+'</div></div>';
+  h+='<div class="card"><div class="sub" style="line-height:1.8">'+tt('لا ملفات فصول مصدّرة بعد. التصدير خيار اختياري من قائمة الفصل المحفوظ أو من هنا.','No exported CBZ files yet. Export is a secondary option from a saved chapter menu or here.')+'</div></div>';
  else h+='<div class="card">'+exported.map(function(d){
   var whereText=d.where==='folder'
    ?tt('في مجلدك «','In your folder “')+esc(d.folderName)+'»'
-   :tt('في مجلد التنزيلات (Downloads)','In your Downloads folder');
+   :tt('في مجلد التنزيلات','In your Downloads folder');
   return '<div class="row"><span class="set-icon">'+ic('folder')+
    '</span><div class="info" style="min-width:0"><div class="t ltr">'+
    esc(d.title||d.filename)+'</div><div class="m">'+
@@ -1005,7 +1005,7 @@ function downloadsPageHTML(){
    esc(fmtBytes(num(d.sizeBytes)))+' · '+esc(dayLabel(d.at))+
    '<br><span dir="ltr">'+esc(d.filename)+'</span><br>'+whereText+
    '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+
-   '<button class="btn ghost" data-action="export-chapter" data-id="'+esc(d.workId)+'" data-ch="'+num(d.chapter)+'" style="min-height:44px;padding:8px 10px;font-size:13.5px;flex:1 1 42%">'+ic('download','sm')+tt('تصدير CBZ','Export CBZ')+'</button>'+
+   '<button class="btn ghost" data-action="export-chapter" data-id="'+esc(d.workId)+'" data-ch="'+num(d.chapter)+'" style="min-height:44px;padding:8px 10px;font-size:13.5px;flex:1 1 42%">'+ic('download','sm')+tt('تصدير ملف الفصل','Export CBZ')+'</button>'+
    '<button class="btn ghost" data-action="import-device-export" data-id="'+esc(d.workId)+'" data-ch="'+num(d.chapter)+'" style="min-height:44px;padding:8px 10px;font-size:13.5px;flex:1 1 42%">'+ic('folder','sm')+tt('استيراد للقراءة هنا','Import to read here')+'</button>'+
    '<button class="btn ghost" data-action="del-device-export" data-id="'+esc(d.workId)+'" data-ch="'+num(d.chapter)+'" style="min-height:44px;padding:8px 10px;font-size:13.5px;flex:1 1 42%">'+ic('trash','sm')+tt('حذف السجل','Delete record')+'</button>'+
    '</div></div></div>';
@@ -1014,15 +1014,15 @@ function downloadsPageHTML(){
 }
 function importSectionHTML(){
  return '<div class="card" style="margin-top:14px"><b>'+
-  tt('استيراد فصل من ملفك (ZIP/CBZ)','Import a chapter from your file (ZIP/CBZ)')+'</b>'+
+  tt('استيراد فصل من ملفك المضغوط','Import a chapter from your file (ZIP/CBZ)')+'</b>'+
   '<div class="sub" style="margin:6px 0 12px;line-height:1.8">'+
-  tt('لملفات تملكها أو مرخّصة لك فقط. يُحفظ على جهازك — لا يُرفع إلى السيرفر، وملفك الأصلي يبقى كما هو.','For files you own or are licensed to use only. Saved on your device — not uploaded to the server, and your original file stays as it is.')+'</div>'+
+  tt('لملفات تملكها أو مرخّصة لك فقط. يُحفظ على جهازك — لا يُرفع إلى الخادم، وملفك الأصلي يبقى كما هو.','For files you own or are licensed to use only. Saved on your device — not uploaded to the server, and your original file stays as it is.')+'</div>'+
   '<div class="field"><label for="impTitle">'+tt('اسم العمل','Work title')+'</label>'+
   '<input id="impTitle" placeholder="'+tt('اتركه فارغًا لاستخدام اسم الملف','Leave empty to use the file name')+'"></div>'+
   '<div class="field"><label for="impChapter">'+tt('رقم الفصل','Chapter number')+'</label>'+
   '<input id="impChapter" type="number" min="1" inputmode="numeric" placeholder="1"></div>'+
   '<button class="btn block" data-action="import-pick">'+ic('folder','sm')+
-  tt('اختيار ملف ZIP/CBZ واستيراده','Choose & import ZIP/CBZ file')+'</button>'+
+  tt('اختيار ملف مضغوط واستيراده','Choose & import ZIP/CBZ file')+'</button>'+
   '<input type="file" id="importFile" accept=".zip,.cbz,application/zip" hidden></div>';
 }
 ACTIONS['import-pick']=function(){
@@ -1042,7 +1042,7 @@ ACTIONS['cancel-device-download']=function(id,el){
 ACTIONS['choose-save-folder']=function(){chooseSaveFolder();};
 ACTIONS['forget-save-folder']=function(){
  forgetSaveFolder().then(function(){
-  toast(tt('نُسي المجلد — التنزيل القادم إلى مجلد التنزيلات (Downloads)','Folder forgotten — next download goes to Downloads'));
+  toast(tt('نُسي المجلد — التنزيل القادم إلى مجلد التنزيلات','Folder forgotten — next download goes to Downloads'));
   render(true);
  });
 };
@@ -1052,7 +1052,7 @@ ACTIONS['del-device-export']=function(id,el){
  S.deviceExports=(S.deviceExports||[]).filter(function(d){
   return !(d.workId===id&&num(d.chapter)===ch);});
  save();render(true);
- toast(tt('حُذف السجل فقط — ملف CBZ على جهازك لم يُمس','Record deleted only — the CBZ file on your device is untouched'));
+ toast(tt('حُذف السجل فقط — ملف الفصل على جهازك لم يُمس','Record deleted only — the CBZ file on your device is untouched'));
 };
 ACTIONS['import-device-export']=function(id,el){
  var ch=parseInt(el.getAttribute('data-ch'),10)||1;
@@ -1062,7 +1062,7 @@ ACTIONS['import-device-export']=function(id,el){
  if(chEl)chEl.value=ch;
  var f=$('#importFile');
  if(f)f.click();
- else toast(tt('اختر ملف CBZ من مجلد التنزيلات (Downloads) لاستيراده','Pick the CBZ file from Downloads to import it'));
+ else toast(tt('اختر ملف الفصل من مجلد التنزيلات لاستيراده','Pick the CBZ file from Downloads to import it'));
 };
 ACTIONS['export-chapter']=function(id,el){
  var ch=parseInt(el.getAttribute('data-ch'),10)||1;
@@ -1084,7 +1084,7 @@ function sourceDomainHTML(s){
  var domains=sourceDomains(s);
  var current=s.preferredDomain||domains[0]||'';
  var h='<div style="margin-top:10px"><label class="sub" style="display:block;margin-bottom:6px">'+
-  tt('السيرفر/النطاق المفضّل (لفحص الصحة والإعداد فقط — لا يُجلب أي محتوى منه)','Preferred server/domain (health-check & config only — no content is fetched from it)')+'</label>';
+  tt('الخادم/النطاق المفضّل (لفحص الصحة والإعداد فقط — لا يُجلب أي محتوى منه)','Preferred server/domain (health-check & config only — no content is fetched from it)')+'</label>';
  if(domains.length>1){
   h+='<select class="sel" data-plus-change="source-domain" data-id="'+esc(s.id)+'" style="width:100%">'+
    domains.map(function(d){
@@ -1187,8 +1187,8 @@ ACTIONS['source-catalog-health']=function(id){
  var def=SourceCatalog.getSource(id);
  if(!def){toast(tt('تعريف غير موجود','Definition not found'));return;}
  if(!backendUrl()){
-  toast(tt('فحص الصحة الحقيقي يحتاج الباكند — الحالة المعروضة جزئي/غير مؤكدة، ولا يُجلب أي محتوى.',
-   'Real health check needs the backend — shown status is partial/unconfirmed, and no content is fetched.'));
+  toast(tt('فحص الصحة الحقيقي يحتاج الخادم — الحالة المعروضة جزئي/غير مؤكدة، ولا يُجلب أي محتوى.',
+   'Real health check needs the server — shown status is partial/unconfirmed, and no content is fetched.'));
   return;
  }
  api('/api/sources/catalog/health',{method:'POST',
@@ -1260,7 +1260,7 @@ function plusStorageHTML(){
    }).join('')+'</select></div>';
  if(!S.downloads.length)
   h+='<div class="sub" style="line-height:1.8">'+
-   tt('لا فصول محفوظة بعد. اضغط «احفظ للقراءة» بجانب أي فصل أو استورد ملفك من صفحة التخزين عندي. يُحفظ على جهازك — لا يُرفع إلى السيرفر.','No saved chapters yet. Tap “Save to read” beside any chapter or import your file from My storage. Saved on your device — not uploaded to the server.')+'</div>';
+   tt('لا فصول محفوظة بعد. اضغط «احفظ للقراءة» بجانب أي فصل أو استورد ملفك من صفحة التخزين عندي. يُحفظ على جهازك — لا يُرفع إلى الخادم.','No saved chapters yet. Tap “Save to read” beside any chapter or import your file from My storage. Saved on your device — not uploaded to the server.')+'</div>';
  else if(!list.length)
   h+='<div class="sub">'+tt('لا نتائج مطابقة لبحثك.','No downloads match your search.')+'</div>';
  else h+=list.map(function(d){
@@ -1276,7 +1276,7 @@ function plusStorageHTML(){
    esc(dayLabel(d.at))+'</div>'+
    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+
    '<button class="btn" data-action="read" data-id="'+esc(d.workId)+'" data-ch="'+num(d.chapter)+'" style="min-height:44px;padding:8px 10px;font-size:13.5px;flex:1 1 30%">'+ic('play','sm')+tt('اقرأ','Read')+'</button>'+
-   '<button class="btn ghost" data-action="export-chapter" data-id="'+esc(d.workId)+'" data-ch="'+num(d.chapter)+'" style="min-height:44px;padding:8px 10px;font-size:13.5px;flex:1 1 30%">'+ic('download','sm')+tt('تصدير CBZ','Export CBZ')+'</button>'+
+   '<button class="btn ghost" data-action="export-chapter" data-id="'+esc(d.workId)+'" data-ch="'+num(d.chapter)+'" style="min-height:44px;padding:8px 10px;font-size:13.5px;flex:1 1 30%">'+ic('download','sm')+tt('تصدير ملف الفصل','Export CBZ')+'</button>'+
    '<button class="btn ghost" data-action="del-download" data-id="'+esc(d.workId)+'" data-ch="'+num(d.chapter)+'" style="min-height:44px;padding:8px 10px;font-size:13.5px;flex:1 1 30%">'+ic('trash','sm')+tt('حذف','Delete')+'</button>'+
    '</div></div></div>';
  }).join('');
@@ -1347,11 +1347,11 @@ function vImportant(){
    tt('نشر الرسالة','Publish message')+'</button></div>';
  }
  if(ui.announcements.state==='nobackend')
-  h+=emptyHTML('message',tt('الرسائل المهمة تحتاج الباكند','Important messages need the backend'),
-   tt('اربط باكند الموقع لتظهر إعلانات المشرف هنا.','Connect the site backend for admin announcements to appear here.'));
+  h+=emptyHTML('message',tt('الرسائل المهمة تحتاج الخادم','Important messages need the server'),
+   tt('اربط خادم الموقع لتظهر إعلانات المشرف هنا.','Connect the site server for admin announcements to appear here.'));
  else if(ui.announcements.state==='error'&&!list.length)
   h+=emptyHTML('alert',tt('تعذّر تحميل الرسائل','Could not load messages'),
-   tt('الباكند لا يرد الآن — حاول مجددًا بعد قليل.','The backend is not responding — try again shortly.'))+
+   tt('الخادم لا يرد الآن — حاول مجددًا بعد قليل.','The server is not responding — try again shortly.'))+
    '<button class="btn block" data-action="ann-retry">'+tt('إعادة المحاولة','Retry')+'</button>';
  else if(!list.length)
   h+=emptyHTML('message',tt('لا رسائل مهمة بعد','No important messages yet'),
@@ -1383,7 +1383,7 @@ ACTIONS['ann-delete-local']=function(id){
 };
 ACTIONS['ann-delete-server']=function(id){
  confirmModal(tt('حذف الرسالة للجميع','Delete message for everyone'),
-  tt('ستُحذف من السيرفر ولن يراها أي مستخدم.','It will be removed from the server for all users.'),
+  tt('ستُحذف من الخادم ولن يراها أي مستخدم.','It will be removed from the server for all users.'),
   tt('حذف','Delete'),function(){
    api('/api/admin/announcements/'+encodeURIComponent(id),{method:'DELETE'})
     .then(function(){fetchAnnouncements(true);toast(tt('حُذفت الرسالة','Message deleted'));})
@@ -1493,7 +1493,7 @@ function plusSettingsHTML(){
   '<div class="section-head"><h2 style="color:var(--blue)">'+
   tt('النسخ والرسائل والتثبيت','Backup, messages & install')+'</h2></div><div class="card">'+
   row('backup','database',tt('النسخ الاحتياطي والاستعادة','Backup & restore'),
-   tt('نسخة JSON لمكتبتك + نسخ تلقائي كل يومين (أحدث 3)','JSON backup of your library + auto backup every 2 days (latest 3)'),
+   tt('نسخة لمكتبتك + نسخ تلقائي كل يومين (أحدث 3)','Backup of your library + auto backup every 2 days (latest 3)'),
    autos.length?String(autos.length):'')+
   row('important','message',tt('رسائل مهمة','Important messages'),
    tt('إعلانات المشرف الرسمية','Official admin announcements'),
@@ -1510,7 +1510,7 @@ function notifSettingsHTML(){
  return '<div class="card" style="margin-bottom:14px"><b>'+
   tt('إعدادات الإشعارات','Notification settings')+'</b>'+
   setRow('bell',tt('إشعارات الفصول الجديدة','New chapter notifications'),
-   tt('تنبيه داخل الموقع وPush عند صدور فصل لمفضلتك أو جرسك','In-site alerts and Push when a favorite/bell work gets a chapter'),
+   tt('تنبيه داخل الموقع وإشعارات الجهاز عند صدور فصل لمفضلتك أو جرسك','In-site alerts and device alerts when a favorite/bell work gets a chapter'),
    switchHTML(!!st.notifChapters,'toggle-setting','data-id="notifChapters"',
     tt('إشعارات الفصول','Chapter notifications')))+
   setRow('message',tt('إشعارات التفاعلات','Interaction notifications'),
@@ -1518,7 +1518,7 @@ function notifSettingsHTML(){
    switchHTML(st.notifInteractions!==false,'toggle-setting',
     'data-id="notifInteractions"',tt('إشعارات التفاعلات','Interaction notifications')))+
   '<div class="set-row"><span class="set-icon">'+ic('bell')+'</span>'+
-  '<div class="info"><div class="t">'+tt('إشعارات Push لهذا الجهاز','Push on this device')+
+  '<div class="info"><div class="t">'+tt('إشعارات الجهاز','Device alerts')+
   '</div><div class="m">'+esc(pushStatusText())+'</div></div>'+pushButtonHTML()+'</div>'+
   '<div class="sub" style="line-height:1.8">'+
   tt('سجل الإشعارات بالأسفل: كل تنبيه وصلك فعليًا، بلا إشعارات وهمية.','Notification history below: every alert you actually received, with no fake notifications.')+'</div></div>';
@@ -1550,7 +1550,7 @@ document.addEventListener('change',function(e){
   bf.text().then(function(text){
    var parsed;
    try{parsed=JSON.parse(text);}
-   catch(err){toast(tt('الملف ليس JSON صالحًا','File is not valid JSON'));return;}
+   catch(err){toast(tt('الملف ليس ملف نسخة صالحًا','File is not valid JSON'));return;}
    var checked=validateBackupSafe(parsed);
    if(!checked.ok){toast(checked.error);return;}
    openRestoreConfirm(checked);

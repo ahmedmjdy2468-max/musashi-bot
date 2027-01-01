@@ -49,7 +49,7 @@ async function startApp(env) {
   for (const k of Object.keys(clean)) if (/API_KEY|TRANSLATE|LIBRE|DEEPL|MICROSOFT|AZURE|GEMINI|GROQ|OPENAI|OPENROUTER/.test(k)) delete clean[k];
   const app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...clean, NODE_ENV: 'development',
     PORT: String(appPort), ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir,
-    ANILIST_API_URL: `http://127.0.0.1:${stubPort}/graphql`, JIKAN_API_URL: 'http://127.0.0.1:9',
+    ANILIST_API_URL: `http://127.0.0.1:${stubPort}/graphql`, KITSU_API_URL: 'http://127.0.0.1:9',
     MYMEMORY_API_URL: `http://127.0.0.1:${stubPort}/mm`,
     ...Object.fromEntries(Object.entries(env).map(([k, v]) => [k, v.replaceAll('{stub}', String(stubPort))])) } });
   const base = `http://127.0.0.1:${appPort}`;

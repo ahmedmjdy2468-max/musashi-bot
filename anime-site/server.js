@@ -1,5 +1,5 @@
 // Musashi Anime — original code, Musashi identity.
-// Data: AniList official public GraphQL API (primary), Jikan public API (fallback).
+// Data: AniList official public GraphQL API (primary), Kitsu official public API (fallback).
 // Local news/articles/comments/users/admin collections live in data/ (JSON files).
 // Optional Anastasia adapter: disabled unless ANASTASIA_API_BASE is set with an
 // official/authorized endpoint + key. No hidden endpoints, no scraping, no fake news.
@@ -32,7 +32,6 @@ const HOST = process.env.HOST || '127.0.0.1';
 const BASE_PATH = '/anime';
 const ADMIN_TOKEN = process.env.ANIME_ADMIN_TOKEN || process.env.ADMIN_TOKEN || '';
 const ANILIST_URL = process.env.ANILIST_API_URL || 'https://graphql.anilist.co';
-const JIKAN_URL = process.env.JIKAN_API_URL || 'https://api.jikan.moe/v4';
 const KITSU_URL = process.env.KITSU_API_URL || 'https://kitsu.io/api/edge';
 const ANASTASIA_BASE = (process.env.ANASTASIA_API_BASE || '').replace(/\/$/, '');
 const ANASTASIA_KEY = process.env.ANASTASIA_API_KEY || '';
@@ -121,14 +120,14 @@ const cleanUrl = (s, n = 600) => {
 const clampInt = (v, min, max) => Math.max(min, Math.min(max, Math.floor(Number(v) || 0)));
 const isPlainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-/* Strict upstream ids: only al-<num>/jk-<num> (anime) and char-<num>/
-   jk-char-<num> (characters) ever reach an upstream URL, so a crafted id
-   like jk-../../… cannot traverse into another upstream path. */
-const ANIME_ID_RE = /^(?:al|jk)-[1-9]\d{0,9}$/;
-const CHARACTER_ID_RE = /^(?:char|jk-char)-[1-9]\d{0,9}$/;
-const STAFF_ID_RE = /^(?:staff|jk-staff)-[1-9]\d{0,9}$/;
+/* Strict upstream ids: only al-<num>/kt-<num> (anime), char-<num>/
+   kt-char-<num> (characters) and staff-<num>/kt-staff-<num> ever reach
+   an upstream URL, so a crafted id cannot traverse into another path. */
+const ANIME_ID_RE = /^(?:al|kt)-[1-9]\d{0,9}$/;
+const CHARACTER_ID_RE = /^(?:char|kt-char)-[1-9]\d{0,9}$/;
+const STAFF_ID_RE = /^(?:staff|kt-staff)-[1-9]\d{0,9}$/;
 const parseAnimeId = id => {
-  const m = /^(al|jk)-([1-9]\d{0,9})$/.exec(String(id ?? ''));
+  const m = /^(al|kt)-([1-9]\d{0,9})$/.exec(String(id ?? ''));
   return m ? { src: m[1], num: m[2] } : null;
 };
 const safeDecode = s => { try { return decodeURIComponent(s); } catch { return String(s ?? ''); } };
@@ -934,7 +933,6 @@ const applyArabicList = async items => {
 /* ---------------- data sources: real last-known health ---------------- */
 const sourceHealth = {
   anilist: { lastOkAt: 0, lastErrorAt: 0, lastError: '' },
-  jikan: { lastOkAt: 0, lastErrorAt: 0, lastError: '' },
   kitsu: { lastOkAt: 0, lastErrorAt: 0, lastError: '' }
 };
 function markSource(id, ok, err) {
@@ -975,15 +973,11 @@ function sourcesPayload() {
         lastOkAt: sourceHealth.anilist.lastOkAt || null, lastErrorAt: sourceHealth.anilist.lastErrorAt || null,
         noteAr: 'المصدر الأساسي: بيانات الأنمي والمانغا والشخصيات والاستوديوهات وجدول البث عبر واجهة AniList الرسمية العامة.',
         noteEn: 'Primary source: anime/manga/character/studio data and airing schedule via the official public AniList API.' },
-      { id: 'jikan', name: 'Jikan', role: 'fallback', configured: true, status: sourceStatus('jikan'),
-        lastOkAt: sourceHealth.jikan.lastOkAt || null, lastErrorAt: sourceHealth.jikan.lastErrorAt || null,
-        noteAr: 'مصدر احتياطي عام يُستخدم تلقائيًا فقط إذا تعذّر الوصول إلى AniList.',
-        noteEn: 'Public fallback used automatically only when AniList is unreachable.' },
       { id: 'kitsu', name: 'Kitsu', role: 'fallback', configured: true, status: sourceStatus('kitsu'),
         lastOkAt: sourceHealth.kitsu.lastOkAt || null, lastErrorAt: sourceHealth.kitsu.lastErrorAt || null,
-        noteAr: 'مصدر احتياطي رسمي عام يُستخدم تلقائيًا إذا تعذّر AniList وJikan.',
-        noteEn: 'Official public fallback used automatically when AniList and Jikan are unreachable.' },
-      { id: 'local', name: 'MUSASHI ANIME', role: 'editorial', configured: true, status: 'ok',
+        noteAr: 'مصدر احتياطي رسمي عام يُستخدم تلقائيًا إذا تعذّر المصدر الأساسي.',
+        noteEn: 'Official public fallback used automatically when the primary source is unreachable.' },
+      { id: 'local', name: 'موساشي أنمي', role: 'editorial', configured: true, status: 'ok',
         count: news.length, lastOkAt: null, lastErrorAt: null,
         noteAr: 'الأخبار والمقالات التحريرية يكتبها فريق موساشي من لوحة الإدارة وتُحفظ على هذا الخادم.',
         noteEn: 'Editorial news/articles are written by the Musashi team in the admin panel and stored on this server.' },
@@ -1072,40 +1066,7 @@ function nextSeason() {
 }
 const FALLBACK_GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Ecchi', 'Fantasy', 'Horror', 'Mahou Shoujo', 'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'];
 
-/* ---------------- Jikan fallback ---------------- */
-function normJikan(a) {
-  const title = { romaji: a.title, english: a.title_english || a.title, native: a.title_japanese || '' };
-  return {
-    id: `jk-${a.mal_id}`, source: 'jikan', sourceId: a.mal_id,
-    title, titles: title,
-    cover: a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || '',
-    banner: a.trailer?.images?.maximum_image_url || '', color: '#7c5cff',
-    description: cleanDescription(a.synopsis || ''), score: a.score ? Math.round(a.score * 10) : null,
-    popularity: a.members || 0, favourites: a.favorites || 0, trending: 0,
-    episodes: a.episodes ?? null, duration: null,
-    season: a.season ? a.season.toUpperCase() : null, seasonYear: a.year || null,
-    format: a.type || null, status: a.airing ? 'RELEASING' : (a.status === 'Not yet aired' ? 'NOT_YET_RELEASED' : 'FINISHED'),
-    genres: (a.genres || []).map(g => g.name), studios: (a.studios || []).map(s => s.name),
-    nextAiring: null, updatedAt: null,
-    trailer: a.trailer?.youtube_id ? { id: a.trailer.youtube_id, site: 'youtube', thumbnail: a.trailer.images?.image_url || '' } : null,
-    siteUrl: a.url || ''
-  };
-}
-async function jikan(pathname) {
-  // defence in depth: internal callers only, single leading slash, no traversal
-  if (!/^\/[A-Za-z0-9]/.test(pathname) || pathname.includes('..') || pathname.includes('\\') || pathname.includes('//')) {
-    throw new Error('bad upstream path');
-  }
-  try {
-    const j = await fetchJson(`${JIKAN_URL}${pathname}`, { headers: { Accept: 'application/json' } });
-    markSource('jikan', true);
-    return j;
-  } catch (e) { markSource('jikan', false, e); throw e; }
-}
-const jikanList = async (pathname, map = normJikan) => {
-  try { const j = await jikan(pathname); return (j.data || []).map(map); } catch { return []; }
-};
-/* ---------------- Kitsu official public API (second fallback) ---------------- */
+/* ---------------- Kitsu official public API (fallback) ---------------- */
 function normKitsu(a) {
   const at = a.attributes || {};
   return {
@@ -1125,6 +1086,9 @@ function normKitsu(a) {
   };
 }
 async function kitsu(pathname) {
+  if (!/^\/[A-Za-z0-9]/.test(pathname) || pathname.includes('..') || pathname.includes('\\') || pathname.includes('//')) {
+    throw new Error('bad upstream path');
+  }
   try {
     const j = await fetchJson(`${KITSU_URL}${pathname}`, { headers: { Accept: 'application/vnd.api+json' } });
     markSource('kitsu', true); return j;
@@ -1135,15 +1099,45 @@ const kitsuList = async pathname => {
 };
 
 /* ---------------- Providers with fallback ---------------- */
-async function withFallback(label, primary, fallback, third) {
+async function withFallback(label, primary, fallback) {
   try { return { provider: 'anilist', ...(await primary()) }; }
-  catch (e1) {
-    try { return { provider: 'jikan', ...(await fallback()) }; }
-    catch (e2) {
-      if (third) { try { return { provider: 'kitsu', ...(await third()) }; } catch { /* fall through */ } }
-      const err = new Error(`${label}: AniList (${e1.message}) / Jikan (${e2.message})`); err.status = 503; throw err;
+  catch {
+    if (fallback) {
+      try { return { provider: 'kitsu', ...(await fallback()) }; }
+      catch { /* official fallback failed too */ }
     }
+    const err = new Error('تعذّر جلب المحتوى الآن');
+    err.status = 503;
+    throw err;
   }
+}
+const kitsuSeasonName = season => ({ WINTER: 'winter', SPRING: 'spring', SUMMER: 'summer', FALL: 'fall' }[season] || '');
+async function kitsuCharacters(q = '', limit = 20) {
+  const size = Math.max(1, Math.min(20, Number(limit) || 20));
+  const j = await kitsu(`/characters?page[limit]=${size}${q ? `&filter[name]=${encodeURIComponent(q)}` : ''}`);
+  return (j.data || []).map(c => ({
+    id: `kt-char-${c.id}`, sourceId: c.id, name: c.attributes?.name || '', native: c.attributes?.names?.ja_jp || '',
+    image: c.attributes?.image?.original || c.attributes?.image?.large || '', favourites: c.attributes?.favoritesCount || 0
+  }));
+}
+async function kitsuAnimeCharacters(num) {
+  const j = await kitsu(`/anime/${num}/characters?page[limit]=12&include=character`);
+  const byId = new Map((j.included || []).filter(x => x.type === 'characters').map(c => [String(c.id), c]));
+  return (j.data || []).map(row => {
+    const cid = row.relationships?.character?.data?.id;
+    const c = byId.get(String(cid || '')) || {};
+    const role = String(row.attributes?.role || '').toLowerCase();
+    return {
+      id: cid ? `kt-char-${cid}` : null,
+      role: role === 'main' ? 'MAIN' : role === 'supporting' ? 'SUPPORTING' : (role ? role.toUpperCase() : ''),
+      name: c.attributes?.name || c.attributes?.canonicalName || '',
+      native: c.attributes?.names?.ja_jp || '',
+      image: c.attributes?.image?.original || c.attributes?.image?.large || '',
+      favourites: c.attributes?.favoritesCount || 0,
+      description: cleanDescription(c.attributes?.description || ''),
+      voices: [], voice: null
+    };
+  }).filter(c => c.name);
 }
 const SORTS = { trending: 'TRENDING_DESC', popular: 'POPULARITY_DESC', score: 'SCORE_DESC', updated: 'UPDATED_AT_DESC', newest: 'START_DATE_DESC' };
 
@@ -1206,22 +1200,23 @@ async function getHome() {
     },
     async () => {
       const cur = currentSeason();
-      const [trend, season, upcoming, popular, topRated, newest, manga, characters] = await Promise.all([
-        jikanList('/top/anime?filter=airing&limit=12'), jikanList('/seasons/now?limit=18'),
-        jikanList('/seasons/upcoming?limit=12'), jikanList('/top/anime?filter=bypopularity&limit=12'),
-        jikanList('/top/anime?limit=12'), jikanList('/anime?order_by=start_date&sort=desc&limit=12&sfw=true'),
-        jikanList('/top/manga?limit=12', a => ({ ...normJikan(a), id: `jk-manga-${a.mal_id}` })),
-        jikanList('/top/characters?limit=12', c => ({
-          id: `jk-char-${c.mal_id}`, sourceId: c.mal_id, name: c.name || '', native: c.name_kanji || '',
-          image: c.images?.jpg?.image_url || '', favourites: c.favorites || 0
-        }))
+      const seasonQ = kitsuSeasonName(cur.season);
+      const [trend, season, upcoming, popular, topRated, newest, mangaRaw, characters] = await Promise.all([
+        kitsuList('/anime?page[limit]=12&sort=-userCount'),
+        kitsuList(`/anime?page[limit]=18&sort=-userCount${seasonQ ? `&filter[season]=${seasonQ}&filter[seasonYear]=${cur.year}` : ''}`),
+        kitsuList('/anime?page[limit]=12&filter[status]=upcoming&sort=-userCount'),
+        kitsuList('/anime?page[limit]=12&sort=-userCount'),
+        kitsuList('/anime?page[limit]=12&sort=-averageRating'),
+        kitsuList('/anime?page[limit]=12&sort=-createdAt'),
+        kitsu('/manga?page[limit]=12&sort=-userCount').then(j => (j.data || []).map(a => ({ ...normKitsu(a), id: `kt-manga-${a.id}` }))).catch(() => []),
+        kitsuCharacters('', 12).catch(() => [])
       ]);
-      if (!trend.length && !season.length) throw new Error('empty jikan home');
+      if (!trend.length && !season.length) throw new Error('empty official home');
       return {
         trending: trend, latest: trend,
-        currentSeason: season, seasonMeta: cur, upcoming, popular, topRated, newest,
-        manga, characters, genres: FALLBACK_GENRES,
-        updates: buildUpdates([], trend).map(u => ({ ...u, source: 'jikan-airing' }))
+        currentSeason: season.length ? season : trend, seasonMeta: cur, upcoming, popular, topRated, newest,
+        manga: mangaRaw, characters, genres: FALLBACK_GENRES,
+        updates: buildUpdates([], trend)
       };
     }));
   // featured pins are local/admin state: apply fresh on every request, not cached
@@ -1249,17 +1244,9 @@ async function getSearch(p) {
       sort: [SORTS[p.get('sort')] || 'POPULARITY_DESC']
     }),
     async () => {
-      const q = new URLSearchParams({ limit: '24', page: p.get('page') || '1', sfw: 'true' });
-      if (p.get('q')) q.set('q', p.get('q'));
-      if (p.get('year')) { q.set('start_date', `${p.get('year')}-01-01`); q.set('end_date', `${p.get('year')}-12-31`); }
-      q.set('order_by', p.get('sort') === 'score' ? 'score' : 'popularity'); q.set('sort', 'desc');
-      const j = await jikan(`/anime?${q}`);
-      return { items: j.data.map(normJikan), pageInfo: { hasNextPage: !!j.pagination?.has_next_page, currentPage: j.pagination?.current_page || 1 } };
-    },
-    async () => {
       const q = clean(p.get('q'), 100);
-      const items = await kitsuList(`/anime?page[limit]=24&sort=-userCount${q ? `&filter[text]=${encodeURIComponent(q)}` : ''}`);
-      if (!items.length) throw new Error('empty kitsu search');
+      const items = await kitsuList(`/anime?page[limit]=20&sort=-userCount${q ? `&filter[text]=${encodeURIComponent(q)}` : ''}`);
+      if (!items.length) throw new Error('empty official search');
       return { items, pageInfo: { hasNextPage: false, currentPage: 1 } };
     }));
 }
@@ -1292,13 +1279,16 @@ async function getSearchAll(q) {
     },
     async () => {
       const enc = encodeURIComponent(q);
-      const [anime, manga, characters] = await Promise.all([
-        jikanList(`/anime?q=${enc}&limit=8&sfw=true`, a => uni('anime', `jk-${a.mal_id}`, a.title_english || a.title, a.images?.jpg?.image_url, [a.type, a.year].filter(Boolean).join(' · '))),
-        jikanList(`/manga?q=${enc}&limit=8&sfw=true`, a => uni('manga', `jk-manga-${a.mal_id}`, a.title_english || a.title, a.images?.jpg?.image_url, a.type || '')),
-        jikanList(`/characters?q=${enc}&limit=8`, c => uni('character', `jk-char-${c.mal_id}`, c.name, c.images?.jpg?.image_url, c.name_kanji || ''))
+      const [animeRaw, mangaRaw, characters] = await Promise.all([
+        kitsuList(`/anime?page[limit]=8&filter[text]=${enc}`),
+        kitsu(`/manga?page[limit]=8&filter[text]=${enc}`).then(j => (j.data || []).map(normKitsu)).catch(() => []),
+        kitsuCharacters(q, 8).catch(() => [])
       ]);
-      if (!anime.length && !manga.length && !characters.length) throw new Error('empty jikan search');
-      return { anime, manga, characters, studios: [] };
+      const anime = animeRaw.map(a => uni('anime', a.id, a.title?.romaji || a.title?.english, a.cover, [a.format, a.seasonYear, a.status].filter(Boolean).join(' · ')));
+      const manga = mangaRaw.map(a => uni('manga', `kt-manga-${a.sourceId}`, a.title?.romaji || a.title?.english, a.cover, a.format || ''));
+      const chars = characters.map(c => uni('character', c.id, c.name, c.image, c.native || ''));
+      if (!anime.length && !manga.length && !chars.length) throw new Error('empty official search');
+      return { anime, manga, characters: chars, studios: [] };
     }));
   const groups = { ...remote, news, articles };
   return { query: q, ...groups, results: [...groups.anime, ...groups.manga, ...groups.characters, ...groups.studios, ...news, ...articles] };
@@ -1316,13 +1306,22 @@ async function getTop(p) {
       });
       return { items: r.items };
     },
-    async () => { const j = await jikan('/top/anime?limit=10'); return { items: j.data.map(normJikan) }; }));
+    async () => {
+      const items = await kitsuList('/anime?page[limit]=10&sort=-averageRating');
+      if (!items.length) throw new Error('empty official top');
+      return { items };
+    }));
 }
 async function getSeason(which) {
   const meta = which === 'upcoming' ? nextSeason() : currentSeason();
   return cached('season:' + which, () => withFallback('season',
     async () => { const r = await alPage({ page: 1, perPage: 30, sort: ['POPULARITY_DESC'], season: meta.season, seasonYear: meta.year }); return { items: r.items, seasonMeta: meta }; },
-    async () => { const j = await jikan(which === 'upcoming' ? '/seasons/upcoming?limit=25' : '/seasons/now?limit=25'); return { items: j.data.map(normJikan), seasonMeta: meta }; }));
+    async () => {
+      const seasonQ = kitsuSeasonName(meta.season);
+      const items = await kitsuList(`/anime?page[limit]=20&sort=-userCount${seasonQ ? `&filter[season]=${seasonQ}&filter[seasonYear]=${meta.year}` : ''}`);
+      if (!items.length) throw new Error('empty official season');
+      return { items, seasonMeta: meta };
+    }));
 }
 function manualScheduleItems() {
   const cutoff = Math.floor(Date.now() / 1000) - 3600;
@@ -1357,18 +1356,8 @@ async function getSchedule() {
       return { items };
     },
     async () => {
-      const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-      const all = [];
-      for (const day of days) {
-        try {
-          const j = await jikan(`/schedules?filter=${day}&limit=10`);
-          j.data.forEach(a => all.push({
-            ...normJikan(a), broadcastDay: day, episode: null, airingAt: null,
-            time: a.broadcast?.time || null, status: a.airing ? 'RELEASING' : 'SCHEDULED'
-          }));
-        } catch {}
-      }
-      return { items: all };
+      const items = await kitsuList('/anime?page[limit]=20&filter[status]=current&sort=-userCount');
+      return { items };
     }), 10 * 60 * 1000);
   const items = [...base.items, ...manualScheduleItems()]
     .sort((a, b) => (a.airingAt ?? Infinity) - (b.airingAt ?? Infinity));
@@ -1420,25 +1409,13 @@ async function getDetails(id, { forceTranslate = false } = {}) {
       return { item: base };
     },
     async () => {
-      if (src !== 'jk') throw new Error('not jikan id');
-      const [full, chars, recs] = await Promise.all([
-        jikan(`/anime/${num}/full`), jikan(`/anime/${num}/characters`).catch(() => ({ data: [] })),
-        jikan(`/anime/${num}/recommendations`).catch(() => ({ data: [] }))
-      ]);
-      const base = normJikan(full.data);
-      base.characters = (chars.data || []).slice(0, 12).map(c => ({
-        id: c.character?.mal_id ? `jk-char-${c.character.mal_id}` : null,
-        role: c.role, name: c.character?.name || '', image: c.character?.images?.jpg?.image_url || '',
-        description: cleanDescription(c.character?.about || ''),
-        voice: (c.voice_actors || []).find(v => v.language === 'Japanese')
-          ? { id: c.voice_actors.find(v => v.language === 'Japanese').person?.mal_id ? `jk-staff-${c.voice_actors.find(v => v.language === 'Japanese').person.mal_id}` : null, name: c.voice_actors.find(v => v.language === 'Japanese').person?.name || '', image: c.voice_actors.find(v => v.language === 'Japanese').person?.images?.jpg?.image_url || '' } : null
-      }));
+      if (src !== 'kt') throw new Error('not official fallback id');
+      const j = await kitsu(`/anime/${num}`);
+      const base = normKitsu(j.data || {});
+      base.characters = await kitsuAnimeCharacters(num).catch(() => []);
       base.staff = [];
-      base.relations = (full.data.relations || []).flatMap(r => (r.entry || []).map(e => ({ relation: r.relation, id: `jk-${e.mal_id}`, title: e.name, cover: '', format: e.type })));
-      base.recommendations = (recs.data || []).slice(0, 10).map(r => ({
-        id: `jk-${r.entry?.mal_id}`, title: r.entry?.title || '',
-        cover: r.entry?.images?.jpg?.image_url || '', score: null, format: null, status: null
-      }));
+      base.relations = [];
+      base.recommendations = [];
       base.externalLinks = [];
       return { item: base };
     }), 30 * 60 * 1000);
@@ -1485,31 +1462,19 @@ async function getCharacters(q = '') {
       return { items: (d.Page?.characters || []).map(normCharacter) };
     },
     async () => {
-      const path = q ? `/characters?q=${encodeURIComponent(q)}&limit=24&order_by=favorites&sort=desc`
-                     : '/top/characters?limit=24';
-      const items = await jikanList(path, c => ({
-        id: `jk-char-${c.mal_id}`, sourceId: c.mal_id, name: c.name || '', native: c.name_kanji || '',
-        image: c.images?.jpg?.image_url || '', favourites: c.favorites || 0 }));
-      if (!items.length) throw new Error('empty characters');
-      return { items };
-    },
-    async () => {
-      const j = await kitsu(`/characters?page[limit]=24&sort=-favoritesCount${q ? `&filter[name]=${encodeURIComponent(q)}` : ''}`);
-      const items = (j.data || []).map(c => ({ id: `kt-char-${c.id}`, sourceId: c.id,
-        name: c.attributes?.name || '', native: '',
-        image: c.attributes?.image?.original || '', favourites: c.attributes?.favoritesCount || 0 }));
-      if (!items.length) throw new Error('empty kitsu characters');
+      const items = await kitsuCharacters(q, 20);
+      if (!items.length) throw new Error('empty official characters');
       return { items };
     }), 30 * 60 * 1000);
 }
 async function getCharacter(id) {
   const raw = String(id || '');
   if (!CHARACTER_ID_RE.test(raw)) { const e = new Error('الشخصية غير موجودة.'); e.status = 404; throw e; }
-  const jk = raw.startsWith('jk-char-');
-  const num = Number(raw.replace(/^(jk-)?char-/, ''));
+  const kt = raw.startsWith('kt-char-');
+  const num = Number(raw.replace(/^(kt-)?char-/, ''));
   const result = await cached('character:' + raw, () => withFallback('character',
     async () => {
-      if (jk) throw new Error('not anilist character');
+      if (kt) throw new Error('not anilist character');
       const q = `query($id:Int){ Character(id:$id){ id name{full native alternative} image{large} favourites description(asHtml:false)
         media(sort:POPULARITY_DESC,perPage:12){ edges{ characterRole voiceActorRoles(language:JAPANESE){ voiceActor{ id name{full} image{large} } } node{ id title{romaji english} coverImage{large} format status averageScore season seasonYear } } } } }`;
       const d = await anilist(q, { id: num });
@@ -1525,20 +1490,13 @@ async function getCharacter(id) {
           .map(v => [v.name?.full || '', { id: v.id ? `staff-${v.id}` : null, name: v.name?.full || '', image: v.image?.large || '' }])).values()] } };
     },
     async () => {
-      if (!jk) throw new Error('not jikan character');
-      const j = await jikan(`/characters/${num}/full`);
+      if (!kt) throw new Error('not official fallback character');
+      const j = await kitsu(`/characters/${num}`);
       const c = j.data || {};
-      const seen = new Set();
-      return { item: { id: `jk-char-${c.mal_id}`, sourceId: c.mal_id, name: c.name || '', native: c.name_kanji || '',
-        alternative: c.nicknames || [], image: c.images?.jpg?.image_url || '', favourites: c.favorites || 0,
-        description: cleanDescription(c.about || ''),
-        media: [...(c.anime || []).map(e => ({ role: e.role, id: `jk-${e.anime?.mal_id}`, title: e.anime?.title || '',
-            cover: e.anime?.images?.jpg?.image_url || '', format: 'TV', status: null, score: null })),
-          ...(c.manga || []).map(e => ({ role: e.role, id: null, title: e.manga?.title || '',
-            cover: e.manga?.images?.jpg?.image_url || '', format: 'MANGA', status: null, score: null }))]
-          .filter(m => m.title && !seen.has(m.title) && seen.add(m.title)).slice(0, 12),
-        voiceActors: (c.voices || []).filter(v => v.language === 'Japanese')
-          .map(v => ({ id: v.person?.mal_id ? `jk-staff-${v.person.mal_id}` : null, name: v.person?.name || '', image: v.person?.images?.jpg?.image_url || '' })) } };
+      return { item: { id: `kt-char-${c.id}`, sourceId: c.id, name: c.attributes?.name || '', native: c.attributes?.names?.ja_jp || '',
+        alternative: [], image: c.attributes?.image?.original || '', favourites: c.attributes?.favoritesCount || 0,
+        description: cleanDescription(c.attributes?.description || ''),
+        media: [], voiceActors: [] } };
     }), 30 * 60 * 1000);
   const item = { ...result.item };
   if (item.description) {
@@ -1551,11 +1509,11 @@ async function getCharacter(id) {
 async function getStaff(id) {
   const raw = String(id || '');
   if (!STAFF_ID_RE.test(raw)) { const e = new Error('هذا الشخص غير موجود.'); e.status = 404; throw e; }
-  const jk = raw.startsWith('jk-staff-');
-  const num = Number(raw.replace(/^(jk-)?staff-/, ''));
+  const kt = raw.startsWith('kt-staff-');
+  const num = Number(raw.replace(/^(kt-)?staff-/, ''));
   const result = await cached('staff:' + raw, () => withFallback('staff',
     async () => {
-      if (jk) throw new Error('not anilist staff');
+      if (kt) throw new Error('not anilist staff');
       const q = `query($id:Int){ Staff(id:$id){ id name{full native alternative} image{large} favourites description(asHtml:false) primaryOccupations
         characterMedia(sort:POPULARITY_DESC,perPage:12){ edges{ characterRole node{ id title{romaji english} coverImage{large} format status averageScore } } }
         staffMedia(sort:POPULARITY_DESC,perPage:12){ edges{ staffRole node{ id title{romaji english} coverImage{large} format status averageScore } } }
@@ -1576,20 +1534,8 @@ async function getStaff(id) {
           role: e.role, name: e.node.name?.full || '', image: e.node.image?.large || '', favourites: e.node.favourites || 0 })) } };
     },
     async () => {
-      if (!jk) throw new Error('not jikan staff');
-      const j = await jikan(`/people/${num}/full`);
-      const c = j.data || {};
-      return { item: { id: `jk-staff-${c.mal_id}`, sourceId: c.mal_id, name: c.name || '',
-        native: (c.alternate_names || [])[0] || '', alternative: c.alternate_names || [],
-        image: c.images?.jpg?.image_url || '', favourites: c.favorites || 0, occupations: [],
-        description: cleanDescription(c.about || ''),
-        media: [...(c.voices || []).map(v => ({ role: v.role, id: v.anime?.mal_id ? `jk-${v.anime.mal_id}` : null,
-            title: v.anime?.title || '', cover: v.anime?.images?.jpg?.image_url || '', format: 'TV', status: null, score: null })),
-          ...(c.anime || []).map(v => ({ role: v.position, id: v.anime?.mal_id ? `jk-${v.anime.mal_id}` : null,
-            title: v.anime?.title || '', cover: v.anime?.images?.jpg?.image_url || '', format: 'TV', status: null, score: null }))]
-          .filter((m, i, a) => m.title && a.findIndex(x => x.title === m.title) === i).slice(0, 16),
-        characters: (c.voices || []).filter(v => v.character?.mal_id).map(v => ({ id: `jk-char-${v.character.mal_id}`,
-          role: v.role, name: v.character.name || '', image: v.character.images?.jpg?.image_url || '', favourites: 0 })) } };
+      if (!kt) throw new Error('not official fallback staff');
+      const e = new Error('هذا الشخص غير موجود.'); e.status = 404; throw e;
     }), 30 * 60 * 1000);
   const item = { ...result.item };
   if (item.description) {
@@ -1708,7 +1654,7 @@ const commentHref = c => c.targetType === 'anime'
 /* Announce a news/article exactly when it becomes actually published (once per publish). */
 function maybeNotifyNews(item) {
   if (!isPublished(item) || item.notifiedAt) return false;
-  notifyAll('news', item.title, item.summary || (item.type === 'article' ? 'مقال جديد على MUSASHI ANIME' : 'خبر جديد على MUSASHI ANIME'),
+  notifyAll('news', item.title, item.summary || (item.type === 'article' ? 'مقال جديد على موساشي أنمي' : 'خبر جديد على موساشي أنمي'),
     `#/news/${encodeURIComponent(item.id)}`);
   // @username mentions: mentioned user gets a dedicated notification (deduped)
   const mentioned = new Set([...`${item.title} ${item.body}`.matchAll(/@([A-Za-z0-9_.-]{3,30})/g)]
@@ -1893,7 +1839,7 @@ async function issueVerifyCode(user) {
   user.verify = { codeHash: sha256(code), exp: Date.now() + VERIFY_TTL, attempts: 0, sentAt: Date.now() };
   saveStore();
   if (smtpConfigured()) {
-    const sent = await sendMail(user.email, 'رمز تأكيد البريد — MUSASHI ANIME',
+    const sent = await sendMail(user.email, 'رمز تأكيد البريد — موساشي أنمي',
       `مرحبًا ${user.name}،\nرمز تأكيد بريدك في موساشي أنمي: ${code}\nينتهي خلال 30 دقيقة. إن لم تنشئ هذا الحساب تجاهل الرسالة.`);
     return sent ? { ok: true } : { ok: false, status: 502, error: 'mail_failed', message: 'تعذّر إرسال رمز التأكيد الآن، حاول إعادة الإرسال بعد قليل.' };
   }
@@ -2217,6 +2163,24 @@ function sendJson(res, code, obj, opts = {}) {
   sendBody(res, code, Buffer.from(JSON.stringify(obj)),
     { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache });
 }
+const PUBLIC_SOURCE = {
+  anilist: 'catalog', jikan: 'catalog', kitsu: 'catalog',
+  'anilist-airing': 'airing', 'anilist-updated': 'updated', 'jikan-airing': 'airing',
+};
+function hidePublicCatalogMeta(value) {
+  if (Array.isArray(value)) return value.map(hidePublicCatalogMeta);
+  if (!value || typeof value !== 'object') return value;
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (k === 'provider') continue;
+    if (k === 'source' && typeof v === 'string' && PUBLIC_SOURCE[v]) out[k] = PUBLIC_SOURCE[v];
+    else out[k] = hidePublicCatalogMeta(v);
+  }
+  return out;
+}
+function sendPublicCatalog(res, code, obj, opts = {}) {
+  return sendJson(res, code, hidePublicCatalogMeta(obj), opts);
+}
 function sendText(res, code, body, contentType, extra = {}) {
   sendBody(res, code, Buffer.from(String(body)), { 'Content-Type': contentType, ...extra });
 }
@@ -2303,18 +2267,18 @@ function buildIcs(user) {
     const ep = v.nextAiring.episode;
     events.push({ uid: `lib-${user.id}-${id}-${ep ?? ''}-${v.nextAiring.airingAt}@musashi-anime`,
       start: at, summary: `${v.title || id}${ep ? ` — الحلقة ${ep}` : ''}`,
-      description: 'حلقة قادمة من مكتبتك في MUSASHI ANIME' });
+      description: 'حلقة قادمة من مكتبتك في موساشي أنمي' });
   }
   for (const m of store.manualEpisodes || []) {
     const at = typeof m.airingAt === 'number' ? m.airingAt * 1000 : Date.parse(m.airingAt);
     if (!at || at < from) continue;
     events.push({ uid: `manual-${m.id}@musashi-anime`, start: at,
       summary: `${m.title || 'حلقة'}${m.episode ? ` — الحلقة ${m.episode}` : ''}`,
-      description: m.note || 'موعد حلقة من MUSASHI ANIME' });
+      description: m.note || 'موعد حلقة من موساشي أنمي' });
   }
   events.sort((a, b) => a.start - b.start);
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MUSASHI ANIME//Calendar//AR',
-    'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:MUSASHI ANIME'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Musashi Anime//Calendar//AR',
+    'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:موساشي أنمي'];
   for (const e of events) {
     lines.push('BEGIN:VEVENT', `UID:${e.uid}`, `DTSTAMP:${icsDate(now)}`,
       `DTSTART:${icsDate(e.start)}`, `DTEND:${icsDate(e.start + 30 * 60e3)}`,
@@ -2417,7 +2381,7 @@ const server = http.createServer(async (req, res) => {
       if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
       if (await forum.handle(req, res, { p, url, ip })) return; // forum API (forum.js)
 
-      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '3.0.0', translationConfigured: translationConfigured(), catalog: sourceStatus('anilist') === 'ok' || sourceStatus('jikan') === 'ok' || sourceStatus('kitsu') === 'ok' ? 'ok' : 'degraded', basePath: BASE_PATH, time: new Date().toISOString() });
+      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '3.15.0', translationConfigured: translationConfigured(), catalog: sourceStatus('anilist') === 'ok' || sourceStatus('jikan') === 'ok' || sourceStatus('kitsu') === 'ok' ? 'ok' : 'degraded', basePath: BASE_PATH, time: new Date().toISOString() });
       if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, isAdmin(req) ? sourcesPayload() : publicSourcesPayload());
       const translateMatch = /^\/api\/anime\/(.+)\/translate$/.exec(p);
       if (translateMatch && req.method === 'POST') {
@@ -2428,26 +2392,26 @@ const server = http.createServer(async (req, res) => {
           return sendJson(res, 401, { error: 'not_logged_in', message: 'سجّل الدخول لطلب الترجمة، أو انتظر ظهورها هنا قريبًا.' });
         if (rateLimited(translateHits, tu ? `u:${tu.id}` : `ip:${ip}`, 10)) return sendJson(res, 429, { error: 'rate_limited', message: 'محاولات ترجمة كثيرة، انتظر قليلًا ثم حاول مجددًا.' });
         const r = await getDetails(safeDecode(translateMatch[1]), { forceTranslate: true });
-        return sendJson(res, 200, r);
+        return sendPublicCatalog(res, 200, r);
       }
-      if (p === '/api/home') return sendJson(res, 200, await getHome(), { publicCache: 60 });
+      if (p === '/api/home') return sendPublicCatalog(res, 200, await getHome(), { publicCache: 60 });
       if (p === '/api/search/all') {
         const q = clean(url.searchParams.get('q'), 100);
         if (!q) return sendJson(res, 400, { error: 'q_required' });
-        return sendJson(res, 200, await getSearchAll(q), { publicCache: 60 });
+        return sendPublicCatalog(res, 200, await getSearchAll(q), { publicCache: 60 });
       }
-      if (p === '/api/search') { const r = await getSearch(url.searchParams); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
-      if (p === '/api/top') { const r = await getTop(url.searchParams); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
-      if (p === '/api/season') { const r = await getSeason(url.searchParams.get('which') === 'upcoming' ? 'upcoming' : 'current'); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
-      if (p === '/api/schedule') { const r = await getSchedule(); return sendJson(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
+      if (p === '/api/search') { const r = await getSearch(url.searchParams); return sendPublicCatalog(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
+      if (p === '/api/top') { const r = await getTop(url.searchParams); return sendPublicCatalog(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
+      if (p === '/api/season') { const r = await getSeason(url.searchParams.get('which') === 'upcoming' ? 'upcoming' : 'current'); return sendPublicCatalog(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
+      if (p === '/api/schedule') { const r = await getSchedule(); return sendPublicCatalog(res, 200, { ...r, items: await applyArabicList(r.items) }, { publicCache: 60 }); }
       if (p === '/api/characters' && req.method === 'GET')
-        return sendJson(res, 200, await getCharacters(clean(url.searchParams.get('q'), 100)), { publicCache: 60 });
+        return sendPublicCatalog(res, 200, await getCharacters(clean(url.searchParams.get('q'), 100)), { publicCache: 60 });
       if (p.startsWith('/api/staff/') && req.method === 'GET')
-        return sendJson(res, 200, await getStaff(safeDecode(p.slice('/api/staff/'.length))), { publicCache: 300 });
+        return sendPublicCatalog(res, 200, await getStaff(safeDecode(p.slice('/api/staff/'.length))), { publicCache: 300 });
       if (p.startsWith('/api/character/') && req.method === 'GET')
-        return sendJson(res, 200, await getCharacter(safeDecode(p.slice(15))), { publicCache: 300 });
+        return sendPublicCatalog(res, 200, await getCharacter(safeDecode(p.slice(15))), { publicCache: 300 });
       if (p === '/api/team' && req.method === 'GET') return sendJson(res, 200, teamPayload(), { publicCache: 60 });
-      if (p.startsWith('/api/anime/')) return sendJson(res, 200, await getDetails(safeDecode(p.slice(11))), { publicCache: 300 });
+      if (p.startsWith('/api/anime/')) return sendPublicCatalog(res, 200, await getDetails(safeDecode(p.slice(11))), { publicCache: 300 });
       if (p === '/api/anastasia/news') return sendJson(res, 200, await anastasiaNews());
       if (p === '/api/site-config' && req.method === 'GET') return sendJson(res, 200, siteConfig(), { publicCache: 60 });
 
@@ -2579,7 +2543,7 @@ const server = http.createServer(async (req, res) => {
         user.reset = { codeHash: sha256(code), exp: Date.now() + 30 * 60_000, attempts: 0 };
         saveStore();
         if (smtpConfigured()) {
-          const sent = await sendMail(email, 'رمز استعادة كلمة المرور — MUSASHI ANIME',
+          const sent = await sendMail(email, 'رمز استعادة كلمة المرور — موساشي أنمي',
             `مرحبًا ${user.name}،\nرمز استعادة كلمة المرور: ${code}\nينتهي خلال 30 دقيقة. إن لم تطلب ذلك تجاهل الرسالة.`);
           if (!sent) return sendJson(res, 502, { error: 'mail_failed', message: 'تعذّر إرسال البريد الآن، حاول لاحقًا أو تواصل مع الإدارة.' });
           return sendJson(res, 200, { ok: true, message: generic });
@@ -3301,4 +3265,4 @@ if (process.env.NODE_ENV !== 'test') {
   const sweepTimer = setInterval(() => { try { cleanupStalePending(); } catch {} try { sweepScheduledNews(); } catch (e) { console.warn('[anime] scheduled sweep failed', e?.message); } }, 60_000);
   sweepTimer.unref?.();
 }
-export { server, currentSeason, nextSeason, normAniList, normJikan, translateText, translationConfigured, sourcesPayload };
+export { server, currentSeason, nextSeason, normAniList, translateText, translationConfigured, sourcesPayload };

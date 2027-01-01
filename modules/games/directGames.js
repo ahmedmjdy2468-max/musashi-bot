@@ -42,6 +42,175 @@ export const DIRECT_GAMES = [
   ["أمثال", "📜 أكمل المثل العربي"],
   ["ترتيب_الجملة", "🔤 رتّب كلمات الجملة"],
   ["مزاد_المون", "💰 مزاد جماعي بمون المزاد"],
+  ["مرادف", "🟢 اختر مرادف الكلمة"],
+  ["عكس_الكلمة", "🔁 اختر عكس الكلمة"],
+  ["جمع_الكلمة", "📚 اختر جمع الكلمة"],
+  ["مفرد_الجمع", "1️⃣ اختر مفرد الجمع"],
+  ["نوع_الكلمة", "🧩 اسم أو فعل أو حرف"],
+  ["مذكر_مؤنث", "⚖️ اختر المذكر أو المؤنث"],
+  ["حرف_أول", "🔤 اختر أول حرف"],
+  ["كلمة_معكوسة", "🔃 أعد الكلمة لأصلها"],
+  ["حرف_أخير", "🔚 اختر آخر حرف"],
+  ["عدد_الحروف", "🔢 اختر عدد الحروف"],
+  ["حرف_وسط", "🎯 اختر الحرف الأوسط"],
+  ["كلمة_ناقصة", "✏️ أكمل الحرف الناقص"],
+  ["حرف_قبل_الأخير", "📍 اختر الحرف قبل الأخير"],
+  ["عدد_الكلمات", "🧮 اختر عدد كلمات العبارة"],
+  ["حرف_ثاني", "2️⃣ اختر الحرف الثاني"],
+  ["مثنى_الكلمة", "2️⃣ اختر مثنى الكلمة"],
+  ["حرف_ثالث", "3️⃣ اختر الحرف الثالث"],
+  ["نوع_الجملة", "📝 اسمية أو فعلية"],
+  ["حرف_رابع", "4️⃣ اختر الحرف الرابع"],
+  ["مفرد_المثنى", "1️⃣ اختر مفرد المثنى"],
+  ["حرف_خامس", "5️⃣ اختر الحرف الخامس"],
+  ["جمع_المؤنث", "📚 اختر جمع المؤنث"],
+  ["حرف_سادس", "6️⃣ اختر الحرف السادس"],
+  ["جمع_المذكر", "📚 اختر جمع المذكر"],
+];
+
+const SYNONYMS = [
+  { q: "سعيد", a: "فرحان", opts: ["فرحان", "حزين", "غاضب"] },
+  { q: "سريع", a: "عاجل", opts: ["عاجل", "بطيء", "ثقيل"] },
+  { q: "جميل", a: "حسن", opts: ["حسن", "قبيح", "باهت"] },
+  { q: "شجاع", a: "جريء", opts: ["جريء", "جبان", "خائف"] },
+];
+const PLURALS = [
+  { q: "كتاب", a: "كتب", opts: ["كتب", "كتابان", "مكتبة"] },
+  { q: "قلم", a: "أقلام", opts: ["أقلام", "قلمان", "مقلمة"] },
+  { q: "بيت", a: "بيوت", opts: ["بيوت", "بيتان", "حي"] },
+  { q: "ولد", a: "أولاد", opts: ["أولاد", "ولدان", "طفل"] },
+];
+const SINGULARS = [
+  { q: "كتب", a: "كتاب", opts: ["كتاب", "كاتب", "مكتبة"] },
+  { q: "أقلام", a: "قلم", opts: ["قلم", "قلمان", "مقلمة"] },
+  { q: "بيوت", a: "بيت", opts: ["بيت", "حي", "دار"] },
+  { q: "أولاد", a: "ولد", opts: ["ولد", "طفل", "ابن"] },
+];
+const WORD_TYPES = [
+  { q: "مدرسة", a: "اسم", opts: ["اسم", "فعل", "حرف"] },
+  { q: "يجري", a: "فعل", opts: ["فعل", "اسم", "حرف"] },
+  { q: "في", a: "حرف", opts: ["حرف", "اسم", "فعل"] },
+  { q: "كتاب", a: "اسم", opts: ["اسم", "فعل", "حرف"] },
+];
+const GENDERS = [
+  { q: "معلم", a: "مذكر", opts: ["مذكر", "مؤنث", "جمع"] },
+  { q: "طبيبة", a: "مؤنث", opts: ["مؤنث", "مذكر", "جمع"] },
+  { q: "ولد", a: "مذكر", opts: ["مذكر", "مؤنث", "جمع"] },
+  { q: "بنت", a: "مؤنث", opts: ["مؤنث", "مذكر", "جمع"] },
+];
+const FIRSTS = [
+  { q: "مدرسة", a: "م", opts: ["م", "د", "س"] },
+  { q: "كتاب", a: "ك", opts: ["ك", "ت", "ب"] },
+  { q: "قمر", a: "ق", opts: ["ق", "م", "ر"] },
+  { q: "بيت", a: "ب", opts: ["ب", "ي", "ت"] },
+];
+const REVERSED = [
+  { q: "باتك", a: "كتاب", opts: ["كتاب", "كاتب", "مكتب"] },
+  { q: "ةسردم", a: "مدرسة", opts: ["مدرسة", "درس", "مدرس"] },
+  { q: "رمق", a: "قمر", opts: ["قمر", "رقم", "قرم"] },
+  { q: "تيب", a: "بيت", opts: ["بيت", "تيب", "باب"] },
+];
+const LASTS = [
+  { q: "مدرسة", a: "ة", opts: ["ة", "س", "م"] },
+  { q: "كتاب", a: "ب", opts: ["ب", "ا", "ك"] },
+  { q: "قمر", a: "ر", opts: ["ر", "م", "ق"] },
+  { q: "بيت", a: "ت", opts: ["ت", "ي", "ب"] },
+];
+const LENGTHS = [
+  { q: "كتاب", a: "٤", opts: ["٤", "٣", "٥"] },
+  { q: "مدرسة", a: "٥", opts: ["٥", "٤", "٦"] },
+  { q: "قمر", a: "٣", opts: ["٣", "٢", "٤"] },
+  { q: "بيت", a: "٣", opts: ["٣", "٤", "٢"] },
+];
+const MIDDLES = [
+  { q: "قمر", a: "م", opts: ["م", "ق", "ر"] },
+  { q: "بيت", a: "ي", opts: ["ي", "ب", "ت"] },
+  { q: "قلم", a: "ل", opts: ["ل", "ق", "م"] },
+  { q: "مدرسة", a: "ر", opts: ["ر", "د", "س"] },
+];
+const MISSING = [
+  { q: "كت_ب", a: "ا", opts: ["ا", "و", "ي"] },
+  { q: "ق_ر", a: "م", opts: ["م", "ل", "ن"] },
+  { q: "ب_ت", a: "ي", opts: ["ي", "ا", "و"] },
+  { q: "مدر_ة", a: "س", opts: ["س", "ش", "ص"] },
+];
+const PENULTS = [
+  { q: "قمر", a: "م", opts: ["م", "ق", "ر"] },
+  { q: "بيت", a: "ي", opts: ["ي", "ب", "ت"] },
+  { q: "كتاب", a: "ا", opts: ["ا", "ت", "ب"] },
+  { q: "مدرسة", a: "س", opts: ["س", "ر", "ة"] },
+];
+const WORDCOUNTS = [
+  { q: "موساشي يحرس المكتبة", a: "٣", opts: ["٣", "٢", "٤"] },
+  { q: "القمر يضيء", a: "٢", opts: ["٢", "١", "٣"] },
+  { q: "أحب القراءة كل مساء", a: "٤", opts: ["٤", "٣", "٥"] },
+  { q: "باب", a: "١", opts: ["١", "٢", "٣"] },
+];
+const SECONDS = [
+  { q: "قمر", a: "م", opts: ["م", "ق", "ر"] },
+  { q: "بيت", a: "ي", opts: ["ي", "ب", "ت"] },
+  { q: "كتاب", a: "ت", opts: ["ت", "ك", "ب"] },
+  { q: "مدرسة", a: "د", opts: ["د", "م", "ر"] },
+];
+const DUALS = [
+  { q: "كتاب", a: "كتابان", opts: ["كتابان", "كتب", "مكتبة"] },
+  { q: "قلم", a: "قلمان", opts: ["قلمان", "أقلام", "مقلمة"] },
+  { q: "بيت", a: "بيتان", opts: ["بيتان", "بيوت", "حي"] },
+  { q: "ولد", a: "ولدان", opts: ["ولدان", "أولاد", "طفل"] },
+];
+const THIRDS = [
+  { q: "قمر", a: "ر", opts: ["ر", "ق", "م"] },
+  { q: "بيت", a: "ت", opts: ["ت", "ب", "ي"] },
+  { q: "كتاب", a: "ا", opts: ["ا", "ك", "ت"] },
+  { q: "مدرسة", a: "ر", opts: ["ر", "م", "د"] },
+];
+const SENTENCE_TYPES = [
+  { q: "السماء صافية", a: "اسمية", opts: ["اسمية", "فعلية", "شرطية"] },
+  { q: "يقرأ الولد", a: "فعلية", opts: ["فعلية", "اسمية", "نداء"] },
+  { q: "الكتاب جديد", a: "اسمية", opts: ["اسمية", "فعلية", "استفهام"] },
+  { q: "ذهب المسافر", a: "فعلية", opts: ["فعلية", "اسمية", "تعجب"] },
+];
+const FOURTHS = [
+  { q: "كتاب", a: "ب", opts: ["ب", "ك", "ا"] },
+  { q: "مكتب", a: "ب", opts: ["ب", "م", "ت"] },
+  { q: "حديقة", a: "ق", opts: ["ق", "ح", "ي"] },
+  { q: "مدرسة", a: "س", opts: ["س", "م", "ر"] },
+];
+const DUAL_SINGULARS = [
+  { q: "كتابان", a: "كتاب", opts: ["كتاب", "كتب", "مكتبة"] },
+  { q: "قلمان", a: "قلم", opts: ["قلم", "أقلام", "مقلمة"] },
+  { q: "بيتان", a: "بيت", opts: ["بيت", "بيوت", "حي"] },
+  { q: "ولدان", a: "ولد", opts: ["ولد", "أولاد", "طفل"] },
+];
+const FIFTHS = [
+  { q: "مدرسة", a: "ة", opts: ["ة", "م", "س"] },
+  { q: "حاسوب", a: "ب", opts: ["ب", "ح", "و"] },
+  { q: "مكتبة", a: "ة", opts: ["ة", "م", "ب"] },
+  { q: "حديقة", a: "ة", opts: ["ة", "ح", "ق"] },
+];
+const FEM_PLURALS = [
+  { q: "معلمة", a: "معلمات", opts: ["معلمات", "معلمون", "معلم"] },
+  { q: "طالبة", a: "طالبات", opts: ["طالبات", "طلاب", "طالبة"] },
+  { q: "مكتبة", a: "مكتبات", opts: ["مكتبات", "مكاتب", "كتاب"] },
+  { q: "سيارة", a: "سيارات", opts: ["سيارات", "سائق", "طريق"] },
+];
+const SIXTHS = [
+  { q: "مستشفى", a: "ى", opts: ["ى", "م", "ف"] },
+  { q: "برتقال", a: "ل", opts: ["ل", "ب", "ق"] },
+  { q: "برنامج", a: "ج", opts: ["ج", "ب", "م"] },
+  { q: "مفاتيح", a: "ح", opts: ["ح", "م", "ت"] },
+];
+const MASC_PLURALS = [
+  { q: "معلم", a: "معلمون", opts: ["معلمون", "معلمات", "معلم"] },
+  { q: "طالب", a: "طلاب", opts: ["طلاب", "طالبات", "طالب"] },
+  { q: "مهندس", a: "مهندسون", opts: ["مهندسون", "مهندسات", "مهندس"] },
+  { q: "لاعب", a: "لاعبون", opts: ["لاعبون", "لاعبات", "لاعب"] },
+];
+const ANTONYMS = [
+  { q: "ليل", a: "نهار", opts: ["نهار", "مساء", "فجر"] },
+  { q: "حار", a: "بارد", opts: ["بارد", "دافئ", "مغلي"] },
+  { q: "قريب", a: "بعيد", opts: ["بعيد", "مجاور", "ملاصق"] },
+  { q: "سهل", a: "صعب", opts: ["صعب", "يسير", "هيّن"] },
 ];
 
 const PROVERBS = [
@@ -232,6 +401,23 @@ async function auction(m, conn, arg, rng) {
     : `🏆 أُغلق المزاد. أعلى مزايدة *${top}* مون. جائزتك الرمزية لم تُخصم من محفظتك.`);
 }
 
+async function choiceGame(m, conn, { command, title, prompt, bank, arg, rng }) {
+  const key = keyOf(m, command);
+  let s = get(key);
+  const pick = String(arg || "").trim();
+  if (!s || !pick) {
+    const item = bank[rand(bank.length, rng)];
+    s = set(key, { answer: item.a, opts: item.opts, q: item.q });
+    return card(m, conn, title,
+      `${prompt}: *${item.q}*\nاكتب *.${command} ${item.opts[0]}* أو اختر زرًا.`,
+      item.opts.map((opt) => [opt, `.${command} ${opt}`]));
+  }
+  sessions.delete(key);
+  return m.reply(norm(pick) === norm(s.answer)
+    ? `✅ صحيح! *${s.q}* ← *${s.answer}*`
+    : `❌ الجواب: *${s.answer}*. أعد: *.${command}*`);
+}
+
 export function resetDirectGames() { sessions.clear(); }
 
 async function handler(m, { command, args = [], conn, rng = Math.random }) {
@@ -244,11 +430,35 @@ async function handler(m, { command, args = [], conn, rng = Math.random }) {
   if (command === "أمثال" || command === "امثال") return proverb(m, conn, args.join(" "), rng);
   if (command === "ترتيب_الجملة") return sentence(m, conn, args, rng);
   if (command === "مزاد_المون") return auction(m, conn, arg, rng);
+  if (command === "مرادف") return choiceGame(m, conn, { command, title: "🟢 مرادف", prompt: "اختر مرادف", bank: SYNONYMS, arg: args.join(" "), rng });
+  if (command === "عكس_الكلمة") return choiceGame(m, conn, { command, title: "🔁 عكس الكلمة", prompt: "اختر عكس", bank: ANTONYMS, arg: args.join(" "), rng });
+  if (command === "جمع_الكلمة") return choiceGame(m, conn, { command, title: "📚 جمع الكلمة", prompt: "اختر جمع", bank: PLURALS, arg: args.join(" "), rng });
+  if (command === "مفرد_الجمع") return choiceGame(m, conn, { command, title: "1️⃣ مفرد الجمع", prompt: "اختر مفرد", bank: SINGULARS, arg: args.join(" "), rng });
+  if (command === "نوع_الكلمة") return choiceGame(m, conn, { command, title: "🧩 نوع الكلمة", prompt: "اختر نوع", bank: WORD_TYPES, arg: args.join(" "), rng });
+  if (command === "مذكر_مؤنث") return choiceGame(m, conn, { command, title: "⚖️ مذكر ومؤنث", prompt: "اختر", bank: GENDERS, arg: args.join(" "), rng });
+  if (command === "حرف_أول") return choiceGame(m, conn, { command, title: "🔤 حرف أول", prompt: "اختر أول حرف", bank: FIRSTS, arg: args.join(" "), rng });
+  if (command === "كلمة_معكوسة") return choiceGame(m, conn, { command, title: "🔃 كلمة معكوسة", prompt: "أعد الكلمة", bank: REVERSED, arg: args.join(" "), rng });
+  if (command === "حرف_أخير") return choiceGame(m, conn, { command, title: "🔚 حرف أخير", prompt: "اختر آخر حرف", bank: LASTS, arg: args.join(" "), rng });
+  if (command === "عدد_الحروف") return choiceGame(m, conn, { command, title: "🔢 عدد الحروف", prompt: "اختر العدد", bank: LENGTHS, arg: args.join(" "), rng });
+  if (command === "حرف_وسط") return choiceGame(m, conn, { command, title: "🎯 حرف وسط", prompt: "اختر الحرف الأوسط", bank: MIDDLES, arg: args.join(" "), rng });
+  if (command === "كلمة_ناقصة") return choiceGame(m, conn, { command, title: "✏️ كلمة ناقصة", prompt: "أكمل الحرف الناقص", bank: MISSING, arg: args.join(" "), rng });
+  if (command === "حرف_قبل_الأخير") return choiceGame(m, conn, { command, title: "📍 حرف قبل الأخير", prompt: "اختر الحرف قبل الأخير", bank: PENULTS, arg: args.join(" "), rng });
+  if (command === "عدد_الكلمات") return choiceGame(m, conn, { command, title: "🧮 عدد الكلمات", prompt: "اختر عدد الكلمات", bank: WORDCOUNTS, arg: args.join(" "), rng });
+  if (command === "حرف_ثاني") return choiceGame(m, conn, { command, title: "2️⃣ حرف ثاني", prompt: "اختر الحرف الثاني", bank: SECONDS, arg: args.join(" "), rng });
+  if (command === "مثنى_الكلمة") return choiceGame(m, conn, { command, title: "2️⃣ مثنى الكلمة", prompt: "اختر المثنى", bank: DUALS, arg: args.join(" "), rng });
+  if (command === "حرف_ثالث") return choiceGame(m, conn, { command, title: "3️⃣ حرف ثالث", prompt: "اختر الحرف الثالث", bank: THIRDS, arg: args.join(" "), rng });
+  if (command === "نوع_الجملة") return choiceGame(m, conn, { command, title: "📝 نوع الجملة", prompt: "اختر نوع الجملة", bank: SENTENCE_TYPES, arg: args.join(" "), rng });
+  if (command === "حرف_رابع") return choiceGame(m, conn, { command, title: "4️⃣ حرف رابع", prompt: "اختر الحرف الرابع", bank: FOURTHS, arg: args.join(" "), rng });
+  if (command === "مفرد_المثنى") return choiceGame(m, conn, { command, title: "1️⃣ مفرد المثنى", prompt: "اختر مفرد المثنى", bank: DUAL_SINGULARS, arg: args.join(" "), rng });
+  if (command === "حرف_خامس") return choiceGame(m, conn, { command, title: "5️⃣ حرف خامس", prompt: "اختر الحرف الخامس", bank: FIFTHS, arg: args.join(" "), rng });
+  if (command === "جمع_المؤنث") return choiceGame(m, conn, { command, title: "📚 جمع المؤنث", prompt: "اختر جمع المؤنث", bank: FEM_PLURALS, arg: args.join(" "), rng });
+  if (command === "حرف_سادس") return choiceGame(m, conn, { command, title: "6️⃣ حرف سادس", prompt: "اختر الحرف السادس", bank: SIXTHS, arg: args.join(" "), rng });
+  if (command === "جمع_المذكر") return choiceGame(m, conn, { command, title: "📚 جمع المذكر", prompt: "اختر جمع المذكر", bank: MASC_PLURALS, arg: args.join(" "), rng });
   return menu(m, conn);
 }
 
-handler.usage = ["العاب_مباشرة", "كنز_الأبواب", "مبارزة_النرد", "اتجاه_السهم", "تصويت_الكنز", "أمثال", "ترتيب_الجملة", "مزاد_المون"];
+handler.usage = ["العاب_مباشرة", "كنز_الأبواب", "مبارزة_النرد", "اتجاه_السهم", "تصويت_الكنز", "أمثال", "ترتيب_الجملة", "مزاد_المون", "مرادف", "عكس_الكلمة", "جمع_الكلمة", "مفرد_الجمع", "نوع_الكلمة", "مذكر_مؤنث", "حرف_أول", "كلمة_معكوسة", "حرف_أخير", "عدد_الحروف", "حرف_وسط", "كلمة_ناقصة", "حرف_قبل_الأخير", "عدد_الكلمات", "حرف_ثاني", "مثنى_الكلمة", "حرف_ثالث", "نوع_الجملة", "حرف_رابع", "مفرد_المثنى", "حرف_خامس", "جمع_المؤنث", "حرف_سادس", "جمع_المذكر"];
 handler.category = "games";
-handler.command = ["العاب_مباشرة", "كنز_الأبواب", "مبارزة_النرد", "اتجاه_السهم", "تصويت_الكنز", "أمثال", "امثال", "ترتيب_الجملة", "مزاد_المون"];
+handler.command = ["العاب_مباشرة", "كنز_الأبواب", "مبارزة_النرد", "اتجاه_السهم", "تصويت_الكنز", "أمثال", "امثال", "ترتيب_الجملة", "مزاد_المون", "مرادف", "عكس_الكلمة", "جمع_الكلمة", "مفرد_الجمع", "نوع_الكلمة", "مذكر_مؤنث", "حرف_أول", "كلمة_معكوسة", "حرف_أخير", "عدد_الحروف", "حرف_وسط", "كلمة_ناقصة", "حرف_قبل_الأخير", "عدد_الكلمات", "حرف_ثاني", "مثنى_الكلمة", "حرف_ثالث", "نوع_الجملة", "حرف_رابع", "مفرد_المثنى", "حرف_خامس", "جمع_المؤنث", "حرف_سادس", "جمع_المذكر"];
 handler.desc = "ألعاب عربية مباشرة داخل واتساب بالأزرار والقوائم والتصويت مع بديل نصي";
 export default handler;

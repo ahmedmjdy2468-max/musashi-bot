@@ -243,7 +243,7 @@ test('واجهة أمامية: كاش/إعادة/احتياط/مطابقة/رف�
   await assert.rejects(parser.search('x'), /غير مرخّص/);
   const card = sandbox.sourceCatalogCardHTML();
   for (const txt of ['كتالوج المصادر البعيد', 'رابط كتالوج المصادر',
-    'تحديث الآن', 'آخر تحديث', 'حالة الكاش', 'مانجا ليك',
+    'تحديث الآن', 'آخر تحديث', 'حالة النسخة', 'مانجا ليك',
     'فحص الصحة', 'لا يُجلب منها محتوى']) {
     assert.ok(card.includes(txt), txt);
   }
@@ -251,6 +251,10 @@ test('واجهة أمامية: كاش/إعادة/احتياط/مطابقة/رف�
   assert.equal(cat.statusLabel('partial'), 'جزئي');
   assert.equal(cat.statusLabel('down'), 'متوقف');
   assert.equal(cat.statusLabel('protected'), 'محمي');
+  assert.equal(cat.statusLabel('unknown'), 'غير معروف');
+  assert.ok(card.includes('غير مرخّص'));
+  assert.ok(!card.includes('>MAD<'));
+  assert.ok(!card.includes('>Them<'));
 });
 
 test('افتراضي مدمج: 22 مصدرًا بلا رابط، مرخّص واحد، وغير المرخّص يرفض المحتوى', async () => {

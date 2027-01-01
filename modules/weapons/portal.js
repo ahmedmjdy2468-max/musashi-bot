@@ -12,6 +12,8 @@ import { openWebviewButton, quickReplyButton, ctaUrlButton, sendInteractiveCard,
 import { weaponsLink } from "../../lib/gamesWeb.js";
 import { sendShinyLauncher } from "../../lib/htmlApp.js";
 import { ensureBankAccount } from "../../lib/bankWeb.js";
+import { getBalance } from "../../lib/economy/currency.js";
+import { WEB_NOT_READY } from "../../core/publicCopy.js";
 import { buyWeaponShared, upgradeWeaponShared, enhanceWeaponShared } from "../../core/weapons.js";
 import { getWeaponInfo } from "../../core/duels.js";
 import { MENU_BORDER, creditLine } from "../../core/menuStyle.js";
@@ -22,13 +24,13 @@ async function sendPortal(m, conn) {
   const acc = ensureBankAccount(m.sender);
   if (!acc) return m.reply("⚠️ تعذّر فتح حسابك.");
   const user = global.db?.users?.[m.sender] || {};
-  const wallet = Number(user.cookies || 0);
+  const wallet = getBalance(user);
   const bank = Number(acc.balance || 0);
   const w = getWeaponInfo(m.sender);
   const url = weaponsLink(m.chat, m.sender, m.pushName || m.sender.split("@")[0]);
   const urlLabel = url
-    ? "> ♾️ الرابط مفتوح دائماً — لا تنتهي صلاحيته"
-    : "> ⚙️ خدمة ويب غير مهيأة — اطلب من المالك ضبط GAMES_URL (HTTPS عام)";
+    ? "> 👇 افتح المتجر من الزر الأخضر بالأسفل."
+    : `> ${WEB_NOT_READY}`;
 
   const body = [
     MENU_BORDER,
