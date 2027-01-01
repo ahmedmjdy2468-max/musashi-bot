@@ -4,28 +4,16 @@
  * .تنزيل حالة | .تنزيل الغاء — طابور بحد تزامن وتقدم حقيقي وإلغاء.
  * للمحتوى الذي يملك المستخدم حق تنزيله؛ لا تجاوز لخصوصية/تسجيل دخول/DRM.
  */
-import {
-  downloadYoutube, downloadInstagram, downloadFacebook,
-  downloadTwitter, downloadThreads, downloadSpotify, downloadMediafire, downloadAndSend,
-} from "../../lib/downloaders.js";
+import { downloadAndSend } from "../../lib/downloaders.js";
 import { detectSource, cleanUrl, SOURCE_LABELS, downloadQueue, DEFAULT_MAX_BYTES } from "../../lib/downloads/safeDownload.js";
 import { publicArabicFailure } from "../../core/publicCopy.js";
 import { officialTiktokPageUrl, sendOfficialTiktokPage } from "./tiktok.js";
+import { officialMediaPageUrl, sendOfficialMediaPage } from "../../lib/officialMedia.js";
 
 const jobsByChat = new Map(); // chat -> jobId
 
 async function resolve(source, url, { audio, quality }) {
   switch (source) {
-    case "youtube": { const r = await downloadYoutube(url, { type: audio ? "audio" : "video", quality }); return [{ url: r.url, kind: audio ? "audio" : "video", title: r.title }]; }
-    case "instagram": { const r = await downloadInstagram(url);
-      return [...(r.videos || []).map((u) => ({ url: u, kind: "video" })), ...(r.images || []).map((u) => ({ url: u, kind: "image" }))]; }
-    case "facebook": { const r = await downloadFacebook(url); return [{ url: r.url, kind: "video", title: r.title }]; }
-    case "twitter": { const r = await downloadTwitter(url);
-      return [...(r.videos || []).map((u) => ({ url: u, kind: "video" })), ...(r.images || []).map((u) => ({ url: u, kind: "image" }))]; }
-    case "threads": { const r = await downloadThreads(url);
-      return [...(r.videos || []).map((u) => ({ url: u, kind: "video" })), ...(r.images || []).map((u) => ({ url: u, kind: "image" }))]; }
-    case "spotify": { const r = await downloadSpotify(url); return [{ url: r.url, kind: "audio", title: r.title }]; }
-    case "mediafire": { const r = await downloadMediafire(url); return [{ url: r.url, kind: "document", title: r.filename, filename: r.filename }]; }
     case "direct": {
       const pathOnly = (() => { try { return new URL(url).pathname; } catch { return url; } })();
       const kind = audio || /\.(mp3|m4a|ogg|opus|wav)$/i.test(pathOnly) ? "audio"
@@ -54,7 +42,7 @@ const handler = async (m, { conn, text = "" }) => {
   if (!url) return m.reply(
     `📥 *تحميل موحّد*\n\n> *.تنزيل <رابط>* — يكتشف المصدر تلقائياً\n` +
     `> *.تنزيل <رابط> صوت* — صوت فقط\n> *.تنزيل <رابط> 480* — جودة أقل (أسرع/أصغر)\n` +
-    `> *.تنزيل حالة* · *.تنزيل الغاء*\n\nالمصادر: يوتيوب، إنستغرام، فيسبوك، تويتر/X، ثريدز، سبوتيفاي، ميديافاير، روابط مباشرة. رابط تيك توك يُفتح بزر أخضر بلا تنزيل.\n` +
+    `> *.تنزيل حالة* · *.تنزيل الغاء*\n\nروابط يوتيوب وإنستغرام وفيسبوك وتويتر وثريدز وسبوتيفاي وميديافاير وتيك توك تُفتح بزر أخضر بلا تنزيل. رابط الملف المباشر يبقى قابلاً للتنزيل إن كنت تملك حقه.\n` +
     `الحد الأقصى: ${Math.round(DEFAULT_MAX_BYTES / 1048576)}MB. حمّل فقط ما تملك حق تنزيله.`);
   const source = detectSource(url);
   if (source === "reddit") return m.reply("📥 روابط ريديت تُتصفّح بأمر *.رديت* — التحميل الموحّد لا يدعمها بعد، فلا نعدك بما لا يعمل.");
@@ -66,7 +54,15 @@ const handler = async (m, { conn, text = "" }) => {
     await m.react?.("✅");
     return;
   }
-  if (!source) return m.reply("❌ لم أتعرف على مصدر هذا الرابط. المصادر المدعومة: يوتيوب/إنستغرام/فيسبوك/تويتر/ثريدز/سبوتيفاي/ميديافاير أو رابط ملف مباشر. تيك توك يُفتح بأمر *.تيك*.");
+  if (["youtube", "instagram", "facebook", "twitter", "threads", "spotify", "mediafire"].includes(source)) {
+    const page = officialMediaPageUrl(source, url);
+    if (!page) return m.reply("أرسل رابطاً رسمياً من المصدر نفسه ليُفتح بزر أخضر.");
+    await m.react?.("⏳");
+    await sendOfficialMediaPage(conn, m, { command: "تنزيل", kind: source, page });
+    await m.react?.("✅");
+    return;
+  }
+  if (!source) return m.reply("❌ لم أتعرف على مصدر هذا الرابط. رابط الملف المباشر مدعوم، وصفحات المنصات الرسمية تُفتح بزر أخضر.");
   const rest = input.replace(url, " "); // أرقام/كلمات داخل الرابط ليست خيارات
   const audio = /(^|\s)(صوت|mp3|audio)(\s|$)/i.test(rest);
   const quality = rest.match(/\b(144|240|360|480|720|1080)p?\b/)?.[1];

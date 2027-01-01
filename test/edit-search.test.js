@@ -35,7 +35,7 @@ test("edit search: no text and no quoted media shows usage", async () => {
   await handler(m, { conn: makeConn(), command: "ايديت", text: "" });
   assert.equal(state.replies.length, 1);
   assert.match(state.replies[0], /تويتر/);
-  assert.match(state.replies[0], /ايدات|ايدت/);
+  assert.match(state.replies[0], /تيك توك الرسمي/);
 });
 
 test("edit search: keyword opens official TikTok search and does not fetch", async () => {
