@@ -8,6 +8,7 @@
  * يعمل عبر طبقة المساعد موساشي الموحّدة lib/ai.js.
  */
 import { aiChatWithMemory, clearHistory, aiLoadingBox, aiReplyBox, aiUsageBox, aiMiniBox } from "../../lib/ai.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 export const PERSONAS = {
   جيمي: {
@@ -68,7 +69,7 @@ const handler = async (m, { conn, text = "", command }) => {
     await m.react?.("❌");
     await conn
       .sendMessage(m.chat, {
-        text: aiReplyBox({ userText: text.trim(), answer: `❌ ${err?.message || "تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — افحص اتصال الخادم بالإنترنت ثم حاول مجدداً."}` }),
+        text: aiReplyBox({ userText: text.trim(), answer: `❌ ${publicArabicFailure(err, "تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — افحص اتصال الخادم بالإنترنت ثم حاول مجدداً.")}` }),
         edit: loadingMsg?.key,
       })
       .catch(() => {});

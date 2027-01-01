@@ -19,7 +19,7 @@ import {
 } from "../../lib/stickerPacks.js";
 import { fetchGiphyStickers, GIPHY_ATTRIBUTION } from "../../lib/giphyStickers.js";
 import { sendInteractiveCard, quickReplyButton, ctaUrlButton } from "../../lib/interactive.js";
-import { publicFailure } from "../../core/publicCopy.js";
+import { publicArabicFailure, publicFailure } from "../../core/publicCopy.js";
 
 function usageCard() {
   const available = listStickerPacks().map((p) => p.name);
@@ -71,7 +71,7 @@ const handler = async (m, { conn, text }) => {
       );
     } catch (err) {
       await m.react?.("❌");
-      return m.reply(`❌ ${String(err?.message || err).slice(0, 200)}`);
+      return m.reply(`❌ ${publicArabicFailure(err, "تعذّر إضافة الملصق الآن")}`);
     }
   }
 

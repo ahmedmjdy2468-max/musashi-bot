@@ -4,6 +4,7 @@
  */
 import axios from "axios";
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const handler = async (m, { text = "", conn }) => {
   const username = String(text || "").trim().replace(/^@/, "");
@@ -43,7 +44,7 @@ const handler = async (m, { text = "", conn }) => {
     if (err?.response?.status === 404) {
       return m.reply(`❌ لم يتم العثور على مستخدم GitHub باسم *${username}*.`);
     }
-    return m.reply(`❌ تعذّر جلب بيانات الحساب: ${err?.message || "حاول لاحقاً"}`);
+    return m.reply(`❌ تعذّر جلب بيانات الحساب: ${publicArabicFailure(err, "حاول لاحقاً")}`);
   }
 };
 

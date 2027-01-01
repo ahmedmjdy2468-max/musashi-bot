@@ -204,7 +204,7 @@ const handler = async (m, { conn, args }) => {
     return m.reply(
       errorBox({
         title: "تعذر فتح الفصل",
-        reason: `المصدر لا يستجيب (${String(e?.message).slice(0, 40)}).`,
+        reason: "المصدر لا يستجيب.",
         fix: "أعد المحاولة بعد لحظات.",
         example: ".اقرأ 1",
       })
@@ -280,7 +280,7 @@ export async function handleChapterList(m, conn, args) {
     return m.reply(
       errorBox({
         title: "تعذر جلب الفصول",
-        reason: `المصدر لا يستجيب (${String(e?.message).slice(0, 40)}).`,
+        reason: "المصدر لا يستجيب.",
         fix: "أعد المحاولة بعد لحظات.",
         example: ".فصول 1",
       })

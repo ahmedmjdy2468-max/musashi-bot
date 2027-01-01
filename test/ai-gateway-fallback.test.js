@@ -56,16 +56,33 @@ test("GW2) البوابة ترد عبر chat/completions بمفتاح Bearer م�
   } finally { fetchMock.mock.restore(); }
 });
 
-test("GW3) فشل البوابة 429 ينتقل للبديل التالي ولا يكسر السلسلة", async () => {
-  setup(GATEWAY);
+test("GW3) فشل البوابة 429 ينتقل للبديل الرسمي التالي ولا يكسر السلسلة", async () => {
+  setup({ ...GATEWAY, GROQ_API_KEY: "test-only-key" });
   let n = 0;
-  const fetchMock = mock.method(globalThis, "fetch", async () => {
+  const seen = [];
+  const fetchMock = mock.method(globalThis, "fetch", async (url) => {
     n += 1;
+    seen.push(String(url));
     if (n === 1) return { ok: false, status: 429, headers: { get: () => "" }, json: async () => ({ error: { message: "quota" } }) };
     return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "رد البديل" } }] }) };
   });
   try {
-    assert.equal(await aiChat("مرحبا", { providers: ["gateway", "pollinations"] }), "رد البديل");
+    assert.equal(await aiChat("مرحبا", { providers: ["gateway", "groq"] }), "رد البديل");
     assert.equal(n, 2);
+    assert.equal(seen.some((url) => /pollinations/i.test(url)), false);
+  } finally { fetchMock.mock.restore(); }
+});
+
+test("GW4) بلا مفتاح رسمي لا يُطلب مزوّد نص غير رسمي", async () => {
+  setup();
+  let called = 0;
+  const fetchMock = mock.method(globalThis, "fetch", async () => {
+    called += 1;
+    throw new Error("should not fetch");
+  });
+  try {
+    await assert.rejects(() => aiChat("مرحبا"), /غير مهيأ بعد/);
+    await assert.rejects(() => aiChat("مرحبا", { providers: ["pollinations"] }), /غير مهيأ بعد/);
+    assert.equal(called, 0);
   } finally { fetchMock.mock.restore(); }
 });

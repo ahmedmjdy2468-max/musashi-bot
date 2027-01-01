@@ -2,7 +2,7 @@
  * 🔱 MUSASHI BOT · modules/manga/manga.js
  * الواجهة الرئيسية لمكتبة المانجا/المانهوا: القائمة، البحث متعدد المصادر، الأكثر شعبية، الجديدة،
  * وأمر .مصادر لعرض حالة كل مصدر (المتاح، المعطّل، والمغلق — بشفافية كاملة).
- * المحرك: core/mangasources (MangaDex للقراءة، MangaUpdates + اونما للروابط).
+ * المحرك: core/mangasources (MangaDex للقراءة، MangaUpdates للبيانات والروابط الرسمية).
  */
 import { IDENTITY } from "../../core/theme.js";
 import { errorBox } from "../../core/errors.js";
@@ -102,7 +102,7 @@ const handler = async (m, { conn, args, command }) => {
       "│ البحث بالعربية أو الإنجليزية في عدة مصادر معاً،",
       "│ القراءة فصلاً بفصل، والتحميل CBZ/PDF.",
       "│ المصادر: MangaDex (قراءة كاملة)،",
-      "│ MangaUpdates واونما (بيانات وروابط).",
+      "│ MangaUpdates (بيانات وروابط رسمية).",
       "│ اكتب .مصادر لعرض حالة كل موقع.",
       "╰─┰─┰─┰─┰─┰─┰─┰─┰─┰─┰─┰─┰─╯",
     ].join("\n");
@@ -149,7 +149,7 @@ const handler = async (m, { conn, args, command }) => {
         title: "تعذر الاتصال بالمصادر",
         reason: limited
           ? "تجاوزنا حد المعدل المسموح من MangaDex مؤقتاً."
-          : `المصادر لا تستجيب الآن (${String(e?.message).slice(0, 40)}).`,
+          : "المصادر لا تستجيب الآن.",
         fix: "انتظر دقيقة ثم أعد المحاولة، أو اكتب .مصادر لرؤية الحالة.",
         example: ".مانجا ناروتو",
       })

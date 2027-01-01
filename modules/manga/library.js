@@ -153,7 +153,7 @@ const handler = async (m, { conn, args, command }) => {
       return m.reply(
         errorBox({
           title: "تعذر استئناف القراءة",
-          reason: `المصدر لا يستجيب (${String(e?.message).slice(0, 40)}).`,
+          reason: "المصدر لا يستجيب.",
           fix: "أعد المحاولة بعد لحظات.",
           example: ".متابعة_القراءة",
         })

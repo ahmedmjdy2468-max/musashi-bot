@@ -253,7 +253,7 @@ const handler = async (m, { conn, args }) => {
       return m.reply(
         errorBox({
           title: "فشل التحميل",
-          reason: `المصدر أو الصور لا تستجيب (${String(e?.message).slice(0, 40)}).`,
+          reason: "المصدر أو الصور لا تستجيب.",
           fix: "أعد المحاولة بعد لحظات، أو اقرأ الفصل مباشرة.",
           example: `.اقرأ ${id.slice(0, 8)}`,
         })

@@ -8,6 +8,7 @@
  */
 import { generatePPT } from "../../lib/ppt/index.js";
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const handler = async (m, { text = "", conn }) => {
   const rawInput = String(text || "").trim();
@@ -47,9 +48,7 @@ const handler = async (m, { text = "", conn }) => {
       { quoted: m }
     );
   } catch (err) {
-    const msg = String(err?.message || "");
-    return m.reply(/[\u0600-\u06FF]/.test(msg) ? `❌ ${msg}` :
-      "❌ تعذّر إنشاء العرض التقديمي: خدمة المساعد موساشي غير متاحة من الخادم الآن — افحص مفتاح المساعد واتصال الخادم بالإنترنت ثم حاول مجدداً.");
+    return m.reply(`❌ ${publicArabicFailure(err, "تعذّر إنشاء العرض التقديمي: المساعد موساشي غير متاح من الخادم الآن — حاول مجدداً.")}`);
   }
 };
 

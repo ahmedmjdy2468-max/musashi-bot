@@ -1,64 +1,49 @@
-import * as cheerio from "cheerio";
-import { IDENTITY } from "../../core/theme.js";
-
 /**
- * 🔱 MUSASHI BOT — بحث الويب وموسوعة ويكيبيديا
- * بحث عام بمحرك DuckDuckGo (بلا مفتاح) + ملخصات ويكيبيديا العربية.
+ * 🔱 MUSASHI BOT — بحث ويكيبيديا الرسمي
+ * الملخص من واجهة ويكيبيديا الرسمية. البحث العام لا يكشط صفحات محركات البحث،
+ * ولا يطبع رابطاً خاماً في الرد.
  */
+import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
+import { ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
-/** ينظّف النص من وسوم HTML */
-function stripTags(html) {
-  return String(html || "")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&quot;/g, '"')
-    .replace(/&#x27;|&#39;/g, "'")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
+export function wikipediaLang(query) {
+  return /[\u0600-\u06FF]/.test(String(query || "")) ? "ar" : "en";
 }
 
-/** يستخرج روابط DuckDuckGo الحقيقية من روابط التوجيه */
-function realUrl(href) {
-  if (!href) return "";
-  try {
-    const url = new URL(href, "https://duckduckgo.com");
-    const target = url.searchParams.get("uddg");
-    return target ? decodeURIComponent(target) : href;
-  } catch {
-    return href;
-  }
+export function wikipediaPageUrl(title, lang = "ar") {
+  const safeLang = lang === "en" ? "en" : "ar";
+  return `https://${safeLang}.wikipedia.org/wiki/${encodeURIComponent(String(title || "").trim())}`;
 }
 
-async function webSearch(query, limit = 6) {
-  const res = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, {
-    headers: { "user-agent": UA, "accept-language": "ar,en;q=0.8" },
-    signal: AbortSignal.timeout(25000),
-  });
+export function wikiArticleBody(page) {
+  const extract = String(page?.extract || "").trim();
+  const clipped = extract.length > 900 ? `${extract.slice(0, 900)}…` : extract;
+  return (
+    `📚 *${page?.title || "مقالة ويكيبيديا"}*\n\n` +
+    `${clipped || "لا يوجد ملخص لهذه المقالة."}\n\n` +
+    `الملخص من ويكيبيديا الرسمية. فتح المقالة من الزر الأخضر.\n` +
+    `> *${IDENTITY.signature}*`
+  );
+}
 
-  if (!res.ok) throw new Error(`❌ محرك البحث أعاد خطأ ${res.status}`);
-
-  const html = await res.text();
-  const $ = cheerio.load(html);
-  const results = [];
-
-  $(".result").each((_, el) => {
-    if (results.length >= limit) return;
-    const title = stripTags($(el).find(".result__a").first().text());
-    const link = realUrl($(el).find(".result__a").first().attr("href"));
-    const snippet = stripTags($(el).find(".result__snippet").first().text());
-    if (title && link) results.push({ title, link, snippet });
-  });
-
-  return results;
+export function webSearchRefusal(query) {
+  const subject = String(query || "").trim();
+  const line = subject ? `البحث عن *${subject}* لا يكشط صفحات محركات البحث.` : "البحث العام لا يكشط صفحات محركات البحث.";
+  return (
+    `🔎 *بحث رسمي*\n\n` +
+    `${line}\n` +
+    `لا توجد واجهة بحث رسمية مهيأة الآن، لذلك لا تُعرض نتائج مخترعة.\n` +
+    `للملخص من ويكيبيديا الرسمية: *.ويكي* ثم كلمات البحث.\n\n` +
+    `> *${IDENTITY.signature}*`
+  );
 }
 
 async function wikiSummary(query) {
-  const lang = /[\u0600-\u06FF]/.test(query) ? "ar" : "en";
+  const lang = wikipediaLang(query);
   const searchRes = await fetch(
     `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&srlimit=1`,
     { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) }
@@ -72,13 +57,32 @@ async function wikiSummary(query) {
     { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) }
   );
   const summary = await summaryRes.json();
+  const pageTitle = summary.title || title;
 
   return {
-    title: summary.title || title,
+    title: pageTitle,
     extract: summary.extract || "",
-    url: summary.content_urls?.desktop?.page || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title)}`,
+    url: summary.content_urls?.desktop?.page || wikipediaPageUrl(pageTitle, lang),
     thumbnail: summary.thumbnail?.source || null,
   };
+}
+
+async function sendWikiArticle(m, conn, command, page) {
+  const body = wikiArticleBody(page);
+  const fallback = webCtaFallback(body, `.${command}`);
+  const sent = await sendInteractiveCard(
+    conn,
+    m.chat,
+    {
+      title: "ويكيبيديا",
+      body,
+      fallbackBody: fallback,
+      image: page.thumbnail || null,
+      buttons: [ctaUrlButton("افتح المقالة", page.url)],
+    },
+    m,
+  );
+  if (!sent) await m.reply(fallback);
 }
 
 const handler = async (m, { conn, command, text }) => {
@@ -88,80 +92,37 @@ const handler = async (m, { conn, command, text }) => {
   if (!query) {
     return m.reply(
       `🔎 *بحث*\n\n` +
-        `> *.${command} كلمات البحث*\n\n` +
+        `> *.ويكي كلمات البحث*\n\n` +
         `*أمثلة:*\n` +
-        `> *.بحث تاريخ الساموراي*\n` +
-        `> *.ويكي ميازاكي*\n\n` +
+        `> *.ويكي ميازاكي*\n` +
+        `> *.بحث تاريخ الساموراي*\n\n` +
         `> *${IDENTITY.signature}*`
     );
   }
 
-  /* ───── ويكيبيديا ───── */
+  /* ───── ويكيبيديا الرسمية ───── */
   if (cmd === "ويكي" || cmd === "wikipedia") {
     try {
       await m.react?.("📚");
       const page = await wikiSummary(query);
-
-      const caption =
-        `📚 *${page.title}*\n\n` +
-        `${page.extract.slice(0, 900)}${page.extract.length > 900 ? "…" : ""}\n\n` +
-        `🔗 ${page.url}\n` +
-        `> *${IDENTITY.signature}*`;
-
-      await conn.sendMessage(
-        m.chat,
-        page.thumbnail ? { image: { url: page.thumbnail }, caption } : { text: caption },
-        { quoted: m }
-      );
-
+      await sendWikiArticle(m, conn, command, page);
       await m.react?.("✅");
     } catch (err) {
-        console.error("[MUSASHI][plugins/search/web.js] exception", err?.stack || err);
+      console.error("[MUSASHI][plugins/search/web.js] exception", err?.stack || err);
       await m.react?.("❌");
-      return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
+      return m.reply(publicArabicFailure(err, "تعذّر جلب مقالة ويكيبيديا الآن. حاول مرة أخرى."));
     }
     return;
   }
 
-  /* ───── بحث ويب ───── */
-  try {
-    await m.react?.("🔎");
-    const results = await webSearch(query, 6);
-
-    if (!results.length) {
-      await m.react?.("❌");
-      return m.reply([
-      `╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮`,
-      `┃ لا توجد نتائج لهذا البحث.`,
-      `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-    ].join("\n"));
-    }
-
-    const body = results
-      .map((r, i) => {
-        const snippet = r.snippet ? `\n   ${r.snippet.slice(0, 160)}${r.snippet.length > 160 ? "…" : ""}` : "";
-        return `*${i + 1}. ${r.title}*\n   ${r.link}${snippet}`;
-      })
-      .join("\n\n");
-
-    await m.reply(
-      `🔎 *نتائج البحث عن:* ${query}\n\n${body}\n\n> *${IDENTITY.signature}*`
-    );
-
-    await m.react?.("✅");
-  } catch (err) {
-        console.error("[MUSASHI][plugins/search/web.js] exception", err?.stack || err);
-    await m.react?.("❌");
-    return m.reply(`╭─┈─┈─⟞ ❌ خطأ ⟝─┈─┈─╮
-┃ تعذّر تنفيذ الأمر. حاول مرة أخرى.
-╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`);
-  }
+  /* ───── بحث عام: بلا كشط ───── */
+  await m.react?.("🔎");
+  return m.reply(webSearchRefusal(query));
 };
 
 handler.usage = ["بحث", "ويكي"];
 handler.category = "search";
 handler.command = ["بحث", "ويب", "ويكي"];
+handler.desc = "ملخص ويكيبيديا من الواجهة الرسمية بزر أخضر. البحث العام لا يكشط صفحات الويب";
 
 export default handler;

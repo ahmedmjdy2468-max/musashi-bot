@@ -121,6 +121,30 @@ test('progress, countdown, ranks and forum counts keep a visible Arabic zero', (
   assert.match(forum, /\.forum-stats b\{[^}]*font-family:var\(--body\)/);
 });
 
+test('search suggestions, story fallback, and phone news filters stay readable', () => {
+  assert.match(js, /c\.title \|\| c\.name\?\.full \|\| c\.name/);
+  assert.match(js, /function suggestMeta|const suggestMeta/);
+  assert.match(js, /suggestMeta\(a\)/);
+  assert.match(js, /fmtYear\(bit\)/);
+  assert.match(js, /function fmtCount/);
+  assert.match(js, /fmtCount\(all\.length\)\}<small>/);
+  assert.match(js, /return 'صفر'/);
+  assert.match(css, /\.stat b small\{/);
+  assert.match(js, /نتائج البحث/);
+  assert.match(js, /افتح صفحة العمل لقراءة القصة/);
+  assert.match(js, /story-wait/);
+  assert.match(js, /\$\{t\(\)\.ep\} \$\{fmtNum\(ep\)\} — /);
+  assert.match(js, /Art Design':'تصميم فني'/);
+  assert.match(css, /\.news-filters\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(css, /\.team-empty\{/);
+  assert.match(css, /\.stat\.hot b\{color:var\(--accent\)/);
+  assert.match(forum, /\.forum-section-nums\{font-family:var\(--body\)\}/);
+  assert.match(js, /cache: 'no-store'/);
+  assert.match(js, /pollPersonArabic/);
+  assert.match(server, /catalogStillWarming/);
+  assert.match(server, /publicCache: 0/);
+});
+
 test('phone browse filters sit in two even columns so results start sooner', () => {
   assert.match(css, /overflow hardening \+ Arabic story \+ sources ===== \*\//);
   const live = css.replace(/\/\*[\s\S]*?\*\//g, '');

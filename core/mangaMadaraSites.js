@@ -1,16 +1,11 @@
 /**
  * 🏪 MUSASHI BOT · core/mangaMadaraSites.js
- * مواقع Madara التي يضيفها العضو بنفسه (دومين فقط — مثل تطبيقات القراءة).
+ * مواقع Madara تكشط صفحات غير مرخّصة، لذلك لا تُضاف ولا تُبحث.
+ * المواقع المحفوظة سابقاً تبقى في القائمة حتى يحذفها العضو.
  * التخزين: global.db.manga.madaraSites[jid] = [{id, origin, label, addedAt}]
- * عند الإضافة: اختبار وصول + تسجيل محوّل في mangasources.
  */
 
-import {
-  normalizeOrigin,
-  testMadaraSite,
-  buildMadaraAdapter,
-} from "./mangasources/madara.js";
-import { registerCustomAdapter, clearCustomAdapters } from "./mangasources/index.js";
+import { normalizeOrigin } from "./mangasources/madara.js";
 
 export const MADARA_SITES_MAX = 50;
 
@@ -21,21 +16,6 @@ function sitesRoot() {
     global.db.manga.madaraSites = {};
   }
   return global.db.manga.madaraSites;
-}
-
-function hashSiteId(origin) {
-  const s = String(origin || "");
-  let h = 5381;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
-  return `madara_${h.toString(36)}`;
-}
-
-function labelOf(origin) {
-  try {
-    return new URL(origin).hostname.replace(/^www\./, "");
-  } catch {
-    return "madara";
-  }
 }
 
 export function listMadaraSites(jid) {
@@ -51,46 +31,18 @@ export function findMadaraSite(jid, siteIdOrOrigin) {
 }
 
 /**
- * إضافة موقع Madara بعد اختبار الوصول.
- * لا يتجاوز Cloudflare — إن فشل الاختبار يُرفض بوضوح.
+ * مواقع Madara تكشط صفحات غير مرخّصة، لذلك لا تُضاف ولا تُبحث.
+ * المواقع المحفوظة سابقاً تبقى قابلة للحذف فقط.
  */
 export async function addMadaraSite(jid, rawUrl, { label = "", skipTest = false } = {}) {
+  void jid;
+  void label;
+  void skipTest;
   const origin = normalizeOrigin(rawUrl);
   if (!origin) {
     return { ok: false, error: "رابط غير صالح — مثال: https://example.com" };
   }
-  const store = sitesRoot();
-  const arr = Array.isArray(store[jid]) ? store[jid] : [];
-  if (arr.some((s) => s.origin === origin)) {
-    return { ok: false, error: "هذا الموقع مضاف عندك بالفعل." };
-  }
-  if (arr.length >= MADARA_SITES_MAX) {
-    return { ok: false, error: `الحد الأقصى ${MADARA_SITES_MAX} مواقع — احذف واحداً أولاً.` };
-  }
-
-  if (!skipTest) {
-    const test = await testMadaraSite(origin);
-    if (!test.ok) return { ok: false, error: test.error || "فشل اختبار الموقع." };
-  }
-
-  const id = hashSiteId(origin);
-  const entry = {
-    id,
-    origin,
-    label: String(label || labelOf(origin)).slice(0, 40),
-    addedAt: Date.now(),
-  };
-  arr.push(entry);
-  store[jid] = arr;
-  global.db?.touch?.();
-
-  // register adapter immediately
-  try {
-    const adapter = buildMadaraAdapter(origin, { id, label: entry.label });
-    registerCustomAdapter(adapter);
-  } catch {}
-
-  return { ok: true, site: { ...entry }, sites: arr.map((s) => ({ ...s })) };
+  return { ok: false, error: "مواقع Madara غير مرخّصة، لذلك لا تُضاف ولا تُقرأ. استخدم MangaDex أو مستودع JSON مرخّص." };
 }
 
 export function removeMadaraSite(jid, siteIdOrOrigin) {
@@ -103,28 +55,13 @@ export function removeMadaraSite(jid, siteIdOrOrigin) {
   const [removed] = arr.splice(idx, 1);
   store[jid] = arr;
   global.db?.touch?.();
-  // re-sync adapters
   syncMadaraAdapters();
   return { ok: true, removed, sites: arr.map((s) => ({ ...s })) };
 }
 
-/** تسجيل محوّلات كل مواقع Madara المحفوظة لكل الأعضاء */
+/** مواقع Madara المحفوظة لا تُسجَّل للقراءة أو البحث. */
 export function syncMadaraAdapters() {
-  // لا نمسح كل custom adapters لأن مرايا MangaDex تستخدمها أيضاً —
-  // نسجّل فقط ما ينقص. (registerCustomAdapter يتجاهل المكرر)
-  let added = 0;
-  const root = sitesRoot();
-  for (const arr of Object.values(root)) {
-    if (!Array.isArray(arr)) continue;
-    for (const s of arr) {
-      if (!s?.origin || !s?.id) continue;
-      try {
-        const adapter = buildMadaraAdapter(s.origin, { id: s.id, label: s.label });
-        if (registerCustomAdapter(adapter)) added++;
-      } catch {}
-    }
-  }
-  return { added };
+  return { added: 0 };
 }
 
 export function resetMadaraSitesForTests() {

@@ -1,4 +1,3 @@
-import { uploadToCatbox } from "../../core/utils.js";
 import { askAiWithFallback, ocrImageWithFallback, fetchWithRetry } from "../../lib/apiHelper.js";
 import { IDENTITY } from "../../core/theme.js";
 import { isInstanceOwner } from "../../core/config.js";
@@ -13,6 +12,7 @@ import {
 import { findClosestCommand } from "../../core/normalizeArabic.js";
 import { assistantKey, assistantModels, proxyFor, dispatcherFor, assistantFailure } from "../../lib/ai.js";
 import { isFeatureEnabled, setFeatureEnabled } from "../../core/features.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const AI_COMMAND_ERRORS = {
     cooldown: "الرجاء الانتظار قليلاً قبل إرسال طلب آخر.",
@@ -28,8 +28,8 @@ const AI_COMMAND_ERRORS = {
 function getSmartErrorMessage(error, context = "") {
     console.error(`[AI${context ? `:${context}` : ""}] ${error?.stack || error}`);
     const msg = String(error?.message || "");
-    // السبب المصنّف بالعربية يصل كما هو؛ غيره يُصنَّف ولا يُبتلع.
-    return /[\u0600-\u06FF]/.test(msg) ? msg : assistantFailure([error]);
+    // السبب المصنّف بالعربية يصل بعد تنقية الروابط والمفاتيح؛ غيره يُصنَّف ولا يُبتلع.
+    return /[\u0600-\u06FF]/.test(msg) ? publicArabicFailure(error, assistantFailure([error])) : assistantFailure([error]);
 }
 
 function suggestSimilarCommand(input, availableCommands) {
@@ -52,7 +52,7 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
             process.env.OPENROUTER_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim());
         return m.reply(configured
             ? "🤖 *المساعد موساشي*\n\n✅ مهيأ ويعمل تلقائياً بالإعداد الحالي المدعوم، مع بدائل تلقائية عند الازدحام.\nلا حاجة لاختيار أي إعداد يدوياً."
-            : "🤖 *المساعد موساشي*\n\n⚠️ غير مهيأ بعد: أضف مفتاح المساعد في ملف البيئة (.env) كما هو موثّق في .env.example، ثم أعد تشغيل البوت.");
+            : "🤖 *المساعد موساشي*\n\n⚠️ غير مهيأ بعد. اطلب من المالك تهيئته ثم أعد المحاولة.");
     }
 
     // 2. ".مسح_الذاكرة" — Clear AI conversation memory
@@ -232,61 +232,37 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
             const answer = await fetchWithRetry(
                 async () => {
                     const key = assistantKey();
-                    if (key) {
-                        let lastVisionError;
-                        for (const model of assistantModels()) {
-                            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-                            const dispatcher = await dispatcherFor(proxyFor(url)).catch(() => undefined);
-                            const res = await fetch(url, {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-                                body: JSON.stringify({
-                                    contents: [{ parts: [
-                                        { text: promptQuestion },
-                                        { inline_data: { mime_type: mime || "image/jpeg", data: buffer.toString("base64") } },
-                                    ] }],
-                                }),
-                                signal: AbortSignal.timeout(30000),
-                                ...(dispatcher ? { dispatcher } : {}),
+                    if (!key) throw new Error("المساعد موساشي غير مهيأ لتحليل الصورة بعد.");
+                    let lastVisionError;
+                    for (const model of assistantModels()) {
+                        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+                        const dispatcher = await dispatcherFor(proxyFor(url)).catch(() => undefined);
+                        const res = await fetch(url, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+                            body: JSON.stringify({
+                                contents: [{ parts: [
+                                    { text: promptQuestion },
+                                    { inline_data: { mime_type: mime || "image/jpeg", data: buffer.toString("base64") } },
+                                ] }],
+                            }),
+                            signal: AbortSignal.timeout(30000),
+                            ...(dispatcher ? { dispatcher } : {}),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            lastVisionError = Object.assign(new Error(`HTTP ${res.status}`), {
+                                status: res.status,
+                                detail: `${data?.error?.status || ""} ${data?.error?.message || ""}`,
                             });
-                            const data = await res.json().catch(() => ({}));
-                            if (!res.ok) {
-                                lastVisionError = Object.assign(new Error(`HTTP ${res.status}`), {
-                                    status: res.status,
-                                    detail: `${data?.error?.status || ""} ${data?.error?.message || ""}`,
-                                });
-                                if (res.status === 401 || res.status === 403) throw lastVisionError;
-                                continue;
-                            }
-                            const reply = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || "").join("").trim();
-                            if (reply) return reply;
-                            lastVisionError = new Error("رد فارغ");
+                            if (res.status === 401 || res.status === 403) throw lastVisionError;
+                            continue;
                         }
-                        if (lastVisionError) throw lastVisionError;
+                        const reply = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || "").join("").trim();
+                        if (reply) return reply;
+                        lastVisionError = new Error("رد فارغ");
                     }
-
-                    const imageUrl = await uploadToCatbox(buffer);
-                    const res = await fetch("https://text.pollinations.ai/openai", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                            model: "openai",
-                            messages: [
-                                {
-                                    role: "user",
-                                    content: [
-                                        { type: "text", text: promptQuestion },
-                                        { type: "image_url", image_url: { url: imageUrl } },
-                                    ],
-                                },
-                            ],
-                        }),
-                        signal: AbortSignal.timeout(15000),
-                    });
-                    const data = await res.json();
-                    const content = data?.choices?.[0]?.message?.content;
-                    if (!content) throw new Error("Empty vision response");
-                    return content;
+                    throw lastVisionError || new Error("رد فارغ");
                 },
                 {
                     fallbackFn: async () => {
@@ -294,12 +270,14 @@ const handler = async (m, { conn, bot, command, text, args = [] }) => {
                         const sharpMod = await import("sharp");
                         const sharp = sharpMod.default || sharpMod;
                         const meta = await sharp(buffer).metadata().catch(() => ({}));
-                        return await askAiWithFallback(
-                            `${promptQuestion}\nمعلومات الصورة: الأبعاد ${meta.width || 0}x${meta.height || 0}، الصيغة ${meta.format || mime}.${ocrText ? `\nالنص المستخرج من الصورة: ${ocrText}` : ""}`,
-                            "أنت محلل صور ذكي باللغة العربية."
-                        );
+                        const local = [
+                            `تعذّر التحليل البصري الكامل الآن.`,
+                            `وصف محلي فقط: الأبعاد ${meta.width || 0}×${meta.height || 0}، الصيغة ${meta.format || mime}.`,
+                            ocrText ? `النص الظاهر في الصورة:\n${ocrText}` : "لم يظهر نص واضح داخل الصورة.",
+                        ].join("\n");
+                        return local;
                     },
-                    errorMessage: "❌ تعذر تحليل الصورة: المساعد موساشي غير متاح من الخادم الآن — افحص مفتاح المساعد واتصال الخادم بالإنترنت ثم حاول مجدداً.",
+                    errorMessage: "❌ تعذر تحليل الصورة الآن. المساعد موساشي غير متاح من الخادم، حاول مجدداً بعد قليل.",
                 }
             );
 

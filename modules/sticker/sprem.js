@@ -1,6 +1,7 @@
 import { createSticker } from "../../core/utils.js";
 import { DEVELOPER } from "../../core/theme.js";
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const handler = async (m, { conn, text = "" }) => {
   const q = m.quoted;
@@ -41,7 +42,7 @@ const handler = async (m, { conn, text = "" }) => {
     await m.react?.("✅");
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر صناعة الملصق البريميوم: ${err?.message || "حاول لاحقاً"}\n> *${plainCreditLine()}*`);
+    return m.reply(`❌ تعذّر صناعة الملصق البريميوم: ${publicArabicFailure(err, "حاول لاحقاً")}\n> *${plainCreditLine()}*`);
   }
 };
 

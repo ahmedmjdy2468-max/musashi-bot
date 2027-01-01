@@ -7,6 +7,7 @@
 import { animeSearchFlow, arabicAnimePlatformsCard } from "../search/anime_flow.js";
 import { sendInteractiveCard } from "../../lib/interactive.js";
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const handler = async (m, { conn, text, command }) => {
   const input = String(text || "").trim();
@@ -25,7 +26,7 @@ const handler = async (m, { conn, text, command }) => {
     }
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر إكمال طلب الأنمي: ${String(err?.message || err).slice(0, 160)}\n> *${IDENTITY.signature}*`);
+    return m.reply(`❌ تعذّر إكمال طلب الأنمي: ${publicArabicFailure(err, "حاول لاحقاً")}\n> *${IDENTITY.signature}*`);
   }
 };
 

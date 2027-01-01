@@ -13,6 +13,7 @@ import path from "path";
 import { SPARK_DIVIDER, plainCreditLine } from "../../core/menuStyle.js";
 import { IDENTITY } from "../../core/theme.js";
 import { ffmpegPath } from "../../lib/ffmpeg-resolver.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const execAsync = promisify(exec);
 
@@ -100,6 +101,11 @@ export const REACTIONS_MAP = {
 };
 
 const GIF_API = "https://api.otakugifs.xyz/gif";
+/** المضيف الرسمي يعيد شهادة Bunny لا تطابق الاسم؛ نفس الملفات تُخدم على نطاق الشهادة الصحيح. */
+const GIF_HOST_REWRITE = Object.freeze({
+  "cdn.otakugifs.xyz": "otakugifs.b-cdn.net",
+});
+const GIF_ALLOWED_HOSTS = new Set(["cdn.otakugifs.xyz", "otakugifs.b-cdn.net"]);
 
 export function reactionKeyFor(command) {
   const entry = REACTIONS_MAP[command];
@@ -108,12 +114,25 @@ export function reactionKeyFor(command) {
   return keys[Math.floor(Math.random() * keys.length)];
 }
 
+/** يبقي التحميل على HTTPS ويحوّل مضيف الشهادة المكسورة إلى المضيف المطابق لها. */
+export function resolveReactionGifUrl(raw) {
+  let parsed;
+  try { parsed = new URL(String(raw || "")); } catch {
+    throw new Error("رابط GIF غير صالح");
+  }
+  if (parsed.protocol !== "https:") throw new Error("رابط GIF غير آمن");
+  if (!GIF_ALLOWED_HOSTS.has(parsed.hostname)) throw new Error("مصدر GIF غير مسموح");
+  const mapped = GIF_HOST_REWRITE[parsed.hostname];
+  if (mapped) parsed.hostname = mapped;
+  return parsed.toString();
+}
+
 export async function fetchReactionGifUrl(key) {
   const res = await fetch(`${GIF_API}?reaction=${encodeURIComponent(key)}&format=gif`);
   if (!res.ok) throw new Error(`GIF API ${res.status}`);
   const data = await res.json();
   if (!data?.url) throw new Error("لا يوجد رابط GIF في الرد");
-  return data.url;
+  return resolveReactionGifUrl(data.url);
 }
 
 export async function gifToMp4Buffer(gifBuffer) {
@@ -178,7 +197,7 @@ async function sendOtakuReaction(m, { conn, command }) {
   } catch (err) {
     await m.react?.("❌");
     return m.reply(
-      `❌ تعذّر إرسال الرياكة: ${err?.message || "حاول لاحقاً"}\n> *${plainCreditLine()}*`
+      `❌ تعذّر إرسال الرياكة: ${publicArabicFailure(err, "حاول لاحقاً")}\n> *${plainCreditLine()}*`
     );
   }
 }

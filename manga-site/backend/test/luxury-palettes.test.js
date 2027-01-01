@@ -64,8 +64,9 @@ test('اللون الصارخ للأزرار الرئيسية فقط، والر�
     assert.ok(i >= 0 && css.slice(i, i + 400).includes('background:var(--cta'), sel + ' يستخدم --cta');
   }
   assert.ok(css.includes('a{color:var(--blue)}'), 'الروابط بلون متناغم لا الصارخ');
-  assert.ok(nav.includes("root.style.setProperty('--cta',lux?lux.cta:blueMain)"),
-    'بلا لوحة فاخرة يتبع الزر لون التمييز كما كان');
+  assert.ok(nav.includes("root.style.setProperty('--cta',lux?lux.cta:ctaDefault)"),
+    'بلا لوحة فاخرة يكون زر الإجراء أخضر');
+  assert.ok(nav.includes("var ctaDefault='#2ecc71'"), 'اللون الافتراضي للزر أخضر');
 });
 
 test('معاينة حية دون حفظ، والضغط يحفظ، والافتراضي لم يتغير', () => {

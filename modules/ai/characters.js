@@ -1,5 +1,6 @@
 import { aiChatWithMemory, clearHistory } from "../../lib/ai.js";
 import { IDENTITY, getThemeImage, createAdReplyContext } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 /**
  * 🔱 شخصيات MUSASHI — ملف واحد يقود 16 شخصية بذاكرة مستقلة لكل مستخدم.
@@ -185,8 +186,7 @@ const handler = async (m, { conn, command, text }) => {
   } catch (err) {
         console.error("[MUSASHI][plugins/ai/characters.js] exception", err?.stack || err);
     await m.react?.("❌");
-    return m.reply(/[\u0600-\u06FF]/.test(String(err?.message || "")) ? err.message :
-      "❌ تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — افحص اتصال الخادم بالإنترنت، وإن كانت الاستضافة تتطلب بروكسي فاضبط HTTPS_PROXY في ملف البيئة (.env) ثم أعد التشغيل.");
+    return m.reply(`❌ ${publicArabicFailure(err, "تعذّر الوصول إلى المساعد موساشي من خادم الاستضافة — حاول مجدداً بعد قليل.")}`);
   }
 };
 

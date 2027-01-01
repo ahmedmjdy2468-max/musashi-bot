@@ -5,6 +5,7 @@
 import axios from "axios";
 import FormData from "form-data";
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 function fmtTime(sec) {
   const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -104,7 +105,7 @@ const handler = async (m, { text = "", conn }) => {
 
     return m.reply(caption);
   } catch (err) {
-    return m.reply(`❌ تعذّر البحث عن المشهد: ${err?.message || "خطأ في الاتصال"}`);
+    return m.reply(`❌ تعذّر البحث عن المشهد: ${publicArabicFailure(err, "خطأ في الاتصال")}`);
   }
 };
 

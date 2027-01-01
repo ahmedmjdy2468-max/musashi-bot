@@ -112,12 +112,17 @@ function sourcesListHTML(list){
   if(s.ms!=null&&health!=='unknown')statusTxt+=' · '+num(s.ms)+tt(' مللي ث',' ms');
   return '<div class="card src-card" id="src-'+esc(s.id)+'"><div class="src-head"><span class="src-name">'+esc(sourceDisplayName(s))+'</span><span class="ar-badge">'+tt('عربي','AR')+'</span>'+
    switchHTML(s.enabled,'toggle-source','data-id="'+esc(s.id)+'"',sourceDisplayName(s))+'</div>'+
-   '<div class="src-url">'+(s.url?esc((function(){try{return new URL(s.url).hostname;}catch(e){return s.url;}})()):t('noLinkAddItFromSettings_0834a'))+'</div>'+
+   '<div class="src-url">'+(s.url
+    ?esc(tt('رابط المصدر محفوظ لفحص الصحة فقط، ولا يُجلب منه محتوى.','The source link is kept for health checks only. No content is fetched from it.'))
+    :t('noLinkAddItFromSettings_0834a'))+'</div>'+
    (ui.srcTab==='installed'?t('extensionInstalledVersion_e9b51')+(Math.max(1,SOURCES_SEED.findIndex(function(x){return x.id===s.id;})+1))+'</div>':'')+
-   '<div class="api-line"><span class="api-badge '+(['api','none','blocked','down','nourl','unknown'].indexOf(s.apiKind)>=0?s.apiKind:'unknown')+'">'+ic(s.apiKind==='api'?'checkCircle':s.apiKind==='none'?'alert':'shield','sm')+esc(sourceApiLabel(s))+'</span>'+
-   (sourceApiDetail(s)?'<div class="api-detail">'+esc(sourceApiDetail(s))+'</div>':'')+
-   t('converterStatus_1075d')+esc(sourceStatusLabel(s.adapterStatus||'partial'))+'</div>'+
-   t('lastCheckedAPI_ec8b7')+(s.checkedAt?dayLabel(s.checkedAt)+' · '+fmtTime(s.checkedAt):esc(fmtApiChecked(s)))+'</div></div>'+
+   (s.checkedAt
+    ?'<div class="api-line"><span class="api-badge '+(['api','none','blocked','down','nourl','unknown'].indexOf(s.apiKind)>=0?s.apiKind:'unknown')+'">'+ic(s.apiKind==='api'?'checkCircle':s.apiKind==='none'?'alert':'shield','sm')+esc(sourceApiLabel(s))+'</span>'+
+     (sourceApiDetail(s)?'<div class="api-detail">'+esc(sourceApiDetail(s))+'</div>':'')+
+     t('converterStatus_1075d')+esc(sourceStatusLabel(s.adapterStatus||'partial'))+'</div>'
+    :'<div class="api-line"><span class="api-badge unknown">'+ic('alert','sm')+esc(t('notCheckedYet'))+'</span>'+
+     '<div class="api-detail">'+esc(tt('حالة المصدر تظهر بعد فحص الاستجابة. لا يُجلب محتوى من المصادر غير المرخّصة.','Source status appears after a response check. Unlicensed sources are not used for content.'))+'</div>')+
+   t('lastCheckedAPI_ec8b7')+(s.checkedAt?dayLabel(s.checkedAt)+' · '+fmtTime(s.checkedAt):esc(t('notCheckedYet')))+'</div></div>'+
    '<div class="src-foot"><span class="'+statusCls+'"><span class="status-dot"></span>'+esc(statusTxt)+'</span>'+
    '<button class="icon-btn" data-action="source-shield" data-id="'+esc(s.id)+t('ariaLabelSecurityStatusStyleColor_e0b6c')+ic('shield')+'</button>'+
    '<button class="icon-btn" data-action="edit-source" data-id="'+esc(s.id)+t('ariaLabelSourceSettingsStyleColor_06f94')+ic('gear')+'</button>'+

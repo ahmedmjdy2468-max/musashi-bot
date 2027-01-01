@@ -43,16 +43,17 @@ test("المساعد موساشي: every failure class is a real Arabic reason w
     [[Object.assign(new Error("HTTP 401"), { status: 401 })], /مفتاح المساعد موساشي مرفوض/],
     [[Object.assign(new Error("HTTP 403"), { status: 403, detail: "PERMISSION_DENIED" })], /رُفض الوصول بمفتاح/],
     [[Object.assign(new Error("HTTP 429"), { status: 429, detail: "RESOURCE_EXHAUSTED quota" })], /استُنفدت حصة المساعد موساشي/],
-    [[Object.assign(new Error("HTTP 404"), { status: 404, detail: "NOT_FOUND" })], /اترك متغير النموذج.*فارغاً/],
+    [[Object.assign(new Error("HTTP 404"), { status: 404, detail: "NOT_FOUND" })], /إعداد المساعد موساشي الحالي غير متاح/],
     [[Object.assign(new Error("dns"), { causeCode: "ENOTFOUND" })], /DNS/],
     [[Object.assign(new Error("slow"), { timedOut: true })], /مهلة انتظار المساعد موساشي/],
-    [[Object.assign(new Error("proxy"), { proxyUsed: true })], /HTTPS_PROXY/],
-    [[new Error("لا يوجد مفتاح")], /غير مهيأ بعد.*\.env\.example/],
+    [[Object.assign(new Error("proxy"), { proxyUsed: true })], /مسار الاتصال الحالي/],
+    [[new Error("لا يوجد مفتاح")], /غير مهيأ بعد/],
   ];
   for (const [errors, pattern] of cases) {
     const msg = assistantFailure(errors);
     assert.match(msg, pattern);
     assert.doesNotMatch(msg, FORBIDDEN);
+    assert.doesNotMatch(msg, /\.env|HTTPS_PROXY|ملف البيئة/);
   }
 });
 

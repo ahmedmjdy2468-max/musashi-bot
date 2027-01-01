@@ -1,12 +1,23 @@
 /**
- * 🔱 MUSASHI BOT · modules/sticker/emoji_mix.js
- * دمج رمزين تعبيريين (Emoji Kitchen) وتحويل النتيجة إلى ملصق واتساب — منقول من ChisatoBOT.
+ * دمج رمزين تعبيريين (Emoji Kitchen) وتحويل النتيجة إلى ملصق واتساب.
+ * المفتاح من البيئة TENOR_API_KEY فقط — لا مفتاح مضمّن في الكود.
  */
 import axios from "axios";
 import sharp from "sharp";
+import { publicFailure } from "../../core/publicCopy.js";
 
-const EMOJI_KITCHEN_ENDPOINT =
-  "https://tenor.googleapis.com/v2/featured?key=AIzaSyAyimkuYQYF_FXVALexPuGQctUWRURdCYQ&contentfilter=high&media_filter=png_transparent&component=proactive&collection=emoji_kitchen_v5&q=";
+export function tenorApiKey(env = process.env) {
+  return String(env?.TENOR_API_KEY || "").trim();
+}
+
+export function emojiKitchenUrl(left, right, env = process.env) {
+  const key = tenorApiKey(env);
+  if (!key) return "";
+  const q = encodeURIComponent(`${left}_${right}`);
+  return `https://tenor.googleapis.com/v2/featured?key=${encodeURIComponent(key)}&contentfilter=high&media_filter=png_transparent&component=proactive&collection=emoji_kitchen_v5&q=${q}`;
+}
+
+const UNAVAILABLE = "😄 دمج الإيموجي غير مهيأ بعد. اطلب من المالك تهيئته ثم أعد المحاولة.";
 
 const handler = async (m, { args = [], text = "", conn }) => {
   let e1 = args[0];
@@ -22,8 +33,10 @@ const handler = async (m, { args = [], text = "", conn }) => {
     return m.reply("😄 *دمج الإيموجي*\nالاستخدام: `.دمج_ايموجي 😀 😎` أو `.دمج_ايموجي 🔥+❤️`");
   }
 
+  const url = emojiKitchenUrl(e1, e2);
+  if (!url) return m.reply(UNAVAILABLE);
+
   try {
-    const url = `${EMOJI_KITCHEN_ENDPOINT}${encodeURIComponent(`${e1}_${e2}`)}`;
     const { data } = await axios.get(url, { timeout: 12000 });
     const imgUrl = data?.results?.[0]?.media_formats?.png_transparent?.url || data?.results?.[0]?.url;
 
@@ -39,7 +52,7 @@ const handler = async (m, { args = [], text = "", conn }) => {
 
     await conn.sendMessage(m.chat, { sticker: webp }, { quoted: m });
   } catch (err) {
-    return m.reply(`❌ تعذّر دمج الإيموجي: ${err?.message || "حاول لاحقاً"}`);
+    return m.reply(`❌ تعذّر دمج الإيموجي: ${publicFailure(err, "حاول لاحقاً")}`);
   }
 };
 

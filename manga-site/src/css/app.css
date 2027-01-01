@@ -2,7 +2,7 @@
 :root{
  --bg:#000;--bg2:#0a0a0a;--card:#161616;--card2:#1e1e1e;--line:#262626;
  --text:#fff;--muted:#b5b5b5;--faint:#9a9a9a;--blue:#63b3f7;--blue2:#2f6fb4;
- --blue-soft:#173a5c;--green:#2ecc71;--red:#ff6b6b;--gold:#f5c542;--silver:#cfd8dc;--bronze:#e09a5a;
+ --blue-soft:#173a5c;--green:#2ecc71;--cta:#2ecc71;--red:#ff6b6b;--gold:#f5c542;--silver:#cfd8dc;--bronze:#e09a5a;
  --radius:18px;--cols:2;
 }
 body.theme-gray{--bg:#111418;--bg2:#15181d;--card:#1c2026;--card2:#242932;--line:#2c323c}
@@ -39,7 +39,8 @@ svg.ic.sm{width:19px;height:19px}
 .btn.danger{background:#3a1717;color:var(--red)}
 .btn.block{width:100%}
 .btn:disabled{opacity:.55;cursor:default}
-.chips{display:flex;gap:9px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chips{display:flex;gap:9px;overflow-x:auto;padding:4px 12px 10px;scroll-padding-inline:16px;scrollbar-width:none}
+@media (max-width:520px){.chips{flex-wrap:wrap;overflow-x:visible}}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:13px;padding:9px 15px;font-weight:700;display:inline-flex;gap:7px;align-items:center;min-height:40px}
 .chip.on{background:var(--blue-soft);color:var(--blue);border-color:var(--blue2)}
@@ -477,8 +478,9 @@ html[dir=ltr] .rec-text{line-height:1.7}
 .auth-note b{color:var(--text)}
 /* ===== المرحلة أ: حساب سحابي ===== */
 .reg-avatar{position:relative;width:fit-content;margin:4px auto 18px;text-align:center}
+.reg-avatar-pic{position:relative;width:92px;height:92px;margin:0 auto}
 .reg-avatar .hint{color:var(--faint);font-size:12.5px;margin-top:8px}
-.reg-avatar-cam{position:absolute;inset-inline-end:-4px;top:64px;width:36px;height:36px;border-radius:50%;background:var(--blue);color:var(--on-accent,#fff);display:grid;place-items:center;border:3px solid var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.reg-avatar-cam{position:absolute;inset-inline-end:-6px;bottom:-2px;width:36px;height:36px;border-radius:50%;background:var(--cta,var(--green));color:var(--on-accent,#10151c);display:grid;place-items:center;border:3px solid var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.45)}
 .domain-chips{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:9px}
 .domain-chips .hint{color:var(--faint);font-size:12.5px}
 .domain-chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-weight:800;font-size:13px;color:var(--muted);direction:ltr}

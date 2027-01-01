@@ -1,5 +1,6 @@
 import { getJson } from "../../lib/downloaders.js";
 import { IDENTITY } from "../../core/theme.js";
+import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const REDDIT_UA = { "User-Agent": "MusashiBot/5.0 (WhatsApp)" };
 
@@ -119,7 +120,7 @@ const handler = async (m, { conn, text = "" }) => {
     );
   } catch (err) {
     await m.react?.("❌");
-    return m.reply(`❌ تعذّر الوصول إلى ريديت: ${err?.message || "حاول لاحقاً"}\n> *${IDENTITY.signature}*`);
+    return m.reply(`❌ تعذّر الوصول إلى ريديت: ${publicArabicFailure(err, "حاول لاحقاً")}\n> *${IDENTITY.signature}*`);
   }
 };
 

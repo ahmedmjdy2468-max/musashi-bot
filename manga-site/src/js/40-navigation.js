@@ -410,10 +410,11 @@ function applySettings(previewTheme){
  root.style.setProperty('--blue',blueMain);
  root.style.setProperty('--blue2',lux?lux.link2:(theme==='light'?hexMix(ac[1],'#000000',.25):ac[1]));
  root.style.setProperty('--blue-soft',lux?lux.soft:(theme==='light'?hexMix(ac[0],'#ffffff',.82):ac[2]));
- /* اللون الصارخ للأزرار الرئيسية فقط؛ بلا لوحة فاخرة يتبع لون التمييز */
- root.style.setProperty('--cta',lux?lux.cta:blueMain);
+ /* أزرار الإجراء خضراء؛ اللوحات الفاخرة تحتفظ بلون زرها الخاص */
+ var ctaDefault='#2ecc71';
+ root.style.setProperty('--cta',lux?lux.cta:ctaDefault);
  /* نص مقروء فوق لون الزر: داكن على الفاتح، أبيض على الغامق */
- var ctaHex=lux?lux.cta:blueMain;
+ var ctaHex=lux?lux.cta:ctaDefault;
  var rgb=[1,3,5].map(function(i){return parseInt(ctaHex.slice(i,i+2),16);});
  var lum=(0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2])/255;
  root.style.setProperty('--on-accent',lux?lux.onCta:(lum>0.55?'#10151c':'#ffffff'));

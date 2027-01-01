@@ -327,10 +327,11 @@ test("AI suggests transliterations but AniList must verify the matching anime ch
   const envKeys = ["OPENROUTER_API_KEY", "GROQ_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY"];
   const originalEnv = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
   for (const key of envKeys) delete process.env[key];
+  process.env.GROQ_API_KEY = "test-only-key";
   global.db.settings.animeNameCache = {};
   const searches = [];
   global.fetch = async (url, options = {}) => {
-    if (String(url).includes("text.pollinations.ai")) {
+    if (String(url).includes("api.groq.com")) {
       return { ok: true, async json() { return { choices: [{ message: { content: '["Eren Yeager"]' } }] }; } };
     }
     const request = JSON.parse(options.body || "{}");

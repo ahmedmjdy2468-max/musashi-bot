@@ -15,6 +15,7 @@ import handler, {
   REACTIONS_MAP,
   reactionKeyFor,
   fetchReactionGifUrl,
+  resolveReactionGifUrl,
   gifToMp4Buffer,
 } from "../modules/games/reactions.js";
 import pluginHandler from "../modules/owner/control_plugins.js";
@@ -91,9 +92,22 @@ test("gif reactions: without mention or quote → usage message, no media sent",
   assert.match(m.replies[0], /\.ابتسامة @شخص/u);
 });
 
+test("gif reactions: CDN host with mismatched certificate is rewritten to the matching HTTPS host", () => {
+  assert.equal(
+    resolveReactionGifUrl("https://cdn.otakugifs.xyz/gifs/smile/demo.gif"),
+    "https://otakugifs.b-cdn.net/gifs/smile/demo.gif",
+  );
+  assert.equal(
+    resolveReactionGifUrl("https://otakugifs.b-cdn.net/gifs/wave/demo.gif"),
+    "https://otakugifs.b-cdn.net/gifs/wave/demo.gif",
+  );
+  assert.throws(() => resolveReactionGifUrl("http://cdn.otakugifs.xyz/gifs/smile/demo.gif"), /غير آمن/);
+  assert.throws(() => resolveReactionGifUrl("https://evil.example/gifs/smile/demo.gif"), /غير مسموح/);
+});
+
 test("gif reactions: live end-to-end — fetch real GIF, convert with ffmpeg, send gifPlayback video with mentions", { timeout: 120000 , skip: process.env.CI ? 'live network test — skipped in CI' : false}, async () => {
   const url = await fetchReactionGifUrl("smile");
-  assert.match(url, /^https:\/\/cdn\.otakugifs\.xyz\//u);
+  assert.match(url, /^https:\/\/otakugifs\.b-cdn\.net\//u);
 
   const gifRes = await fetch(url);
   assert.equal(gifRes.ok, true);

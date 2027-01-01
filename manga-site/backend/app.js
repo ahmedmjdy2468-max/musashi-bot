@@ -492,6 +492,11 @@ function createApp(options) {
 
   /* ---------- الحالة والمصادر (توافق المرحلة 1) ---------- */
   app.get('/', (req, res) => {
+    const accept = String(req.headers.accept || '');
+    if (accept.includes('text/html')) {
+      const file = path.join(__dirname, '..', 'index.html');
+      if (fs.existsSync(file)) { frontendHeaders(res); return res.sendFile(file); }
+    }
     res.json({
       ok: true, service: 'manga-site-backend', version: '8.3.0',
       endpoints: [
@@ -616,11 +621,14 @@ function createApp(options) {
     res.setHeader('permissions-policy',
       'camera=(), microphone=(), geolocation=()');
   }
-  app.get('/app', (req, res) => {
+  function sendApp(req, res) {
     const file = path.join(__dirname, '..', 'index.html');
     if (fs.existsSync(file)) { frontendHeaders(res); return res.sendFile(file); }
     err(res, 404, 'frontend_missing', 'index.html غير موجود بجانب مجلد backend.');
-  });
+  }
+  app.get('/app', sendApp);
+  /* /app/ يجعل الروابط النسبية icons/ وassets/ تُطلب تحت /app/ */
+  app.get('/app/', sendApp);
 
   /* ---------- المرحلة 4: أصول PWA بجانب الواجهة ----------
    * manifest وService Worker والأيقونات من مجلد الواجهة نفسه،
@@ -671,19 +679,21 @@ function createApp(options) {
     sendFrontendFile(res, path.join('icons', 'favicon-32.png'),
       'image/png', 'public, max-age=86400'));
   const ICON_NAME_RE = /^[a-z0-9][a-z0-9-]*\.png$/i;
-  app.get('/icons/:name', (req, res) => {
+  function sendIcon(req, res) {
     if (!ICON_NAME_RE.test(req.params.name)) {
       return err(res, 404, 'not_found', 'الأيقونة غير موجودة.');
     }
     sendFrontendFile(res, path.join('icons', req.params.name),
       'image/png', 'public, max-age=86400');
-  });
+  }
+  app.get('/icons/:name', sendIcon);
+  app.get('/app/icons/:name', sendIcon);
   app.get('/favicon.png', (req, res) =>
     sendFrontendFile(res, path.join('icons', 'favicon-32.png'),
       'image/png', 'public, max-age=86400'));
   /* هوية Musashi: أصول الصورة (شعار/OG/عرض) بجانب الواجهة */
   const ASSET_NAME_RE = /^[a-z0-9][a-z0-9-]*\.(?:jpg|png|webp)$/i;
-  app.get('/assets/:name', (req, res) => {
+  function sendAsset(req, res) {
     if (!ASSET_NAME_RE.test(req.params.name)) {
       return err(res, 404, 'not_found', 'الأصل غير موجود.');
     }
@@ -691,7 +701,9 @@ function createApp(options) {
       : /\.webp$/i.test(req.params.name) ? 'image/webp' : 'image/jpeg';
     sendFrontendFile(res, path.join('assets', req.params.name),
       type, 'public, max-age=86400');
-  });
+  }
+  app.get('/assets/:name', sendAsset);
+  app.get('/app/assets/:name', sendAsset);
 
   /* بطاقة المطوّر (8.1.0): مفتاح البحث وروابط التواصل من بيئة
    * السيرفر فقط — لا قيم مخترعة في الكود. غير المضبوط يعود

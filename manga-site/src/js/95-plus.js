@@ -371,7 +371,7 @@ function validateZipEntries(entries){
   return{ok:false,error:tt('صور أكثر من 400 صفحة في فصل واحد غير مدعومة.','More than 400 pages in one chapter is not supported.')};
  var total=images.reduce(function(a,e){return a+num(e.uncompressedSize);},0);
  if(total>250*1024*1024)
-  return{ok:false,error:tt('حجم الصور بعد الفك أكبر من 250MB.','Uncompressed images exceed 250MB.')};
+  return{ok:false,error:tt('حجم الصور بعد الفك أكبر من 250 ميغابايت.','Uncompressed images exceed 250MB.')};
  var bad=images.filter(function(e){return e.method!==0&&e.method!==8;})[0];
  if(bad)return{ok:false,error:tt('طريقة ضغط غير مدعومة داخل الأرشيف.','Unsupported compression method inside the archive.')};
  if(images.some(function(e){return e.encrypted;}))
@@ -510,7 +510,7 @@ function imageMimeFromName(name){
 function importChapterFile(file,title,chapter){
  if(!file)return Promise.reject(new Error(tt('اختر ملفًا أولًا.','Choose a file first.')));
  if(file.size>300*1024*1024)
-  return Promise.reject(new Error(tt('الملف أكبر من 300MB.','File is larger than 300MB.')));
+  return Promise.reject(new Error(tt('الملف أكبر من 300 ميغابايت.','File is larger than 300MB.')));
  return file.arrayBuffer().then(function(buffer){
   return extractZipImages(buffer);
  }).then(function(images){
@@ -1082,18 +1082,9 @@ function sourceDomains(s){
 }
 function sourceDomainHTML(s){
  var domains=sourceDomains(s);
- var current=s.preferredDomain||domains[0]||'';
- var h='<div style="margin-top:10px"><label class="sub" style="display:block;margin-bottom:6px">'+
-  tt('الخادم/النطاق المفضّل (لفحص الصحة والإعداد فقط — لا يُجلب أي محتوى منه)','Preferred server/domain (health-check & config only — no content is fetched from it)')+'</label>';
- if(domains.length>1){
-  h+='<select class="sel" data-plus-change="source-domain" data-id="'+esc(s.id)+'" style="width:100%">'+
-   domains.map(function(d){
-    return '<option value="'+esc(d)+'"'+(d===current?' selected':'')+'>'+esc(d)+'</option>';
-   }).join('')+'</select>';
- }else if(domains.length===1){
-  h+='<div style="display:flex;gap:8px"><input dir="ltr" style="flex:1;text-align:left" id="srcDomain-'+esc(s.id)+'" value="'+esc(current)+'" aria-label="'+tt('النطاق','Domain')+'">'+
-   '<button class="btn ghost" data-action="source-domain-save" data-id="'+esc(s.id)+'">'+tt('حفظ','Save')+'</button></div>';
- }else{
+ var h='<div style="margin-top:10px"><div class="sub">'+
+  tt('النطاق مخفي عن الزائر. فحص الصحة لا يجلب أي محتوى من هذا المصدر.','The domain is hidden from visitors. A health check fetches no content from this source.')+'</div>';
+ if(!domains.length){
   h+='<div class="sub">'+tt('لا نطاق معروف لهذا المصدر بعد — أضف رابطه من إعدادات المصدر.','No known domain for this source yet — add its link from source settings.')+'</div>';
  }
  return h+'</div>';
