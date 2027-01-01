@@ -329,7 +329,7 @@ function vStats(){
    most.filter(function(m){return !!work(m[0]);}).map(function(m){var w=work(m[0]);
     return '<div class="row"><button data-action="open-work" data-id="'+esc(w.id)+'" style="padding:0">'+coverHTML(w,false)+'</button>'+
     '<div class="info"><div class="t ltr">'+esc(w.title)+'</div><div class="m">'+esc(sourceNameForWork(w))+'</div></div>'+
-    '<b style="color:var(--blue)">'+fmtHM(m[1])+'</b></div>';}).join('')+'</div>';
+    '<b style="color:var(--blue)"'+(effectiveLang()==='en'?' dir="ltr"':'')+'>'+(effectiveLang()==='en'?fmtHM(m[1]):t('hoursMinutesHM',{h:Math.floor(m[1]/60),m:m[1]%60}))+'</b></div>';}).join('')+'</div>';
  h+='<button class="btn block" data-action="share-stats" style="margin-top:18px">'+ic('share','sm')+t('shareReadingSummary_edbff');
  return h;
 }
@@ -363,7 +363,7 @@ function accountSectionHTML(){
    '<button class="btn block" data-action="nav" data-id="auth" style="margin-top:14px">'+ic('user','sm')+t('logInCreateAccount_a99d1');
  }
  h+=t('backendURL_f6072')+
-  '<input id="backendUrlInput" dir="ltr" style="text-align:left" placeholder="http://localhost:8787" value="'+esc(backendUrl())+'">'+
+  '<input id="backendUrlInput" dir="ltr" style="text-align:left" placeholder="'+tt('الصق رابط الخادم هنا','Paste the server URL here')+'" value="'+esc(backendUrl())+'">'+
   t('accountsSyncServerURLSOURCEBACKEND_6b7ff')+
   t('saveBackendURLAndTestIt_68e59')+
   (ui.backendMsg?'<div class="sync-line">'+esc(ui.backendMsg)+'</div>':'')+

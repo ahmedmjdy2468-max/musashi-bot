@@ -14,11 +14,11 @@ function fake() {
   return { sent, conn, m };
 }
 
-test("direct games: menu lists twenty-three distinct games with text fallback", async () => {
+test("direct games: menu lists twenty-five distinct games with text fallback", async () => {
   resetDirectGames();
   const { sent, conn, m } = fake();
   await handler(m, { command: "العاب_مباشرة", conn });
-  assert.equal(DIRECT_GAMES.length, 23);
+  assert.equal(DIRECT_GAMES.length, 25);
   assert.match(JSON.stringify(sent), /كنز_الأبواب/);
   assert.match(JSON.stringify(sent), /أمثال/);
   assert.match(JSON.stringify(sent), /مزاد_المون/);
@@ -38,6 +38,8 @@ test("direct games: menu lists twenty-three distinct games with text fallback", 
   assert.match(JSON.stringify(sent), /عدد_الكلمات/);
   assert.match(JSON.stringify(sent), /حرف_ثاني/);
   assert.match(JSON.stringify(sent), /مثنى_الكلمة/);
+  assert.match(JSON.stringify(sent), /حرف_ثالث/);
+  assert.match(JSON.stringify(sent), /نوع_الجملة/);
 });
 
 test("direct games: doors, dice, arrow and vote work by text commands", async () => {
@@ -178,4 +180,17 @@ test("direct games: second letter and dual form work by text", async () => {
   const blob = JSON.stringify(sent);
   assert.match(blob, /صحيح/);
   assert.match(blob, /قمر|كتاب/);
+});
+
+test("direct games: third letter and sentence type work by text", async () => {
+  resetDirectGames();
+  const { sent, conn, m } = fake();
+  const rng = () => 0;
+  await handler(m, { command: "حرف_ثالث", args: [], conn, rng });
+  await handler(m, { command: "حرف_ثالث", args: ["ر"], conn, rng });
+  await handler(m, { command: "نوع_الجملة", args: [], conn, rng });
+  await handler(m, { command: "نوع_الجملة", args: ["اسمية"], conn, rng });
+  const blob = JSON.stringify(sent);
+  assert.match(blob, /صحيح/);
+  assert.match(blob, /قمر|السماء صافية/);
 });

@@ -989,7 +989,7 @@ function vAuth(){
  if(!backendUrl()){
   h+=t('theBackendIsNotConnectedYet_f32c0')+
    t('backendURL_92ff2')+
-   '<input id="authBackendUrl" dir="ltr" style="text-align:left" placeholder="http://localhost:8787" value="">'+
+   '<input id="authBackendUrl" dir="ltr" style="text-align:left" placeholder="'+tt('الصق رابط الخادم هنا','Paste the server URL here')+'" value="">'+
    t('localExampleHttpLocalhostOrYour_64396')+
    t('saveURLAndTestIt_46ed9');
   return h+'</div>';

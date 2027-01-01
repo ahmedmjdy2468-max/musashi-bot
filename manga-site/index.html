@@ -11,7 +11,7 @@
      (لا تنفيذ كود منها)، وconnect-src https: لفحص المصادر وباكند
      خارجي مضبوط من المستخدم، وhttp محلي فقط لتطوير localhost.
      frame-ancestors لا يعمل عبر meta فيضيفه الباكند ترويسةً. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GAxydujztY5POnFzSgVyN6wgDRHZAkjmqyNlnFfEt50='; style-src 'self' 'sha256-oOGHqd1r9VoUBS6YcK1ePV2sZcCH0HwxFUuu11Hn9A8='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-o2/2EM5t0hlqk/VzdpnOOEzlKRiHbZ9U06/x/VBNk8o='; style-src 'self' 'sha256-oOGHqd1r9VoUBS6YcK1ePV2sZcCH0HwxFUuu11Hn9A8='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Musashi — منصة عربية لقراءة المانجا والمانهوا من كتالوج الموقع المرخّص، مع مكتبة ومفضلة وتحميل فصول للقراءة دون إنترنت وإشعارات فصول جديدة.">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1372,7 +1372,7 @@ var STRINGS_AR={
 "loadingPage_88a98":"\">جارٍ تحميل الصفحة ",
 "loadingTheCatalog_81a74":"<div class=\"sub\" style=\"text-align:center;padding:14px\">جارٍ تحميل الكتالوج…</div></div>",
 "loadingTitle_29938":"<div class=\"sub\" style=\"text-align:center;padding:14px\">جارٍ تحميل العمل…</div></div>",
-"localExampleHttpLocalhostOrYour_64396":"<div class=\"hint\">مثال محلي: http://localhost:8787 — أو رابط الخادم المنشور</div></div>",
+"localExampleHttpLocalhostOrYour_64396":"<div class=\"hint\">الصق رابط الخادم المنشور. إن فتحت الموقع من جهازك يُملأ الرابط تلقائيًا.</div></div>",
 "localGuestModeBackendNotConnected_b2047":"<div class=\"sync-line\"><span class=\"dot-off\"></span>وضع ضيف محلي — الخادم غير مربوط، بياناتك على هذا الجهاز فقط</div>",
 "localGuestModeNoBackendConnected":"وضع ضيف محلي: لا خادم مربوط.",
 "locallyIndexedDBIsNotAvailableIn_3f9d5":" محليًا — تخزين الجهاز غير متاح في هذا المتصفح",
@@ -2542,7 +2542,7 @@ var STRINGS_EN={
 "loadingPage_88a98":"\">Loading page ",
 "loadingTheCatalog_81a74":"<div class=\"sub\" style=\"text-align:center;padding:14px\">Loading the catalog…</div></div>",
 "loadingTitle_29938":"<div class=\"sub\" style=\"text-align:center;padding:14px\">Loading title…</div></div>",
-"localExampleHttpLocalhostOrYour_64396":"<div class=\"hint\">Local example: http://localhost:8787 — or your deployed server URL</div></div>",
+"localExampleHttpLocalhostOrYour_64396":"<div class=\"hint\">Paste the published server URL. Local visits fill it automatically.</div></div>",
 "localGuestModeBackendNotConnected_b2047":"<div class=\"sync-line\"><span class=\"dot-off\"></span>Local guest mode — server not connected; your data is only on this device</div>",
 "localGuestModeNoBackendConnected":"Local guest mode: no server connected.",
 "locallyIndexedDBIsNotAvailableIn_3f9d5":" locally — device storage is not available in this browser",
@@ -7623,7 +7623,7 @@ function vStats(){
    most.filter(function(m){return !!work(m[0]);}).map(function(m){var w=work(m[0]);
     return '<div class="row"><button data-action="open-work" data-id="'+esc(w.id)+'" style="padding:0">'+coverHTML(w,false)+'</button>'+
     '<div class="info"><div class="t ltr">'+esc(w.title)+'</div><div class="m">'+esc(sourceNameForWork(w))+'</div></div>'+
-    '<b style="color:var(--blue)">'+fmtHM(m[1])+'</b></div>';}).join('')+'</div>';
+    '<b style="color:var(--blue)"'+(effectiveLang()==='en'?' dir="ltr"':'')+'>'+(effectiveLang()==='en'?fmtHM(m[1]):t('hoursMinutesHM',{h:Math.floor(m[1]/60),m:m[1]%60}))+'</b></div>';}).join('')+'</div>';
  h+='<button class="btn block" data-action="share-stats" style="margin-top:18px">'+ic('share','sm')+t('shareReadingSummary_edbff');
  return h;
 }
@@ -7657,7 +7657,7 @@ function accountSectionHTML(){
    '<button class="btn block" data-action="nav" data-id="auth" style="margin-top:14px">'+ic('user','sm')+t('logInCreateAccount_a99d1');
  }
  h+=t('backendURL_f6072')+
-  '<input id="backendUrlInput" dir="ltr" style="text-align:left" placeholder="http://localhost:8787" value="'+esc(backendUrl())+'">'+
+  '<input id="backendUrlInput" dir="ltr" style="text-align:left" placeholder="'+tt('الصق رابط الخادم هنا','Paste the server URL here')+'" value="'+esc(backendUrl())+'">'+
   t('accountsSyncServerURLSOURCEBACKEND_6b7ff')+
   t('saveBackendURLAndTestIt_68e59')+
   (ui.backendMsg?'<div class="sync-line">'+esc(ui.backendMsg)+'</div>':'')+
@@ -9942,7 +9942,7 @@ function vAuth(){
  if(!backendUrl()){
   h+=t('theBackendIsNotConnectedYet_f32c0')+
    t('backendURL_92ff2')+
-   '<input id="authBackendUrl" dir="ltr" style="text-align:left" placeholder="http://localhost:8787" value="">'+
+   '<input id="authBackendUrl" dir="ltr" style="text-align:left" placeholder="'+tt('الصق رابط الخادم هنا','Paste the server URL here')+'" value="">'+
    t('localExampleHttpLocalhostOrYour_64396')+
    t('saveURLAndTestIt_46ed9');
   return h+'</div>';

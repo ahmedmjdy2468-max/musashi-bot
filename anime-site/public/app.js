@@ -699,7 +699,7 @@ function rankItem(a, i) {
 function newsMeta(n) {
   return `<div class="news-meta">${n.breaking ? `<span class="breaking-tag">${t().breaking}</span>` : ''}
     ${n.category ? `<span class="cat-tag">${esc(catLabel(n.category))}</span>` : ''}
-    ${n.author ? `<span class="news-author"><span class="avatar sm">${n.authorAvatar ? `<img loading="lazy" src="${esc(n.authorAvatar)}" alt="">` : esc(n.author.trim().charAt(0))}</span>${t().by} ${esc(n.author)}${teamBadge(n.authorRole)}</span>` : ''}
+    ${n.author ? `<span class="news-author"><span class="avatar sm">${n.authorAvatar ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(n.authorAvatar)}" alt="">` : esc(n.author.trim().charAt(0))}</span>${t().by} ${esc(n.author)}${teamBadge(n.authorRole)}</span>` : ''}
     ${n.createdAt ? `<span>${icon('clock')} ${fmtDate(n.createdAt)}</span>` : ''}
     ${n.views != null ? `<span>${icon('eye')} ${Number(n.views).toLocaleString()} ${t().views}</span>` : ''}</div>`;
 }
@@ -731,7 +731,7 @@ const errorBox = e => `<div class="empty"><div class="e-ic">${icon('alert')}</di
 function adSlot(position) {
   const ads = arr(siteConfig?.ads).filter(a => a && a.active !== false && (!a.position || a.position === position || position === 'home'));
   const a = ads[0]; if (!a) return '';
-  const inner = `${a.image ? `<img loading="lazy" src="${esc(a.image)}" alt="${esc(a.title || '')}">` : ''}
+  const inner = `${a.image ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(a.image)}" alt="${esc(a.title || '')}">` : ''}
     ${(a.title || a.body) ? `<div class="ad-text"><h3>${esc(a.title || '')}</h3>${a.body ? `<p>${esc(a.body)}</p>` : ''}</div>` : ''}`;
   return `<aside class="ad-slot"><span class="ad-label">${t().adLabel}</span>
     ${a.link || a.url ? `<a href="${esc(a.link || a.url)}" target="_blank" rel="sponsored noopener">${inner}</a>` : inner}</aside>`;
@@ -781,7 +781,7 @@ async function mountComments(targetType, targetId) {
   const commentHtml = c => {
     const name = c.name || c.author || t().guest;
     return `<div class="comment ${c.hidden ? 'is-hidden' : ''}" data-comment="${esc(c.id)}">
-      ${c.avatar ? `<span class="avatar"><img loading="lazy" src="${esc(c.avatar)}" alt=""></span>`
+      ${c.avatar ? `<span class="avatar"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(c.avatar)}" alt=""></span>`
         : `<span class="avatar">${esc(String(name).trim().charAt(0) || 'م')}</span>`}
       <div style="min-width:0;flex:1">
         <b>${c.username ? `<a href="#/user/${encodeURIComponent(c.username)}">${esc(name)}</a>` : esc(name)}${teamBadge(c.authorRole)}</b>
@@ -971,7 +971,7 @@ async function viewHome(app) {
     const teamMembers = arr(teamRaw?.members).slice(0, 6);
     const teamBlock = `<section class="section spotlight">${sectionHead(lang === 'ar' ? 'فريق موساشي' : 'Musashi team', '#/team')}
       <div class="team-home">
-        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.0.4" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}</strong><small>${lang === 'ar' ? 'مؤسس موساشي أنمي' : 'Founder'}</small></a>
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.0.5" alt=""><strong>${esc(teamRaw?.founder?.name || 'Musashi')}</strong><small>${lang === 'ar' ? 'مؤسس موساشي أنمي' : 'Founder'}</small></a>
         ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
       </div>
       ${teamMembers.length ? '' : `<p class="hint">${lang === 'ar' ? 'المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.' : 'Moderators and editors appear here once appointed.'}</p>`}
@@ -1027,7 +1027,7 @@ function startHero(list) {
   const draw = () => {
     const a = list[i], sc = scoreOf(a), fav = library[a.id]?.fav;
     // First hero image is the LCP candidate: fetch it first; later slides are auto.
-    hero.innerHTML = `<img class="hero-bg" fetchpriority="${firstDraw ? 'high' : 'auto'}" decoding="async" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" data-fallback="${BASE}/hero-art.webp">
+    hero.innerHTML = `<img class="hero-bg" fetchpriority="${firstDraw ? 'high' : 'auto'}" decoding="async" referrerpolicy="no-referrer" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" data-fallback="${BASE}/hero-art.webp">
       <div class="hero-shade"></div>
       <div class="hero-body">
         <span class="hero-kicker">${icon('flame')} ${t().featured}</span>
@@ -1228,7 +1228,7 @@ async function viewNewsDetail(app, id) {
       <h1>${esc(item.title)}</h1>
       ${item.excerpt && item.excerpt !== item.body.slice(0, 220) ? `<p class="standfirst">${esc(item.excerpt)}</p>` : ''}
       <div class="byline">
-        <span class="avatar">${item.authorAvatar ? `<img src="${esc(item.authorAvatar)}" alt="">` : esc((item.author || 'M').trim().charAt(0))}</span>
+        <span class="avatar">${item.authorAvatar ? `<img src="${esc(item.authorAvatar)}" alt="" decoding="async" referrerpolicy="no-referrer">` : esc((item.author || 'M').trim().charAt(0))}</span>
         <span><b>${esc(item.author || 'MUSASHI ANIME')}${teamBadge(item.authorRole || 'admin')}</b><span>${fmtDate(item.createdAt, true)}${item.views != null ? ` · ${Number(item.views).toLocaleString()} ${t().views}` : ''}</span></span>
         <span class="acts">
           <button class="act-btn" id="shareBtn">${icon('share')} ${t().share}</button>
@@ -1502,7 +1502,7 @@ async function viewDetails(app, id) {
     ].filter(([, v]) => v !== null && v !== undefined && v !== '');
     app.innerHTML = `
     <section class="detail-banner">
-      <img class="hero-bg" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" data-fallback="${BASE}/hero-art.webp">
+      <img class="hero-bg" src="${esc(a.banner || a.cover || BASE + '/hero-art.webp')}" alt="" decoding="async" referrerpolicy="no-referrer" data-fallback="${BASE}/hero-art.webp">
       <div class="hero-shade"></div>
       <div class="detail-head">
         ${imgTag(a.cover, a.id, 'detail-cover')}
@@ -1733,7 +1733,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.0.4" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.0.5" alt="شعار موساشي"><strong>MUSASHI <em>ANIME</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -2875,7 +2875,7 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.0.4" alt="شعار موساشي">
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.0.5" alt="شعار موساشي">
         <strong dir="auto">${esc(j.founder?.name || 'Musashi')}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
@@ -3218,7 +3218,7 @@ async function adminComments(box) {
     const shown = items.filter(c => filter === 'all' ? true
       : filter === 'reported' ? num(c.reportCount) > 0 : c.hidden);
     list.innerHTML = shown.length ? shown.map(c => `<div class="comment admin-comment ${c.hidden ? 'is-hidden' : ''}">
-      ${c.avatar ? `<span class="avatar"><img loading="lazy" src="${esc(c.avatar)}" alt=""></span>`
+      ${c.avatar ? `<span class="avatar"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(c.avatar)}" alt=""></span>`
         : `<span class="avatar">${esc(String(c.name || 'م').trim().charAt(0) || 'م')}</span>`}
       <div style="min-width:0;flex:1">
         <b>${esc(c.name || t().guest)}</b><time>${fmtDate(c.createdAt, true)}</time>
@@ -3350,7 +3350,7 @@ async function adminEntity(key) {
               <button class="mini-btn danger" data-del="${esc(x.id)}">${t().del}</button></div></div></div>`).join('')}</div>`
         : `<div class="table-wrap"><table><thead><tr><th></th><th>${fl('title')}</th><th></th></tr></thead><tbody>
           ${items.map(x => `<tr>
-            <td>${(x.image || x.cover) ? `<img class="thumb" loading="lazy" src="${esc(x.image || x.cover)}" alt="">` : ''}</td>
+            <td>${(x.image || x.cover) ? `<img class="thumb" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(x.image || x.cover)}" alt="">` : ''}</td>
             <td><span class="cell-t">${esc(cellTitle(x))}${newsBadge(x)}</span><span class="cell-s">${esc(cellSub(x))}</span></td>
             <td><div class="row-acts">
               ${key === 'comments' ? '' : `<button class="mini-btn" data-edit="${esc(x.id)}">${t().edit}</button>`}
@@ -3606,7 +3606,7 @@ async function runSuggest(q) {
       suggestGroup(t().sgArticles, articles.map(n => `<button data-go="#/news/${encodeURIComponent(n.id)}">${n.image ? imgTag(n.image, n.id) : ''}
         <span style="min-width:0"><span class="sg-t">${esc(n.title)}</span><span class="sg-s">${esc(catLabel(n.category))}</span></span></button>`).join('')) +
       suggestGroup(t().sgChars, chars.map(c => `<button data-go="#/character/${encodeURIComponent(c.id || '')}">
-        ${(c.image?.large || c.image) ? `<img class="round" loading="lazy" src="${esc(c.image?.large || c.image)}" alt="">` : ''}
+        ${(c.image?.large || c.image) ? `<img class="round" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(c.image?.large || c.image)}" alt="">` : ''}
         <span style="min-width:0"><span class="sg-t" dir="auto">${esc(c.name?.full || c.name || '')}</span>
         <span class="sg-s" dir="auto">${esc(c.animeTitle || c.from || '')}</span></span></button>`).join('')) +
       suggestGroup(t().sgStudios, studios.map(s => {
