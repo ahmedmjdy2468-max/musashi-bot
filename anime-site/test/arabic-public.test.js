@@ -102,3 +102,13 @@ test('public counts, scores, ranks and countdowns use Arabic digits', () => {
   assert.doesNotMatch(js, /sc\.toFixed\(1\)/);
   assert.doesNotMatch(js, /Number\(a\.popularity\)\.toLocaleString\(\)/);
 });
+
+test('schedule times and heading scores keep a visible colon and decimal mark', () => {
+  assert.match(js, /function fmtTime/);
+  assert.match(js, /\$\{fmtNum\(h\)\}:\$\{fmtPad\(date\.getMinutes\(\)\)\}/);
+  assert.match(js, /sched-time"><b>\$\{fmtTime\(d\)\}/);
+  assert.match(css, /\.sched-time b\{[^}]*font-family:var\(--body\)/);
+  assert.match(css, /\.top-score b\{[^}]*font-family:var\(--body\)/);
+  assert.match(css, /\.score-panel \.big\{[^}]*font-family:var\(--body\)/);
+  assert.match(css, /@media\(max-width:720px\)\{[\s\S]*\.sched-time\{min-width:74px\}/);
+});

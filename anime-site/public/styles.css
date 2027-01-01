@@ -233,7 +233,7 @@ html[data-theme="light"] .btn.ghost{background:var(--surface);color:var(--ink);b
 .mini-row .when{margin-inline-start:auto;text-align:end;flex:none}
 .mini-row .when b{display:block;font-size:13px;color:var(--accent)}
 .mini-row .when span{font-size:12px;color:var(--muted)}
-.mini-row .score-big{margin-inline-start:auto;font-family:var(--head);font-weight:800;font-size:19px;color:var(--gold);flex:none;display:inline-flex;gap:5px;align-items:center}
+.mini-row .score-big{margin-inline-start:auto;font-family:var(--body);font-weight:800;font-size:19px;color:var(--gold);flex:none;display:inline-flex;gap:5px;align-items:center}
 .mini-row .score-big svg{width:16px;height:16px}
 
 /* Characters circles / genres / manga */
@@ -286,10 +286,10 @@ html[data-theme="light"] .btn.ghost{background:var(--surface);color:var(--ink);b
 .sched-row h3{font-size:15.5px;font-weight:700;line-height:1.6}
 .sched-row:hover h3{color:var(--accent)}
 .sched-time{text-align:center;flex:none;min-width:86px}
-.sched-time b{display:block;font-family:var(--head);font-size:16px}
+.sched-time b{display:block;font-family:var(--body);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
 .sched-time span{font-size:12px;color:var(--muted)}
 .countdown{margin-inline-start:auto;text-align:end;flex:none}
-.countdown b{display:block;color:var(--pink);font-family:var(--head);font-size:15px;font-variant-numeric:tabular-nums}
+.countdown b{display:block;color:var(--pink);font-family:var(--body);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 .countdown span{font-size:12px;color:var(--muted)}
 
 /* Top 10 */
@@ -301,7 +301,7 @@ html[data-theme="light"] .btn.ghost{background:var(--surface);color:var(--ink);b
 .top-item:hover h3{color:var(--accent)}
 .top-item p{color:var(--muted);font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;line-height:1.8}
 .top-score{margin-inline-start:auto;text-align:center;flex:none}
-.top-score b{font-family:var(--head);font-size:24px;color:var(--gold);display:block;line-height:1.2}
+.top-score b{font-family:var(--body);font-size:24px;font-weight:800;color:var(--gold);display:block;line-height:1.2}
 .top-score span{font-size:11.5px;color:var(--muted)}
 
 /* Article reading */
@@ -361,7 +361,7 @@ html[data-theme="light"] .btn.ghost{background:var(--surface);color:var(--ink);b
 .fact small{color:var(--muted);font-size:13px}
 .fact strong{font-weight:600;text-align:end}
 .score-panel{text-align:center;padding:26px 18px;border:1px solid var(--line);border-radius:20px;background:var(--surface);margin-bottom:26px}
-.score-panel .big{font-family:var(--head);font-size:46px;font-weight:800;color:var(--gold);line-height:1.15}
+.score-panel .big{font-family:var(--body);font-size:46px;font-weight:800;color:var(--gold);line-height:1.15}
 .score-panel .of{color:var(--muted);font-size:13px}
 .score-panel .votes{color:var(--muted);font-size:13px;margin-top:7px}
 .next-ep{border:1px solid rgba(236,72,153,.35);background:linear-gradient(135deg,rgba(124,58,237,.16),rgba(236,72,153,.1));border-radius:20px;padding:20px;margin-bottom:26px}
@@ -382,7 +382,7 @@ html[data-theme="light"] .btn.ghost{background:var(--surface);color:var(--ink);b
 /* Library / profile */
 .lib-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin:26px 0 8px}
 .stat{padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
-.stat b{font-family:var(--head);font-size:28px;font-weight:800;display:block;line-height:1.25}
+.stat b{font-family:var(--body);font-size:28px;font-weight:800;display:block;line-height:1.25}
 .stat span{color:var(--muted);font-size:13px}
 .stat.hot b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .profile-head{display:flex;gap:20px;align-items:center;margin-top:34px;flex-wrap:wrap}
@@ -514,7 +514,7 @@ td img.thumb{width:64px;height:42px;object-fit:cover;border-radius:8px}
   .detail-head{flex-direction:column;align-items:flex-start}
   .detail-cover{width:128px}
   .two-col,.form .row2{grid-template-columns:1fr}
-  .sched-time{min-width:58px}
+  .sched-time{min-width:74px}
   .sched-row{gap:12px}
   .sched-row h3{font-size:14.5px}
   .sched-row .card-sub{display:none}
@@ -791,7 +791,7 @@ input,select,textarea{max-width:100%}
   .news-row{gap:12px}
   .news-row img{width:84px;height:62px}
   .top-item{gap:12px}
-  .sched-time{min-width:52px}
+  .sched-time{min-width:70px}
   .filters label{flex:1 1 42%}
   .footer-in{gap:24px}
   .footer-nav{gap:10px 28px}

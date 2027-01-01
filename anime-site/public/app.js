@@ -355,6 +355,15 @@ function fmtScore(n) {
   if (!Number.isFinite(x)) return '';
   return x.toLocaleString(lang === 'ar' ? 'ar-u-nu-arab' : 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
+function fmtTime(d) {
+  const date = d instanceof Date ? d : new Date(d);
+  if (isNaN(date)) return '';
+  if (lang !== 'ar') return date.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' });
+  let h = date.getHours();
+  const suffix = h < 12 ? 'ص' : 'م';
+  h = h % 12 || 12;
+  return `${fmtNum(h)}:${fmtPad(date.getMinutes())} ${suffix}`;
+}
 function uiLocale() { return lang === 'ar' ? 'ar-u-nu-arab' : 'en'; }
 function fmtYear(n) {
   const x = Number(n);
@@ -376,7 +385,7 @@ function fmtDate(v, withTime) {
   const d = new Date(typeof v === 'number' && v < 1e12 ? v * 1000 : v);
   if (isNaN(d)) return '';
   return d.toLocaleDateString(uiLocale(), { year: 'numeric', month: 'long', day: 'numeric' }) +
-    (withTime ? ' · ' + d.toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit' }) : '');
+    (withTime ? ' · ' + fmtTime(d) : '');
 }
 function countdownText(at, full) {
   let s = at - Math.floor(Date.now() / 1000);
@@ -982,7 +991,7 @@ async function viewHome(app) {
         ${schedItems.map(a => { remember([a]); const d = new Date(a.nextAiring.airingAt * 1000);
           return `<button class="mini-row" data-go="#/anime/${encodeURIComponent(a.id)}">${imgTag(a.cover, a.id)}
             <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3><span class="card-sub"><span>${t().ep} ${a.nextAiring.episode != null ? fmtNum(a.nextAiring.episode) : ''}</span></span></span>
-            <span class="when"><b data-cd="${a.nextAiring.airingAt}"></b><span>${t().days[d.getDay()]} · ${d.toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit' })}</span></span></button>`; }).join('')}
+            <span class="when"><b data-cd="${a.nextAiring.airingAt}"></b><span>${t().days[d.getDay()]} · ${fmtTime(d)}</span></span></button>`; }).join('')}
       </div>` : '<div></div>'}
       ${home.topRated.length ? `<div>${sectionHead(t().topRated, '#/top')}
         ${home.topRated.slice(0, 5).map(a => { remember([a]);
@@ -1004,7 +1013,7 @@ async function viewHome(app) {
     const teamMembers = arr(teamRaw?.members).slice(0, 6);
     const teamBlock = `<section class="section spotlight">${sectionHead('فريق موساشي', '#/team')}
       <div class="team-home">
-        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.12.0" alt=""><strong>${esc(founderLabel(teamRaw?.founder?.name))}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.13.0" alt=""><strong>${esc(founderLabel(teamRaw?.founder?.name))}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
         ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}${teamBadge(u.role)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
       </div>
       ${teamMembers.length ? '' : `<p class="hint">المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.</p>`}
@@ -1459,7 +1468,7 @@ async function viewSchedule(app, p) {
       box.innerHTML = list.length ? `<div class="sched-list">${list.map(a => {
         const d = new Date(a.nextAiring.airingAt * 1000);
         return `<button class="sched-row" data-go="#/anime/${encodeURIComponent(a.id)}">
-          <span class="sched-time"><b>${d.toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit' })}</b>
+          <span class="sched-time"><b>${fmtTime(d)}</b>
           <span>${t().ep} ${a.nextAiring.episode != null ? fmtNum(a.nextAiring.episode) : '—'}${a.manual ? ' · ' + t().manual : ''}</span></span>
           ${imgTag(a.cover, a.id)}
           <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3>
@@ -1596,7 +1605,7 @@ async function viewDetails(app, id) {
           ${a.scoreVotes || a.votes ? `<div class="votes">${fmtNum(a.scoreVotes || a.votes)} ${t().votes}</div>` : ''}</div>` : ''}
         ${a.nextAiring ? `<div class="next-ep"><h3>${icon('clock')} ${t().nextEp} ${a.nextAiring.episode != null ? fmtNum(a.nextAiring.episode) : ''}</h3>
           <div class="cd" data-cd="${a.nextAiring.airingAt}" data-full="1"></div>
-          <p>${new Date(a.nextAiring.airingAt * 1000).toLocaleString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}</p></div>` : ''}
+          <p>${new Date(a.nextAiring.airingAt * 1000).toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long' })} · ${fmtTime(new Date(a.nextAiring.airingAt * 1000))}</p></div>` : ''}
         ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div class="fact"><small>${esc(k)}</small><strong>${esc(v)}</strong></div>`).join('')}</div>` : ''}
       </aside>
     </div>`;
@@ -1779,7 +1788,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.12.0" alt="شعار موساشي"><strong>موساشي <em>أنمي</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.13.0" alt="شعار موساشي"><strong>موساشي <em>أنمي</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -2921,7 +2930,7 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.12.0" alt="شعار موساشي">
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.13.0" alt="شعار موساشي">
         <strong dir="auto">${esc(founderLabel(j.founder?.name))}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
