@@ -6,8 +6,7 @@ import {
   downloadAndSend,
 } from "../../lib/downloaders.js";
 import { IDENTITY } from "../../core/theme.js";
-import { plainCreditLine } from "../../core/menuStyle.js";
-import { searchTiktokVideos } from "../search/tiktok.js";
+import { sendOfficialTiktokSearch } from "../search/tiktok.js";
 import { publicArabicFailure } from "../../core/publicCopy.js";
 
 const MAX_EDIT_VIDEOS = 10;
@@ -86,36 +85,14 @@ const handler = async (m, { conn, command, text }) => {
         `𝗠 *تحميل من تويتر / X + ايدت*\n\n` +
           `>① .${command} https://x.com/user/status/123456*\n` +
           `>② ردّ على أي فيديو أو صورة بـ .${command} لإعادة إرسالها مباشرة\n` +
-          `>③ .${command} <اسم الشخصية> [العدد حتى ${MAX_EDIT_VIDEOS}] — مثال: .${command} تانجيرو 5\n\n` +
+          `>③ .${command} <اسم الشخصية> — يفتح بحث تيك توك الرسمي بزر أخضر\n\n` +
           `${downloadSignature()}`
       );
     }
 
     try {
       await m.react?.("⏳");
-      let hits = await searchTiktokVideos(`${name} edit`, count);
-      if (!hits.length) hits = await searchTiktokVideos(name, count);
-      if (!hits.length) {
-        await m.react?.("❌");
-        return m.reply(`❌ لم أجد ايدات لـ *${name}*. جرّب اسماً آخر.`);
-      }
-
-      let sent = 0;
-      for (let i = 0; i < hits.length; i++) {
-        const title = String(hits[i].title || "").replace(/\s+/g, " ").trim().slice(0, 120);
-        const caption =
-          `🎬 *ايدت ${name}*\n` +
-          (i === 0 && title ? `📝 ${title}\n` : "") +
-          `> *${plainCreditLine()}*`;
-        const ok = await downloadAndSend(conn, m, {
-          url: hits[i].videoUrl,
-          kind: "video",
-          caption,
-        }).then(() => true).catch(() => false);
-        if (ok) sent += 1;
-      }
-
-      if (!sent) throw new Error("تعذّر إرسال أي مقطع من نتائج البحث.");
+      await sendOfficialTiktokSearch(m, conn, command, `${name} edit`);
       await m.react?.("✅");
       return;
     } catch (err) {
