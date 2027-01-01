@@ -5,21 +5,18 @@
  * للمحتوى الذي يملك المستخدم حق تنزيله؛ لا تجاوز لخصوصية/تسجيل دخول/DRM.
  */
 import {
-  downloadYoutube, downloadTiktok, downloadInstagram, downloadFacebook,
+  downloadYoutube, downloadInstagram, downloadFacebook,
   downloadTwitter, downloadThreads, downloadSpotify, downloadMediafire, downloadAndSend,
 } from "../../lib/downloaders.js";
 import { detectSource, cleanUrl, SOURCE_LABELS, downloadQueue, DEFAULT_MAX_BYTES } from "../../lib/downloads/safeDownload.js";
 import { publicArabicFailure } from "../../core/publicCopy.js";
+import { officialTiktokPageUrl, sendOfficialTiktokPage } from "./tiktok.js";
 
 const jobsByChat = new Map(); // chat -> jobId
 
 async function resolve(source, url, { audio, quality }) {
   switch (source) {
     case "youtube": { const r = await downloadYoutube(url, { type: audio ? "audio" : "video", quality }); return [{ url: r.url, kind: audio ? "audio" : "video", title: r.title }]; }
-    case "tiktok": { const r = await downloadTiktok(url);
-      if (audio && r.audioUrl) return [{ url: r.audioUrl, kind: "audio", title: r.title }];
-      if (r.images?.length) return r.images.map((u) => ({ url: u, kind: "image", title: r.title }));
-      return [{ url: r.videoUrl, kind: "video", title: r.title }]; }
     case "instagram": { const r = await downloadInstagram(url);
       return [...(r.videos || []).map((u) => ({ url: u, kind: "video" })), ...(r.images || []).map((u) => ({ url: u, kind: "image" }))]; }
     case "facebook": { const r = await downloadFacebook(url); return [{ url: r.url, kind: "video", title: r.title }]; }
@@ -57,11 +54,19 @@ const handler = async (m, { conn, text = "" }) => {
   if (!url) return m.reply(
     `📥 *تحميل موحّد*\n\n> *.تنزيل <رابط>* — يكتشف المصدر تلقائياً\n` +
     `> *.تنزيل <رابط> صوت* — صوت فقط\n> *.تنزيل <رابط> 480* — جودة أقل (أسرع/أصغر)\n` +
-    `> *.تنزيل حالة* · *.تنزيل الغاء*\n\nالمصادر: يوتيوب، تيك توك، إنستغرام، فيسبوك، تويتر/X، ثريدز، سبوتيفاي، ميديافاير، روابط مباشرة.\n` +
+    `> *.تنزيل حالة* · *.تنزيل الغاء*\n\nالمصادر: يوتيوب، إنستغرام، فيسبوك، تويتر/X، ثريدز، سبوتيفاي، ميديافاير، روابط مباشرة. رابط تيك توك يُفتح بزر أخضر بلا تنزيل.\n` +
     `الحد الأقصى: ${Math.round(DEFAULT_MAX_BYTES / 1048576)}MB. حمّل فقط ما تملك حق تنزيله.`);
   const source = detectSource(url);
   if (source === "reddit") return m.reply("📥 روابط ريديت تُتصفّح بأمر *.رديت* — التحميل الموحّد لا يدعمها بعد، فلا نعدك بما لا يعمل.");
-  if (!source) return m.reply("❌ لم أتعرف على مصدر هذا الرابط. المصادر المدعومة: يوتيوب/تيك توك/إنستغرام/فيسبوك/تويتر/ثريدز/سبوتيفاي/ميديافاير أو رابط ملف مباشر.");
+  if (source === "tiktok") {
+    const page = officialTiktokPageUrl(url);
+    if (!page) return m.reply("روابط دوين لا تُنزّل. أرسل رابط تيك توك رسمياً ليُفتح بزر أخضر.");
+    await m.react?.("⏳");
+    await sendOfficialTiktokPage(conn, m, "تيك", page);
+    await m.react?.("✅");
+    return;
+  }
+  if (!source) return m.reply("❌ لم أتعرف على مصدر هذا الرابط. المصادر المدعومة: يوتيوب/إنستغرام/فيسبوك/تويتر/ثريدز/سبوتيفاي/ميديافاير أو رابط ملف مباشر. تيك توك يُفتح بأمر *.تيك*.");
   const rest = input.replace(url, " "); // أرقام/كلمات داخل الرابط ليست خيارات
   const audio = /(^|\s)(صوت|mp3|audio)(\s|$)/i.test(rest);
   const quality = rest.match(/\b(144|240|360|480|720|1080)p?\b/)?.[1];

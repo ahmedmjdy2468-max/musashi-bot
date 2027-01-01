@@ -1,136 +1,78 @@
-import {
+/**
+ * فتح رابط تيك توك الرسمي فقط.
+ * لا تنزيل عبر واجهات غير رسمية، ولا إزالة للعلامة المائية، ولا رابط خام في الرد.
+ */
+import { IDENTITY } from "../../core/theme.js";
+import { ctaUrlButton, sendInteractiveCard, webCtaFallback } from "../../lib/interactive.js";
 
-  downloadTiktok,
-  isTiktokUrl,
-  downloadSignature,
-  downloadAndSend,
-} from "../../lib/downloaders.js";
-import { IDENTITY, getThemeImage, createAdReplyContext, formatBox } from "../../core/theme.js";
-import { publicArabicFailure } from "../../core/publicCopy.js";
+const TIKTOK_HOST = /^(?:www\.|m\.|vm\.|vt\.)?tiktok\.com$/i;
 
-function formatDownloadError(err) {
-  const clean = publicArabicFailure(err, "تعذّر التحميل الآن. جرّب رابطاً آخر أو انتظر قليلاً.").replace(/^❌\s*/, "").trim();
-  const lines = clean.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 8);
-  return [
-    "╭─┈─┈─⟞ ❌ فشل التحميل ⟝─┈─┈─╮",
-    ...lines.map((l) => "┃ " + l),
-    "┃",
-    "┃ جرّب رابطاً آخر أو انتظر قليلاً.",
-    "╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯",
-  ].join("\n");
+export function officialTiktokPageUrl(raw) {
+  const text = String(raw || "").trim();
+  let parsed;
+  try {
+    parsed = new URL(text);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+  if (parsed.username || parsed.password) return null;
+  if (!TIKTOK_HOST.test(parsed.hostname)) return null;
+  parsed.protocol = "https:";
+  parsed.hash = "";
+  return parsed.toString();
 }
 
+function pageBody() {
+  return (
+    `🎵 *تيك توك الرسمي*\n\n` +
+    `الفتح من الزر الأخضر على صفحة تيك توك. البوت لا ينزّل المقطع، ولا يزيل العلامة المائية، ولا يعرض رابطاً خاماً.\n` +
+    `> *${IDENTITY.signature}*`
+  );
+}
 
-
-const AUDIO_COMMANDS = new Set(["تيك_صوت", "ttmp3", "صوت_تيك"]);
+export async function sendOfficialTiktokPage(conn, m, command, page) {
+  const body = pageBody();
+  const fallback = webCtaFallback(body, `.${command}`);
+  const sent = await sendInteractiveCard(
+    conn,
+    m.chat,
+    {
+      title: "تيك توك",
+      body,
+      fallbackBody: fallback,
+      buttons: [ctaUrlButton("افتح تيك توك", page)],
+    },
+    m,
+  );
+  if (!sent) await m.reply(fallback);
+}
 
 const handler = async (m, { conn, command, text }) => {
-  const url = String(text || "").trim();
+  const raw = String(text || "").trim();
 
-  if (!url) {
+  if (!raw) {
     return m.reply(
-      [
-        `╭─┈─┈─⟞ 🎵 تيك توك ⟝─┈─┈─╮`,
-        `┃ *الاستخدام:*`,
-        `┃ • *.${command} <رابط الفيديو>*`,
-        `┃ • *.تيك_صوت <الرابط>* ← صوت فقط`,
-        `┃`,
-        `┃ يدعم: tiktok.com · douyin · vt.tiktok`,
-        `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-        `${downloadSignature()}`,
-      ].join("\n")
+      `🎵 *تيك توك*\n\n` +
+        `> *.${command} رابط تيك توك*\n\n` +
+        `يفتح الصفحة الرسمية بزر أخضر. بلا تنزيل وبلا إزالة علامة مائية.\n` +
+        `> *${IDENTITY.signature}*`
     );
   }
 
-  if (!isTiktokUrl(url)) {
-    return m.reply(
-      [
-        `╭─┈─┈─⟞ ❌ رابط غير صالح ⟝─┈─┈─╮`,
-        `┃ أرسل رابط تيك توك صالحاً`,
-        `┃ (tiktok.com أو douyin.com)`,
-        `╰─┈─┈─⟞ ⚔️ ⟝─┈─┈─╯`,
-      ].join("\n")
-    );
+  const page = officialTiktokPageUrl(raw);
+  if (!page) {
+    return m.reply("أرسل رابط تيك توك رسمياً يبدأ بـ tiktok.com.");
   }
 
-  try {
-    await m.react?.("⏳");
-    const data = await downloadTiktok(url);
-    const wantAudio = AUDIO_COMMANDS.has(String(command || "").toLowerCase());
-
-    /* ───── صور (سلايدشو) ───── */
-    if (data.type === "image") {
-      const caption =
-        `🖼️ *${data.title || "صور تيك توك"}*\n` +
-        (data.author ? `👤 *${data.author}*\n` : "") +
-        `📊 *عدد الصور:* ${data.images.length}\n` +
-        `> *${IDENTITY.signature}*`;
-
-      await conn.sendMessage(m.chat, { text: caption }, { quoted: m });
-
-      for (const img of data.images.slice(0, 10)) {
-        await downloadAndSend(conn, m, { url: img, kind: "image" }).catch(() => null);
-      }
-
-      await m.react?.("✅");
-      return;
-    }
-
-    /* ───── صوت فقط ───── */
-    if (wantAudio) {
-      if (!data.audioUrl) throw new Error("❌ لم يُعثر على مقطع صوتي منفصل لهذا الفيديو.");
-      await downloadAndSend(conn, m, {
-        url: data.audioUrl,
-        kind: "audio",
-        filename: (data.title || "tiktok-audio").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 60),
-      });
-      await m.react?.("✅");
-      return;
-    }
-
-    /* ───── فيديو ───── */
-    const caption = formatBox("تيك توك", [
-      data.title ? `📝 *الوصف:* ${String(data.title).slice(0, 120)}` : null,
-      data.author ? `👤 *الحساب:* ${data.author}` : null,
-      data.duration ? `⏱️ *المدة:* ${data.duration}s` : null,
-      `🌐 *المصدر:* ${data.provider}`,
-    ]);
-
-    await conn.sendMessage(
-      m.chat,
-      {
-        text: caption,
-        contextInfo: createAdReplyContext(m.sender, {
-          bot: null,
-          title: data.title || IDENTITY.botName,
-          body: data.author || IDENTITY.signature,
-          img: data.cover || getThemeImage(null),
-        }),
-      },
-      { quoted: m }
-    );
-
-    await downloadAndSend(conn, m, {
-      url: data.videoUrl,
-      kind: "video",
-      caption: `🎬 *${(data.title || "مقطع تيك توك").slice(0, 100)}*\n> *${IDENTITY.signature}*`,
-      timeoutMs: 180000,
-    });
-
-    /* الصوت المنفصل يُرسل فقط عند طلبه بالأمر — لتقليل الإزعاج */
-
-    await m.react?.("✅");
-  } catch (err) {
-        console.error("[MUSASHI][plugins/download/tiktok.js] exception", err?.stack || err);
-    await m.react?.("❌");
-    return m.reply(formatDownloadError(err));
-  }
+  await m.react?.("⏳");
+  await sendOfficialTiktokPage(conn, m, command, page);
+  await m.react?.("✅");
 };
 
 handler.usage = ["تيك", "تيك_صوت"];
 handler.category = "downloads";
 handler.command = ["تيك", "تيك_توك", "تيك_صوت", "صوت_تيك", "دويين"];
+handler.desc = "يفتح رابط تيك توك الرسمي بزر أخضر، بلا تنزيل وبلا إزالة علامة مائية";
 
-
-handler.desc = "تحميل فيديو تيك توك بدون علامة مائية";
 export default handler;
