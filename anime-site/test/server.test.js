@@ -408,7 +408,7 @@ const myNotifs = ck => getJson('/api/me/notifications', { Cookie: ck });
 
 test('v2.2 library fields sanitized + merge keeps higher progress', async () => {
   const health = await getJson('/api/health');
-  assert.equal(health.version, '3.8.0');
+  assert.equal(health.version, '3.9.0');
   const soon = Math.floor(Date.now() / 1000) + 12 * 3600;
   const far = Math.floor(Date.now() / 1000) + 10 * 86400;
   const reg = await authPost('/api/auth/register', { name: 'سارة', email: 'sara@example.com', password: 'pass1234',
@@ -665,6 +665,9 @@ test('ICS calendar from library + manual episodes, escaped', async () => {
   assert.ok(ics.includes('SUMMARY:Test\\; Anime\\, X'));
   assert.ok(/DTSTART:\d{8}T\d{6}Z/.test(ics));
   assert.ok(ics.includes('حلقة يدوية')); // manual episode from admin collections test
+  assert.ok(ics.includes('X-WR-CALNAME:موساشي أنمي'));
+  assert.ok(ics.includes('موعد حلقة من موساشي أنمي') || ics.includes('حلقة قادمة من مكتبتك في موساشي أنمي'));
+  assert.ok(!ics.includes('MUSASHI ANIME'));
   assert.ok(ics.trimEnd().endsWith('END:VCALENDAR'));
 });
 

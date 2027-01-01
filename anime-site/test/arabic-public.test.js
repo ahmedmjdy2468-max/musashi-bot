@@ -8,6 +8,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+const server = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 
 test('public shell is Arabic RTL with no language switch', () => {
   assert.match(html, /lang="ar"/);
@@ -58,6 +59,10 @@ test('titles stay original and public errors stay Arabic without vendor wording'
   assert.match(js, /searchArticles:'ابحث في المقالات…'/);
   assert.match(js, /تقويم الحلقات/);
   assert.doesNotMatch(js, /تقويم الحلقات ICS/);
+  assert.match(server, /رمز تأكيد البريد — موساشي أنمي/);
+  assert.match(server, /رمز استعادة كلمة المرور — موساشي أنمي/);
+  assert.match(server, /X-WR-CALNAME:موساشي أنمي/);
+  assert.doesNotMatch(server, /MUSASHI ANIME/);
   assert.match(css, /@media\(max-width:720px\)\{\s*\.empty-acts\{flex-wrap:nowrap/);
   assert.match(css, /\.news-home \.invite-acts\{flex-wrap:nowrap/);
 });

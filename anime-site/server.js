@@ -977,7 +977,7 @@ function sourcesPayload() {
         lastOkAt: sourceHealth.kitsu.lastOkAt || null, lastErrorAt: sourceHealth.kitsu.lastErrorAt || null,
         noteAr: 'مصدر احتياطي رسمي عام يُستخدم تلقائيًا إذا تعذّر المصدر الأساسي.',
         noteEn: 'Official public fallback used automatically when the primary source is unreachable.' },
-      { id: 'local', name: 'MUSASHI ANIME', role: 'editorial', configured: true, status: 'ok',
+      { id: 'local', name: 'موساشي أنمي', role: 'editorial', configured: true, status: 'ok',
         count: news.length, lastOkAt: null, lastErrorAt: null,
         noteAr: 'الأخبار والمقالات التحريرية يكتبها فريق موساشي من لوحة الإدارة وتُحفظ على هذا الخادم.',
         noteEn: 'Editorial news/articles are written by the Musashi team in the admin panel and stored on this server.' },
@@ -1839,7 +1839,7 @@ async function issueVerifyCode(user) {
   user.verify = { codeHash: sha256(code), exp: Date.now() + VERIFY_TTL, attempts: 0, sentAt: Date.now() };
   saveStore();
   if (smtpConfigured()) {
-    const sent = await sendMail(user.email, 'رمز تأكيد البريد — MUSASHI ANIME',
+    const sent = await sendMail(user.email, 'رمز تأكيد البريد — موساشي أنمي',
       `مرحبًا ${user.name}،\nرمز تأكيد بريدك في موساشي أنمي: ${code}\nينتهي خلال 30 دقيقة. إن لم تنشئ هذا الحساب تجاهل الرسالة.`);
     return sent ? { ok: true } : { ok: false, status: 502, error: 'mail_failed', message: 'تعذّر إرسال رمز التأكيد الآن، حاول إعادة الإرسال بعد قليل.' };
   }
@@ -2249,18 +2249,18 @@ function buildIcs(user) {
     const ep = v.nextAiring.episode;
     events.push({ uid: `lib-${user.id}-${id}-${ep ?? ''}-${v.nextAiring.airingAt}@musashi-anime`,
       start: at, summary: `${v.title || id}${ep ? ` — الحلقة ${ep}` : ''}`,
-      description: 'حلقة قادمة من مكتبتك في MUSASHI ANIME' });
+      description: 'حلقة قادمة من مكتبتك في موساشي أنمي' });
   }
   for (const m of store.manualEpisodes || []) {
     const at = typeof m.airingAt === 'number' ? m.airingAt * 1000 : Date.parse(m.airingAt);
     if (!at || at < from) continue;
     events.push({ uid: `manual-${m.id}@musashi-anime`, start: at,
       summary: `${m.title || 'حلقة'}${m.episode ? ` — الحلقة ${m.episode}` : ''}`,
-      description: m.note || 'موعد حلقة من MUSASHI ANIME' });
+      description: m.note || 'موعد حلقة من موساشي أنمي' });
   }
   events.sort((a, b) => a.start - b.start);
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MUSASHI ANIME//Calendar//AR',
-    'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:MUSASHI ANIME'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Musashi Anime//Calendar//AR',
+    'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:موساشي أنمي'];
   for (const e of events) {
     lines.push('BEGIN:VEVENT', `UID:${e.uid}`, `DTSTAMP:${icsDate(now)}`,
       `DTSTART:${icsDate(e.start)}`, `DTEND:${icsDate(e.start + 30 * 60e3)}`,
@@ -2363,7 +2363,7 @@ const server = http.createServer(async (req, res) => {
       if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
       if (await forum.handle(req, res, { p, url, ip })) return; // forum API (forum.js)
 
-      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '3.8.0', translationConfigured: translationConfigured(), catalog: sourceStatus('anilist') === 'ok' || sourceStatus('kitsu') === 'ok' ? 'ok' : 'degraded', basePath: BASE_PATH, time: new Date().toISOString() });
+      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '3.9.0', translationConfigured: translationConfigured(), catalog: sourceStatus('anilist') === 'ok' || sourceStatus('kitsu') === 'ok' ? 'ok' : 'degraded', basePath: BASE_PATH, time: new Date().toISOString() });
       if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, isAdmin(req) ? sourcesPayload() : publicSourcesPayload());
       const translateMatch = /^\/api\/anime\/(.+)\/translate$/.exec(p);
       if (translateMatch && req.method === 'POST') {
@@ -2525,7 +2525,7 @@ const server = http.createServer(async (req, res) => {
         user.reset = { codeHash: sha256(code), exp: Date.now() + 30 * 60_000, attempts: 0 };
         saveStore();
         if (smtpConfigured()) {
-          const sent = await sendMail(email, 'رمز استعادة كلمة المرور — MUSASHI ANIME',
+          const sent = await sendMail(email, 'رمز استعادة كلمة المرور — موساشي أنمي',
             `مرحبًا ${user.name}،\nرمز استعادة كلمة المرور: ${code}\nينتهي خلال 30 دقيقة. إن لم تطلب ذلك تجاهل الرسالة.`);
           if (!sent) return sendJson(res, 502, { error: 'mail_failed', message: 'تعذّر إرسال البريد الآن، حاول لاحقًا أو تواصل مع الإدارة.' });
           return sendJson(res, 200, { ok: true, message: generic });
