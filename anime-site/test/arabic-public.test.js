@@ -55,6 +55,11 @@ test('titles stay original and public errors stay Arabic without vendor wording'
   assert.doesNotMatch(html, /MUSASHI <em>ANIME<\/em>/);
   assert.match(css, /@media\(max-width:560px\)\{\.brand-text\{display:flex\}/);
   assert.match(css, /\.team-home-card strong\{[^}]*inline-flex/);
+  assert.match(js, /searchArticles:'ابحث في المقالات…'/);
+  assert.match(js, /تقويم الحلقات/);
+  assert.doesNotMatch(js, /تقويم الحلقات ICS/);
+  assert.match(css, /@media\(max-width:720px\)\{\s*\.empty-acts\{flex-wrap:nowrap/);
+  assert.match(css, /\.news-home \.invite-acts\{flex-wrap:nowrap/);
 });
 
 test('public counts, scores, ranks and countdowns use Arabic digits', () => {

@@ -1654,7 +1654,7 @@ const commentHref = c => c.targetType === 'anime'
 /* Announce a news/article exactly when it becomes actually published (once per publish). */
 function maybeNotifyNews(item) {
   if (!isPublished(item) || item.notifiedAt) return false;
-  notifyAll('news', item.title, item.summary || (item.type === 'article' ? 'مقال جديد على MUSASHI ANIME' : 'خبر جديد على MUSASHI ANIME'),
+  notifyAll('news', item.title, item.summary || (item.type === 'article' ? 'مقال جديد على موساشي أنمي' : 'خبر جديد على موساشي أنمي'),
     `#/news/${encodeURIComponent(item.id)}`);
   // @username mentions: mentioned user gets a dedicated notification (deduped)
   const mentioned = new Set([...`${item.title} ${item.body}`.matchAll(/@([A-Za-z0-9_.-]{3,30})/g)]
@@ -2363,7 +2363,7 @@ const server = http.createServer(async (req, res) => {
       if (rateLimited(hits, ip, 300)) return sendJson(res, 429, { error: 'rate_limited' });
       if (await forum.handle(req, res, { p, url, ip })) return; // forum API (forum.js)
 
-      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '3.7.0', translationConfigured: translationConfigured(), catalog: sourceStatus('anilist') === 'ok' || sourceStatus('kitsu') === 'ok' ? 'ok' : 'degraded', basePath: BASE_PATH, time: new Date().toISOString() });
+      if (p === '/api/health') return sendJson(res, 200, { ok: true, service: 'musashi-anime-news', version: '3.8.0', translationConfigured: translationConfigured(), catalog: sourceStatus('anilist') === 'ok' || sourceStatus('kitsu') === 'ok' ? 'ok' : 'degraded', basePath: BASE_PATH, time: new Date().toISOString() });
       if (p === '/api/sources' && req.method === 'GET') return sendJson(res, 200, isAdmin(req) ? sourcesPayload() : publicSourcesPayload());
       const translateMatch = /^\/api\/anime\/(.+)\/translate$/.exec(p);
       if (translateMatch && req.method === 'POST') {

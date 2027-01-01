@@ -215,7 +215,7 @@ async function viewForum(app) {
   const sectionTitle = slug => sections.find(s => s.slug === slug)?.title || '';
   const latest = arr(data.latest).map(t => ({ ...t, sectionTitle: sectionTitle(t.section) }));
   const stats = data.stats || {};
-  setMeta((ar ? 'منتدى موساشي' : 'Musashi Forum') + ' | MUSASHI ANIME',
+  setMeta((ar ? 'منتدى موساشي' : 'Musashi Forum') + ' | موساشي أنمي',
     ar ? 'نقاشات أعضاء موساشي أنمي: مواضيع وردود وتقييمات وفيديوهات.' : 'Musashi Anime community forum.');
   app.innerHTML = `
     <div class="page-head forum-head">

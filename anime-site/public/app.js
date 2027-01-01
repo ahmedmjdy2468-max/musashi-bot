@@ -122,7 +122,7 @@ score:'التقييم',episodes:'الحلقات',ep:'حلقة',unknown:'غير �
 day:'يوم',hour:'ساعة',min:'دقيقة',sec:'ثانية',now:'الآن',today:'اليوم',tomorrow:'غدًا',
 loading:'جارٍ التحميل…',errorTitle:'تعذّر فتح هذا القسم الآن',retry:'حاول مجددًا',empty:'لا توجد نتائج',emptyHint:'جرّب تغيير البحث أو الفلاتر.',
 noNews:'لا أخبار منشورة بعد',noNewsHint:'فريق موساشي يجهّز أولى الأخبار الآن. تابعنا، وأول ما يُنشر خبر ستجده هنا — وبانتظاره تصفّح الموسم الحالي وأفضل الشخصيات.',noArticles:'لا مقالات منشورة بعد',noArticlesHint:'ستظهر هنا مقالات فريق موساشي قريبًا.',
-newsTitle:'أخبار الأنمي',articlesTitle:'مقالات موساشي',all:'الكل',breakingOnly:'العاجل فقط',searchNews:'ابحث في الأخبار…',
+newsTitle:'أخبار الأنمي',articlesTitle:'مقالات موساشي',all:'الكل',breakingOnly:'العاجل فقط',searchNews:'ابحث في الأخبار…',searchArticles:'ابحث في المقالات…',
 share:'مشاركة',copyLink:'نسخ الرابط',copied:'تم نسخ الرابط',save:'حفظ',savedItem:'محفوظ',related:'ذات صلة',relatedNews:'أخبار مرتبطة',
 comments:'التعليقات',noComments:'لا تعليقات بعد — كن أول من يعلّق.',yourName:'اسمك',yourComment:'اكتب تعليقك…',postComment:'نشر التعليق',commentPosted:'تم نشر تعليقك',
 searchTitle:'البحث والتصفح',fGenre:'التصنيف',fYear:'السنة',fSeason:'الموسم',fStatus:'الحالة',fFormat:'النوع',fSort:'الترتيب',fStudio:'الاستوديو',
@@ -160,7 +160,7 @@ score:'Score',episodes:'Episodes',ep:'Ep',unknown:'Unknown',nextEp:'Next episode
 day:'d',hour:'h',min:'m',sec:'s',now:'Now',today:'Today',tomorrow:'Tomorrow',
 loading:'Loading…',errorTitle:'Could not load data',retry:'Retry',empty:'No results',emptyHint:'Try changing search or filters.',
 noNews:'No news published yet',noNewsHint:'News published by the Musashi team will appear here.',noArticles:'No articles published yet',noArticlesHint:'Musashi articles will appear here soon.',
-newsTitle:'Anime news',articlesTitle:'Musashi articles',all:'All',breakingOnly:'Breaking only',searchNews:'Search news…',
+newsTitle:'Anime news',articlesTitle:'Musashi articles',all:'All',breakingOnly:'Breaking only',searchNews:'Search news…',searchArticles:'Search articles…',
 share:'Share',copyLink:'Copy link',copied:'Link copied',save:'Save',savedItem:'Saved',related:'Related',relatedNews:'Related news',
 comments:'Comments',noComments:'No comments yet — be the first.',yourName:'Your name',yourComment:'Write your comment…',postComment:'Post comment',commentPosted:'Comment posted',
 searchTitle:'Search & browse',fGenre:'Genre',fYear:'Year',fSeason:'Season',fStatus:'Status',fFormat:'Format',fSort:'Sort',fStudio:'Studio',
@@ -1004,7 +1004,7 @@ async function viewHome(app) {
     const teamMembers = arr(teamRaw?.members).slice(0, 6);
     const teamBlock = `<section class="section spotlight">${sectionHead('فريق موساشي', '#/team')}
       <div class="team-home">
-        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.7.0" alt=""><strong>${esc(founderLabel(teamRaw?.founder?.name))}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.8.0" alt=""><strong>${esc(founderLabel(teamRaw?.founder?.name))}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
         ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}${teamBadge(u.role)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
       </div>
       ${teamMembers.length ? '' : `<p class="hint">المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.</p>`}
@@ -1183,7 +1183,7 @@ async function viewNewsList(app, p, type) {
     <p>${isArticle ? 'مقالات وتحليلات يكتبها فريق موساشي لعشّاق الأنمي.' : 'آخر أخبار الأنمي والمواسم والأفلام كما ينشرها فريق موساشي.'}</p></div>
     <div id="newsCats" class="chip-row" style="margin-top:22px"></div>
     <div class="filters">
-      <label style="flex:1;min-width:220px">${t().searchTitle}<input type="search" id="newsQ" value="${esc(q)}" placeholder="${t().searchNews}"></label>
+      <label style="flex:1;min-width:220px">${t().searchTitle}<input type="search" id="newsQ" value="${esc(q)}" placeholder="${isArticle ? t().searchArticles : t().searchNews}"></label>
       ${!isArticle ? `<button class="chip ${breaking ? 'on' : ''}" id="breakingChip">${icon('flame')} ${t().breakingOnly}</button>` : ''}
     </div>
     <div id="newsResults">${skeleton(6)}</div>`;
@@ -1779,7 +1779,7 @@ async function doLogout() {
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
     <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.7.0" alt="شعار موساشي"><strong>موساشي <em>أنمي</em></strong>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.8.0" alt="شعار موساشي"><strong>موساشي <em>أنمي</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -2201,7 +2201,7 @@ async function viewProfile(app, p) {
         <span style="margin-inline-start:auto;display:flex;gap:9px;flex-wrap:wrap">
           ${me.username ? `<a class="btn plain sm" href="#/user/${encodeURIComponent(me.username)}">${icon('globe')} ${ar ? 'ملفي العام' : 'Public profile'}</a>` : ''}
           <a class="btn plain sm" href="#/notifications">${icon('bell')} ${ar ? 'الإشعارات' : 'Notifications'}${notifBadgeCount() ? ` (${fmtNum(notifBadgeCount())})` : ''}</a>
-          <a class="btn plain sm" href="${BASE}/api/me/calendar.ics" download>${icon('calendar')} ${ar ? 'تقويم الحلقات ICS' : 'Episodes calendar (ICS)'}</a>
+          <a class="btn plain sm" href="${BASE}/api/me/calendar.ics" download>${icon('calendar')} ${ar ? 'تقويم الحلقات' : 'Episodes calendar'}</a>
           ${me.avatar ? `<button type="button" class="btn plain sm" id="avatarDel">${icon('trash')} ${ar ? 'حذف الصورة' : 'Remove photo'}</button>` : ''}
           ${canPublishUi() ? `<a class="btn sm" href="#/publish">${icon('edit')} ${ar ? 'انشر خبر' : 'Publish news'}</a>` : ''}
           <button type="button" class="btn plain sm" id="logoutBtn">${icon('logout')} ${t().logout}</button></span>
@@ -2921,7 +2921,7 @@ async function viewTeam(app) {
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.7.0" alt="شعار موساشي">
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.8.0" alt="شعار موساشي">
         <strong dir="auto">${esc(founderLabel(j.founder?.name))}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
