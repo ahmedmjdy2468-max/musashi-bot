@@ -48,7 +48,7 @@ async function startApp({ mmHandler, description, env = {} }) {
     'MAIL_FROM', 'SMTP_USER', 'TRANSLATE_FREE_DAILY_CHARS']) delete cleanEnv[k];
   const app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv,
     NODE_ENV: 'development', PORT: String(appPort), ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir,
-    ANILIST_API_URL: `http://127.0.0.1:${stubPort}/graphql`, JIKAN_API_URL: 'http://127.0.0.1:9',
+    ANILIST_API_URL: `http://127.0.0.1:${stubPort}/graphql`, KITSU_API_URL: 'http://127.0.0.1:9',
     MYMEMORY_API_URL: `http://127.0.0.1:${stubPort}/mm`, ...env } });
   const base = `http://127.0.0.1:${appPort}`;
   for (let i = 0; i < 40; i++) {

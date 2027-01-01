@@ -6,7 +6,7 @@
 .forum-stats{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin-top:16px;color:var(--muted);font-size:13.5px}
 .forum-stats span{display:inline-flex;align-items:center;gap:6px}
 .forum-stats svg.ic{width:16px;height:16px;color:var(--accent)}
-.forum-stats b{color:var(--ink);font-family:var(--head)}
+.forum-stats b{color:var(--ink);font-family:var(--body);font-weight:800}
 .forum-new-btn{margin-inline-start:auto}
 .forum-search{display:flex;gap:9px;align-items:center;margin-top:16px;max-width:640px;position:relative}
 .forum-search .search-ico{position:absolute;inset-inline-start:13px;color:var(--faint);display:grid;place-items:center;pointer-events:none}

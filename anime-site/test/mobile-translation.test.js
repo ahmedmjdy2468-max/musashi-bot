@@ -53,7 +53,7 @@ before(async () => {
     'SMTP_HOST','SMTP_USER','SMTP_PASS']) delete cleanEnv[k];
   app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv,
     NODE_ENV: 'development', PORT: '18990', ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir,
-    ANILIST_API_URL: 'http://127.0.0.1:18989/graphql', JIKAN_API_URL: 'http://127.0.0.1:9',
+    ANILIST_API_URL: 'http://127.0.0.1:18989/graphql', KITSU_API_URL: 'http://127.0.0.1:9',
     MYMEMORY_API_URL: 'http://127.0.0.1:18989/mymemory', TRANSLATE_FAIL_COOLDOWN_MS: '1000',
     TRANSLATE_QUOTA_COOLDOWN_MS: '1000', ADMIN_EMAIL: 'owner@example.com' } });
   for (let i = 0; i < 40; i++) {
@@ -68,14 +68,14 @@ const post = (p, body, headers = {}) => fetch(APP + p, { method: 'POST',
 
 test('cache-busting: versioned assets, SW bump, no-cache headers, clean footer copy', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
-  assert.ok(html.includes('/anime/styles.css?v=3.0.8'));
-  assert.ok(html.includes('/anime/app.js?v=3.0.8'));
+  assert.ok(html.includes('/anime/styles.css?v=3.15.0'));
+  assert.ok(html.includes('/anime/app.js?v=3.15.0'));
   const sw = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'), 'utf8');
-  assert.ok(sw.includes('musashi-anime-v8-3.0.8'));
+  assert.ok(sw.includes('musashi-anime-v9-3.15.0'));
   const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
   assert.ok(!/AniList|Jikan|Kitsu/.test(js + html), 'no technical source wording in public UI');
   assert.ok(html.includes('بيتٌ عربي لعشّاق الأنمي'), 'professional Arabic footer copy');
-  for (const f of ['app.js?v=3.0.8', 'styles.css?v=3.0.8']) {
+  for (const f of ['app.js?v=3.15.0', 'styles.css?v=3.15.0']) {
     const r = await fetch(`${APP}/anime/${f}`);
     assert.equal(r.status, 200);
     assert.match(r.headers.get('cache-control') || '', /no-cache/);
@@ -127,7 +127,7 @@ test('email verification: no session before code, wrong code, resend cooldown, t
 test('translation: free fallback after failure, failed entries retry, story+character Arabic, title original', async () => {
   const health = await (await fetch(APP + '/api/health')).json();
   assert.equal(health.translationConfigured, true, 'free fallback counts as configured');
-  assert.equal(health.version, '3.0.8');
+  assert.equal(health.version, '3.15.0');
   // first attempt: free provider quota-warning payload -> honest failed, not cached
   const t0 = Date.now();
   const det1 = await (await fetch(APP + '/api/anime/al-1')).json();
@@ -258,7 +258,7 @@ test('purple team badge + publish UI markers in frontend', () => {
   assert.ok(js.includes('انشر خبر') && js.includes('كيف أنشر وأعيّن محررين'));
   assert.ok(js.includes('كيف تنضم وتنشر؟'));
   assert.ok(css.includes('.team-badge{'));
-  assert.ok(js.includes('logo.webp?v=3.0.8'), 'logo instead of M');
+  assert.ok(js.includes('logo.webp?v=3.15.0'), 'logo instead of M');
 });
 
 test('publish extras: linked anime, source, hashtags, @mention notification, schedule', async () => {

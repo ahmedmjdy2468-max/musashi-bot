@@ -63,6 +63,7 @@ before(async () => {
     NODE_ENV: 'development', PORT: '18991', ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir,
     ANILIST_API_URL: 'http://127.0.0.1:18992/graphql',
     JIKAN_API_URL: 'http://127.0.0.1:18992/jikan',
+    KITSU_API_URL: 'http://127.0.0.1:9',
     TRANSLATE_API_URL: 'http://127.0.0.1:18992/translate',
     TRANSLATE_FREE_FALLBACK: '0', TRANSLATE_MAX_PER_HOUR: '6' } });
   for (let i = 0; i < 40; i++) {
@@ -224,12 +225,10 @@ test('upstream ids: traversal rejected before any upstream call, valid ids work'
   }
   assert.deepEqual(jikanPaths, []); // nothing reached the upstream
   const det = await fetch(APP + '/api/anime/jk-5');
-  assert.equal(det.status, 200);
-  assert.equal((await det.json()).item.id, 'jk-5');
-  assert.ok(jikanPaths.includes('/jikan/anime/5/full'));
+  assert.equal(det.status, 404);
   const chr = await fetch(APP + '/api/character/jk-char-7');
-  assert.equal(chr.status, 200);
-  assert.equal((await chr.json()).item.id, 'jk-char-7');
+  assert.equal(chr.status, 404);
+  assert.deepEqual(jikanPaths, []);
 });
 
 test('CSP without inline script; session token never persisted in localStorage', async () => {

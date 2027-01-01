@@ -21,7 +21,8 @@ const store = {
   del(k) { try { localStorage.removeItem('man-' + k); } catch {} }
 };
 store.del('session'); // legacy: session tokens are never persisted anymore
-let lang = store.get('lang', 'ar');
+let lang = 'ar';
+store.set('lang', 'ar');
 let theme = store.get('theme', 'dark');
 /* لوحات فاخرة اختيارية بجانب الافتراضي البنفسجي/الوردي (لا يتغير):
    لونان متناغمان + لون صارخ واحد للأزرار الرئيسية فقط. */
@@ -111,7 +112,7 @@ const heartFill = () => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidde
 
 /* ---------- i18n ---------- */
 const I18N = {
-ar:{skip:'تخطَّ إلى المحتوى',brand:'أخبار أنمي موساشي',navHome:'الرئيسية',navNews:'الأخبار',navArticles:'المقالات',navSeason:'الموسم',navSchedule:'جدول البث',navTop:'أفضل عشرة',navLibrary:'مكتبتي',navProfile:'ملفي',navAdmin:'الإدارة',
+ar:{skip:'تخطَّ إلى المحتوى',brand:'أخبار أنمي موساشي',navHome:'الرئيسية',navNews:'الأخبار',navArticles:'المقالات',navSeason:'الموسم',navSchedule:'الجدول',navTop:'الأفضل',navLibrary:'مكتبتي',navProfile:'ملفي',navAdmin:'الإدارة',
 searchPh:'ابحث عن أنمي أو خبر أو شخصية أو استوديو…',footerNote:'بيتٌ عربي لعشّاق الأنمي: أخبار ومقالات ومواسم وشخصيات وقوائمك الخاصة، بروح موساشي ولمسة تليق بذوقك. الصور والعناوين لأصحابها.',footerRights:'المحتوى التحريري بحقوق موساشي.',
 breaking:'عاجل',featured:'المميز الآن',viewAnime:'عرض الأنمي',fav:'المفضلة',more:'عرض الكل',details:'التفاصيل',
 latestNews:'أحدث الأخبار',latestArticles:'أحدث المقالات',airingNow:'يُعرض حاليًا',comingSoon:'قادم قريبًا',miniSchedule:'جدول اليوم وغدًا',
@@ -119,9 +120,9 @@ mostPopular:'الأكثر شعبية',topRated:'الأعلى تقييمًا',new
 updates:'آخر التحديثات',seasonNow:'أنمي الموسم الحالي',trending:'التريند',readMore:'اقرأ الخبر',by:'بقلم',views:'مشاهدة',
 score:'التقييم',episodes:'الحلقات',ep:'حلقة',unknown:'غير معروف',nextEp:'الحلقة القادمة',popularity:'الشعبية',favourites:'المفضّلون',
 day:'يوم',hour:'ساعة',min:'دقيقة',sec:'ثانية',now:'الآن',today:'اليوم',tomorrow:'غدًا',
-loading:'جارٍ التحميل…',errorTitle:'تعذّر جلب البيانات',retry:'حاول مجددًا',empty:'لا توجد نتائج',emptyHint:'جرّب تغيير البحث أو الفلاتر.',
+loading:'جارٍ التحميل…',errorTitle:'تعذّر فتح هذا القسم الآن',retry:'حاول مجددًا',empty:'لا توجد نتائج',emptyHint:'جرّب تغيير البحث أو الفلاتر.',
 noNews:'لا أخبار منشورة بعد',noNewsHint:'فريق موساشي يجهّز أولى الأخبار الآن. تابعنا، وأول ما يُنشر خبر ستجده هنا — وبانتظاره تصفّح الموسم الحالي وأفضل الشخصيات.',noArticles:'لا مقالات منشورة بعد',noArticlesHint:'ستظهر هنا مقالات فريق موساشي قريبًا.',
-newsTitle:'أخبار الأنمي',articlesTitle:'مقالات موساشي',all:'الكل',breakingOnly:'العاجل فقط',searchNews:'ابحث في الأخبار…',
+newsTitle:'أخبار الأنمي',articlesTitle:'مقالات موساشي',all:'الكل',breakingOnly:'العاجل فقط',searchNews:'ابحث في الأخبار…',searchArticles:'ابحث في المقالات…',
 share:'مشاركة',copyLink:'نسخ الرابط',copied:'تم نسخ الرابط',save:'حفظ',savedItem:'محفوظ',related:'ذات صلة',relatedNews:'أخبار مرتبطة',
 comments:'التعليقات',noComments:'لا تعليقات بعد — كن أول من يعلّق.',yourName:'اسمك',yourComment:'اكتب تعليقك…',postComment:'نشر التعليق',commentPosted:'تم نشر تعليقك',
 searchTitle:'البحث والتصفح',fGenre:'التصنيف',fYear:'السنة',fSeason:'الموسم',fStatus:'الحالة',fFormat:'النوع',fSort:'الترتيب',fStudio:'الاستوديو',
@@ -134,7 +135,7 @@ statTotal:'عمل في مكتبتي',statFav:'في المفضلة',statWatching:
 story:'القصة',chars:'الشخصيات',staff:'طاقم العمل',relations:'أعمال مرتبطة',recommendations:'أعمال مشابهة',trailer:'التريلر',
 studio:'الاستوديو',format:'النوع',status:'الحالة',season:'الموسم',duration:'مدة الحلقة',minute:'دقيقة',voice:'الصوت',votes:'مصوّت',
 follow:'متابعة',following:'تتابع',notifTitle:'إشعارات الحلقات القادمة',notifEmpty:'لا حلقات قادمة من مفضّلتك خلال ٧ أيام. أضف أنمي للمفضلة وستظهر حلقاته هنا.',
-profileTitle:'ملفي الشخصي',profileSub:'حسابك ومحفوظاتك في موساشي أنمي — محفوظة على جهازك ومزامنة اختيارية مع السيرفر.',
+profileTitle:'ملفي الشخصي',profileSub:'حسابك ومحفوظاتك في موساشي أنمي — محفوظة على جهازك، وتتزامن بين أجهزتك بعد تسجيل الدخول.',
 register:'تسجيل / تحديث الحساب',name:'الاسم',email:'البريد الإلكتروني',registered:'تم حفظ حسابك',savedNewsT:'أخبار ومقالات محفوظة',
 noSavedNews:'لا محفوظات بعد. احفظ أي خبر أو مقال من صفحة قراءته.',guest:'زائر موساشي',memberSince:'عضو موساشي',
 sgAnime:'أنمي',sgNews:'أخبار',sgArticles:'مقالات',sgChars:'شخصيات',sgStudios:'استوديوهات',sgManga:'مانغا',seeAll:'عرض كل النتائج',
@@ -159,7 +160,7 @@ score:'Score',episodes:'Episodes',ep:'Ep',unknown:'Unknown',nextEp:'Next episode
 day:'d',hour:'h',min:'m',sec:'s',now:'Now',today:'Today',tomorrow:'Tomorrow',
 loading:'Loading…',errorTitle:'Could not load data',retry:'Retry',empty:'No results',emptyHint:'Try changing search or filters.',
 noNews:'No news published yet',noNewsHint:'News published by the Musashi team will appear here.',noArticles:'No articles published yet',noArticlesHint:'Musashi articles will appear here soon.',
-newsTitle:'Anime news',articlesTitle:'Musashi articles',all:'All',breakingOnly:'Breaking only',searchNews:'Search news…',
+newsTitle:'Anime news',articlesTitle:'Musashi articles',all:'All',breakingOnly:'Breaking only',searchNews:'Search news…',searchArticles:'Search articles…',
 share:'Share',copyLink:'Copy link',copied:'Link copied',save:'Save',savedItem:'Saved',related:'Related',relatedNews:'Related news',
 comments:'Comments',noComments:'No comments yet — be the first.',yourName:'Your name',yourComment:'Write your comment…',postComment:'Post comment',commentPosted:'Comment posted',
 searchTitle:'Search & browse',fGenre:'Genre',fYear:'Year',fSeason:'Season',fStatus:'Status',fFormat:'Format',fSort:'Sort',fStudio:'Studio',
@@ -286,9 +287,10 @@ function normTitles(a) {
   return { romaji: ti.romaji || ti.en || ti.english || a.name || '', english: ti.english || ti.en || ti.romaji || a.name || '', native: ti.native || ti.japanese || '' };
 }
 function titleOf(a) {
-  if (lang === 'ar' && a?.titleAr) return a.titleAr;
+  /* العناوين تبقى أصلية دائمًا؛ العنوان العربي يظهر فقط إن كان يدويًا أو رسميًا. */
+  if (a?.titleAr) return a.titleAr;
   const ti = normTitles(a || {});
-  return (lang === 'en' ? (ti.english || ti.romaji) : (ti.romaji || ti.english)) || ti.native || '—';
+  return (ti.romaji || ti.english || ti.native || '—');
 }
 function scoreOf(a) { const s = Number(a?.score ?? a?.averageScore ?? a?.meanScore); if (!Number.isFinite(s) || s <= 0) return null; return s > 10 ? s / 10 : s; }
 const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -342,28 +344,63 @@ function normHome(h) {
     seasonMeta: h.seasonMeta || null
   };
 }
-function seasonLabel(a) { return a.season ? `${t().seasons[a.season] || a.season} ${a.seasonYear || ''}`.trim() : (a.seasonYear || ''); }
+function fmtNum(n) {
+  if (n === null || n === undefined || n === '') return '';
+  const x = Number(n);
+  if (!Number.isFinite(x)) return String(n);
+  return x.toLocaleString(lang === 'ar' ? 'ar-u-nu-arab' : 'en');
+}
+function fmtScore(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return '';
+  return x.toLocaleString(lang === 'ar' ? 'ar-u-nu-arab' : 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+function fmtTime(d) {
+  const date = d instanceof Date ? d : new Date(d);
+  if (isNaN(date)) return '';
+  if (lang !== 'ar') return date.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' });
+  let h = date.getHours();
+  const suffix = h < 12 ? 'ص' : 'م';
+  h = h % 12 || 12;
+  return `${fmtNum(h)}:${fmtPad(date.getMinutes())} ${suffix}`;
+}
+function uiLocale() { return lang === 'ar' ? 'ar-u-nu-arab' : 'en'; }
+function fmtYear(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return '';
+  return x.toLocaleString(uiLocale(), { useGrouping: false });
+}
+function fmtPad(n) {
+  const s = String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, '0');
+  return lang === 'ar' ? s.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : s;
+}
+function founderLabel(name) {
+  const n = String(name || '').trim();
+  if (!n || /^musashi$/i.test(n)) return lang === 'ar' ? 'موساشي' : 'Musashi';
+  return n;
+}
+function seasonLabel(a) { return a.season ? `${t().seasons[a.season] || a.season} ${a.seasonYear ? fmtYear(a.seasonYear) : ''}`.trim() : (a.seasonYear ? fmtYear(a.seasonYear) : ''); }
 function fmtDate(v, withTime) {
   if (!v) return '';
   const d = new Date(typeof v === 'number' && v < 1e12 ? v * 1000 : v);
   if (isNaN(d)) return '';
-  return d.toLocaleDateString(lang === 'ar' ? 'ar' : 'en', { year: 'numeric', month: 'long', day: 'numeric' }) +
-    (withTime ? ' · ' + d.toLocaleTimeString(lang === 'ar' ? 'ar' : 'en', { hour: 'numeric', minute: '2-digit' }) : '');
+  return d.toLocaleDateString(uiLocale(), { year: 'numeric', month: 'long', day: 'numeric' }) +
+    (withTime ? ' · ' + fmtTime(d) : '');
 }
 function countdownText(at, full) {
   let s = at - Math.floor(Date.now() / 1000);
   if (s <= 0) return t().now;
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
-  if (full) return `${d ? d + ' ' + t().day + ' ' : ''}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
-  if (d) return `${d} ${t().day} ${h} ${t().hour}`;
-  if (h) return `${h} ${t().hour} ${m} ${t().min}`;
-  return `${m} ${t().min} ${sec} ${t().sec}`;
+  if (full) return `${d ? fmtNum(d) + ' ' + t().day + ' ' : ''}${fmtPad(h)}:${fmtPad(m)}:${fmtPad(sec)}`;
+  if (d) return `${fmtNum(d)} ${t().day} ${fmtNum(h)} ${t().hour}`;
+  if (h) return `${fmtNum(h)} ${t().hour} ${fmtNum(m)} ${t().min}`;
+  return `${fmtNum(m)} ${t().min} ${fmtNum(sec)} ${t().sec}`;
 }
 function startCountdowns() {
   clearInterval(tickTimer);
   const tick = () => document.querySelectorAll('[data-cd]').forEach(el => {
     const at = Number(el.dataset.cd), ep = el.dataset.ep;
-    el.textContent = (ep ? `${t().ep} ${ep} · ` : '') + countdownText(at, el.dataset.full === '1');
+    el.textContent = (ep ? `${t().ep} ${fmtNum(ep)} · ` : '') + countdownText(at, el.dataset.full === '1');
   });
   tick(); tickTimer = setInterval(tick, 1000);
 }
@@ -382,9 +419,9 @@ function setMeta(title, desc, image) {
   set('meta[name="twitter:description"]', 'content', desc);
   set('meta[name="twitter:image"]', 'content', image);
 }
-const defaultMeta = () => setMeta('MUSASHI ANIME | ' + t().brand,
-  lang === 'ar' ? 'أخبار الأنمي والمقالات والموسم الحالي وجدول البث وأفضل عشرة ومكتبتك الشخصية — MUSASHI ANIME'
-    : 'Anime news, articles, current season, airing schedule, Top 10 and your library — MUSASHI ANIME', BASE + '/hero-art.webp');
+const defaultMeta = () => setMeta('موساشي أنمي | ' + t().brand,
+  lang === 'ar' ? 'أخبار الأنمي والمقالات والموسم الحالي وجدول البث وأفضل عشرة ومكتبتك الشخصية — موساشي أنمي'
+    : 'Anime news, articles, current season, airing schedule, Top 10 and your library — موساشي أنمي', BASE + '/hero-art.webp');
 
 /* ---------- Library / favorites (localStorage, preserved) ---------- */
 window.__items = {};
@@ -533,7 +570,7 @@ function progressHtml(id, v, big = false) {
   return `<div class="progress-ctl ${big ? 'big' : ''}" data-prog-wrap="${esc(id)}">
     <div class="progress-row">
       <button type="button" class="prog-btn" data-prog="-1" data-id="${esc(id)}" aria-label="${ar ? 'إنقاص حلقة' : 'One episode less'}" ${prog <= 0 ? 'disabled' : ''}>${icon('minus')}</button>
-      <span class="prog-label">${ar ? 'تقدّمي' : 'Progress'} <b>${ar ? `${prog} من ${total || prog} حلقة` : `${prog} of ${total || prog} episodes`}</b>${total > 0 ? ` <small>${pct}%</small>` : ''}</span>
+      <span class="prog-label">${ar ? 'تقدّمي' : 'Progress'} <b>${ar ? `${fmtNum(prog)} من ${fmtNum(total || prog)} حلقة` : `${prog} of ${total || prog} episodes`}</b>${total > 0 ? ` <small>${fmtNum(pct)}${ar ? '٪' : '%'}</small>` : ''}</span>
       <button type="button" class="prog-btn" data-prog="1" data-id="${esc(id)}" aria-label="${ar ? 'حلقة إضافية شاهدتها' : 'One more episode watched'}" ${total > 0 && prog >= total ? 'disabled' : ''}>${icon('plus')}</button>
     </div>
     ${total > 0 ? `<div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${prog}" aria-label="${ar ? 'نسبة المشاهدة' : 'Watch progress'}"><span style="width:${pct}%"></span></div>` : ''}
@@ -578,7 +615,7 @@ function guestEpisodeNotifs() {
   const read = new Set(guestReadNotifs());
   return upcomingFavs().map(([id, v]) => ({ id: 'ep:' + id + ':' + v.nextAiring.airingAt, type: 'episode',
     title: (lang === 'ar' ? 'حلقة قادمة: ' : 'Upcoming episode: ') + (v.title || id),
-    body: `${t().nextEp} ${v.nextAiring.episode ?? ''} · ${countdownText(v.nextAiring.airingAt)}`,
+    body: `${t().nextEp} ${v.nextAiring.episode != null ? fmtNum(v.nextAiring.episode) : ''} · ${countdownText(v.nextAiring.airingAt)}`,
     href: '#/anime/' + encodeURIComponent(id), cover: v.cover,
     read: read.has('ep:' + id + ':' + v.nextAiring.airingAt), createdAt: v.nextAiring.airingAt * 1000 }));
 }
@@ -600,9 +637,9 @@ function notifBadgeCount() {
 }
 function updateBell() {
   const n = notifBadgeCount(), b = $('#bellBadge');
-  if (b) { b.textContent = n > 99 ? '99+' : n; b.hidden = !n; }
+  if (b) { b.textContent = n > 99 ? (lang === 'ar' ? fmtNum(99) + '+' : '99+') : fmtNum(n); b.hidden = !n; }
   const bell = $('#bellBtn');
-  if (bell) bell.setAttribute('aria-label', (lang === 'ar' ? 'الإشعارات' : 'Notifications') + (n ? ` (${n})` : ''));
+  if (bell) bell.setAttribute('aria-label', (lang === 'ar' ? 'الإشعارات' : 'Notifications') + (n ? ` (${fmtNum(n)})` : ''));
 }
 async function refreshNotifications() {
   if (!me) { serverNotifs = { items: [], unread: 0 }; updateBell(); return serverNotifs; }
@@ -666,23 +703,23 @@ const imgTag = (src, seed, cls = '', alt = '') => `<img class="${cls}" loading="
 function card(a) {
   a = normAnime(a); remember([a]);
   const fav = library[a.id]?.fav, sc = scoreOf(a);
-  const meta = [formatLabel(a.format), seasonLabel(a), a.episodes ? a.episodes + ' ' + t().ep : ''].filter(Boolean);
+  const kind = [formatLabel(a.format), seasonLabel(a)].filter(Boolean).join(' · ');
   return `<article class="card" role="link" tabindex="0" data-go="#/anime/${encodeURIComponent(a.id)}" aria-label="${esc(titleOf(a))}">
     <div class="card-poster">${imgTag(a.cover, a.id, '', titleOf(a))}
-      ${sc ? `<span class="card-score">${starFill()}${sc.toFixed(1)}</span>` : ''}
+      ${sc ? `<span class="card-score">${starFill()}${fmtScore(sc)}</span>` : ''}
       <button type="button" class="card-fav ${fav ? 'on' : ''}" data-fav="${esc(a.id)}" data-fav-btn="${esc(a.id)}" aria-label="${t().fav}: ${esc(titleOf(a))}" aria-pressed="${!!fav}">${fav ? heartFill() : icon('heart')}</button>
       ${a.nextAiring ? `<span class="card-count" data-cd="${a.nextAiring.airingAt}" data-ep="${a.nextAiring.episode ?? ''}"></span>` : ''}
     </div>
     <h3 dir="auto">${esc(titleOf(a))}</h3>
-    <div class="card-sub">${meta.map(x => `<span>${esc(x)}</span>`).join('')}
-      ${a.status ? `<span class="${a.status === 'RELEASING' ? 'st' : ''}">${esc(statusLabel(a.status))}</span>` : ''}</div>
+    <div class="card-sub">${kind ? `<span class="card-kind">${esc(kind)}</span>` : ''}
+      ${(a.episodes || a.status) ? `<span class="card-state">${a.episodes ? `<span>${fmtNum(a.episodes)} ${esc(t().ep)}</span>` : ''}${a.status ? `<span class="${a.status === 'RELEASING' ? 'st' : ''}">${esc(statusLabel(a.status))}</span>` : ''}</span>` : ''}</div>
   </article>`;
 }
 const sectionHead = (title, moreHref, sub = '') => `<div class="section-head"><h2>${esc(title)}</h2>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}
   ${moreHref ? `<a class="more" href="${moreHref}">${t().more} ${icon('arrow', 'ic flip-rtl')}</a>` : ''}</div>`;
-function railSection(title, items, moreHref, sub) {
+function railSection(title, items, moreHref, sub, extraClass = '') {
   if (!items?.length) return '';
-  return `<section class="section">${sectionHead(title, moreHref, sub)}<div class="rail">${items.map(card).join('')}</div></section>`;
+  return `<section class="section${extraClass ? ' ' + extraClass : ''}">${sectionHead(title, moreHref, sub)}<div class="rail home-rail">${items.map(card).join('')}</div></section>`;
 }
 function gridSection(title, items, moreHref, sub) {
   if (!items?.length) return '';
@@ -691,9 +728,9 @@ function gridSection(title, items, moreHref, sub) {
 function rankItem(a, i) {
   a = normAnime(a); remember([a]); const sc = scoreOf(a);
   return `<button class="rank-item" data-go="#/anime/${encodeURIComponent(a.id)}">
-    <span class="rank-num">${i + 1}</span>${imgTag(a.cover, a.id)}
+    <span class="rank-num">${fmtNum(i + 1)}</span>${imgTag(a.cover, a.id)}
     <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3>
-    <span class="card-sub">${sc ? `<span>${starFill()} ${sc.toFixed(1)}</span>` : ''}${a.popularity ? `<span>${t().popularity} ${Number(a.popularity).toLocaleString()}</span>` : ''}<span>${esc(seasonLabel(a))}</span></span></span>
+    <span class="card-sub">${sc ? `<span>${starFill()} ${fmtScore(sc)}</span>` : ''}${a.popularity ? `<span>${t().popularity} ${fmtNum(a.popularity)}</span>` : ''}<span>${esc(seasonLabel(a))}</span></span></span>
   </button>`;
 }
 function newsMeta(n) {
@@ -701,7 +738,7 @@ function newsMeta(n) {
     ${n.category ? `<span class="cat-tag">${esc(catLabel(n.category))}</span>` : ''}
     ${n.author ? `<span class="news-author"><span class="avatar sm">${n.authorAvatar ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(n.authorAvatar)}" alt="">` : esc(n.author.trim().charAt(0))}</span>${t().by} ${esc(n.author)}${teamBadge(n.authorRole)}</span>` : ''}
     ${n.createdAt ? `<span>${icon('clock')} ${fmtDate(n.createdAt)}</span>` : ''}
-    ${n.views != null ? `<span>${icon('eye')} ${Number(n.views).toLocaleString()} ${t().views}</span>` : ''}</div>`;
+    ${n.views != null ? `<span>${icon('eye')} ${fmtNum(n.views)} ${t().views}</span>` : ''}</div>`;
 }
 function newsRow(n) {
   n = normNews(n);
@@ -727,7 +764,12 @@ const musashiLoader = () => `<div class="musashi-loader" role="status" aria-labe
 const skeleton = n => `${musashiLoader()}<div class="skel-grid">${'<div class="skel"></div>'.repeat(n || 12)}</div>`;
 const skeletonLines = () => `${musashiLoader()}<div class="skel-lines">${'<div class="skel-line" style="width:' + '70%"></div>'.repeat(1)}<div class="skel-line" style="width:92%"></div><div class="skel-line" style="width:84%"></div><div class="skel-line" style="width:60%"></div></div>`;
 const emptyBox = (title, hint, ic = 'moon') => `<div class="empty"><div class="e-ic">${icon(ic)}</div><strong>${esc(title)}</strong>${hint ? `<p>${esc(hint)}</p>` : ''}</div>`;
-const errorBox = e => `<div class="empty"><div class="e-ic">${icon('alert')}</div><strong>${t().errorTitle}</strong><p>${esc(e?.message || e || '')}</p><br><button class="btn sm" type="button" data-retry>${t().retry}</button></div>`;
+function publicErrorText(e) {
+  const msg = String(e?.message || e || '').trim();
+  if (msg && /[\u0600-\u06FF]/.test(msg) && !/[A-Za-z]{3,}/.test(msg) && !/HTTP|ECONN|localhost/i.test(msg)) return msg;
+  return 'تعذّر الوصول إلى هذا المحتوى الآن. حاول مجددًا بعد لحظات.';
+}
+const errorBox = e => `<div class="empty"><div class="e-ic">${icon('alert')}</div><strong>${t().errorTitle}</strong><p>${esc(publicErrorText(e))}</p><br><button class="btn sm" type="button" data-retry>${t().retry}</button></div>`;
 function adSlot(position) {
   const ads = arr(siteConfig?.ads).filter(a => a && a.active !== false && (!a.position || a.position === position || position === 'home'));
   const a = ads[0]; if (!a) return '';
@@ -791,7 +833,7 @@ async function mountComments(targetType, targetId) {
         <div class="comment-body">${renderBody(c.body || c.text || '')}</div>
         <div class="comment-acts">
           <button type="button" class="c-act ${c.likedByMe ? 'on' : ''}" data-like="${esc(c.id)}" aria-pressed="${!!c.likedByMe}"
-            aria-label="${ar ? 'إعجاب' : 'Like'}">${c.likedByMe ? heartFill() : icon('heart')}<span>${num(c.likeCount)}</span></button>
+            aria-label="${ar ? 'إعجاب' : 'Like'}">${c.likedByMe ? heartFill() : icon('heart')}<span>${fmtNum(c.likeCount)}</span></button>
           <button type="button" class="c-act" data-reply="${esc(c.id)}" aria-expanded="false">${icon('reply')}<span>${ar ? 'رد' : 'Reply'}</span></button>
           <button type="button" class="c-act" data-report="${esc(c.id)}">${icon('flag')}<span>${ar ? 'إبلاغ' : 'Report'}</span></button>
         </div>
@@ -933,9 +975,9 @@ async function viewHome(app) {
       ? home.featured.filter(a => a.banner).slice(0, 5) : home.featured.slice(0, 5);
     const schedItems = normList(schedRaw.items || schedRaw).filter(a => a.nextAiring)
       .sort((x, y) => x.nextAiring.airingAt - y.nextAiring.airingAt).slice(0, 5);
-    const seasonSub = home.seasonMeta ? `${t().seasons[home.seasonMeta.season] || ''} ${home.seasonMeta.year || ''}` : '';
+    const seasonSub = home.seasonMeta ? `${t().seasons[home.seasonMeta.season] || ''} ${home.seasonMeta.year ? fmtYear(home.seasonMeta.year) : ''}` : '';
 
-    const newsBlock = news.length ? `<section class="section">${sectionHead(t().latestNews, '#/news')}
+    const newsBlock = news.length ? `<section class="section spotlight">${sectionHead(t().latestNews, '#/news')}
       <div class="news-lead">
         <article class="lead-story" role="link" tabindex="0" data-go="#/news/${encodeURIComponent(news[0].id)}">
           <div class="lead-img">${imgTag(news[0].image, news[0].id)}</div>
@@ -948,14 +990,14 @@ async function viewHome(app) {
       ${schedItems.length ? `<div>${sectionHead(t().miniSchedule, '#/schedule')}
         ${schedItems.map(a => { remember([a]); const d = new Date(a.nextAiring.airingAt * 1000);
           return `<button class="mini-row" data-go="#/anime/${encodeURIComponent(a.id)}">${imgTag(a.cover, a.id)}
-            <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3><span class="card-sub"><span>${t().ep} ${a.nextAiring.episode ?? ''}</span></span></span>
-            <span class="when"><b data-cd="${a.nextAiring.airingAt}"></b><span>${t().days[d.getDay()]} · ${d.toLocaleTimeString(lang === 'ar' ? 'ar' : 'en', { hour: 'numeric', minute: '2-digit' })}</span></span></button>`; }).join('')}
+            <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3><span class="card-sub"><span>${t().ep} ${a.nextAiring.episode != null ? fmtNum(a.nextAiring.episode) : ''}</span></span></span>
+            <span class="when"><b data-cd="${a.nextAiring.airingAt}"></b><span>${t().days[d.getDay()]} · ${fmtTime(d)}</span></span></button>`; }).join('')}
       </div>` : '<div></div>'}
       ${home.topRated.length ? `<div>${sectionHead(t().topRated, '#/top')}
         ${home.topRated.slice(0, 5).map(a => { remember([a]);
           return `<button class="mini-row" data-go="#/anime/${encodeURIComponent(a.id)}">${imgTag(a.cover, a.id)}
             <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3><span class="card-sub"><span>${esc(seasonLabel(a))}</span><span>${esc(formatLabel(a.format))}</span></span></span>
-            <span class="score-big">${starFill()}${scoreOf(a) ? scoreOf(a).toFixed(1) : '—'}</span></button>`; }).join('')}
+            <span class="score-big">${starFill()}${scoreOf(a) ? fmtScore(scoreOf(a)) : '—'}</span></button>`; }).join('')}
       </div>` : ''}
     </div></section>` : '';
 
@@ -963,45 +1005,46 @@ async function viewHome(app) {
       <div class="genre-cloud">${home.genres.slice(0, 18).map(g => {
         const name = typeof g === 'string' ? g : (g.name || g.title || ''); if (!name) return '';
         const count = typeof g === 'object' ? (g.count ?? g.total) : null;
-        return `<a class="chip" href="#/browse?genre=${encodeURIComponent(name)}">${esc(genreLabel(name))}${count != null ? ` <small>${Number(count).toLocaleString()}</small>` : ''}</a>`;
+        return `<a class="chip" href="#/browse?genre=${encodeURIComponent(name)}">${esc(genreLabel(name))}${count != null ? ` <small>${fmtNum(count)}</small>` : ''}</a>`;
       }).join('')}</div></section>` : '';
 
     const charsBlock = home.characters.length ? `<section class="section spotlight">${sectionHead(t().characters, '#/characters')}
       <div class="people-rail">${home.characters.slice(0, 16).map(c => charCircle(c)).join('')}</div></section>` : '';
     const teamMembers = arr(teamRaw?.members).slice(0, 6);
-    const teamBlock = `<section class="section spotlight">${sectionHead(lang === 'ar' ? 'فريق موساشي' : 'Musashi team', '#/team')}
+    const teamBlock = `<section class="section spotlight">${sectionHead('فريق موساشي', '#/team')}
       <div class="team-home">
-        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.0.8" alt="" decoding="async"><strong>${esc(teamRaw?.founder?.name || 'Musashi')}</strong><small>${lang === 'ar' ? 'مؤسس موساشي أنمي' : 'Founder'}</small></a>
-        ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
+        <a class="team-home-card" href="#/team"><img src="${BASE}/logo.webp?v=3.15.0" alt=""><strong>${esc(founderLabel(teamRaw?.founder?.name))}${teamBadge('founder')}</strong><small>مؤسس موساشي أنمي</small></a>
+        ${teamMembers.map(u => `<a class="team-home-card" href="${u.username ? '#/user/' + encodeURIComponent(u.username) : '#/team'}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="ph">${esc((u.name || 'م').trim().charAt(0))}</span>`}<strong dir="auto">${esc(u.name)}${teamBadge(u.role)}</strong><small>${esc(u.teamRole || '')}</small></a>`).join('')}
       </div>
-      ${teamMembers.length ? '' : `<p class="hint">${lang === 'ar' ? 'المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.' : 'Moderators and editors appear here once appointed.'}</p>`}
+      ${teamMembers.length ? '' : `<p class="hint">المشرفون والمحرّرون يظهرون هنا بأسمائهم فور تعيينهم.</p>`}
     </section>`;
     const myEntries = Object.entries(library).sort((a, b) => (b[1].updatedAt || b[1].addedAt || 0) - (a[1].updatedAt || a[1].addedAt || 0));
     const myBlock = myEntries.length ? `<section class="section">${sectionHead(lang === 'ar' ? 'أعمالي وأتابعها' : 'My anime', '#/library')}
-      <div class="rail">${myEntries.slice(0, 14).map(([id, v]) => libCard(id, v)).join('')}</div></section>`
+      <div class="rail home-rail">${myEntries.slice(0, 14).map(([id, v]) => libCard(id, v)).join('')}</div></section>`
       : `<section class="section"><div class="invite-card"><div><h2>${lang === 'ar' ? 'أعمالك تبدأ من هنا' : 'Your anime starts here'}</h2>
         <p>${me ? (lang === 'ar' ? 'اضغط قلب أي عمل أو أضفه لمكتبتك، وستجده هنا وفي ملفك على كل أجهزتك.' : 'Heart any title or add it to your library and find it here on every device.')
                 : (lang === 'ar' ? 'سجّل الدخول لتحفظ أعمالك وقوائمك وتتابع حلقاتك على كل أجهزتك.' : 'Log in to save your titles and follow episodes on every device.')}</p></div>
         <span class="invite-acts">${me ? `<a class="btn" href="#/library">${icon('heart')} ${lang === 'ar' ? 'مكتبتي' : 'My library'}</a>`
           : `<a class="btn" href="#/login">${icon('user')} ${lang === 'ar' ? 'تسجيل الدخول' : 'Log in'}</a><a class="btn ghost" href="#/register">${lang === 'ar' ? 'إنشاء حساب' : 'Create account'}</a>`}</span></div></section>`;
-    const newsEmptyBlock = !news.length ? `<section class="section"><div class="invite-card"><div>
-      <h2>${lang === 'ar' ? 'أخبار موساشي قادمة' : 'Musashi news is coming'}</h2>
-      <p>${lang === 'ar' ? 'فريق موساشي يجهّز أولى الأخبار والمقالات. فعّل الإشعارات وتابعنا، وأول ما يُنشر شيء سيصلك ويظهر هنا.' : 'The Musashi team is preparing the first news and articles. Turn on notifications and follow along.'}</p></div>
-      <span class="invite-acts"><a class="btn" href="#/news">${icon('news')} ${lang === 'ar' ? 'صفحة الأخبار' : 'News page'}</a>
-      <a class="btn ghost" href="#/characters">${icon('spark')} ${lang === 'ar' ? 'أفضل الشخصيات' : 'Top characters'}</a></span></div></section>` : '';
+    const newsEmptyBlock = !news.length ? `<section class="section spotlight news-home"><div class="invite-card"><div>
+      <h2>${t().noNews}</h2>
+      <p>${t().noNewsHint}</p></div>
+      <span class="invite-acts"><a class="btn" href="#/news">${icon('news')} صفحة الأخبار</a>
+      <a class="btn ghost" href="#/season">${icon('calendar')} الموسم الحالي</a>
+      <a class="btn ghost" href="#/characters">${icon('spark')} أفضل الشخصيات</a></span></div></section>` : '';
 
     app.innerHTML = `
       <section class="hero" id="hero"></section>
-      ${myBlock}
+      ${newsBlock}${newsEmptyBlock}
+      ${railSection(t().seasonNow, home.currentSeason.slice(0, 14), '#/season', seasonSub, 'spotlight')}
       ${charsBlock}
       ${teamBlock}
-      ${newsBlock}${newsEmptyBlock}
+      ${myBlock}
       <div id="discoverBox"></div>
       ${railSection(t().airingNow, home.trending.slice(0, 14), '#/browse?sort=trending')}
       ${adSlot('home')}
       ${home.popular.length ? `<section class="section">${sectionHead(t().mostPopular, '#/browse?sort=popular')}
         <div class="ranked">${home.popular.slice(0, 10).map(rankItem).join('')}</div></section>` : ''}
-      ${railSection(t().seasonNow, home.currentSeason.slice(0, 14), '#/season', seasonSub)}
       ${bandBlock}
       ${railSection(t().comingSoon, home.upcoming.slice(0, 14), '#/season?which=upcoming')}
       ${articles.length ? `<section class="section">${sectionHead(t().latestArticles, '#/articles')}
@@ -1009,10 +1052,10 @@ async function viewHome(app) {
       ${genreBlock}
       ${railSection(t().newest, home.newest.slice(0, 14), '#/browse?sort=newest')}
       ${home.manga.length ? `<section class="section">${sectionHead(t().manga)}
-        <div class="rail">${home.manga.slice(0, 14).map(m => { m = normAnime(m);
+        <div class="rail home-rail">${home.manga.slice(0, 14).map(m => { m = normAnime(m);
           return `<article class="card" role="link" tabindex="0" data-go="#/browse?q=${encodeURIComponent(titleOf(m))}">
-            <div class="card-poster">${imgTag(m.cover, m.id)}${scoreOf(m) ? `<span class="card-score">${starFill()}${scoreOf(m).toFixed(1)}</span>` : ''}</div>
-            <h3 dir="auto">${esc(titleOf(m))}</h3><div class="card-sub"><span>${t().manga}</span>${m.chapters ? `<span>${m.chapters} ${lang === 'ar' ? 'فصل' : 'ch'}</span>` : ''}</div></article>`; }).join('')}
+            <div class="card-poster">${imgTag(m.cover, m.id)}${scoreOf(m) ? `<span class="card-score">${starFill()}${fmtScore(scoreOf(m))}</span>` : ''}</div>
+            <h3 dir="auto">${esc(titleOf(m))}</h3><div class="card-sub"><span>${t().manga}</span>${m.chapters ? `<span>${fmtNum(m.chapters)} ${lang === 'ar' ? 'فصل' : 'ch'}</span>` : ''}</div></article>`; }).join('')}
         </div></section>` : ''}
       ${home.updates.length && home.updates.some(a => !home.latest.find(b => b.id === a.id)) ? railSection(t().updates, home.updates.slice(0, 14), '#/browse?sort=updated') : ''}`;
     startHero(heroes);
@@ -1033,12 +1076,12 @@ function startHero(list) {
         <span class="hero-kicker">${icon('flame')} ${t().featured}</span>
         <h1 class="hero-title" dir="auto">${esc(titleOf(a))}</h1>
         <div class="hero-meta">
-          ${sc ? `<span class="gold">${starFill()} ${sc.toFixed(1)}</span>` : ''}
+          ${sc ? `<span class="gold">${starFill()} ${fmtScore(sc)}</span>` : ''}
           ${a.format ? `<span>${esc(formatLabel(a.format))}</span>` : ''}
           ${seasonLabel(a) ? `<span>${esc(seasonLabel(a))}</span>` : ''}
-          ${a.episodes ? `<span>${a.episodes} ${t().ep}</span>` : ''}
+          ${a.episodes ? `<span>${fmtNum(a.episodes)} ${t().ep}</span>` : ''}
           ${a.genres.slice(0, 3).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}
-          ${a.nextAiring ? `<span>${icon('clock')} ${t().nextEp} ${a.nextAiring.episode ?? ''} · <b data-cd="${a.nextAiring.airingAt}"></b></span>` : ''}
+          ${a.nextAiring ? `<span>${icon('clock')} ${t().nextEp} ${a.nextAiring.episode != null ? fmtNum(a.nextAiring.episode) : ''} · <b data-cd="${a.nextAiring.airingAt}"></b></span>` : ''}
         </div>
         ${descOf(a) ? `<p class="hero-desc" dir="auto">${esc(descOf(a))}</p>`
           : (lang === 'ar' && a.description ? `<p class="hero-desc">${'القصة بالعربية داخل صفحة التفاصيل.'}</p>` : '')}
@@ -1051,8 +1094,8 @@ function startHero(list) {
       ${list.length > 1 ? `<div class="hero-nav">
         <button type="button" class="hero-arrow" data-step="1" aria-label="${lang === 'ar' ? 'السابق' : 'Previous'}">${icon('chev', 'ic chev-prev')}</button>
         <button type="button" class="hero-arrow" data-step="-1" aria-label="${lang === 'ar' ? 'التالي' : 'Next'}">${icon('chev','ic chev-next')}</button></div>
-      <div class="hero-thumbs">${list.map((s, j) => `<button type="button" class="${j === i ? 'on' : ''}" data-slide="${j}" aria-label="${esc(titleOf(s))}"${j === i ? ' aria-current="true"' : ''}><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(s.cover || fallbackPoster(s.id))}" alt=""></button>`).join('')}</div>
-      <div class="hero-dots">${list.map((_, j) => `<button type="button" class="${j === i ? 'on' : ''}" data-slide="${j}" aria-label="${lang === 'ar' ? 'شريحة' : 'Slide'} ${j + 1}"${j === i ? ' aria-current="true"' : ''}></button>`).join('')}</div>` : ''}`;
+      <div class="hero-thumbs">${list.map((s, j) => `<button type="button" class="${j === i ? 'on' : ''}" data-slide="${j}" aria-label="${esc(titleOf(s))}"${j === i ? ' aria-current="true"' : ''}><img loading="lazy" decoding="async" src="${esc(s.cover || fallbackPoster(s.id))}" alt=""></button>`).join('')}</div>
+      <div class="hero-dots">${list.map((_, j) => `<button type="button" class="${j === i ? 'on' : ''}" data-slide="${j}" aria-label="${lang === 'ar' ? 'شريحة' : 'Slide'} ${fmtNum(j + 1)}"${j === i ? ' aria-current="true"' : ''}></button>`).join('')}</div>` : ''}`;
     firstDraw = false;
     hero.querySelectorAll('[data-slide]').forEach(b => b.onclick = () => { i = Number(b.dataset.slide); draw(); restart(); });
     hero.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { i = (i + Number(b.dataset.step) + list.length) % list.length; draw(); restart(); });
@@ -1097,7 +1140,7 @@ async function fillDiscover() {
     try {
       const items = (await searchGenre(b.dataset.mood)).slice(0, 12); remember(items);
       out.innerHTML = items.length
-        ? `<div class="rail" style="margin-top:18px">${items.map(card).join('')}</div>
+        ? `<div class="rail home-rail home-rail-all" style="margin-top:18px">${items.map(card).join('')}</div>
            <p style="margin-top:6px"><a class="more" href="#/browse?genre=${encodeURIComponent(b.dataset.mood)}">${t().more} ${icon('arrow', 'ic flip-rtl')}</a></p>`
         : emptyBox(t().empty, t().emptyHint, 'spark');
       startCountdowns();
@@ -1135,7 +1178,7 @@ async function fillDiscover() {
       bb.innerHTML = `<div style="margin-top:34px">${sectionHead(ar ? 'لأنك تابعت' : 'Because you followed',
         '#/browse?genre=' + encodeURIComponent(topGenres[0]),
         (ar ? 'من تصنيفات مكتبتك: ' : 'From your library genres: ') + topGenres.map(genreLabel).join(' · '))}
-        <div class="rail">${pick.map(card).join('')}</div></div>`;
+        <div class="rail home-rail home-rail-all">${pick.map(card).join('')}</div></div>`;
       startCountdowns();
     }
   } catch { /* section simply stays hidden */ }
@@ -1145,10 +1188,11 @@ async function fillDiscover() {
 async function viewNewsList(app, p, type) {
   const isArticle = type === 'article';
   const cat = p.get('category') || '', q = p.get('q') || '', breaking = p.get('breaking') === '1';
-  app.innerHTML = `<div class="page-head"><h1>${isArticle ? t().articlesTitle : t().newsTitle}</h1></div>
+  app.innerHTML = `<div class="page-head spotlight"><h1>${isArticle ? t().articlesTitle : t().newsTitle}</h1>
+    <p>${isArticle ? 'مقالات وتحليلات يكتبها فريق موساشي لعشّاق الأنمي.' : 'آخر أخبار الأنمي والمواسم والأفلام كما ينشرها فريق موساشي.'}</p></div>
     <div id="newsCats" class="chip-row" style="margin-top:22px"></div>
     <div class="filters">
-      <label style="flex:1;min-width:220px">${t().searchTitle}<input type="search" id="newsQ" value="${esc(q)}" placeholder="${t().searchNews}"></label>
+      <label style="flex:1;min-width:220px">${t().searchTitle}<input type="search" id="newsQ" value="${esc(q)}" placeholder="${isArticle ? t().searchArticles : t().searchNews}"></label>
       ${!isArticle ? `<button class="chip ${breaking ? 'on' : ''}" id="breakingChip">${icon('flame')} ${t().breakingOnly}</button>` : ''}
     </div>
     <div id="newsResults">${skeleton(6)}</div>`;
@@ -1173,15 +1217,23 @@ async function viewNewsList(app, p, type) {
       ...items.map(n => n.category).filter(Boolean)])];
     const catBox = $('#newsCats');
     if (catBox) catBox.innerHTML = [`<button class="chip ${!cat ? 'on' : ''}" data-cat="">${t().all}</button>`,
-      ...cats.map(c => `<button class="chip ${cat === c ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`)].join('');
+      ...cats.map(c => `<button class="chip ${cat === c ? 'on' : ''}" data-cat="${esc(c)}">${esc(catLabel(c) || c)}</button>`)].join('');
     catBox?.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => go({ category: b.dataset.cat }));
     const box = $('#newsResults'); if (!box) return;
     box.innerHTML = items.length
-      ? `<div class="news-grid">${items.map(newsCard).join('')}</div>`
+      ? (items.length > 1
+        ? `<div class="news-lead">
+            <article class="lead-story" role="link" tabindex="0" data-go="#/${isArticle ? 'articles' : 'news'}/${encodeURIComponent(items[0].id)}">
+              <div class="lead-img">${imgTag(items[0].image, items[0].id)}</div>
+              <h3>${esc(items[0].title)}</h3>${items[0].excerpt ? `<p>${esc(items[0].excerpt)}</p>` : ''}${newsMeta(items[0])}
+            </article>
+            <div class="news-list">${items.slice(1, 6).map(newsRow).join('')}</div>
+          </div>${items.length > 6 ? `<div class="news-grid" style="margin-top:22px">${items.slice(6).map(newsCard).join('')}</div>` : ''}`
+        : `<div class="news-grid">${items.map(newsCard).join('')}</div>`)
       : emptyBox(isArticle ? t().noArticles : t().noNews, (cat || q || breaking) ? t().emptyHint : (isArticle ? t().noArticlesHint : t().noNewsHint), 'news')
-        + ((cat || q || breaking) ? '' : `<p class="empty-acts"><a class="btn sm" href="#/season">${lang === 'ar' ? 'الموسم الحالي' : 'Current season'}</a>
-           <a class="btn ghost sm" href="#/characters">${lang === 'ar' ? 'أفضل الشخصيات' : 'Top characters'}</a>
-           <a class="btn ghost sm" href="#/team">${lang === 'ar' ? 'فريق موساشي' : 'Musashi team'}</a></p>`);
+        + ((cat || q || breaking) ? '' : `<p class="empty-acts"><a class="btn sm" href="#/season">الموسم الحالي</a>
+           <a class="btn ghost sm" href="#/characters">أفضل الشخصيات</a>
+           <a class="btn ghost sm" href="#/team">فريق موساشي</a></p>`);
     box.querySelectorAll('[data-save-news]').forEach(b => b.onclick = e => {
       e.stopPropagation(); const n = items.find(x => String(x.id) === b.dataset.saveNews); if (n) toggleSaveNews(n);
     });
@@ -1228,8 +1280,8 @@ async function viewNewsDetail(app, id) {
       <h1>${esc(item.title)}</h1>
       ${item.excerpt && item.excerpt !== item.body.slice(0, 220) ? `<p class="standfirst">${esc(item.excerpt)}</p>` : ''}
       <div class="byline">
-        <span class="avatar">${item.authorAvatar ? `<img src="${esc(item.authorAvatar)}" alt="" decoding="async" referrerpolicy="no-referrer">` : esc((item.author || 'M').trim().charAt(0))}</span>
-        <span><b>${esc(item.author || 'MUSASHI ANIME')}${teamBadge(item.authorRole || 'admin')}</b><span>${fmtDate(item.createdAt, true)}${item.views != null ? ` · ${Number(item.views).toLocaleString()} ${t().views}` : ''}</span></span>
+        <span class="avatar">${item.authorAvatar ? `<img src="${esc(item.authorAvatar)}" alt="">` : esc((item.author || 'M').trim().charAt(0))}</span>
+        <span><b>${esc(item.author || 'موساشي أنمي')}${teamBadge(item.authorRole || 'admin')}</b><span>${fmtDate(item.createdAt, true)}${item.views != null ? ` · ${fmtNum(item.views)} ${t().views}` : ''}</span></span>
         <span class="acts">
           <button class="act-btn" id="shareBtn">${icon('share')} ${t().share}</button>
           <button class="act-btn" id="copyBtn">${icon('copy')} ${t().copyLink}</button>
@@ -1250,7 +1302,7 @@ async function viewNewsDetail(app, id) {
     ${related.length ? `<section class="section" style="max-width:820px;margin-inline:auto">${sectionHead(t().related, item.type === 'article' ? '#/articles' : '#/news')}
       <div class="news-list">${related.slice(0, 4).map(newsRow).join('')}</div></section>` : ''}`;
     window.scrollTo({ top: 0 });
-    setMeta(item.title + ' | MUSASHI ANIME', item.excerpt || item.title, item.image || BASE + '/hero-art.webp');
+    setMeta(item.title + ' | موساشي أنمي', item.excerpt || item.title, item.image || BASE + '/hero-art.webp');
     track(item.type, item.id);
     const url = location.href;
     $('#shareBtn').onclick = async () => {
@@ -1269,7 +1321,7 @@ function filtersHtml(p) {
   const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(cur || '') === String(v) ? 'selected' : ''}>${esc(label)}</option>`;
   return `<form class="filters" id="filterForm">
     <label>${t().fGenre}<select name="genre">${opt('', t().all, p.get('genre'))}${GENRES.map(g => opt(g, genreLabel(g), p.get('genre'))).join('')}</select></label>
-    <label>${t().fYear}<select name="year">${opt('', t().all, p.get('year'))}${years.map(y => opt(y, y, p.get('year'))).join('')}</select></label>
+    <label>${t().fYear}<select name="year">${opt('', t().all, p.get('year'))}${years.map(y => opt(y, fmtYear(y), p.get('year'))).join('')}</select></label>
     <label>${t().fSeason}<select name="season">${opt('', t().all, p.get('season'))}${Object.keys(t().seasons).map(s => opt(s, t().seasons[s], p.get('season'))).join('')}</select></label>
     <label>${t().fStatus}<select name="status">${opt('', t().all, p.get('status'))}${Object.entries(t().statuses).map(([k, v]) => opt(k, v, p.get('status'))).join('')}</select></label>
     <label>${t().fFormat}<select name="format">${opt('', t().all, p.get('format'))}${['TV','MOVIE','OVA','ONA','SPECIAL','TV_SHORT'].map(f => opt(f, formatLabel(f), p.get('format'))).join('')}</select></label>
@@ -1330,7 +1382,8 @@ async function viewBrowse(app, p) {
 /* ---------- Season / Top ---------- */
 async function viewSeason(app, p) {
   const which = p.get('which') === 'upcoming' ? 'upcoming' : 'current';
-  app.innerHTML = `<div class="page-head"><h1>${t().navSeason}</h1></div>
+  app.innerHTML = `<div class="page-head spotlight"><h1>${which === 'upcoming' ? t().seasonUpcoming : t().seasonCurrent}</h1>
+    <p>أعمال الموسم مرتبة حسب الشعبية، مع موعد الحلقة القادمة.</p></div>
     <div class="tabs" style="margin-top:20px">
       <button class="${which === 'current' ? 'on' : ''}" data-go-hash="#/season">${t().seasonCurrent}</button>
       <button class="${which === 'upcoming' ? 'on' : ''}" data-go-hash="#/season?which=upcoming">${t().seasonUpcoming}</button>
@@ -1341,8 +1394,10 @@ async function viewSeason(app, p) {
     catch { const home = normHome(await api('/api/home')); items = which === 'upcoming' ? home.upcoming : home.currentSeason; meta = home.seasonMeta; }
     remember(items);
     const box = $('#seasonResults'); if (!box) return;
-    box.innerHTML = `${meta ? `<p style="color:var(--muted);margin-bottom:18px">${t().seasons[meta.season] || ''} ${meta.year || ''} · ${items.length}</p>` : ''}
-      ${items.length ? `<div class="grid">${items.map(card).join('')}</div>` : emptyBox(t().empty, t().emptyHint, 'calendar')}`;
+    const seasonName = meta ? `${t().seasons[meta.season] || ''} ${meta.year ? fmtYear(meta.year) : ''}`.trim() : '';
+    box.innerHTML = `${seasonName ? `<p class="season-kicker">${esc(seasonName)} · ${fmtNum(items.length)} عمل</p>` : ''}
+      ${items.length > 6 ? `<div class="rail season-lead">${items.slice(0, 6).map(card).join('')}</div>` : ''}
+      ${items.length ? `<div class="grid">${(items.length > 6 ? items.slice(6) : items).map(card).join('')}</div>` : emptyBox(t().empty, t().emptyHint, 'calendar')}`;
     startCountdowns();
   } catch (e) { const box = $('#seasonResults'); if (box) box.innerHTML = errorBox(e); }
 }
@@ -1367,12 +1422,12 @@ async function viewTop(app, p) {
     box.innerHTML = items.length ? `<div class="top-list">${items.slice(0, 10).map((a, i) => {
       const sc = scoreOf(a);
       return `<button class="top-item" data-go="#/anime/${encodeURIComponent(a.id)}">
-        <span class="rank-num">${i + 1}</span>${imgTag(a.cover, a.id)}
+        <span class="rank-num">${fmtNum(i + 1)}</span>${imgTag(a.cover, a.id)}
         <span style="flex:1;min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3>
-        <span class="card-sub"><span>${esc(formatLabel(a.format))}</span><span>${esc(seasonLabel(a))}</span>${a.popularity ? `<span>${t().popularity} ${Number(a.popularity).toLocaleString()}</span>` : ''}</span>
+        <span class="card-sub"><span>${esc(formatLabel(a.format))}</span><span>${esc(seasonLabel(a))}</span>${a.popularity ? `<span>${t().popularity} ${fmtNum(a.popularity)}</span>` : ''}</span>
         ${descOf(a) ? `<p dir="auto">${esc(descOf(a))}</p>` : ''}
         <span class="genre-row" style="margin-top:8px">${a.genres.slice(0, 3).map(g => `<span class="genre">${esc(genreLabel(g))}</span>`).join('')}</span></span>
-        ${sc ? `<span class="top-score"><b>${sc.toFixed(1)}</b><span>${t().score}</span></span>` : ''}</button>`;
+        ${sc ? `<span class="top-score"><b>${fmtScore(sc)}</b><span>${t().score}</span></span>` : ''}</button>`;
     }).join('')}</div>` : emptyBox(t().empty, t().emptyHint, 'trophy');
   } catch (e) { const box = $('#topResults'); if (box) box.innerHTML = errorBox(e); }
 }
@@ -1402,7 +1457,7 @@ async function viewSchedule(app, p) {
     const drawChips = () => {
       chips.innerHTML = days.map((d, i) => `<button class="day-chip ${i === selDay ? 'on' : ''}" data-day="${i}">
         <b>${i === 0 ? t().today : i === 1 ? t().tomorrow : t().days[d.getDay()]}</b>
-        <span>${d.toLocaleDateString(lang === 'ar' ? 'ar' : 'en', { day: 'numeric', month: 'short' })}</span></button>`).join('');
+        <span>${d.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' })}</span></button>`).join('');
       chips.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { selDay = Number(b.dataset.day); drawChips(); draw(); });
     };
     const draw = () => {
@@ -1413,8 +1468,8 @@ async function viewSchedule(app, p) {
       box.innerHTML = list.length ? `<div class="sched-list">${list.map(a => {
         const d = new Date(a.nextAiring.airingAt * 1000);
         return `<button class="sched-row" data-go="#/anime/${encodeURIComponent(a.id)}">
-          <span class="sched-time"><b>${d.toLocaleTimeString(lang === 'ar' ? 'ar' : 'en', { hour: 'numeric', minute: '2-digit' })}</b>
-          <span>${t().ep} ${a.nextAiring.episode ?? '—'}${a.manual ? ' · ' + t().manual : ''}</span></span>
+          <span class="sched-time"><b>${fmtTime(d)}</b>
+          <span>${t().ep} ${a.nextAiring.episode != null ? fmtNum(a.nextAiring.episode) : '—'}${a.manual ? ' · ' + t().manual : ''}</span></span>
           ${imgTag(a.cover, a.id)}
           <span style="min-width:0"><h3 dir="auto">${esc(titleOf(a))}</h3>
           <span class="card-sub"><span>${esc(formatLabel(a.format))}</span>${a.genres.slice(0, 2).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}</span></span>
@@ -1433,7 +1488,7 @@ function personHtml(c, sub, extra = '') {
   const name = c.name?.full || c.name || ''; const img = c.image?.large || c.image || '';
   const inner = `${img ? `<img class="char-img" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
     <strong dir="auto">${esc(name)}</strong><small>${esc(sub || '')}</small>`;
-  const isStaff = /^(jk-)?staff-/.test(String(c.id || ''));
+  const isStaff = /^(?:kt-)?staff-/.test(String(c.id || ''));
   const href = c.id ? `#/${isStaff ? 'staff' : 'character'}/${encodeURIComponent(c.id)}`
                     : `#/characters?q=${encodeURIComponent(name)}`;
   return `<div class="person-card"><a class="person person-link" href="${href}" aria-label="${esc(name)}">${inner}<span class="person-open">${lang === 'ar' ? 'افتح الصفحة' : 'Open page'}</span></a>${extra ? `<div class="person-extra">${extra}</div>` : ''}</div>`;
@@ -1443,7 +1498,7 @@ function charCircle(c) {
   const from = c.animeTitle || c.mediaTitle || c.from || '';
   const inner = `${img ? `<img class="char-img" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-initial="${esc((name||'M').trim().charAt(0).toUpperCase())}" src="${esc(img)}" alt="">` : `<span class="ph">${esc((name||'M').trim().charAt(0).toUpperCase())}</span>`}
     <h3 dir="auto">${esc(name)}</h3>${from ? `<p dir="auto">${esc(from)}</p>` : ''}
-    ${c.favourites ? `<p class="fav-count">${icon('heart')} ${Number(c.favourites).toLocaleString()}</p>` : ''}`;
+    ${c.favourites ? `<p class="fav-count">${icon('heart')} ${fmtNum(c.favourites)}</p>` : ''}`;
   const href = c.id ? `#/character/${encodeURIComponent(c.id)}` : `#/characters?q=${encodeURIComponent(name)}`;
   return `<a class="person-circle person-link" href="${href}">${inner}</a>`;
 }
@@ -1494,10 +1549,10 @@ async function viewDetails(app, id) {
     remember([...relations, ...recs]);
     const facts = [
       [t().status, statusLabel(a.status)], [t().format, formatLabel(a.format)], [t().season, seasonLabel(a)],
-      [t().episodes, a.episodes], [t().duration, a.duration ? a.duration + ' ' + t().minute : null],
+      [t().episodes, a.episodes ? fmtNum(a.episodes) : a.episodes], [t().duration, a.duration ? fmtNum(a.duration) + ' ' + t().minute : null],
       [t().studio, a.studios.join(lang === 'ar' ? '، ' : ', ')],
-      [t().popularity, a.popularity ? Number(a.popularity).toLocaleString() : null],
-      [t().favourites, a.favourites ? Number(a.favourites).toLocaleString() : null],
+      [t().popularity, a.popularity ? fmtNum(a.popularity) : null],
+      [t().favourites, a.favourites ? fmtNum(a.favourites) : null],
       [t().fGenre, a.genres.map(genreLabel).join(lang === 'ar' ? '، ' : ', ')]
     ].filter(([, v]) => v !== null && v !== undefined && v !== '');
     app.innerHTML = `
@@ -1510,7 +1565,7 @@ async function viewDetails(app, id) {
           <h1 dir="auto">${esc(titleOf(a))}</h1>
           ${altTitles.length ? `<div class="detail-titles">${altTitles.map(x => `<span dir="auto">${esc(x)}</span>`).join('')}</div>` : ''}
           <div class="hero-meta">
-            ${sc ? `<span class="gold">${starFill()} ${sc.toFixed(1)} / 10</span>` : ''}
+            ${sc ? `<span class="gold">${starFill()} ${fmtScore(sc)} / ${fmtNum(10)}</span>` : ''}
             ${a.format ? `<span>${esc(formatLabel(a.format))}</span>` : ''}${seasonLabel(a) ? `<span>${esc(seasonLabel(a))}</span>` : ''}
             ${a.status ? `<span>${esc(statusLabel(a.status))}</span>` : ''}
             ${a.genres.slice(0, 4).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}
@@ -1523,7 +1578,7 @@ async function viewDetails(app, id) {
                 .map(([k, v]) => `<option value="${k}" ${lib.status === k && library[a.id] ? 'selected' : ''}>${v}</option>`).join('')}
             </select>
             <span class="stars" id="stars" role="group" aria-label="${t().myRating}">${[1,2,3,4,5].map(n =>
-              `<button type="button" data-star="${n}" class="${(lib.rating || 0) >= n ? 'on' : ''}" aria-label="${t().myRating} ${n}/5" aria-pressed="${(lib.rating || 0) === n}">${starFill()}</button>`).join('')}</span>
+              `<button type="button" data-star="${n}" class="${(lib.rating || 0) >= n ? 'on' : ''}" aria-label="${t().myRating} ${fmtNum(n)}/${fmtNum(5)}" aria-pressed="${(lib.rating || 0) === n}">${starFill()}</button>`).join('')}</span>
             <button type="button" class="btn ghost" id="listBtn">${icon('list')} ${lang === 'ar' ? 'أضف لقائمة' : 'Add to list'}</button>
             <button type="button" class="btn ghost" id="shareAnimeBtn">${icon('share')} ${t().share}</button>
             ${library[a.id] ? `<button type="button" class="btn ghost" id="removeBtn">${icon('trash')} ${t().remove}</button>` : ''}
@@ -1546,11 +1601,11 @@ async function viewDetails(app, id) {
         ${commentsHtml('anime', a.id)}
       </div>
       <aside class="detail-side">
-        ${sc ? `<div class="score-panel"><div class="big">${sc.toFixed(1)}</div><div class="of">${t().score} / 10</div>
-          ${a.scoreVotes || a.votes ? `<div class="votes">${Number(a.scoreVotes || a.votes).toLocaleString()} ${t().votes}</div>` : ''}</div>` : ''}
-        ${a.nextAiring ? `<div class="next-ep"><h3>${icon('clock')} ${t().nextEp} ${a.nextAiring.episode ?? ''}</h3>
+        ${sc ? `<div class="score-panel"><div class="big">${fmtScore(sc)}</div><div class="of">${t().score} / ${fmtNum(10)}</div>
+          ${a.scoreVotes || a.votes ? `<div class="votes">${fmtNum(a.scoreVotes || a.votes)} ${t().votes}</div>` : ''}</div>` : ''}
+        ${a.nextAiring ? `<div class="next-ep"><h3>${icon('clock')} ${t().nextEp} ${a.nextAiring.episode != null ? fmtNum(a.nextAiring.episode) : ''}</h3>
           <div class="cd" data-cd="${a.nextAiring.airingAt}" data-full="1"></div>
-          <p>${new Date(a.nextAiring.airingAt * 1000).toLocaleString(lang === 'ar' ? 'ar' : 'en', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}</p></div>` : ''}
+          <p>${new Date(a.nextAiring.airingAt * 1000).toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long' })} · ${fmtTime(new Date(a.nextAiring.airingAt * 1000))}</p></div>` : ''}
         ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div class="fact"><small>${esc(k)}</small><strong>${esc(v)}</strong></div>`).join('')}</div>` : ''}
       </aside>
     </div>`;
@@ -1581,7 +1636,7 @@ async function viewDetails(app, id) {
         }
       })();
     }
-    setMeta(titleOf(a) + ' | MUSASHI ANIME', (descOf(a) || a.description || titleOf(a)).slice(0, 200), a.banner || a.cover || BASE + '/hero-art.webp');
+    setMeta(titleOf(a) + ' | موساشي أنمي', (descOf(a) || a.description || titleOf(a)).slice(0, 200), a.banner || a.cover || BASE + '/hero-art.webp');
     track('anime', a.id);
     $('#favBtn').onclick = () => { toggleFav(a); render(); };
     $('#statusSel').onchange = e => { if (!e.target.value) return; const e1 = ensureLib(a); e1.status = e.target.value;
@@ -1620,7 +1675,7 @@ async function openListPicker(a) {
         ${lists.length ? lists.map(l => {
           const inside = arr(l.items).some(i => String(i.id) === String(a.id));
           return `<div class="picker-row"><span style="min-width:0"><strong>${esc(l.name)}</strong>
-            <small>${arr(l.items).length} ${ar ? 'عمل' : 'items'} · ${l.privacy === 'private' ? (ar ? 'خاصة' : 'Private') : (ar ? 'عامة' : 'Public')}</small></span>
+            <small>${fmtNum(arr(l.items).length)} ${ar ? 'عمل' : 'items'} · ${l.privacy === 'private' ? (ar ? 'خاصة' : 'Private') : (ar ? 'عامة' : 'Public')}</small></span>
             <button type="button" class="mini-btn ${inside ? 'danger' : ''}" data-pick="${esc(l.id)}" data-inside="${inside ? 1 : 0}">
               ${inside ? (ar ? 'إزالة' : 'Remove') : (ar ? 'إضافة' : 'Add')}</button></div>`;
         }).join('') : `<p style="color:var(--muted)">${ar ? 'لا قوائم بعد — أنشئ أول قائمة:' : 'No lists yet — create your first:'}</p>`}
@@ -1665,10 +1720,10 @@ function libCard(id, v, readonly = false) {
     </div>
     <h3 dir="auto">${esc(v.title || id)}</h3>
     <div class="card-sub"><span>${esc(ST_LABEL()[v.status] || '')}</span>
-    ${num(v.rating) ? `<span style="color:var(--gold)">${starFill()} ${num(v.rating)}/5</span>` : ''}
+    ${num(v.rating) ? `<span style="color:var(--gold)">${starFill()} ${fmtNum(v.rating)}/${fmtNum(5)}</span>` : ''}
     ${arr(v.genres).slice(0, 2).map(g => `<span>${esc(genreLabel(g))}</span>`).join('')}</div>
     ${readonly
-      ? (total > 0 || prog > 0 ? `<div class="progress-ctl"><div class="progress-row"><span class="prog-label">${lang === 'ar' ? 'التقدم' : 'Progress'} <b>${lang === 'ar' ? `${prog} من ${total || prog} حلقة` : `${prog} of ${total || prog} episodes`}</b>${total ? ` <small>${pct}%</small>` : ''}</span></div>
+      ? (total > 0 || prog > 0 ? `<div class="progress-ctl"><div class="progress-row"><span class="prog-label">${lang === 'ar' ? 'التقدم' : 'Progress'} <b>${lang === 'ar' ? `${fmtNum(prog)} من ${fmtNum(total || prog)} حلقة` : `${prog} of ${total || prog} episodes`}</b>${total ? ` <small>${fmtNum(pct)}${lang === 'ar' ? '٪' : '%'}</small>` : ''}</span></div>
           ${total ? `<div class="progress-bar"><span style="width:${pct}%"></span></div>` : ''}</div>` : '')
       : progressHtml(id, v)}
   </article>`;
@@ -1685,12 +1740,12 @@ function viewLibrary(app, p) {
     <p>${me ? (ar ? 'متزامنة مع حسابك على كل أجهزتك.' : 'Synced with your account on every device.')
            : (ar ? 'محفوظة على هذا الجهاز — سجّل الدخول لمزامنتها.' : 'Saved on this device — log in to sync.')}</p></div>
     <div class="lib-stats">
-      <div class="stat hot"><b>${all.length}</b><span>${t().statTotal}</span></div>
-      <div class="stat"><b>${all.filter(([, v]) => v.fav).length}</b><span>${t().statFav}</span></div>
-      <div class="stat"><b>${all.filter(([, v]) => v.status === 'watching').length}</b><span>${t().statWatching}</span></div>
-      <div class="stat"><b>${all.filter(([, v]) => v.status === 'completed').length}</b><span>${t().statDone}</span></div>
-      <div class="stat"><b>${epsWatched.toLocaleString()}</b><span>${ar ? 'حلقة شاهدتها' : 'Episodes watched'}</span></div>
-      <div class="stat"><b>${hours.toLocaleString()}</b><span>${ar ? 'ساعة مشاهدة تقديرية' : 'Est. watch hours'}</span></div>
+      <div class="stat hot"><b>${fmtNum(all.length)}</b><span>${t().statTotal}</span></div>
+      <div class="stat"><b>${fmtNum(all.filter(([, v]) => v.fav).length)}</b><span>${t().statFav}</span></div>
+      <div class="stat"><b>${fmtNum(all.filter(([, v]) => v.status === 'watching').length)}</b><span>${t().statWatching}</span></div>
+      <div class="stat"><b>${fmtNum(all.filter(([, v]) => v.status === 'completed').length)}</b><span>${t().statDone}</span></div>
+      <div class="stat"><b>${fmtNum(epsWatched)}</b><span>${ar ? 'حلقة شاهدتها' : 'Episodes watched'}</span></div>
+      <div class="stat"><b>${fmtNum(hours)}</b><span>${ar ? 'ساعة مشاهدة تقديرية' : 'Est. watch hours'}</span></div>
     </div>
     <div class="tabs liquid-tabs lib-tabs" data-glide-key="library" role="tablist" aria-label="${t().libraryTitle}" style="margin:24px 0 28px">${tabs.map(([k, v]) =>
       `<button type="button" role="tab" aria-selected="${filter === k}" class="${filter === k ? 'on' : ''}" data-go-hash="#/library?f=${k}">${v}</button>`).join('')}</div>
@@ -1732,8 +1787,8 @@ async function doLogout() {
 }
 function authShell(title, sub, inner) {
   return `<div class="auth-wrap"><section class="auth-card">
-    <div class="auth-art"><img src="${BASE}/hero-art.webp" alt="" decoding="async"><div class="auth-art-shade"></div>
-      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.0.8" alt="شعار موساشي" decoding="async"><strong>MUSASHI <em>ANIME</em></strong>
+    <div class="auth-art"><img src="${BASE}/hero-art.webp" alt=""><div class="auth-art-shade"></div>
+      <div class="auth-art-text"><img class="auth-logo" src="${BASE}/logo.webp?v=3.15.0" alt="شعار موساشي"><strong>موساشي <em>أنمي</em></strong>
       <p>${lang === 'ar' ? 'قوائمك ومفضلتك وأخبارك المحفوظة، معك على كل جهاز.' : 'Your lists, favorites and saved news, on every device.'}</p></div></div>
     <div class="auth-body"><h1>${title}</h1><p class="hint">${sub}</p>${inner}</div>
   </section></div>`;
@@ -1997,7 +2052,7 @@ function barChart(rows) {
       return `<text x="0" y="${y + 17}" class="bc-label">${esc(r.label)}</text>
         <rect x="104" y="${y + 4}" width="${w - 150}" height="15" rx="7" class="bc-track"/>
         <rect x="104" y="${y + 4}" width="${bw.toFixed(1)}" height="15" rx="7" fill="${r.color || 'url(#bcGrad)'}"/>
-        <text x="${w - 38}" y="${y + 17}" class="bc-value">${num(r.value).toLocaleString()}</text>`; }).join('')}
+        <text x="${w - 38}" y="${y + 17}" class="bc-value">${fmtNum(r.value)}</text>`; }).join('')}
     <defs><linearGradient id="bcGrad" x1="0" x2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset=".55" stop-color="#c026d3"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
   </svg>`;
 }
@@ -2018,15 +2073,15 @@ function statsHtml(entries) {
     .map(([label, value]) => ({ label, value }));
   const statusRows = [['watching', '#a855f7'], ['planned', '#38bdf8'], ['completed', '#34d399'], ['dropped', '#fb7185']]
     .map(([k, color]) => ({ label: ST_LABEL()[k], value: vals.filter(v => v.status === k).length, color }));
-  const ratingRows = [5, 4, 3, 2, 1].map(n => ({ label: n + ' / 5', value: vals.filter(v => Math.round(num(v.rating)) === n).length, color: '#f5c451' }));
+  const ratingRows = [5, 4, 3, 2, 1].map(n => ({ label: fmtNum(n) + ' / ' + fmtNum(5), value: vals.filter(v => Math.round(num(v.rating)) === n).length, color: '#f5c451' }));
   return `<div class="lib-stats" style="margin-top:0">
-      <div class="stat hot"><b>${hours.toLocaleString()}</b><span>${ar ? 'ساعة مشاهدة تقديرية' : 'Est. watch hours'}</span></div>
-      <div class="stat"><b>${eps.toLocaleString()}</b><span>${ar ? 'حلقة شاهدتها' : 'Episodes watched'}</span></div>
-      <div class="stat"><b>${avg || '—'}</b><span>${ar ? 'متوسط تقييمي / 5' : 'My average rating / 5'}</span></div>
-      <div class="stat"><b>${vals.filter(v => v.fav).length}</b><span>${t().statFav}</span></div>
+      <div class="stat hot"><b>${fmtNum(hours)}</b><span>${ar ? 'ساعة مشاهدة تقديرية' : 'Est. watch hours'}</span></div>
+      <div class="stat"><b>${fmtNum(eps)}</b><span>${ar ? 'حلقة شاهدتها' : 'Episodes watched'}</span></div>
+      <div class="stat"><b>${avg ? fmtScore(avg) : '—'}</b><span>${ar ? 'متوسط تقييمي / ' + fmtNum(5) : 'My average rating / 5'}</span></div>
+      <div class="stat"><b>${fmtNum(vals.filter(v => v.fav).length)}</b><span>${t().statFav}</span></div>
     </div>
     <p class="hint" style="color:var(--muted);font-size:13px;margin:10px 0 22px">${ar
-      ? 'الساعات تقديرية: الحلقات المشاهدة × مدة الحلقة (24 دقيقة افتراضيًا عند غياب المدة).'
+      ? `الساعات تقديرية: الحلقات المشاهدة × مدة الحلقة (${fmtNum(24)} دقيقة افتراضيًا عند غياب المدة).`
       : 'Hours are estimated: episodes watched × episode length (24 min default).'}</p>
     <div class="two-col" style="margin-top:0">
       <section class="panel"><h2>${ar ? 'توزيع الحالات' : 'By status'}</h2>${barChart(statusRows)}</section>
@@ -2056,7 +2111,7 @@ async function renderListsTab(box) {
       ${lists.length ? lists.map(l => `<section class="panel list-panel">
         <div class="list-head"><div style="min-width:0"><h2>${esc(l.name)}</h2>
           ${l.desc ? `<p class="hint" style="margin:2px 0 0">${esc(l.desc)}</p>` : ''}
-          <p class="hint" style="margin:4px 0 0">${arr(l.items).length} ${ar ? 'عمل' : 'items'} ·
+          <p class="hint" style="margin:4px 0 0">${fmtNum(arr(l.items).length)} ${ar ? 'عمل' : 'items'} ·
             ${l.privacy === 'private' ? icon('lock') + ' ' + (ar ? 'خاصة' : 'Private') : icon('globe') + ' ' + (ar ? 'عامة' : 'Public')}</p></div>
           <span class="row-acts">
             <button type="button" class="mini-btn" data-edit-list="${esc(l.id)}">${t().edit}</button>
@@ -2135,9 +2190,9 @@ async function viewProfile(app, p) {
     ['planned', t().stPlanned], ['dropped', ar ? 'أوقفتها' : 'Dropped'], ['lists', ar ? 'قوائمي المخصصة' : 'My lists'],
     ['saved', ar ? 'أخبار محفوظة' : 'Saved news'],
     ['ratings', ar ? 'تقييماتي' : 'My ratings'], ['comments', ar ? 'تعليقاتي' : 'My comments'], ['settings', ar ? 'الإعدادات' : 'Settings']];
-  const stats = [[all.length, t().statTotal], [all.filter(([, v]) => v.fav).length, t().statFav],
-    [all.filter(([, v]) => v.status === 'watching').length, t().statWatching],
-    [all.filter(([, v]) => v.status === 'completed').length, t().statDone], [saved.length, ar ? 'خبر محفوظ' : 'Saved news']];
+  const stats = [[fmtNum(all.length), t().statTotal], [fmtNum(all.filter(([, v]) => v.fav).length), t().statFav],
+    [fmtNum(all.filter(([, v]) => v.status === 'watching').length), t().statWatching],
+    [fmtNum(all.filter(([, v]) => v.status === 'completed').length), t().statDone], [fmtNum(saved.length), ar ? 'خبر محفوظ' : 'Saved news']];
   app.innerHTML = `
     <section class="profile-hero">
       <div class="profile-cover">${me.cover ? `<img src="${esc(me.cover)}" alt="" decoding="async" referrerpolicy="no-referrer">` : '<img src="' + BASE + '/hero-art.webp" alt="" decoding="async">'}<div class="profile-cover-shade"></div>
@@ -2150,12 +2205,12 @@ async function viewProfile(app, p) {
           <p>${me.username ? `<span dir="ltr">@${esc(me.username)}</span> · ` : ''}<span dir="ltr">${esc(me.email)}</span></p>
           ${me.bio ? `<p class="profile-bio">${esc(me.bio)}</p>` : ''}
           <p class="profile-since">${ar ? 'انضم في' : 'Joined'} ${fmtDate(me.createdAt)}
-            · <b>${num(me.followersCount)}</b> ${ar ? 'متابِع' : 'followers'}
-            · <b>${num(me.followingCount)}</b> ${ar ? 'أتابع' : 'following'}</p></div>
+            · <b>${fmtNum(me.followersCount)}</b> ${ar ? 'متابِع' : 'followers'}
+            · <b>${fmtNum(me.followingCount)}</b> ${ar ? 'أتابع' : 'following'}</p></div>
         <span style="margin-inline-start:auto;display:flex;gap:9px;flex-wrap:wrap">
           ${me.username ? `<a class="btn plain sm" href="#/user/${encodeURIComponent(me.username)}">${icon('globe')} ${ar ? 'ملفي العام' : 'Public profile'}</a>` : ''}
-          <a class="btn plain sm" href="#/notifications">${icon('bell')} ${ar ? 'الإشعارات' : 'Notifications'}${notifBadgeCount() ? ` (${notifBadgeCount()})` : ''}</a>
-          <a class="btn plain sm" href="${BASE}/api/me/calendar.ics" download>${icon('calendar')} ${ar ? 'تقويم الحلقات ICS' : 'Episodes calendar (ICS)'}</a>
+          <a class="btn plain sm" href="#/notifications">${icon('bell')} ${ar ? 'الإشعارات' : 'Notifications'}${notifBadgeCount() ? ` (${fmtNum(notifBadgeCount())})` : ''}</a>
+          <a class="btn plain sm" href="${BASE}/api/me/calendar.ics" download>${icon('calendar')} ${ar ? 'تقويم الحلقات' : 'Episodes calendar'}</a>
           ${me.avatar ? `<button type="button" class="btn plain sm" id="avatarDel">${icon('trash')} ${ar ? 'حذف الصورة' : 'Remove photo'}</button>` : ''}
           ${canPublishUi() ? `<a class="btn sm" href="#/publish">${icon('edit')} ${ar ? 'انشر خبر' : 'Publish news'}</a>` : ''}
           <button type="button" class="btn plain sm" id="logoutBtn">${icon('logout')} ${t().logout}</button></span>
@@ -2352,7 +2407,7 @@ async function viewUser(app, username) {
   }
   const u = j.user || {};
   const isPrivate = !j.isOwner && u.privacy && u.privacy.publicProfile === false;
-  setMeta((u.name || username) + ' | MUSASHI ANIME',
+  setMeta((u.name || username) + ' | موساشي أنمي',
     u.bio || (ar ? `ملف ${u.name || username} على موساشي أنمي` : `${u.name || username} on Musashi Anime`),
     u.cover || u.avatar || BASE + '/hero-art.webp');
   const followBtn = j.isOwner
@@ -2368,8 +2423,8 @@ async function viewUser(app, username) {
         <p><span dir="ltr">@${esc(u.username || username)}</span></p>
         ${u.bio ? `<p class="profile-bio">${esc(u.bio)}</p>` : ''}
         <p class="profile-since">${ar ? 'انضم في' : 'Joined'} ${fmtDate(u.createdAt)}
-          · <b id="followersCount">${num(u.followersCount)}</b> ${ar ? 'متابِع' : 'followers'}
-          · <b>${num(u.followingCount)}</b> ${ar ? 'يتابع' : 'following'}</p></div>
+          · <b id="followersCount">${fmtNum(u.followersCount)}</b> ${ar ? 'متابِع' : 'followers'}
+          · <b>${fmtNum(u.followingCount)}</b> ${ar ? 'يتابع' : 'following'}</p></div>
       <span style="margin-inline-start:auto">${followBtn}</span>
     </div></section>`;
   if (isPrivate) {
@@ -2378,12 +2433,12 @@ async function viewUser(app, username) {
   } else {
     const st = j.stats;
     const statsBlock = st ? `<div class="lib-stats">
-      <div class="stat hot"><b>${num(st.libraryCount)}</b><span>${t().statTotal}</span></div>
-      <div class="stat"><b>${num(st.favorites)}</b><span>${t().statFav}</span></div>
-      <div class="stat"><b>${num(st.watching)}</b><span>${t().stWatching}</span></div>
-      <div class="stat"><b>${num(st.completed)}</b><span>${t().statDone}</span></div>
-      <div class="stat"><b>${num(st.episodesWatched).toLocaleString()}</b><span>${ar ? 'حلقة شاهدها' : 'Episodes watched'}</span></div>
-      <div class="stat"><b>${num(st.avgRating) || '—'}</b><span>${ar ? 'متوسط تقييمه / 5' : 'Avg rating / 5'}</span></div>
+      <div class="stat hot"><b>${fmtNum(st.libraryCount)}</b><span>${t().statTotal}</span></div>
+      <div class="stat"><b>${fmtNum(st.favorites)}</b><span>${t().statFav}</span></div>
+      <div class="stat"><b>${fmtNum(st.watching)}</b><span>${t().stWatching}</span></div>
+      <div class="stat"><b>${fmtNum(st.completed)}</b><span>${t().statDone}</span></div>
+      <div class="stat"><b>${fmtNum(st.episodesWatched)}</b><span>${ar ? 'حلقة شاهدها' : 'Episodes watched'}</span></div>
+      <div class="stat"><b>${num(st.avgRating) ? fmtScore(st.avgRating) : '—'}</b><span>${ar ? 'متوسط تقييمه / ' + fmtNum(5) : 'Avg rating / 5'}</span></div>
     </div>` : `<p class="hint" style="color:var(--muted);margin-top:20px">${icon('lock')} ${ar ? 'الإحصائيات مخفية من صاحب الملف.' : 'Stats hidden by the owner.'}</p>`;
     const listSections = j.lists ? [['favorites', t().fav], ['watching', t().stWatching], ['completed', t().stCompleted],
         ['planned', t().stPlanned], ['dropped', t().stDropped]]
@@ -2392,7 +2447,7 @@ async function viewUser(app, username) {
         <div class="grid">${arr(j.lists[k]).map(v => libCard(v.id, v, true)).join('')}</div></section>`).join('')
       : `<p class="hint" style="color:var(--muted);margin-top:20px">${icon('lock')} ${ar ? 'القوائم مخفية من صاحب الملف.' : 'Lists hidden by the owner.'}</p>`;
     const customBlock = arr(j.customLists).map(l => `<section class="section">
-      ${sectionHead(l.name, null, [l.desc, arr(l.items).length + ' ' + (ar ? 'عمل' : 'items'),
+      ${sectionHead(l.name, null, [l.desc, fmtNum(arr(l.items).length) + ' ' + (ar ? 'عمل' : 'items'),
         l.privacy === 'private' ? (ar ? 'خاصة' : 'Private') : ''].filter(Boolean).join(' · '))}
       ${arr(l.items).length ? `<div class="grid">${arr(l.items).map(i => libCard(i.id,
         { title: i.title, cover: i.cover, status: '', rating: 0, fav: false, progress: 0, episodes: 0, genres: [] }, true)).join('')}</div>`
@@ -2410,7 +2465,7 @@ async function viewUser(app, username) {
       j.isFollowing = !!r.following;
       fb.setAttribute('aria-pressed', String(j.isFollowing));
       fb.innerHTML = `${icon(j.isFollowing ? 'check' : 'plus')} ${j.isFollowing ? (ar ? 'تتابعه' : 'Following') : (ar ? 'متابعة' : 'Follow')}`;
-      const fc = $('#followersCount'); if (fc && r.followersCount != null) fc.textContent = num(r.followersCount);
+      const fc = $('#followersCount'); if (fc && r.followersCount != null) fc.textContent = fmtNum(r.followersCount);
       toast(j.isFollowing ? (ar ? 'بدأت بمتابعته' : 'Following') : (ar ? 'ألغيت المتابعة' : 'Unfollowed'));
     } catch (e) { toast(e.message); }
     fb.disabled = false;
@@ -2439,7 +2494,7 @@ function sourcesHtml(j) {
         <span class="genre">${esc(ar ? role[0] : role[1])}</span>
         <span class="source-status st-${esc(src.status)}">${esc(ar ? st[0] : st[1])}</span></div>
       <p>${esc(ar ? src.noteAr : src.noteEn)}</p>
-      ${src.count != null ? `<p class="source-meta">${ar ? 'منشور حاليًا' : 'Published now'}: ${Number(src.count).toLocaleString()}</p>` : ''}
+      ${src.count != null ? `<p class="source-meta">${ar ? 'منشور حاليًا' : 'Published now'}: ${fmtNum(src.count)}</p>` : ''}
       ${when ? `<p class="source-meta">${ar ? 'آخر نجاح' : 'Last success'}: ${esc(when)}</p>` : ''}
     </article>`;
   }).join('');
@@ -2463,16 +2518,16 @@ function sourcesHtml(j) {
       <p class="source-meta">${ar ? 'حالة الترجمة' : 'Translation'}: <strong>${tr.configured
         ? (ar ? 'مهيأة وتعمل على الخادم' : 'Configured on the server')
         : (ar ? 'غير مهيأة بعد — أضف مفتاح الذكاء في بيئة البوت الرئيسية وأعد التشغيل' : 'Not configured yet')}</strong>
-        · ${ar ? 'ترجمات محفوظة' : 'Cached translations'}: ${Number(tr.cached || 0).toLocaleString()}
-        · ${ar ? 'تجاوزات يدوية' : 'Manual overrides'}: ${Number(tr.overrides || 0).toLocaleString()}</p>
+        · ${ar ? 'ترجمات محفوظة' : 'Cached translations'}: ${fmtNum(tr.cached || 0)}
+        · ${ar ? 'تجاوزات يدوية' : 'Manual overrides'}: ${fmtNum(tr.overrides || 0)}</p>
     </section>`;
 }
 async function viewAbout(app) {
   const ar = lang === 'ar';
   app.innerHTML = `<div class="page-head"><h1>${ar ? 'حول موساشي أنمي' : 'About Musashi Anime'}</h1>
     <p>${ar ? 'حكاية بيتٍ عربي صُنع بحب لعشّاق الأنمي.' : 'The story of a home made with love for anime fans.'}</p></div>
-    <section class="about-hero"><img src="${BASE}/hero-art.webp" alt="" decoding="async"><div class="about-hero-shade"></div>
-      <div class="about-hero-text"><strong>MUSASHI <em>ANIME</em></strong>
+    <section class="about-hero"><img src="${BASE}/hero-art.webp" alt=""><div class="about-hero-shade"></div>
+      <div class="about-hero-text"><strong>موساشي <em>أنمي</em></strong>
       <p>${ar ? 'هنا تجتمع الأخبار والمقالات ومواسم الأنمي وجداول البث وأفضل الشخصيات، مع مكتبة شخصية تحفظ أعمالك وتتابع حلقاتك أينما كنت.' : 'News, articles, seasons, broadcast schedules and beloved characters, with a personal library that follows you everywhere.'}</p></div></section>
     <div class="about-grid">
       <article class="panel"><h2>${icon('news')} ${ar ? 'أخبار تليق بشغفك' : 'News worthy of your passion'}</h2>
@@ -2549,7 +2604,7 @@ const LEGAL_PAGES = {
 function viewLegal(app, kind) {
   const page = LEGAL_PAGES[kind] || LEGAL_PAGES.privacy;
   const tabs = [['privacy', 'سياسة الخصوصية'], ['terms', 'شروط الاستخدام'], ['copyright', 'إبلاغ حقوق النشر']];
-  setMeta(page.title + ' | MUSASHI ANIME', page.sub, BASE + '/hero-art.webp');
+  setMeta(page.title + ' | موساشي أنمي', page.sub, BASE + '/hero-art.webp');
   app.innerHTML = `<article class="legal" dir="rtl">
     <div class="page-head legal-head"><h1>${page.title}</h1><p>${page.sub}</p>
       <p class="legal-meta">المشغّل: أحمد (موساشي) · اليمن · تاريخ السريان وآخر تحديث: 18 ديسمبر 2026</p></div>
@@ -2564,8 +2619,8 @@ function viewLegal(app, kind) {
 async function viewCharacters(app, p) {
   const ar = lang === 'ar';
   const q = p.get('q') || '';
-  app.innerHTML = `<div class="page-head"><h1>${ar ? 'أفضل الشخصيات' : 'Top characters'}</h1>
-    <p>${ar ? 'شخصيات أحبّها الجمهور حول العالم — اضغط أي شخصية لتدخل صفحتها وأعمالها ومؤدّيها.' : 'Characters loved by fans worldwide — open any character for their page, works and voice actors.'}</p></div>
+  app.innerHTML = `<div class="page-head spotlight"><h1>${ar ? 'أفضل الشخصيات' : 'Top characters'}</h1>
+    <p>${ar ? 'شخصيات أحبّها الجمهور. اضغط أي شخصية لفتح صفحتها.' : 'Characters loved by fans worldwide — open any character for their page, works and voice actors.'}</p></div>
     <form class="char-search" id="charSearch"><input name="q" value="${esc(q)}" placeholder="${ar ? 'ابحث عن شخصية…' : 'Search a character…'}" aria-label="${ar ? 'ابحث عن شخصية' : 'Search a character'}">
     <button class="btn sm" type="submit">${icon('search')} ${ar ? 'بحث' : 'Search'}</button></form>
     <div id="charResults">${skeletonLines()}</div>`;
@@ -2578,7 +2633,7 @@ async function viewCharacters(app, p) {
     const box = $('#charResults'); if (!box) return;
     box.innerHTML = items.length
       ? `<div class="people-grid char-grid">${items.map((c, i) => personHtml(c,
-          [i < 3 && !q ? `#${i + 1}` : '', c.favourites ? `${Number(c.favourites).toLocaleString()} ${ar ? 'معجب' : 'fans'}` : ''].filter(Boolean).join(' · '))).join('')}</div>`
+          [i < 3 && !q ? fmtNum(i + 1) : '', c.favourites ? `${fmtNum(c.favourites)} ${ar ? 'معجب' : 'fans'}` : ''].filter(Boolean).join(' · '))).join('')}</div>`
       : emptyBox(ar ? 'لا شخصيات بهذا الاسم' : 'No characters found', ar ? 'جرّب اسمًا آخر أو تصفّح الأفضل.' : 'Try another name.', 'spark')
         + `<p style="text-align:center"><a class="btn sm" href="#/characters">${ar ? 'أفضل الشخصيات' : 'Top characters'}</a></p>`;
   } catch (e) { const box = $('#charResults'); if (box) box.innerHTML = errorBox(e); }
@@ -2598,7 +2653,7 @@ async function viewCharacter(app, id) {
         <h1 dir="auto">${esc(c.name)}</h1>
         ${c.native ? `<p class="char-native" dir="auto">${esc(c.native)}</p>` : ''}
         ${arr(c.alternative).length ? `<p class="char-alt" dir="auto">${arr(c.alternative).slice(0, 4).map(esc).join(' · ')}</p>` : ''}
-        ${c.favourites ? `<p class="fav-count big">${icon('heart')} ${Number(c.favourites).toLocaleString()} ${ar ? 'معجب حول العالم' : 'fans worldwide'}</p>` : ''}
+        ${c.favourites ? `<p class="fav-count big">${icon('heart')} ${fmtNum(c.favourites)} ${ar ? 'معجب حول العالم' : 'fans worldwide'}</p>` : ''}
         <p style="margin-top:16px"><a class="btn ghost sm" href="#/characters">${ar ? 'كل الشخصيات' : 'All characters'}</a></p>
       </div></section>
       ${desc ? `<h2>${ar ? 'عن الشخصية' : 'About'}</h2><p class="story" dir="auto">${esc(desc)}</p>`
@@ -2610,7 +2665,7 @@ async function viewCharacter(app, id) {
       ${arr(c.voiceActors).length ? `<h2>${ar ? 'المؤدّون' : 'Voice actors'}</h2>
         <div class="people-grid">${arr(c.voiceActors).map(v => personHtml(v, ar ? 'مؤدّي صوت' : 'Voice actor')).join('')}</div>` : ''}`;
     window.scrollTo({ top: 0 });
-    setMeta(c.name + ' | MUSASHI ANIME', (desc || c.name).slice(0, 200), c.image || BASE + '/hero-art.webp');
+    setMeta(c.name + ' | موساشي أنمي', (desc || c.name).slice(0, 200), c.image || BASE + '/hero-art.webp');
     track('character', c.id);
   } catch (e) { app.innerHTML = errorBox(e); }
 }
@@ -2629,7 +2684,7 @@ async function viewStaff(app, id) {
         <h1 dir="auto">${esc(c.name)}</h1>
         ${c.native ? `<p class="char-native" dir="auto">${esc(c.native)}</p>` : ''}
         ${arr(c.occupations).length ? `<p class="char-alt">${arr(c.occupations).map(o => esc(roleLabel(o))).join(' · ')}</p>` : ''}
-        ${c.favourites ? `<p class="fav-count big">${icon('heart')} ${Number(c.favourites).toLocaleString()} ${ar ? 'معجب حول العالم' : 'fans worldwide'}</p>` : ''}
+        ${c.favourites ? `<p class="fav-count big">${icon('heart')} ${fmtNum(c.favourites)} ${ar ? 'معجب حول العالم' : 'fans worldwide'}</p>` : ''}
       </div></section>
       ${desc ? `<h2>${ar ? 'نبذة' : 'About'}</h2><p class="story" dir="auto">${esc(desc)}</p>`
              : (ar && c.description ? `<h2>نبذة</h2><p class="story">النبذة بالعربية تجهّز الآن، وستظهر هنا قريبًا.</p>` : '')}
@@ -2640,7 +2695,7 @@ async function viewStaff(app, id) {
         : `<a class="card" href="#/browse?q=${encodeURIComponent(m.title || '')}"><div class="card-poster">${imgTag(m.cover, m.title)}</div><h3 dir="auto">${esc(m.title)}</h3>
            <div class="card-sub"><span>${esc(formatLabel(m.format))}</span>${m.role ? `<span>${esc(roleLabel(m.role))}</span>` : ''}</div></a>`).join('')}</div>` : ''}`;
     window.scrollTo({ top: 0 });
-    setMeta(c.name + ' | MUSASHI ANIME', (desc || c.name).slice(0, 200), c.image || BASE + '/hero-art.webp');
+    setMeta(c.name + ' | موساشي أنمي', (desc || c.name).slice(0, 200), c.image || BASE + '/hero-art.webp');
     track('staff', c.id);
   } catch (e) { app.innerHTML = errorBox(e); }
 }
@@ -2867,16 +2922,16 @@ async function viewPublish(app) {
 }
 async function viewTeam(app) {
   const ar = lang === 'ar';
-  app.innerHTML = `<div class="page-head"><h1>${ar ? 'فريق موساشي' : 'The Musashi team'}</h1>
-    <p>${ar ? 'المشرفون والمحرّرون الذين يصنعون هذا المكان بحب.' : 'The moderators and editors behind this place.'}</p></div>
+  app.innerHTML = `<div class="page-head spotlight"><h1>${ar ? 'فريق موساشي' : 'The Musashi team'}</h1>
+    <p>${ar ? 'المشرفون والمحرّرون الذين يصنعون هذا المكان بحب. النجمة البنفسجية علامة فريق موساشي.' : 'The moderators and editors behind this place.'}</p></div>
     <div id="teamBox">${skeletonLines()}</div>`;
   try {
     const j = await api('/api/team');
     const members = arr(j.members);
     const box = $('#teamBox'); if (!box) return;
     box.innerHTML = `<div class="people-grid team-grid">
-      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.0.8" alt="شعار موساشي" decoding="async">
-        <strong dir="auto">${esc(j.founder?.name || 'Musashi')}${teamBadge('founder')}</strong>
+      <article class="person team-card"><img class="team-logo" src="${BASE}/logo.webp?v=3.15.0" alt="شعار موساشي">
+        <strong dir="auto">${esc(founderLabel(j.founder?.name))}${teamBadge('founder')}</strong>
         <small>${esc(j.founder?.role || (ar ? 'المؤسس' : 'Founder'))}</small>
         <p class="person-desc">${ar ? 'صاحب الحلم الذي بدأ منه موساشي أنمي.' : 'The dreamer behind Musashi Anime.'}</p></article>
       ${members.map(u => {
@@ -3116,9 +3171,9 @@ function visitsChart(visitsByDay) {
     const bh = Math.max(2, (h - padB - padT) * num(v) / max);
     const x = x0 + i * bw, y = h - padB - bh;
     const label = day.slice(5);
-    return `<g><title>${day}: ${num(v).toLocaleString()}</title>
+    return `<g><title>${day}: ${fmtNum(v)}</title>
       <rect x="${(x + 2).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(3, bw - 4).toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="url(#visitsGrad)"/>
-      ${num(v) ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" class="bc-value" text-anchor="middle">${num(v)}</text>` : ''}
+      ${num(v) ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" class="bc-value" text-anchor="middle">${fmtNum(v)}</text>` : ''}
       ${(i % Math.ceil(entries.length / 10) === 0 || i === entries.length - 1)
         ? `<text x="${(x + bw / 2).toFixed(1)}" y="${h - 12}" class="bc-label" text-anchor="middle">${label}</text>` : ''}</g>`;
   }).join('');
@@ -3150,7 +3205,7 @@ async function adminOverview() {
     ];
     box.innerHTML = `<h2>${t().overview}</h2><p class="hint">${fmtDate(Date.now(), true)}</p>
       <div class="lib-stats" style="margin-top:0">${stats.map(([v, l], i) =>
-        `<div class="stat ${i === 0 ? 'hot' : ''}"><b>${num(v).toLocaleString()}</b><span>${l}</span></div>`).join('')}</div>
+        `<div class="stat ${i === 0 ? 'hot' : ''}"><b>${fmtNum(v)}</b><span>${l}</span></div>`).join('')}</div>
       <section class="panel" style="margin-top:26px"><h2>${icon('chart')} ${ar ? 'الزيارات — آخر 30 يومًا' : 'Visits — last 30 days'}</h2>
         ${visitsChart(j.visitsByDay)}</section>
       <section class="panel" style="margin-top:22px"><h2>${icon('download')} ${ar ? 'النسخ الاحتياطي' : 'Backup'}</h2>
@@ -3169,7 +3224,7 @@ async function adminOverview() {
         <div class="news-list">${arr(news.topViewed).map(x => `<div class="news-row" style="cursor:default">
           ${x.image ? imgTag(x.image, x.id, '', x.title || '') : ''}
           <div style="min-width:0"><h3>${esc(x.title || '')}</h3>
-          <div class="news-meta"><span>${icon('eye')} ${num(x.views).toLocaleString()} ${t().views}</span>
+          <div class="news-meta"><span>${icon('eye')} ${fmtNum(x.views)} ${t().views}</span>
           <span>${fmtDate(x.createdAt)}</span></div></div></div>`).join('')}</div></section>` : ''}`;
     $('#backupExport').onclick = async e => {
       const btn = e.currentTarget; btn.disabled = true;
@@ -3195,7 +3250,7 @@ async function adminOverview() {
         const j2 = await adminApi('/api/admin/backup/import', { method: 'POST', body: JSON.stringify(data) });
         const c = j2.counts || {};
         okBox.textContent = (ar ? 'تم الاستيراد بنجاح: ' : 'Import done: ')
-          + Object.entries(c).map(([k, v]) => `${k}: ${num(v).toLocaleString()}`).join(' · ');
+          + Object.entries(c).map(([k, v]) => `${k}: ${fmtNum(v)}`).join(' · ');
         okBox.hidden = false; siteConfig = null; renderTicker();
       } catch (err) { errBox.textContent = err.message; errBox.hidden = false; }
     };
@@ -3224,7 +3279,7 @@ async function adminComments(box) {
         <b>${esc(c.name || t().guest)}</b><time>${fmtDate(c.createdAt, true)}</time>
         ${c.hidden ? `<span class="breaking-tag">${ar ? 'مخفي' : 'Hidden'}</span>` : ''}
         ${num(c.reportCount) ? `<span class="report-tag">${icon('flag')} ${num(c.reportCount)} ${ar ? 'بلاغ' : 'reports'}</span>` : ''}
-        <span class="report-tag">${icon('heart')} ${num(c.likeCount)}</span>
+        <span class="report-tag">${icon('heart')} ${fmtNum(c.likeCount)}</span>
         ${c.parentId ? `<span class="report-tag">${icon('reply')} ${ar ? 'رد' : 'Reply'}</span>` : ''}
         <p>${esc(c.text || c.body || '')}</p>
         ${arr(c.reports).length ? `<div class="report-reasons">${arr(c.reports).map(r =>
@@ -3411,19 +3466,18 @@ async function adminEntity(key) {
 
 /* ---------- Shell ---------- */
 function applyShell() {
-  document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  lang = 'ar';
+  document.documentElement.lang = 'ar';
+  document.documentElement.dir = 'rtl';
   document.documentElement.dataset.theme = theme;
   document.querySelectorAll('[data-i18n]').forEach(el => { if (t()[el.dataset.i18n]) el.textContent = t()[el.dataset.i18n]; });
   $('#globalSearch').placeholder = t().searchPh;
   $('#globalSearch').setAttribute('aria-label', t().searchPh);
-  $('#langBtn').setAttribute('aria-label', lang === 'ar' ? 'Switch to English' : 'التبديل للعربية');
-  $('#themeBtn').setAttribute('aria-label', lang === 'ar' ? 'تبديل المظهر الداكن/الفاتح' : 'Toggle dark/light theme');
-  $('#paletteBtn').setAttribute('aria-label', lang === 'ar' ? 'لوحات الألوان' : 'Color palettes');
+  $('#themeBtn').setAttribute('aria-label', 'تبديل المظهر الداكن/الفاتح');
+  $('#paletteBtn').setAttribute('aria-label', 'لوحات الألوان');
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) themeMeta.setAttribute('content', THEME_BG[theme] || THEME_BG.dark);
-  $('#searchToggle').setAttribute('aria-label', lang === 'ar' ? 'بحث' : 'Search');
-  $('#langBtn').textContent = lang === 'ar' ? 'EN' : 'عربي';
+  $('#searchToggle').setAttribute('aria-label', 'بحث');
   $('#themeBtn').innerHTML = icon((theme === 'light' || theme === 'lux-cream') ? 'moon' : 'sun');
   $('#paletteBtn').innerHTML = icon('palette');
   $('#bellBtn').innerHTML = icon('bell') + '<span id="bellBadge" class="badge" hidden>0</span>';
@@ -3445,11 +3499,11 @@ function applyShell() {
     if (chip) chip.onclick = e => { e.stopPropagation(); $('#userMenu').hidden = !$('#userMenu').hidden; };
     const ml = $('#menuLogout'); if (ml) ml.onclick = doLogout;
   }
-  $('#year').textContent = new Date().getFullYear();
-  document.title = 'MUSASHI ANIME | ' + t().brand;
+  $('#year').textContent = fmtYear(new Date().getFullYear());
+  document.title = 'موساشي أنمي | ' + t().brand;
   const bottom = [['home', 'home', t().navHome], ['news', 'news', t().navNews],
-    ['characters', 'spark', lang === 'ar' ? 'الشخصيات' : 'Characters'], ['team', 'users', lang === 'ar' ? 'الفريق' : 'Team'],
-    ['library', 'heart', t().navLibrary]];
+    ['season', 'calendar', t().navSeason], ['characters', 'spark', 'الشخصيات'],
+    ['team', 'users', 'الفريق']];
   $('#bottomNav').innerHTML = bottom.map(([r, ic, label]) =>
     `<a href="#/${r === 'profile' && !me ? 'login' : r}" data-route="${r}">${r === 'profile' && me?.avatar ? `<img class="bn-avatar" src="${esc(me.avatar)}" alt="" decoding="async" referrerpolicy="no-referrer">` : icon(ic)}<small>${esc(label)}</small></a>`).join('');
   updateBell();
@@ -3600,7 +3654,7 @@ async function runSuggest(q) {
     groups =
       suggestGroup(t().sgAnime, anime.map(a => `<button data-go="#/anime/${encodeURIComponent(a.id)}">${imgTag(a.cover, a.id)}
         <span style="min-width:0"><span class="sg-t" dir="auto">${esc(titleOf(a))}</span>
-        <span class="sg-s">${esc(formatLabel(a.format))} · ${esc(seasonLabel(a))}${scoreOf(a) ? ' · ' + scoreOf(a).toFixed(1) : ''}</span></span></button>`).join('')) +
+        <span class="sg-s">${esc(formatLabel(a.format))} · ${esc(seasonLabel(a))}${scoreOf(a) ? ' · ' + fmtScore(scoreOf(a)) : ''}</span></span></button>`).join('')) +
       suggestGroup(t().sgNews, news.map(n => `<button data-go="#/news/${encodeURIComponent(n.id)}">${n.image ? imgTag(n.image, n.id) : ''}
         <span style="min-width:0"><span class="sg-t">${esc(n.title)}</span><span class="sg-s">${esc(catLabel(n.category))} · ${fmtDate(n.createdAt)}</span></span></button>`).join('')) +
       suggestGroup(t().sgArticles, articles.map(n => `<button data-go="#/news/${encodeURIComponent(n.id)}">${n.image ? imgTag(n.image, n.id) : ''}
@@ -3622,7 +3676,7 @@ async function runSuggest(q) {
       const items = normList(j.items || j).slice(0, 8); remember(items);
       groups = suggestGroup(t().sgAnime, items.map(a => `<button data-go="#/anime/${encodeURIComponent(a.id)}">${imgTag(a.cover, a.id)}
         <span style="min-width:0"><span class="sg-t" dir="auto">${esc(titleOf(a))}</span>
-        <span class="sg-s">${esc(formatLabel(a.format))} · ${esc(seasonLabel(a))}${scoreOf(a) ? ' · ' + scoreOf(a).toFixed(1) : ''}</span></span></button>`).join(''));
+        <span class="sg-s">${esc(formatLabel(a.format))} · ${esc(seasonLabel(a))}${scoreOf(a) ? ' · ' + fmtScore(scoreOf(a)) : ''}</span></span></button>`).join(''));
     } catch { groups = ''; }
   }
   box.innerHTML = (groups || `<div class="sg-empty">${t().empty}</div>`) +
@@ -3647,7 +3701,6 @@ $('#globalSearch').addEventListener('keydown', e => {
 document.addEventListener('click', e => { if (!e.target.closest('.searchbox')) $('#searchSuggest').hidden = true;
   if (!e.target.closest('.user-menu-wrap')) { const m = $('#userMenu'); if (m) m.hidden = true; } });
 $('#searchToggle').onclick = () => { const r = $('#searchRow'); r.classList.toggle('open'); if (r.classList.contains('open')) $('#globalSearch').focus(); };
-$('#langBtn').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; store.set('lang', lang); applyShell(); renderTicker(); render(); };
 $('#themeBtn').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; store.set('theme', theme); applyShell(); };
 /* لوحة الألوان: بطاقات معاينة مصغرة، والتمرير/التركيز يعاين حيًا على
    الصفحة دون حفظ؛ الضغط وحده يحفظ التفضيل. */
@@ -3719,15 +3772,17 @@ function showInstallChip() {
     <button type="button" class="btn sm" id="installBtn">${ar ? 'تثبيت' : 'Install'}</button>
     <button type="button" class="modal-close" id="installDismiss" aria-label="${ar ? 'إغلاق' : 'Dismiss'}">${icon('x')}</button>`;
   document.body.appendChild(chip);
+  document.body.classList.add('has-install');
   $('#installBtn').onclick = async () => {
     chip.remove();
+    document.body.classList.remove('has-install');
     try { await deferredInstall.prompt(); await deferredInstall.userChoice; } catch {}
     deferredInstall = null;
   };
-  $('#installDismiss').onclick = () => { sessionStorage.setItem('man-install-dismissed', '1'); chip.remove(); };
+  $('#installDismiss').onclick = () => { sessionStorage.setItem('man-install-dismissed', '1'); chip.remove(); document.body.classList.remove('has-install'); };
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstallChip(); });
-window.addEventListener('appinstalled', () => { deferredInstall = null; $('#installChip')?.remove(); });
+window.addEventListener('appinstalled', () => { deferredInstall = null; $('#installChip')?.remove(); document.body.classList.remove('has-install'); });
 window.addEventListener('offline', () => toast(lang === 'ar' ? 'انقطع الاتصال — تعرض النسخة المحفوظة' : 'You are offline — showing cached content'));
 window.addEventListener('online', () => toast(lang === 'ar' ? 'عاد الاتصال' : 'Back online'));
 if ('serviceWorker' in navigator) {

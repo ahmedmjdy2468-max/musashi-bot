@@ -16,7 +16,7 @@ test('character images have no-referrer and initial fallback, never black circle
 });
 test('team card is full width with real Musashi mark', () => {
   assert.match(css, /\.team-grid\{grid-template-columns:repeat\(auto-fit,minmax\(min\(240px,100%\),320px\)\)/);
-  assert.match(app, /class="team-logo" src="\$\{BASE\}\/logo\.webp\?v=3\.0\.8"/);
+  assert.match(app, /class="team-logo" src="\$\{BASE\}\/logo\.webp\?v=3\.15\.0"/);
 });
 test('nav active is exact and reapplied after chrome rebuild', () => {
   assert.match(app, /const target = alias\[path\] \|\| path/);
@@ -34,6 +34,7 @@ test('Kitsu official fallback wired with health', () => {
   assert.match(server, /KITSU_URL/);
   assert.match(server, /normKitsu/);
   assert.match(server, /id: 'kitsu'/);
+  assert.doesNotMatch(server, /api\.jikan\.moe|JIKAN_URL|function jikan\(/);
 });
 test('lists never block on translation: cached/pending + background warm', () => {
   assert.match(server, /scheduleArabicWarm\(items\)/);

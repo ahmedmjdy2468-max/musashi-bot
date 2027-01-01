@@ -47,7 +47,7 @@ before(async () => {
     'SMTP_HOST','SMTP_USER','SMTP_PASS']) delete cleanEnv[k];
   app = spawn('node', ['server.js'], { cwd: ROOT, env: { ...cleanEnv,
     NODE_ENV: 'development', PORT: '18992', ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir,
-    ANILIST_API_URL: 'http://127.0.0.1:18991/graphql', JIKAN_API_URL: 'http://127.0.0.1:9',
+    ANILIST_API_URL: 'http://127.0.0.1:18991/graphql', KITSU_API_URL: 'http://127.0.0.1:9',
     TRANSLATE_API_URL: 'http://127.0.0.1:18991/translate', TRANSLATE_FREE_FALLBACK: '0' } });
   for (let i = 0; i < 40; i++) {
     try { const r = await fetch(APP + '/api/health'); if (r.ok) break; } catch {}

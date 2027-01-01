@@ -50,7 +50,7 @@ before(async () => {
   await new Promise(r => stub.listen(18996, r));
   const env = { ...process.env, NODE_ENV: 'development', PORT: '18997',
     ADMIN_TOKEN: 'test-token', DATA_DIR: dataDir, TRANSLATE_FREE_FALLBACK: '0',
-    ANILIST_API_URL: 'http://127.0.0.1:18996', JIKAN_API_URL: 'http://127.0.0.1:9' };
+    ANILIST_API_URL: 'http://127.0.0.1:18996', KITSU_API_URL: 'http://127.0.0.1:9' };
   for (const k of ['SMTP_HOST','SMTP_USER','SMTP_PASS','GEMINI_API_KEY','GOOGLE_API_KEY']) delete env[k];
   app = spawn('node', ['server.js'], { cwd: ROOT, env });
   for (let i = 0; i < 40; i++) {
