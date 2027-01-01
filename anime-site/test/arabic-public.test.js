@@ -120,3 +120,10 @@ test('progress, countdown, ranks and forum counts keep a visible Arabic zero', (
   assert.match(css, /\.rank-num\{[^}]*font-family:var\(--body\)/);
   assert.match(forum, /\.forum-stats b\{[^}]*font-family:var\(--body\)/);
 });
+
+test('phone browse filters sit in two even columns so results start sooner', () => {
+  assert.match(css, /@media\(max-width:720px\)\{[\s\S]*\.filters\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /@media\(max-width:720px\)\{[\s\S]*\.filters label\{flex:none;width:100%/);
+  assert.match(js, /class="filters" id="filterForm"/);
+  assert.match(js, /t\(\)\.fSort/);
+});

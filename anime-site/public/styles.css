@@ -792,7 +792,9 @@ input,select,textarea{max-width:100%}
   .news-row img{width:84px;height:62px}
   .top-item{gap:12px}
   .sched-time{min-width:70px}
-  .filters label{flex:1 1 42%}
+  .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin:14px 0 12px}
+  .filters label{flex:none;width:100%;gap:4px}
+  .filter-tools{margin:0 0 16px}
   .footer-in{gap:24px}
   .footer-nav{gap:10px 28px}
   .modal{padding:22px 18px}
